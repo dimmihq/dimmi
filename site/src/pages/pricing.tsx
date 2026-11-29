@@ -205,15 +205,15 @@ function AiCredits() {
   const ways = [
     {
       title: "Pay for what each run uses",
-      body: `A run costs what the AI model charged us for it, doubled. Short questions cost less, long jobs cost more. A typical run is about ${cents(TYPICAL_OPERATOR_RUN)}.`,
+      body: `A run costs what the AI model charged us, doubled. Quick questions cost less, long jobs more. A typical run is ${cents(TYPICAL_OPERATOR_RUN)}.`,
     },
     {
       title: `${dollars(FREE_CREDITS)} free, every month`,
-      body: `That buys about ${Math.round((FREE_CREDITS * 100) / TYPICAL_OPERATOR_RUN)} Operator runs. Past it, we ask for a card.`,
+      body: `That covers about ${Math.round((FREE_CREDITS * 100) / TYPICAL_OPERATOR_RUN)} Operator runs. Past it, we ask for a card and bill each run at the same rate.`,
     },
     {
       title: `${cents(OWN_KEY_RUN)} a run on your own key`,
-      body: "Connect Anthropic, OpenAI, or your ChatGPT plan and your provider bills the tokens. We charge for running it.",
+      body: `Connect Anthropic, OpenAI, or your ChatGPT plan. Your provider bills the tokens, and we charge ${cents(OWN_KEY_RUN)} a run.`,
     },
   ];
   return (
@@ -251,12 +251,12 @@ function LessMoney() {
   const ways = [
     {
       title: "Bring your own model keys",
-      body: `Use Anthropic, OpenAI, or your ChatGPT plan. AI threads drop to the human rate, saving 50% to 80%, and Operator costs ${cents(OWN_KEY_RUN)} a run.`,
-      note: `${example.toLocaleString("en-US")} AI conversations: ${dollars(own)} instead of ${dollars(included)}`,
+      body: "Use Anthropic, OpenAI, or your ChatGPT plan, and AI conversations drop to the human rate.",
+      note: `${example.toLocaleString("en-US")} AI chats: ${dollars(own)}, not ${dollars(included)}`,
     },
     {
       title: "Skip Operator, use MCP",
-      body: "Operator spends AI credits. The AI assistant you already pay for over MCP costs $0.",
+      body: "Operator spends AI credits. Connect the assistant you already pay for over MCP for $0.",
       note: "MCP calls: $0",
     },
     {
