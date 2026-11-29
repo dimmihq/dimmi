@@ -31,7 +31,7 @@ const billingWebhookBytes = 1 << 20
 billingRoutes declares the workspace's billing routes.
 */
 func billingRoutes(workspace *routing.Router, a *app.App) {
-	c := &v1.BillingController{Billing: a.Billing}
+	c := &v1.BillingController{Billing: a.Billing, IDs: a.IDs}
 
 	routing.Get(workspace, "/billing", "billing.show", c.Show).Internal().Ability("billing:read")
 	routing.Patch(workspace, "/billing", "billing.update", c.Update).Internal().Ability("billing:write")
@@ -39,6 +39,10 @@ func billingRoutes(workspace *routing.Router, a *app.App) {
 		Internal().Ability("billing:write").Status(fhttp.StatusCreated)
 	routing.Post(workspace, "/billing/card-check-confirmations", "billing.card-check-confirmations.store",
 		c.StoreCardCheckConfirmation).Internal().Ability("billing:write").Status(fhttp.StatusOK)
+	routing.Patch(workspace, "/billing/cards/{card}", "billing.cards.update", c.UpdateCard).Internal().
+		Ability("billing:write")
+	routing.Delete(workspace, "/billing/cards/{card}", "billing.cards.destroy", c.DestroyCard).Internal().
+		Ability("billing:write")
 }
 
 /*

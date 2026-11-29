@@ -15,6 +15,7 @@ import { PreferencesSettings, ProfileSettings, SecuritySettings } from "./pages/
 import { WorkspaceSecuritySettings } from "./pages/admin";
 import { AttributesSettings } from "./pages/attributes";
 import { AuditLogSettings } from "./pages/audit-log";
+import { BillingSettings } from "./pages/billing";
 import { ConnectedAppsSettings } from "./pages/connected-apps";
 import { ChangelogSettings, FeedbackSettings, HelpCentersSettings, KnowledgeSettings } from "./pages/content";
 import { ConversationAttributesSettings } from "./pages/conversation-attributes";
@@ -40,6 +41,7 @@ import { MembersSettings, WorkspaceSettings } from "./pages/workspace";
 
 export const settingsViews: Record<SettingsSection, ComponentType> = {
   profile: ProfileSettings,
+  billing: BillingSettings,
   preferences: PreferencesSettings,
   notifications: NotificationsSettings,
   security: SecuritySettings,

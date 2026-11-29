@@ -132,11 +132,29 @@ func (q *Queries) CreateBillingGatewayEvent(ctx context.Context, arg CreateBilli
 	return i, err
 }
 
+const deactivateBillingPaymentMethod = `-- name: DeactivateBillingPaymentMethod :exec
+UPDATE billing_payment_methods SET deactivated_at = $1, is_default = false, updated_at = $1
+WHERE workspace_id = $2 AND id = $3
+`
+
+type DeactivateBillingPaymentMethodParams struct {
+	Now         *time.Time `json:"now"`
+	WorkspaceID ids.UUID   `json:"workspace_id"`
+	ID          ids.UUID   `json:"id"`
+}
+
+// DeactivateBillingPaymentMethod removes a saved card. The row stays,
+// so charges made with it still name it.
+func (q *Queries) DeactivateBillingPaymentMethod(ctx context.Context, arg DeactivateBillingPaymentMethodParams) error {
+	_, err := q.db.Exec(ctx, deactivateBillingPaymentMethod, arg.Now, arg.WorkspaceID, arg.ID)
+	return err
+}
+
 const ensureBillingAccount = `-- name: EnsureBillingAccount :one
 INSERT INTO billing_accounts (workspace_id, price_book, currency, gateway)
 VALUES ($1, $2, $3, $4)
 ON CONFLICT (workspace_id) DO UPDATE SET workspace_id = excluded.workspace_id
-RETURNING id, workspace_id, currency, price_book, billing_email, gateway, gateway_customer_id, status, card_required_at, created_at, updated_at
+RETURNING id, workspace_id, currency, price_book, billing_email, legal_name, address, country, tax_id, gateway, gateway_customer_id, status, card_required_at, created_at, updated_at
 `
 
 type EnsureBillingAccountParams struct {
@@ -162,6 +180,10 @@ func (q *Queries) EnsureBillingAccount(ctx context.Context, arg EnsureBillingAcc
 		&i.Currency,
 		&i.PriceBook,
 		&i.BillingEmail,
+		&i.LegalName,
+		&i.Address,
+		&i.Country,
+		&i.TaxID,
 		&i.Gateway,
 		&i.GatewayCustomerID,
 		&i.Status,
@@ -247,7 +269,7 @@ func (q *Queries) FinishBillingGatewayEvent(ctx context.Context, arg FinishBilli
 }
 
 const getBillingAccount = `-- name: GetBillingAccount :one
-SELECT id, workspace_id, currency, price_book, billing_email, gateway, gateway_customer_id, status, card_required_at, created_at, updated_at FROM billing_accounts WHERE workspace_id = $1
+SELECT id, workspace_id, currency, price_book, billing_email, legal_name, address, country, tax_id, gateway, gateway_customer_id, status, card_required_at, created_at, updated_at FROM billing_accounts WHERE workspace_id = $1
 `
 
 // GetBillingAccount returns the workspace's billing account.
@@ -260,6 +282,10 @@ func (q *Queries) GetBillingAccount(ctx context.Context, workspaceID ids.UUID) (
 		&i.Currency,
 		&i.PriceBook,
 		&i.BillingEmail,
+		&i.LegalName,
+		&i.Address,
+		&i.Country,
+		&i.TaxID,
 		&i.Gateway,
 		&i.GatewayCustomerID,
 		&i.Status,
@@ -317,7 +343,7 @@ func (q *Queries) ListBillingPaymentMethods(ctx context.Context, workspaceID ids
 }
 
 const lockBillingAccount = `-- name: LockBillingAccount :one
-SELECT id, workspace_id, currency, price_book, billing_email, gateway, gateway_customer_id, status, card_required_at, created_at, updated_at FROM billing_accounts WHERE workspace_id = $1 FOR UPDATE
+SELECT id, workspace_id, currency, price_book, billing_email, legal_name, address, country, tax_id, gateway, gateway_customer_id, status, card_required_at, created_at, updated_at FROM billing_accounts WHERE workspace_id = $1 FOR UPDATE
 `
 
 // LockBillingAccount returns the workspace's billing account, locked for
@@ -331,6 +357,10 @@ func (q *Queries) LockBillingAccount(ctx context.Context, workspaceID ids.UUID) 
 		&i.Currency,
 		&i.PriceBook,
 		&i.BillingEmail,
+		&i.LegalName,
+		&i.Address,
+		&i.Country,
+		&i.TaxID,
 		&i.Gateway,
 		&i.GatewayCustomerID,
 		&i.Status,
@@ -378,6 +408,61 @@ func (q *Queries) LockBillingChargeByReference(ctx context.Context, arg LockBill
 	return i, err
 }
 
+const lockBillingPaymentMethod = `-- name: LockBillingPaymentMethod :one
+SELECT id, workspace_id, gateway, token_encrypted, fingerprint, email, currency, brand, last4, exp_month, exp_year, bank, country_code, is_default, deactivated_at, created_at, updated_at FROM billing_payment_methods
+WHERE workspace_id = $1 AND id = $2 AND deactivated_at IS NULL
+FOR UPDATE
+`
+
+type LockBillingPaymentMethodParams struct {
+	WorkspaceID ids.UUID `json:"workspace_id"`
+	ID          ids.UUID `json:"id"`
+}
+
+// LockBillingPaymentMethod returns one of the workspace's saved cards,
+// locked for the transaction.
+func (q *Queries) LockBillingPaymentMethod(ctx context.Context, arg LockBillingPaymentMethodParams) (BillingPaymentMethod, error) {
+	row := q.db.QueryRow(ctx, lockBillingPaymentMethod, arg.WorkspaceID, arg.ID)
+	var i BillingPaymentMethod
+	err := row.Scan(
+		&i.ID,
+		&i.WorkspaceID,
+		&i.Gateway,
+		&i.TokenEncrypted,
+		&i.Fingerprint,
+		&i.Email,
+		&i.Currency,
+		&i.Brand,
+		&i.Last4,
+		&i.ExpMonth,
+		&i.ExpYear,
+		&i.Bank,
+		&i.CountryCode,
+		&i.IsDefault,
+		&i.DeactivatedAt,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
+const makeBillingPaymentMethodDefault = `-- name: MakeBillingPaymentMethodDefault :exec
+UPDATE billing_payment_methods SET is_default = true, updated_at = $1
+WHERE workspace_id = $2 AND id = $3
+`
+
+type MakeBillingPaymentMethodDefaultParams struct {
+	Now         time.Time `json:"now"`
+	WorkspaceID ids.UUID  `json:"workspace_id"`
+	ID          ids.UUID  `json:"id"`
+}
+
+// MakeBillingPaymentMethodDefault makes the card the one charged first.
+func (q *Queries) MakeBillingPaymentMethodDefault(ctx context.Context, arg MakeBillingPaymentMethodDefaultParams) error {
+	_, err := q.db.Exec(ctx, makeBillingPaymentMethodDefault, arg.Now, arg.WorkspaceID, arg.ID)
+	return err
+}
+
 const markBillingCardOnFile = `-- name: MarkBillingCardOnFile :one
 UPDATE billing_accounts SET
     gateway_customer_id = coalesce($1, gateway_customer_id),
@@ -385,7 +470,7 @@ UPDATE billing_accounts SET
     card_required_at = NULL,
     updated_at = $2
 WHERE workspace_id = $3
-RETURNING id, workspace_id, currency, price_book, billing_email, gateway, gateway_customer_id, status, card_required_at, created_at, updated_at
+RETURNING id, workspace_id, currency, price_book, billing_email, legal_name, address, country, tax_id, gateway, gateway_customer_id, status, card_required_at, created_at, updated_at
 `
 
 type MarkBillingCardOnFileParams struct {
@@ -406,6 +491,10 @@ func (q *Queries) MarkBillingCardOnFile(ctx context.Context, arg MarkBillingCard
 		&i.Currency,
 		&i.PriceBook,
 		&i.BillingEmail,
+		&i.LegalName,
+		&i.Address,
+		&i.Country,
+		&i.TaxID,
 		&i.Gateway,
 		&i.GatewayCustomerID,
 		&i.Status,
@@ -525,38 +614,6 @@ func (q *Queries) SetBillingChargeRefund(ctx context.Context, arg SetBillingChar
 	return err
 }
 
-const setBillingCurrency = `-- name: SetBillingCurrency :one
-UPDATE billing_accounts SET currency = $1, updated_at = $2
-WHERE workspace_id = $3
-RETURNING id, workspace_id, currency, price_book, billing_email, gateway, gateway_customer_id, status, card_required_at, created_at, updated_at
-`
-
-type SetBillingCurrencyParams struct {
-	Currency    string    `json:"currency"`
-	Now         time.Time `json:"now"`
-	WorkspaceID ids.UUID  `json:"workspace_id"`
-}
-
-// SetBillingCurrency changes the currency the workspace is billed in.
-func (q *Queries) SetBillingCurrency(ctx context.Context, arg SetBillingCurrencyParams) (BillingAccount, error) {
-	row := q.db.QueryRow(ctx, setBillingCurrency, arg.Currency, arg.Now, arg.WorkspaceID)
-	var i BillingAccount
-	err := row.Scan(
-		&i.ID,
-		&i.WorkspaceID,
-		&i.Currency,
-		&i.PriceBook,
-		&i.BillingEmail,
-		&i.Gateway,
-		&i.GatewayCustomerID,
-		&i.Status,
-		&i.CardRequiredAt,
-		&i.CreatedAt,
-		&i.UpdatedAt,
-	)
-	return i, err
-}
-
 const startBillingGatewayEvent = `-- name: StartBillingGatewayEvent :one
 UPDATE billing_gateway_events SET attempts = attempts + 1
 WHERE id = $1 AND status = 'pending'
@@ -582,6 +639,68 @@ func (q *Queries) StartBillingGatewayEvent(ctx context.Context, id ids.UUID) (Bi
 		&i.Error,
 		&i.ReceivedAt,
 		&i.ProcessedAt,
+	)
+	return i, err
+}
+
+const updateBillingAccount = `-- name: UpdateBillingAccount :one
+UPDATE billing_accounts SET
+    currency = coalesce($1, currency),
+    billing_email = CASE WHEN $2::boolean THEN nullif($3::text, '')
+        ELSE billing_email END,
+    legal_name = coalesce($4, legal_name),
+    address = coalesce($5, address),
+    country = coalesce($6, country),
+    tax_id = coalesce($7, tax_id),
+    updated_at = $8
+WHERE workspace_id = $9
+RETURNING id, workspace_id, currency, price_book, billing_email, legal_name, address, country, tax_id, gateway, gateway_customer_id, status, card_required_at, created_at, updated_at
+`
+
+type UpdateBillingAccountParams struct {
+	Currency        *string   `json:"currency"`
+	SetBillingEmail bool      `json:"set_billing_email"`
+	BillingEmail    string    `json:"billing_email"`
+	LegalName       *string   `json:"legal_name"`
+	Address         *string   `json:"address"`
+	Country         *string   `json:"country"`
+	TaxID           *string   `json:"tax_id"`
+	Now             time.Time `json:"now"`
+	WorkspaceID     ids.UUID  `json:"workspace_id"`
+}
+
+// UpdateBillingAccount changes what the workspace's billing is set to:
+// its currency and the details its invoices print. A null leaves a
+// value as it is.
+func (q *Queries) UpdateBillingAccount(ctx context.Context, arg UpdateBillingAccountParams) (BillingAccount, error) {
+	row := q.db.QueryRow(ctx, updateBillingAccount,
+		arg.Currency,
+		arg.SetBillingEmail,
+		arg.BillingEmail,
+		arg.LegalName,
+		arg.Address,
+		arg.Country,
+		arg.TaxID,
+		arg.Now,
+		arg.WorkspaceID,
+	)
+	var i BillingAccount
+	err := row.Scan(
+		&i.ID,
+		&i.WorkspaceID,
+		&i.Currency,
+		&i.PriceBook,
+		&i.BillingEmail,
+		&i.LegalName,
+		&i.Address,
+		&i.Country,
+		&i.TaxID,
+		&i.Gateway,
+		&i.GatewayCustomerID,
+		&i.Status,
+		&i.CardRequiredAt,
+		&i.CreatedAt,
+		&i.UpdatedAt,
 	)
 	return i, err
 }

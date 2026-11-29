@@ -25,8 +25,16 @@ describe("settingsSections", () => {
   it("lists no page that only shows an example", () => {
     const labels = settingsSections().flatMap((section) => section.items.map((item) => item.label));
 
-    for (const label of ["Billing", "Import & export", "Connections", "GitHub"]) {
+    for (const label of ["Import & export", "Connections", "GitHub"]) {
       expect(labels).not.toContain(label);
     }
+  });
+
+  it("lists billing only where the server bills", () => {
+    const labels = (billing: boolean) =>
+      settingsSections({ billing }).flatMap((section) => section.items.map((item) => item.label));
+
+    expect(labels(false)).not.toContain("Billing");
+    expect(labels(true)).toContain("Billing");
   });
 });

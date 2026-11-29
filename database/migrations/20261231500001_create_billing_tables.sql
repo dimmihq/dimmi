@@ -4,7 +4,8 @@
 -- tied to one gateway: each row names the gateway it came from.
 -- billing_accounts is one row per workspace: the currency its invoices
 -- are in, USD or NGN, the price book it is billed on, its customer at
--- the gateway, and where it stands. Price books are versioned and a
+-- the gateway, where it stands, and the details its invoices print:
+-- legal name, address, country and tax ID. Price books are versioned and a
 -- workspace stays on its own until it is moved, so a new price never
 -- changes an existing customer's bill by surprise.
 -- billing_payment_methods are the cards a workspace saved, each a gateway
@@ -24,6 +25,10 @@ CREATE TABLE billing_accounts (
     currency text NOT NULL DEFAULT 'USD' CHECK (currency IN ('USD', 'NGN')),
     price_book text NOT NULL CHECK (char_length(price_book) BETWEEN 1 AND 50),
     billing_email text CHECK (char_length(billing_email) <= 320),
+    legal_name text NOT NULL DEFAULT '' CHECK (char_length(legal_name) <= 200),
+    address text NOT NULL DEFAULT '' CHECK (char_length(address) <= 500),
+    country text NOT NULL DEFAULT '' CHECK (char_length(country) <= 2),
+    tax_id text NOT NULL DEFAULT '' CHECK (char_length(tax_id) <= 50),
     gateway text NOT NULL DEFAULT 'paystack' CHECK (gateway IN ('paystack')),
     gateway_customer_id text,
     status text NOT NULL DEFAULT 'free'

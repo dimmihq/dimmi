@@ -41,7 +41,7 @@ func bootBillingGateway(a *app.App) error {
 	a.Billing = &billing.Billing{
 		DB: a.DB, Keys: a.Keys, Queue: a.Queue, Clock: a.Clock, Gateway: gateway,
 		PriceBook: cfg.PriceBook,
-		ReturnURL: strings.TrimRight(a.Application.Config.App.URL, "/") + "/settings/billing",
+		ReturnURL: strings.TrimRight(a.Application.Config.App.URL, "/") + "/d/settings/billing",
 	}
 
 	if _, err := billing.LoadPriceBook(cfg.PriceBook); err != nil {

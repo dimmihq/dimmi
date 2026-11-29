@@ -13,8 +13,9 @@ func billingDocs() map[string]Doc {
 			Returns: "the billing account with its cards, each by brand and last four digits.",
 		},
 		"billing.update": {
-			Title:   "Change the billing currency",
-			Use:     "Changes the currency the workspace is billed in, USD or NGN. Takes an owner or an admin.",
+			Title: "Change the workspace's billing",
+			Use: "Changes the currency the workspace is billed in, USD or NGN, and the details its invoices " +
+				"print. Takes an owner or an admin.",
 			Returns: "the billing account as it is now.",
 			Risk:    new(RiskWrite),
 		},
@@ -23,6 +24,21 @@ func billingDocs() map[string]Doc {
 			Use: "Opens a hosted card checkout for a small card check, refunded once the card is verified. " +
 				"Send the teammate to the page it returns.",
 			Returns: "the checkout page's address.",
+			Risk:    new(RiskWrite),
+		},
+		"billing.cards.update": {
+			Title:   "Make a card the default",
+			Use:     "Makes a saved card the one invoices are charged to first. Takes an owner or an admin.",
+			Returns: "the billing account with its cards.",
+			Params:  map[string]string{"card": "The saved card (bpm_...) to charge first."},
+			Risk:    new(RiskWrite),
+		},
+		"billing.cards.destroy": {
+			Title: "Remove a saved card",
+			Use: "Removes a saved card. The workspace keeps at least one; removing the default moves it to " +
+				"another card.",
+			Returns: "the billing account with the cards left.",
+			Params:  map[string]string{"card": "The saved card (bpm_...) to remove."},
 			Risk:    new(RiskWrite),
 		},
 		"billing.card-check-confirmations.store": {

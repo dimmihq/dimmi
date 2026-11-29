@@ -2,6 +2,7 @@ package billing
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"strings"
 
@@ -9,6 +10,7 @@ import (
 	"github.com/dimmihq/dimmi/framework/database"
 	"github.com/dimmihq/dimmi/framework/encryption"
 	"github.com/dimmihq/dimmi/framework/ids"
+	fmail "github.com/dimmihq/dimmi/framework/mail"
 	"github.com/dimmihq/dimmi/framework/queue"
 	"github.com/dimmihq/dimmi/framework/tenancy"
 
@@ -84,15 +86,59 @@ func (b *Billing) Show(ctx context.Context, m authz.Membership) (Account, error)
 }
 
 /*
-SetCurrency changes the currency the workspace is billed in.
+Changes are what a teammate changes about the workspace's billing. A nil
+field is left as it is; an empty billing email sends receipts to the
+teammate who saves the card again.
 */
-func (b *Billing) SetCurrency(ctx context.Context, m authz.Membership, currency Currency) (Account, error) {
+type Changes struct {
+	Currency     *Currency
+	BillingEmail *string
+	LegalName    *string
+	Address      *string
+	Country      *string
+	TaxID        *string
+}
+
+/*
+check refuses a billing email that is not an address and a country that
+is not a two-letter code. Either may be empty, to clear it.
+*/
+func (c Changes) check() error {
+	if email := deref(c.BillingEmail); email != "" {
+		if address, err := fmail.ParseAddress(email); err != nil || address.Email != email {
+			return exceptions.ErrBillingEmail
+		}
+	}
+
+	if country := deref(c.Country); country != "" && !twoLetters(country) {
+		return exceptions.ErrBillingCountry
+	}
+
+	return nil
+}
+
+func twoLetters(code string) bool {
+	return len(code) == 2 && code[0] >= 'A' && code[0] <= 'Z' && code[1] >= 'A' && code[1] <= 'Z'
+}
+
+/*
+Update changes the workspace's billing currency and invoice details.
+*/
+func (b *Billing) Update(ctx context.Context, m authz.Membership, changes Changes) (Account, error) {
 	if !m.Can("billing:write") {
 		return Account{}, exceptions.ErrForbidden
 	}
 
-	if !currency.Valid() {
-		return Account{}, exceptions.ErrBillingCurrency
+	if err := changes.check(); err != nil {
+		return Account{}, err
+	}
+
+	var currency *string
+	if changes.Currency != nil {
+		if !changes.Currency.Valid() {
+			return Account{}, exceptions.ErrBillingCurrency
+		}
+		currency = new(string(*changes.Currency))
 	}
 
 	err := b.inWorkspace(ctx, m.Workspace.ID, func(ctx context.Context, q *models.Queries) error {
@@ -100,11 +146,14 @@ func (b *Billing) SetCurrency(ctx context.Context, m authz.Membership, currency 
 			return err
 		}
 
-		_, err := q.SetBillingCurrency(ctx, models.SetBillingCurrencyParams{
-			WorkspaceID: m.Workspace.ID, Currency: string(currency), Now: b.Clock.Now(),
+		_, err := q.UpdateBillingAccount(ctx, models.UpdateBillingAccountParams{
+			WorkspaceID: m.Workspace.ID, Currency: currency,
+			SetBillingEmail: changes.BillingEmail != nil, BillingEmail: deref(changes.BillingEmail),
+			LegalName: changes.LegalName, Address: changes.Address, Country: changes.Country,
+			TaxID: changes.TaxID, Now: b.Clock.Now(),
 		})
 		if err != nil {
-			return fmt.Errorf("set currency: %w", err)
+			return fmt.Errorf("update billing account: %w", err)
 		}
 
 		return nil
@@ -195,10 +244,130 @@ func workspaceOf(reference string) (ids.UUID, error) {
 	return ids.Parse(parts[1])
 }
 
+func deref(text *string) string {
+	if text == nil {
+		return ""
+	}
+
+	return *text
+}
+
 func optional(text string) *string {
 	if text == "" {
 		return nil
 	}
 
 	return &text
+}
+
+/*
+MakeCardDefault makes the saved card the one invoices are charged to
+first.
+*/
+func (b *Billing) MakeCardDefault(ctx context.Context, m authz.Membership, cardID ids.UUID) (Account, error) {
+	if !m.Can("billing:write") {
+		return Account{}, exceptions.ErrForbidden
+	}
+
+	err := b.inWorkspace(ctx, m.Workspace.ID, func(ctx context.Context, q *models.Queries) error {
+		card, err := b.lockCard(ctx, q, m.Workspace.ID, cardID)
+		if err != nil {
+			return err
+		}
+
+		return b.makeDefault(ctx, q, card)
+	})
+	if err != nil {
+		return Account{}, err
+	}
+
+	return b.Show(ctx, m)
+}
+
+/*
+RemoveCard removes a saved card. The workspace keeps at least one card
+once it has one; removing the default makes the newest other card the
+default.
+*/
+func (b *Billing) RemoveCard(ctx context.Context, m authz.Membership, cardID ids.UUID) (Account, error) {
+	if !m.Can("billing:write") {
+		return Account{}, exceptions.ErrForbidden
+	}
+
+	err := b.inWorkspace(ctx, m.Workspace.ID, func(ctx context.Context, q *models.Queries) error {
+		return b.dropCard(ctx, q, m.Workspace.ID, cardID)
+	})
+	if err != nil {
+		return Account{}, err
+	}
+
+	return b.Show(ctx, m)
+}
+
+func (b *Billing) dropCard(ctx context.Context, q *models.Queries, workspaceID, cardID ids.UUID) error {
+	card, err := b.lockCard(ctx, q, workspaceID, cardID)
+	if err != nil {
+		return err
+	}
+
+	cards, err := q.ListBillingPaymentMethods(ctx, workspaceID)
+	if err != nil {
+		return fmt.Errorf("list cards: %w", err)
+	}
+
+	if len(cards) < 2 {
+		return exceptions.ErrBillingLastCard
+	}
+
+	if err := q.DeactivateBillingPaymentMethod(ctx, models.DeactivateBillingPaymentMethodParams{
+		WorkspaceID: workspaceID, ID: card.ID, Now: new(b.Clock.Now()),
+	}); err != nil {
+		return fmt.Errorf("remove card: %w", err)
+	}
+
+	if !card.IsDefault {
+		return nil
+	}
+
+	// The list holds the default first, then the newest: the next is the newest other card.
+	for _, other := range cards {
+		if other.ID != card.ID {
+			return b.makeDefault(ctx, q, other)
+		}
+	}
+
+	return nil
+}
+
+func (b *Billing) lockCard(
+	ctx context.Context, q *models.Queries, workspaceID, cardID ids.UUID,
+) (models.BillingPaymentMethod, error) {
+	card, err := q.LockBillingPaymentMethod(ctx, models.LockBillingPaymentMethodParams{
+		WorkspaceID: workspaceID, ID: cardID,
+	})
+	if errors.Is(err, database.ErrNotFound) {
+		return models.BillingPaymentMethod{}, exceptions.ErrNotFound
+	}
+	if err != nil {
+		return models.BillingPaymentMethod{}, fmt.Errorf("lock card: %w", err)
+	}
+
+	return card, nil
+}
+
+func (b *Billing) makeDefault(ctx context.Context, q *models.Queries, card models.BillingPaymentMethod) error {
+	now := b.Clock.Now()
+	if err := q.MakeBillingPaymentMethodDefault(ctx, models.MakeBillingPaymentMethodDefaultParams{
+		WorkspaceID: card.WorkspaceID, ID: card.ID, Now: now,
+	}); err != nil {
+		return fmt.Errorf("make card default: %w", err)
+	}
+
+	if err := q.ClearOtherDefaultPaymentMethods(ctx, models.ClearOtherDefaultPaymentMethodsParams{
+		WorkspaceID: card.WorkspaceID, KeepID: card.ID, Now: now,
+	}); err != nil {
+		return fmt.Errorf("clear default cards: %w", err)
+	}
+
+	return nil
 }

@@ -64,7 +64,8 @@ func (f *fakePaystack) serve(w fhttp.ResponseWriter, r *fhttp.Request) {
 			"gateway_response": "Approved", "paid_at": "2026-12-01T10:00:00Z", "metadata": started["metadata"],
 			"customer": map[string]any{"customer_code": "CUS_test", "email": started["email"]},
 			"authorization": map[string]any{
-				"authorization_code": "AUTH_secret", "signature": "SIG_card", "last4": "4081", "exp_month": "12",
+				"authorization_code": "AUTH_secret", "signature": "SIG_" + reference,
+				"last4": reference[len(reference)-4:], "exp_month": "12",
 				"exp_year": "2030", "brand": "visa", "bank": "TEST BANK", "country_code": "NG",
 				"reusable": f.reusable, "channel": "card",
 			},
@@ -145,7 +146,7 @@ func TestCardCheck(t *testing.T) {
 		owner.PostJSON("/api/v1/billing/card-check-confirmations", map[string]any{"reference": reference}).
 			AssertOK().
 			AssertJSONPath("data.status", "card_on_file").
-			AssertJSONPath("data.cards.0.last4", "4081").
+			AssertJSONPath("data.cards.0.last4", reference[len(reference)-4:]).
 			AssertJSONPath("data.cards.0.is_default", true).
 			AssertJSONMissing("data.cards.0.token")
 
@@ -172,6 +173,62 @@ func TestCardCheck(t *testing.T) {
 		owner.PostJSON("/api/v1/billing/card-checks", map[string]any{}).AssertCreated()
 		assert.InDelta(t, 10000, gateway.initialize[0]["amount"], 0)
 		assert.Equal(t, "NGN", gateway.initialize[0]["currency"])
+	})
+
+	t.Run("keeps invoice details, and sends receipts to the teammate once the email is cleared", func(t *testing.T) {
+		t.Parallel()
+		tc, gateway := newBillingCase(t)
+		owner := tc.ActingAsOwner()
+
+		owner.PatchJSON("/api/v1/billing", map[string]any{
+			"billing_email": "billing@acme.example", "legal_name": "Acme Ltd", "address": "1 Way\nLagos",
+			"country": "NG", "tax_id": "TIN-1",
+		}).AssertOK().
+			AssertJSONPath("data.billing_email", "billing@acme.example").
+			AssertJSONPath("data.legal_name", "Acme Ltd").
+			AssertJSONPath("data.country", "NG").
+			AssertJSONPath("data.currency", "USD")
+		owner.PatchJSON("/api/v1/billing", map[string]any{"country": "ng"}).
+			AssertStatus(fhttp.StatusUnprocessableEntity).AssertJSONPath("code", "billing_country_invalid")
+		owner.PatchJSON("/api/v1/billing", map[string]any{"billing_email": "not an email"}).
+			AssertStatus(fhttp.StatusUnprocessableEntity).AssertJSONPath("code", "billing_email_invalid")
+
+		owner.PostJSON("/api/v1/billing/card-checks", map[string]any{}).AssertCreated()
+		assert.Equal(t, "billing@acme.example", gateway.initialize[0]["email"])
+
+		owner.PatchJSON("/api/v1/billing", map[string]any{"billing_email": ""}).AssertOK().
+			AssertJSONPath("data.billing_email", nil).
+			AssertJSONPath("data.legal_name", "Acme Ltd")
+	})
+
+	t.Run("keeps several cards, charges the default first, and never drops the last", func(t *testing.T) {
+		t.Parallel()
+		tc, gateway := newBillingCase(t)
+		owner := tc.ActingAsOwner()
+		save := func() {
+			owner.PostJSON("/api/v1/billing/card-checks", map[string]any{}).AssertCreated()
+			owner.PostJSON("/api/v1/billing/card-check-confirmations", map[string]any{
+				"reference": gateway.lastReference(),
+			}).AssertOK()
+		}
+
+		save()
+		save()
+		account := owner.GetJSON("/api/v1/billing").AssertOK()
+		older, newer := account.String("data.cards.1.id"), account.String("data.cards.0.id")
+		account.AssertJSONPath("data.cards.0.is_default", true).AssertJSONPath("data.cards.1.is_default", false)
+
+		owner.PatchJSON("/api/v1/billing/cards/"+older, map[string]any{"is_default": true}).AssertOK().
+			AssertJSONPath("data.cards.0.id", older).
+			AssertJSONPath("data.cards.0.is_default", true).
+			AssertJSONPath("data.cards.1.is_default", false)
+
+		owner.Delete("/api/v1/billing/cards/"+older).AssertOK().
+			AssertJSONPath("data.cards.0.id", newer).
+			AssertJSONPath("data.cards.0.is_default", true)
+		owner.Delete("/api/v1/billing/cards/"+newer).
+			AssertStatus(fhttp.StatusUnprocessableEntity).AssertJSONPath("code", "billing_last_card")
+		owner.Delete("/api/v1/billing/cards/bpm_unknown").AssertNotFound()
 	})
 
 	t.Run("refunds a card that cannot be charged again and keeps nothing", func(t *testing.T) {

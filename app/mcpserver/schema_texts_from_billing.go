@@ -7,6 +7,10 @@ cards and a hosted card checkout.
 func schemaTextsFromBilling() map[string]map[string]string {
 	return map[string]map[string]string{
 		"BillingAccount": {
+			"address":       "The postal address invoices print, as lines of text. Empty prints none.",
+			"country":       "The country invoices print, as a two-letter ISO code such as NG. Empty prints none.",
+			"legal_name":    "The company name invoices print. Empty prints the workspace's name.",
+			"tax_id":        "The tax ID invoices print, such as a TIN or VAT number. Empty prints none.",
 			"billing_email": "Where receipts and invoices go. Null sends them to the teammate who saved the card.",
 			"card_required_at": "When the workspace passed its free allowance without a saved card, as a UTC " +
 				"time. Null when no card is needed.",
@@ -29,7 +33,16 @@ func schemaTextsFromBilling() map[string]map[string]string {
 			"url": "The hosted checkout page to send the teammate to.",
 		},
 		"BillingUpdateBody": {
-			"currency": "The currency to bill the workspace in: USD or NGN.",
+			"address": "The postal address invoices print. An empty string removes it.",
+			"billing_email": "Where receipts and invoices go. An empty string sends them to the teammate " +
+				"who saves the card.",
+			"country":    "The country invoices print, as a two-letter ISO code. An empty string removes it.",
+			"currency":   "The currency to bill the workspace in: USD or NGN.",
+			"legal_name": "The company name invoices print. An empty string removes it.",
+			"tax_id":     "The tax ID invoices print. An empty string removes it.",
+		},
+		"BillingCardUpdateBody": {
+			"is_default": "Send true to make the card the one invoices are charged to first.",
 		},
 		"BillingCardCheckConfirmationBody": {
 			"reference": "The reference the checkout returned with, from the page's reference query parameter.",

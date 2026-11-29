@@ -598,6 +598,10 @@ type BillingAccount struct {
 	Currency          string     `json:"currency"`
 	PriceBook         string     `json:"price_book"`
 	BillingEmail      *string    `json:"billing_email"`
+	LegalName         string     `json:"legal_name"`
+	Address           string     `json:"address"`
+	Country           string     `json:"country"`
+	TaxID             string     `json:"tax_id"`
 	Gateway           string     `json:"gateway"`
 	GatewayCustomerID *string    `json:"gateway_customer_id"`
 	Status            string     `json:"status"`

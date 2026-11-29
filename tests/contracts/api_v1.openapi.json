@@ -5522,6 +5522,10 @@
       "BillingAccount": {
         "additionalProperties": false,
         "properties": {
+          "address": {
+            "description": "The postal address invoices print, as lines of text. Empty prints none.",
+            "type": "string"
+          },
           "billing_email": {
             "description": "Where receipts and invoices go. Null sends them to the teammate who saved the card.",
             "type": [
@@ -5547,8 +5551,16 @@
               "null"
             ]
           },
+          "country": {
+            "description": "The country invoices print, as a two-letter ISO code such as NG. Empty prints none.",
+            "type": "string"
+          },
           "currency": {
             "description": "The currency the workspace is billed in: USD or NGN.",
+            "type": "string"
+          },
+          "legal_name": {
+            "description": "The company name invoices print. Empty prints the workspace's name.",
             "type": "string"
           },
           "object": {
@@ -5562,6 +5574,10 @@
           "status": {
             "description": "Where billing stands: free, card_on_file, past_due or suspended.",
             "type": "string"
+          },
+          "tax_id": {
+            "description": "The tax ID invoices print, such as a TIN or VAT number. Empty prints none.",
+            "type": "string"
           }
         },
         "required": [
@@ -5570,6 +5586,10 @@
           "price_book",
           "status",
           "billing_email",
+          "legal_name",
+          "address",
+          "country",
+          "tax_id",
           "card_required_at",
           "cards"
         ],
@@ -5648,6 +5668,19 @@
         ],
         "type": "object"
       },
+      "BillingCardUpdateBody": {
+        "additionalProperties": false,
+        "properties": {
+          "is_default": {
+            "description": "Is default: true or false.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "is_default"
+        ],
+        "type": "object"
+      },
       "BillingCheckout": {
         "additionalProperties": false,
         "properties": {
@@ -5669,6 +5702,21 @@
       "BillingUpdateBody": {
         "additionalProperties": false,
         "properties": {
+          "address": {
+            "description": "Address: text of at most 500 characters.",
+            "maxLength": 500,
+            "type": "string"
+          },
+          "billing_email": {
+            "description": "Billing email: text of at most 320 characters.",
+            "maxLength": 320,
+            "type": "string"
+          },
+          "country": {
+            "description": "Country: text of at most 2 characters.",
+            "maxLength": 2,
+            "type": "string"
+          },
           "currency": {
             "description": "A three-letter currency code, such as USD.",
             "enum": [
@@ -5676,11 +5724,18 @@
               "NGN"
             ],
             "type": "string"
+          },
+          "legal_name": {
+            "description": "Legal name: text of at most 200 characters.",
+            "maxLength": 200,
+            "type": "string"
+          },
+          "tax_id": {
+            "description": "Tax id: the id of the tax, as the tool that lists them shows it.",
+            "maxLength": 50,
+            "type": "string"
           }
         },
-        "required": [
-          "currency"
-        ],
         "type": "object"
       },
       "Branding": {
@@ -54520,7 +54575,7 @@
         "x-internal": true
       },
       "patch": {
-        "description": "Changes the currency the workspace is billed in, USD or NGN. Takes an owner or an admin. Returns the billing account as it is now.",
+        "description": "Changes the currency the workspace is billed in, USD or NGN, and the details its invoices print. Takes an owner or an admin. Returns the billing account as it is now.",
         "operationId": "billing.update",
         "requestBody": {
           "content": {
@@ -54554,7 +54609,7 @@
             "description": "Error"
           }
         },
-        "summary": "Change the billing currency",
+        "summary": "Change the workspace's billing",
         "x-abilities": [
           "billing:write"
         ],
@@ -54631,6 +54686,104 @@
           }
         },
         "summary": "Start saving a card",
+        "x-abilities": [
+          "billing:write"
+        ],
+        "x-internal": true
+      }
+    },
+    "/billing/cards/{card}": {
+      "delete": {
+        "description": "Removes a saved card. The workspace keeps at least one; removing the default moves it to another card. Returns the billing account with the cards left.",
+        "operationId": "billing.cards.destroy",
+        "parameters": [
+          {
+            "description": "The saved card (bpm_...) to remove.",
+            "in": "path",
+            "name": "card",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResourceBillingAccount"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseError"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Remove a saved card",
+        "x-abilities": [
+          "billing:write"
+        ],
+        "x-internal": true
+      },
+      "patch": {
+        "description": "Makes a saved card the one invoices are charged to first. Takes an owner or an admin. Returns the billing account with its cards.",
+        "operationId": "billing.cards.update",
+        "parameters": [
+          {
+            "description": "The saved card (bpm_...) to charge first.",
+            "in": "path",
+            "name": "card",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BillingCardUpdateBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResourceBillingAccount"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseError"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Make a card the default",
         "x-abilities": [
           "billing:write"
         ],

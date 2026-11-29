@@ -262,7 +262,7 @@ function SignedInShell({
   const [bellOpen, setBellOpen] = useState(false);
   const openBell = useCallback(() => setBellOpen(true), []);
   const sections = inSettings
-    ? settingsSections()
+    ? settingsSections({ billing: me?.instance?.edition === "cloud" })
     : appSections(
         counts?.views.mine.open,
         bell?.unseen_count,

@@ -15,9 +15,19 @@ RETURNING *;
 -- the transaction.
 SELECT * FROM billing_accounts WHERE workspace_id = @workspace_id FOR UPDATE;
 
--- name: SetBillingCurrency :one
--- SetBillingCurrency changes the currency the workspace is billed in.
-UPDATE billing_accounts SET currency = @currency, updated_at = @now
+-- name: UpdateBillingAccount :one
+-- UpdateBillingAccount changes what the workspace's billing is set to:
+-- its currency and the details its invoices print. A null leaves a
+-- value as it is.
+UPDATE billing_accounts SET
+    currency = coalesce(sqlc.narg(currency), currency),
+    billing_email = CASE WHEN @set_billing_email::boolean THEN nullif(@billing_email::text, '')
+        ELSE billing_email END,
+    legal_name = coalesce(sqlc.narg(legal_name), legal_name),
+    address = coalesce(sqlc.narg(address), address),
+    country = coalesce(sqlc.narg(country), country),
+    tax_id = coalesce(sqlc.narg(tax_id), tax_id),
+    updated_at = @now
 WHERE workspace_id = @workspace_id
 RETURNING *;
 
@@ -122,3 +132,21 @@ RETURNING *;
 -- FinishBillingGatewayEvent records how processing the webhook ended.
 UPDATE billing_gateway_events SET status = @status, error = @error, processed_at = @now
 WHERE id = @id;
+
+-- name: LockBillingPaymentMethod :one
+-- LockBillingPaymentMethod returns one of the workspace's saved cards,
+-- locked for the transaction.
+SELECT * FROM billing_payment_methods
+WHERE workspace_id = @workspace_id AND id = @id AND deactivated_at IS NULL
+FOR UPDATE;
+
+-- name: MakeBillingPaymentMethodDefault :exec
+-- MakeBillingPaymentMethodDefault makes the card the one charged first.
+UPDATE billing_payment_methods SET is_default = true, updated_at = @now
+WHERE workspace_id = @workspace_id AND id = @id;
+
+-- name: DeactivateBillingPaymentMethod :exec
+-- DeactivateBillingPaymentMethod removes a saved card. The row stays,
+-- so charges made with it still name it.
+UPDATE billing_payment_methods SET deactivated_at = @now, is_default = false, updated_at = @now
+WHERE workspace_id = @workspace_id AND id = @id;

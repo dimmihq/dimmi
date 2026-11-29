@@ -166,6 +166,14 @@ Implement the rules published on `site/src/pages/pricing.tsx:50-56` and in terms
    - `paused`: email the customer the `authorization_url`.
    - Failed: go to dunning.
 
+### Several cards (owner, 2026-11-29)
+
+- A workspace may save several cards. The default card is charged first.
+- `ChargeInvoice` tries the default card, then every other saved card in turn, newest first, until one passes.
+- The card that passes becomes the default, so the next invoice starts with the card that works.
+- Only when every card fails does the invoice go to dunning.
+- The workspace keeps at least one card once it has one; removing the default makes the newest other card the default.
+
 ### Dunning
 
 - Retry on days 1, 3, 7 and 15 after the failure, each time against the default card and then the others.

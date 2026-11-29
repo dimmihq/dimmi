@@ -18,6 +18,9 @@ import "github.com/dimmihq/dimmi/framework/fault"
 Billing failures.
 
 ErrBillingCurrency refuses a currency dimmi does not bill in.
+ErrBillingEmail refuses a billing email that is not an address.
+ErrBillingCountry refuses a country that is not a two-letter code.
+ErrBillingLastCard refuses removing the workspace's only card.
 ErrBillingCardNotReusable answers a card check whose card cannot be
 charged again; the check is refunded. ErrBillingUnavailable answers on
 an install that does not bill. ErrBillingGateway answers when the
@@ -26,6 +29,12 @@ payment gateway refused or could not be reached.
 var (
 	ErrBillingCurrency = fault.New(fault.Invalid, "billing_currency_unsupported",
 		"dimmi bills in USD or NGN.")
+	ErrBillingEmail = fault.New(fault.Invalid, "billing_email_invalid",
+		"Enter a billing email like billing@company.com, or leave it empty.")
+	ErrBillingCountry = fault.New(fault.Invalid, "billing_country_invalid",
+		"Enter the country as a two-letter code, such as NG or US.")
+	ErrBillingLastCard = fault.New(fault.Invalid, "billing_last_card",
+		"Add another card before removing this one: invoices need a card to charge.")
 	ErrBillingCardNotReusable = fault.New(fault.Invalid, "billing_card_not_reusable",
 		"This card can't be charged again. Your check was refunded; try another card.")
 	ErrBillingUnavailable = fault.New(fault.NotFound, "billing_unavailable",

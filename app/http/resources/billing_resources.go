@@ -27,6 +27,10 @@ type BillingAccount struct {
 	PriceBook      string        `json:"price_book"`
 	Status         string        `json:"status"`
 	BillingEmail   *string       `json:"billing_email"`
+	LegalName      string        `json:"legal_name"`
+	Address        string        `json:"address"`
+	Country        string        `json:"country"`
+	TaxID          string        `json:"tax_id"`
 	CardRequiredAt *time.Time    `json:"card_required_at"`
 	Cards          []BillingCard `json:"cards"`
 }
@@ -70,6 +74,10 @@ func NewBillingAccount(a billing.Account) BillingAccount {
 		PriceBook:      a.Account.PriceBook,
 		Status:         a.Account.Status,
 		BillingEmail:   a.Account.BillingEmail,
+		LegalName:      a.Account.LegalName,
+		Address:        a.Account.Address,
+		Country:        a.Account.Country,
+		TaxID:          a.Account.TaxID,
 		CardRequiredAt: a.Account.CardRequiredAt,
 		Cards:          cards,
 	}

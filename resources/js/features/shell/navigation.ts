@@ -10,6 +10,7 @@ import {
   RiAlarmLine,
   RiArrowLeftLine,
   RiAtLine,
+  RiBankCardLine,
   RiBarChart2Line,
   RiBookOpenLine,
   RiChatQuoteLine,
@@ -446,6 +447,13 @@ export const settingsPages = {
     "/d/settings/single-sign-on",
     "Sign in through your company's identity provider.",
   ),
+  billing: page(
+    "settings-billing",
+    "Billing",
+    RiBankCardLine,
+    "/d/settings/billing",
+    "The card you pay with, your currency and invoice details.",
+  ),
   "audit-log": page(
     "settings-audit-log",
     "Audit log",
@@ -512,9 +520,10 @@ export function appSections(
  * its channels, AI, content, developers, and running the workspace. A
  * page is listed only once what it shows is real.
  */
-export function settingsSections(): DashboardNavSection[] {
+export function settingsSections(options: { billing?: boolean } = {}): DashboardNavSection[] {
   const pages = settingsPages;
   const admin = [
+    ...(options.billing ? [pages.billing] : []),
     pages.workspace,
     pages.members,
     pages.teams,
