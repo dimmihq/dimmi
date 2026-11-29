@@ -2,9 +2,8 @@
  * What a workspace without a card sees as it uses up the month's free
  * conversations. Past half of them, the sidebar shows owners and admins
  * how many are left and where to add a card. Once the workspace owes
- * money, the dashboard closes and this screen says why: how many free
- * conversations it had, what a card is for, what it costs to add one,
- * and that nothing customers see has stopped. Only owners and admins
+ * money, the dashboard closes and this screen says why, briefly, and
+ * that nothing customers see has stopped. Only owners and admins
  * can add a card, so everyone else is told to ask one of them.
  */
 import { RiArrowRightSLine } from "@remixicon/react";
@@ -12,6 +11,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 
 import { Button } from "@/components/base/buttons/button";
+import { Notification } from "@/components/base/notification/notification";
 import { ProgressBar, ProgressTrack } from "@/components/base/progress/progress";
 import { type BillingUsage, billingQuery, billingUsageQuery, conversationsUsed } from "@/lib/api/billing";
 import { callerQuery } from "@/lib/api/workspace";
@@ -48,29 +48,21 @@ function FreeUsed({ usage }: { usage: BillingUsage }) {
 }
 
 /*
- * Reason is one line of why the workspace needs a card.
- */
-function Reason({ title, children }: { title: string; children: string }) {
-  return (
-    <li className="flex flex-col gap-0.5">
-      <span className="text-body-medium text-text-primary">{title}</span>
-      <span className="text-body-2-regular text-text-secondary">{children}</span>
-    </li>
-  );
-}
-
-/*
  * CardGatePanel is the screen over the dashboard while the workspace
  * waits for a card.
  */
 export function CardGatePanel() {
   const account = useAccount();
+  const name = account.workspace.name;
   const workspace = account.workspace.id;
   const canAdd = useCanAddCard(workspace);
   const { data: usage } = useQuery({ ...billingUsageQuery(workspace), enabled: canAdd });
   const navigate = useNavigate();
   const free = usage?.free_conversations ?? 100;
   const past = usage ? conversationsUsed(usage) > free : true;
+  const why = past
+    ? `${name} used its ${free} free conversations this month.`
+    : `Broadcasts are billed, so ${name} needs a card before sending one.`;
 
   return (
     <div role="alert" className="flex h-full min-w-0 flex-1 items-center justify-center overflow-y-auto p-6">
@@ -80,33 +72,19 @@ export function CardGatePanel() {
             {canAdd ? "Add a card to keep using dimmi" : "This workspace needs a card"}
           </h1>
           <p className="text-body-regular text-text-secondary">
-            {past
-              ? `${account.workspace.name} used all ${free} of this month's free conversations. Everything after them is billed, so dimmi needs a card on file before the dashboard opens again.`
-              : `Broadcasts are billed by the email, so dimmi needs a card on file before ${account.workspace.name} sends one. The dashboard opens again as soon as a card is added.`}
+            {canAdd ? `${why} Add a card to open the dashboard again.` : `${why} Ask an owner or admin to add a card.`}
           </p>
         </div>
 
         {usage ? <FreeUsed usage={usage} /> : null}
 
-        <ul className="flex flex-col gap-3">
-          <Reason title="Your customers notice nothing">
-            The messenger, AI agent, workflows, channels and webhooks keep running, and every new conversation is kept.
-            Only the dashboard waits.
-          </Reason>
-          {canAdd ? (
-            <Reason title="Adding a card takes a minute">
-              We make a small check on the card and refund it straight away. Nothing else is charged now.
-            </Reason>
-          ) : (
-            <Reason title="An owner or admin adds the card">
-              Only owners and admins can manage billing. We emailed them; ask one of them to add a card in Settings,
-              Billing.
-            </Reason>
-          )}
-          <Reason title="You pay for what you use, once a month">
-            On the 1st we invoice last month's usage and charge the card. The first conversations every month stay free.
-          </Reason>
-        </ul>
+        <Notification
+          status="information"
+          title="Your customers notice nothing"
+          description="Messenger, AI agent and automations keep running."
+          dismissible={false}
+          className="w-full"
+        />
 
         {canAdd ? (
           <div className="flex flex-wrap items-center gap-2">
