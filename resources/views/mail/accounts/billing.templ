@@ -1,0 +1,44 @@
+package accounts
+
+import "github.com/dimmihq/dimmi/framework/i18n"
+
+/*
+BillingReceipt tells an owner or admin a month's invoice was paid: how
+much, with which card, and where to read it. The invoice is attached.
+*/
+
+templ BillingReceipt(name, workspace, number, month, total, card, invoiceURL string) {
+	@layout(i18n.T(ctx, "mail.billing_receipt.subject", i18n.Args{"month": month, "workspace": workspace})) {
+		@greeting(name)
+		<p>{ i18n.T(ctx, "mail.billing_receipt.intro", i18n.Args{"workspace": workspace, "month": month, "total": total, "card": card}) }</p>
+		<p>{ i18n.T(ctx, "mail.billing_receipt.attached", i18n.Args{"number": number}) }</p>
+		@button(invoiceURL, i18n.T(ctx, "mail.billing_receipt.action", nil))
+	}
+}
+
+/*
+BillingPaymentAction tells an owner or admin their bank wants them to
+confirm a month's payment, and where to do it.
+*/
+
+templ BillingPaymentAction(name, workspace, month, total, confirmURL string) {
+	@layout(i18n.T(ctx, "mail.billing_payment_action.subject", i18n.Args{"month": month, "workspace": workspace})) {
+		@greeting(name)
+		<p>{ i18n.T(ctx, "mail.billing_payment_action.intro", i18n.Args{"workspace": workspace, "month": month, "total": total}) }</p>
+		@button(confirmURL, i18n.T(ctx, "mail.billing_payment_action.action", nil))
+	}
+}
+
+/*
+BillingPaymentFailed tells an owner or admin every card on file was
+declined for a month's invoice, and where to add one that works.
+*/
+
+templ BillingPaymentFailed(name, workspace, month, total, billingURL string) {
+	@layout(i18n.T(ctx, "mail.billing_payment_failed.subject", i18n.Args{"month": month, "workspace": workspace})) {
+		@greeting(name)
+		<p>{ i18n.T(ctx, "mail.billing_payment_failed.intro", i18n.Args{"workspace": workspace, "month": month, "total": total}) }</p>
+		<p>{ i18n.T(ctx, "mail.billing_payment_failed.next", nil) }</p>
+		@button(billingURL, i18n.T(ctx, "mail.billing_payment_failed.action", nil))
+	}
+}

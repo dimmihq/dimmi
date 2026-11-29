@@ -4,12 +4,19 @@
  * such as one waiting on a one-time code, links to the page that
  * finishes it.
  */
-import { RiArrowLeftLine } from "@remixicon/react";
-import { useQuery } from "@tanstack/react-query";
+import { RiArrowLeftLine, RiDownload2Line } from "@remixicon/react";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { Badge } from "@/components/base/badges/badge";
 import { Button } from "@/components/base/buttons/button";
-import { type BillingInvoice, billingInvoiceQuery, formatMonth, invoiceStatus } from "@/lib/api/billing";
+import { toast } from "@/components/base/toast/toast";
+import {
+  type BillingInvoice,
+  billingInvoiceQuery,
+  downloadInvoicePDF,
+  formatMonth,
+  invoiceStatus,
+} from "@/lib/api/billing";
 
 import { BillingLines } from "../billing-lines";
 import { Empty, PageSkeleton, Row, Section, SettingsPage } from "../layout";
@@ -33,9 +40,26 @@ function statusDetail(invoice: BillingInvoice): string {
   }
 }
 
+/*
+ * save hands a downloaded file to the browser.
+ */
+function save(blob: Blob, name: string) {
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = name;
+  link.click();
+  URL.revokeObjectURL(url);
+}
+
 export function BillingInvoiceSettings({ invoice: id }: { invoice: string }) {
   const workspace = useAccount().workspace.id;
   const { data: invoice, error } = useQuery(billingInvoiceQuery(workspace, id));
+  const download = useMutation({
+    mutationFn: () => downloadInvoicePDF(workspace, id),
+    onSuccess: (file) => save(file.blob, file.filename),
+    onError: (failure) => toast.error(failureText(failure)),
+  });
 
   if (error) {
     return (
@@ -56,11 +80,22 @@ export function BillingInvoiceSettings({ invoice: id }: { invoice: string }) {
       title={`Invoice ${invoice.number}`}
       description={formatMonth(invoice.period_start)}
       actions={
-        <Link to="/d/settings/$section" params={{ section: "billing" }}>
-          <Button size="small" variant="secondary" leadingIcon={RiArrowLeftLine}>
-            Billing
+        <>
+          <Link to="/d/settings/$section" params={{ section: "billing" }}>
+            <Button size="small" variant="secondary" leadingIcon={RiArrowLeftLine}>
+              Billing
+            </Button>
+          </Link>
+          <Button
+            size="small"
+            variant="secondary"
+            leadingIcon={RiDownload2Line}
+            loading={download.isPending}
+            onClick={() => download.mutate()}
+          >
+            Download PDF
           </Button>
-        </Link>
+        </>
       }
     >
       <Section title="Status">

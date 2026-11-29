@@ -88,3 +88,11 @@ INSERT INTO billing_charges (
     @workspace_id, @gateway, 'invoice', @reference, @amount_minor, @currency, @payment_method_id, @invoice_id
 )
 RETURNING *;
+
+-- name: ListBillingRecipients :many
+-- ListBillingRecipients returns the active owners and admins who hear
+-- about the workspace's invoices when it has no billing email.
+SELECT sqlc.embed(u) FROM workspace_members m
+JOIN users u ON u.id = m.user_id
+WHERE m.workspace_id = @workspace_id AND m.role IN ('owner', 'admin') AND m.status = 'active'
+ORDER BY m.created_at, m.id;

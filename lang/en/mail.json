@@ -264,6 +264,23 @@
     "error": "What went wrong: {{.error}}",
     "action": "Open the source"
   },
+  "billing_receipt": {
+    "subject": "Your dimmi receipt for {{.month}} ({{.workspace}})",
+    "intro": "We charged {{.total}} for {{.workspace}}'s usage in {{.month}} to {{.card}}. Thanks for using dimmi.",
+    "attached": "Invoice {{.number}} is attached as a PDF for your records.",
+    "action": "View the invoice"
+  },
+  "billing_payment_action": {
+    "subject": "Confirm your {{.month}} payment for {{.workspace}}",
+    "intro": "Your bank wants you to confirm the {{.total}} payment for {{.workspace}}'s usage in {{.month}}. It takes a minute, usually with a code from your bank.",
+    "action": "Confirm payment"
+  },
+  "billing_payment_failed": {
+    "subject": "Payment failed for {{.workspace}}'s {{.month}} invoice",
+    "intro": "We couldn't charge {{.total}} for {{.workspace}}'s usage in {{.month}}: every card on file was declined.",
+    "next": "Add a card that works, or check with your bank. Your AI agent, messenger and workflows keep running in the meantime.",
+    "action": "Update payment method"
+  },
   "email_sending_paused": {
     "subject": "Bulk email paused for {{.workspace}}",
     "intro": "dimmi paused broadcasts, series and rating emails for {{.workspace}} to protect the addresses you send from. Replies to customers still go out.",

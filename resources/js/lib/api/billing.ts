@@ -7,7 +7,7 @@
  */
 import { queryOptions } from "@tanstack/react-query";
 
-import { request } from "./client";
+import { request, requestFile } from "./client";
 
 export type BillingCurrency = "USD" | "NGN";
 
@@ -170,6 +170,13 @@ export function billingInvoicesQuery(workspace: string) {
     queryFn: () => request<BillingInvoice[]>("GET", "/billing/invoices", undefined, { workspace }),
     retry: false,
   });
+}
+
+/*
+ * downloadInvoicePDF fetches an invoice as a PDF file.
+ */
+export function downloadInvoicePDF(workspace: string, invoice: string) {
+  return requestFile(`/billing/invoices/${invoice}/pdf`, "application/pdf", { workspace });
 }
 
 export function billingInvoiceQuery(workspace: string, invoice: string) {

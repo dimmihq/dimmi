@@ -25,6 +25,8 @@ import (
 	"github.com/dimmihq/dimmi/app"
 	"github.com/dimmihq/dimmi/app/billing"
 	"github.com/dimmihq/dimmi/app/drivers/billing/paystack"
+	"github.com/dimmihq/dimmi/app/drivers/pdf"
+	appmail "github.com/dimmihq/dimmi/app/mail"
 )
 
 /*
@@ -41,9 +43,12 @@ func bootBillingGateway(a *app.App) error {
 
 	a.Billing = &billing.Billing{
 		DB: a.DB, Keys: a.Keys, Queue: a.Queue, Clock: a.Clock, Gateway: gateway,
-		PriceBook: cfg.PriceBook,
+		Mail: a.Mail, Documents: pdf.Renderer{}, PriceBook: cfg.PriceBook,
 		ReturnURL: strings.TrimRight(a.Application.Config.App.URL, "/") + "/d/settings/billing",
+		AppURL:    strings.TrimRight(a.Application.Config.App.URL, "/") + "/d",
+		Issuer:    billing.Issuer{Name: cfg.Issuer.Name, Address: cfg.Issuer.Address, TaxID: cfg.Issuer.TaxID},
 	}
+	appmail.RegisterBillingMail(a.Mail)
 
 	if _, err := billing.LoadPriceBook(cfg.PriceBook); err != nil {
 		return fmt.Errorf("billing price book: %w", err)

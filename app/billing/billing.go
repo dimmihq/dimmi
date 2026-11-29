@@ -10,7 +10,7 @@ import (
 	"github.com/dimmihq/dimmi/framework/database"
 	"github.com/dimmihq/dimmi/framework/encryption"
 	"github.com/dimmihq/dimmi/framework/ids"
-	fmail "github.com/dimmihq/dimmi/framework/mail"
+	"github.com/dimmihq/dimmi/framework/mail"
 	"github.com/dimmihq/dimmi/framework/queue"
 	"github.com/dimmihq/dimmi/framework/tenancy"
 
@@ -36,16 +36,21 @@ const (
 
 /*
 Billing is dimmi Cloud's billing: one gateway, the price book new
-workspaces start on, and where a checkout returns to.
+workspaces start on, where a checkout returns to, the dashboard's
+address its mail links to, and who issues the invoices.
 */
 type Billing struct {
 	DB        *database.DB
 	Keys      *encryption.Keys
 	Queue     *queue.Queue
 	Clock     clock.Clock
+	Mail      *mail.Manager
+	Documents DocumentRenderer
 	Gateway   Gateway
 	PriceBook string
 	ReturnURL string
+	AppURL    string
+	Issuer    Issuer
 }
 
 /*
@@ -105,7 +110,7 @@ is not a two-letter code. Either may be empty, to clear it.
 */
 func (c Changes) check() error {
 	if email := deref(c.BillingEmail); email != "" {
-		if address, err := fmail.ParseAddress(email); err != nil || address.Email != email {
+		if address, err := mail.ParseAddress(email); err != nil || address.Email != email {
 			return exceptions.ErrBillingEmail
 		}
 	}

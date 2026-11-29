@@ -26,7 +26,18 @@ workspace keeps the book it started on until it is moved.
 type BillingConfig struct {
 	Gateway   string         `koanf:"gateway"    default:"paystack"`
 	PriceBook string         `koanf:"price_book" default:"2026-12"`
+	Issuer    IssuerConfig   `koanf:"issuer"`
 	Paystack  PaystackConfig `koanf:"paystack"`
+}
+
+/*
+IssuerConfig is who issues dimmi Cloud's invoices, printed at the top of
+each: the legal name, the address as lines, and the tax ID.
+*/
+type IssuerConfig struct {
+	Name    string `koanf:"name"    default:"dimmi"`
+	Address string `koanf:"address"`
+	TaxID   string `koanf:"tax_id"`
 }
 
 /*

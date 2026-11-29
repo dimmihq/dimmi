@@ -306,6 +306,62 @@ func (q *Queries) ListBillingInvoices(ctx context.Context, arg ListBillingInvoic
 	return items, nil
 }
 
+const listBillingRecipients = `-- name: ListBillingRecipients :many
+SELECT u.id, u.name, u.email, u.email_verified_at, u.password_hash, u.two_factor_confirmed_at, u.avatar_path, u.locale, u.timezone, u.last_seen_at, u.created_at, u.updated_at, u.deleted_at, u.password_changed_at, u.risk_flags, u.created_via, u.preferences, u.managed_by_organization_id, u.terms_version, u.terms_accepted_at, u.terms_accepted_ip, u.terms_accepted_user_agent FROM workspace_members m
+JOIN users u ON u.id = m.user_id
+WHERE m.workspace_id = $1 AND m.role IN ('owner', 'admin') AND m.status = 'active'
+ORDER BY m.created_at, m.id
+`
+
+type ListBillingRecipientsRow struct {
+	User User `json:"user"`
+}
+
+// ListBillingRecipients returns the active owners and admins who hear
+// about the workspace's invoices when it has no billing email.
+func (q *Queries) ListBillingRecipients(ctx context.Context, workspaceID ids.UUID) ([]ListBillingRecipientsRow, error) {
+	rows, err := q.db.Query(ctx, listBillingRecipients, workspaceID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListBillingRecipientsRow
+	for rows.Next() {
+		var i ListBillingRecipientsRow
+		if err := rows.Scan(
+			&i.User.ID,
+			&i.User.Name,
+			&i.User.Email,
+			&i.User.EmailVerifiedAt,
+			&i.User.PasswordHash,
+			&i.User.TwoFactorConfirmedAt,
+			&i.User.AvatarPath,
+			&i.User.Locale,
+			&i.User.Timezone,
+			&i.User.LastSeenAt,
+			&i.User.CreatedAt,
+			&i.User.UpdatedAt,
+			&i.User.DeletedAt,
+			&i.User.PasswordChangedAt,
+			&i.User.RiskFlags,
+			&i.User.CreatedVia,
+			&i.User.Preferences,
+			&i.User.ManagedByOrganizationID,
+			&i.User.TermsVersion,
+			&i.User.TermsAcceptedAt,
+			&i.User.TermsAcceptedIp,
+			&i.User.TermsAcceptedUserAgent,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listCarriedBillingInvoices = `-- name: ListCarriedBillingInvoices :many
 SELECT id, workspace_id, number, period_start, period_end, currency, price_book, status, subtotal_minor, total_minor, details, rolled_into_id, checkout_url, attempts, last_attempt_at, paid_at, paid_with_id, created_at, updated_at FROM billing_invoices
 WHERE workspace_id = $1 AND status = 'carried' AND rolled_into_id IS NULL

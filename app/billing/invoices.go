@@ -277,6 +277,25 @@ func (b *Billing) ChargeInvoice(ctx context.Context, workspaceID, invoiceID ids.
 		return nil
 	}
 
+	if done, err := b.tryCards(ctx, invoice, cards, email); err != nil || done {
+		return err
+	}
+
+	pastDue := models.RecordBillingInvoiceAttemptParams{Status: InvoicePastDue}
+	if err := b.recordAttempt(ctx, invoice, pastDue); err != nil {
+		return err
+	}
+
+	return b.sendPaymentFailed(ctx, invoice)
+}
+
+/*
+tryCards tries each card in the invoice's currency in turn, and reports
+whether one ended the run.
+*/
+func (b *Billing) tryCards(
+	ctx context.Context, invoice models.BillingInvoice, cards []models.BillingPaymentMethod, email string,
+) (bool, error) {
 	for _, card := range cards {
 		if card.Currency != invoice.Currency {
 			continue
@@ -284,11 +303,11 @@ func (b *Billing) ChargeInvoice(ctx context.Context, workspaceID, invoiceID ids.
 
 		done, err := b.chargeCard(ctx, invoice, card, email)
 		if err != nil || done {
-			return err
+			return done, err
 		}
 	}
 
-	return b.recordAttempt(ctx, invoice, models.RecordBillingInvoiceAttemptParams{Status: InvoicePastDue})
+	return false, nil
 }
 
 /*
@@ -333,9 +352,13 @@ func (b *Billing) chargeCard(
 	case PaymentSucceeded:
 		return true, b.settleInvoice(ctx, invoice, card, payment.PaidAt)
 	case PaymentPending:
-		return true, b.recordAttempt(ctx, invoice, models.RecordBillingInvoiceAttemptParams{
+		if err := b.recordAttempt(ctx, invoice, models.RecordBillingInvoiceAttemptParams{
 			Status: InvoiceOpen, CheckoutUrl: optional(payment.CheckoutURL),
-		})
+		}); err != nil {
+			return true, err
+		}
+
+		return true, b.sendPaymentAction(ctx, invoice, payment.CheckoutURL)
 	case PaymentFailed, PaymentAbandoned:
 		return false, nil
 	}
@@ -382,9 +405,13 @@ func (b *Billing) settleInvoice(
 		return err
 	}
 
-	return b.inWorkspace(ctx, invoice.WorkspaceID, func(ctx context.Context, q *models.Queries) error {
+	if err := b.inWorkspace(ctx, invoice.WorkspaceID, func(ctx context.Context, q *models.Queries) error {
 		return b.makeDefault(ctx, q, card)
-	})
+	}); err != nil {
+		return err
+	}
+
+	return b.sendReceipt(ctx, invoice.ID, invoice.WorkspaceID, card)
 }
 
 func (b *Billing) recordAttempt(

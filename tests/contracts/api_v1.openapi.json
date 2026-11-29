@@ -55145,6 +55145,69 @@
         "x-internal": true
       }
     },
+    "/billing/invoices/{invoice}/pdf": {
+      "get": {
+        "description": "Downloads one invoice as a PDF, with the details it prints and every line. Returns the invoice as a PDF file.",
+        "operationId": "billing.invoices.pdf.show",
+        "parameters": [
+          {
+            "description": "The invoice (bivc_...) to download.",
+            "in": "path",
+            "name": "invoice",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "contentEncoding": "base64",
+                  "type": "string"
+                }
+              }
+            },
+            "description": "OK",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Content-Disposition": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Content-Type": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseError"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Download an invoice",
+        "x-abilities": [
+          "billing:read"
+        ],
+        "x-internal": true
+      }
+    },
     "/billing/usage": {
       "get": {
         "description": "Reads what the workspace used so far this month and what it comes to, line by line, on its price book and in its currency. Returns the counts, the bill's lines and its total so far.",

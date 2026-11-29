@@ -1142,6 +1142,12 @@ integrations:
 billing:
   gateway: paystack  # DIMMI_BILLING__GATEWAY
   price_book: 2026-12  # DIMMI_BILLING__PRICE_BOOK
+  # IssuerConfig is who issues dimmi Cloud's invoices, printed at the top of
+  # each: the legal name, the address as lines, and the tax ID.
+  issuer:
+    name: dimmi  # DIMMI_BILLING__ISSUER__NAME
+    address: ""  # DIMMI_BILLING__ISSUER__ADDRESS
+    tax_id: ""  # DIMMI_BILLING__ISSUER__TAX_ID
   # PaystackConfig is dimmi's Paystack integration. SecretKey calls the API
   # and may be a restricted key; WebhookSecret checks the Paystack-Signature
   # header on events. URL is the API's base address, changed only in tests.

@@ -44,6 +44,8 @@ func billingRoutes(workspace *routing.Router, a *app.App) {
 		Ability("billing:read")
 	routing.Get(workspace, "/billing/invoices/{invoice}", "billing.invoices.show", c.ShowInvoice).Internal().
 		Ability("billing:read")
+	routing.Get(workspace, "/billing/invoices/{invoice}/pdf", "billing.invoices.pdf.show", c.ShowInvoicePDF).
+		Internal().Ability("billing:read")
 	routing.Patch(workspace, "/billing/cards/{card}", "billing.cards.update", c.UpdateCard).Internal().
 		Ability("billing:write")
 	routing.Delete(workspace, "/billing/cards/{card}", "billing.cards.destroy", c.DestroyCard).Internal().

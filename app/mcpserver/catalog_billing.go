@@ -73,6 +73,12 @@ func billingUsageDocs() map[string]Doc {
 			Use:     "Lists the workspace's monthly invoices, newest first.",
 			Returns: "each invoice's number, month, total and whether it is paid.",
 		},
+		"billing.invoices.pdf.show": {
+			Title:   "Download an invoice",
+			Use:     "Downloads one invoice as a PDF, with the details it prints and every line.",
+			Returns: "the invoice as a PDF file.",
+			Params:  map[string]string{"invoice": "The invoice (bivc_...) to download."},
+		},
 		"billing.invoices.show": {
 			Title:   "Read an invoice",
 			Use:     "Reads one invoice with its lines.",
