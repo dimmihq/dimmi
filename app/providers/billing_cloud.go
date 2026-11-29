@@ -1,0 +1,74 @@
+//go:build cloud
+
+/*
+|--------------------------------------------------------------------------
+| Billing Provider
+|--------------------------------------------------------------------------
+|
+| dimmi Cloud bills workspaces through the payment gateway the config
+| names, Paystack first. Without the gateway's keys billing stays off
+| and its routes answer billing_unavailable; production refuses to boot
+| without them (see cloud_guards.go). Self-hosted builds never compile
+| this file.
+|
+*/
+
+package providers
+
+import (
+	"fmt"
+	"strings"
+
+	"github.com/dimmihq/dimmi/framework/queue"
+
+	"github.com/dimmihq/dimmi/app"
+	"github.com/dimmihq/dimmi/app/billing"
+	"github.com/dimmihq/dimmi/app/drivers/billing/paystack"
+)
+
+/*
+bootBillingGateway builds billing on the configured gateway and registers the
+job that processes its webhooks.
+*/
+func bootBillingGateway(a *app.App) error {
+	cfg := a.Config.Billing
+
+	gateway, err := billingGateway(a)
+	if err != nil || gateway == nil {
+		return err
+	}
+
+	a.Billing = &billing.Billing{
+		DB: a.DB, Keys: a.Keys, Queue: a.Queue, Clock: a.Clock, Gateway: gateway,
+		PriceBook: cfg.PriceBook,
+		ReturnURL: strings.TrimRight(a.Application.Config.App.URL, "/") + "/settings/billing",
+	}
+
+	if _, err := billing.LoadPriceBook(cfg.PriceBook); err != nil {
+		return fmt.Errorf("billing price book: %w", err)
+	}
+
+	return queue.Register(a.Queue, &billing.ProcessGatewayEvent{Billing: a.Billing})
+}
+
+/*
+billingGateway returns the configured gateway, or nil when its keys are
+not set.
+*/
+func billingGateway(a *app.App) (billing.Gateway, error) {
+	cfg := a.Config.Billing
+
+	switch cfg.Gateway {
+	case paystack.Name:
+		if !cfg.Paystack.Configured() {
+			return nil, nil
+		}
+
+		return paystack.New(a.HTTP, paystack.Options{
+			URL: cfg.Paystack.URL, SecretKey: cfg.Paystack.SecretKey, WebhookSecret: cfg.Paystack.WebhookSecret,
+			Now: a.Clock.Now,
+		}), nil
+	default:
+		return nil, fmt.Errorf("billing: unknown gateway %q", cfg.Gateway)
+	}
+}

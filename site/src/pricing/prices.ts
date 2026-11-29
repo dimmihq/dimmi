@@ -14,26 +14,28 @@
  * each at a typical run.
  */
 
+import book from "../../../resources/billing/price-books/2026-12.json";
+
 export type Band = { upTo: number; ai: number; human: number };
 
-/* Prices in cents for the conversations up to each band's limit. */
-export const BANDS: Band[] = [
-  { upTo: 500, ai: 15, human: 7.5 },
-  { upTo: 1000, ai: 12, human: 6 },
-  { upTo: 2500, ai: 8, human: 2 },
-  { upTo: 5000, ai: 5, human: 1.5 },
-  { upTo: 10000, ai: 5, human: 1 },
-];
+/*
+ * The site shows the price book new workspaces are billed on, in USD.
+ * Every price lives in that one file, which the billing code reads too.
+ */
+const usd = book.currencies.USD;
 
-export const FREE_CONVERSATIONS = 100;
-export const PUBLISHED_LIMIT = 10000;
-export const EMAIL_PER_THOUSAND = 0.5;
+/* Prices in cents for the conversations up to each band's limit. */
+export const BANDS: Band[] = usd.bands.map((band) => ({ upTo: band.up_to, ai: band.ai, human: band.human }));
+
+export const FREE_CONVERSATIONS = usd.free_conversations;
+export const PUBLISHED_LIMIT = usd.published_limit;
+export const EMAIL_PER_THOUSAND = usd.email_per_thousand / usd.minor_unit;
 
 /* AI credits: model cost times the markup, with a free allowance in dollars. */
-export const CREDIT_MARKUP = 2;
-export const FREE_CREDITS = 2;
+export const CREDIT_MARKUP = usd.credit_markup;
+export const FREE_CREDITS = usd.free_credits / usd.minor_unit;
 /* Cents a typical run spends on dimmi's model, markup included. */
-export const TYPICAL_OPERATOR_RUN = 5;
+export const TYPICAL_OPERATOR_RUN = usd.typical_operator_run;
 
 /* Dollars for `count` conversations of one type, starting after `skip` free ones. */
 function graduated(count: number, skip: number, price: (band: Band) => number): number {

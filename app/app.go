@@ -20,6 +20,7 @@ package app
 
 import (
 	"cmp"
+	"github.com/dimmihq/dimmi/app/billing"
 	"io/fs"
 	"maps"
 	"net/url"
@@ -122,6 +123,7 @@ type App struct {
 	Retention             contracts.RetentionGuard
 	Entitlements          contracts.Entitlements
 	BillingStatus         contracts.BillingStatus
+	Billing               *billing.Billing
 	Knowledge             contracts.Knowledge
 	LLM                   *managers.LLMManager
 	Embeddings            *managers.EmbeddingsManager

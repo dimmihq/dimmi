@@ -83,6 +83,35 @@ Rules around it:
 - **Calculator:** the site's calculator prices a typical Operator thread at 5¢ and a simulation at 3¢, both estimates. Replace them with medians from staging once there is real usage.
 - **Metering:** credits come from the existing run ledger. Each Operator, routine and simulation run writes a `billable_events` row of kind `ai_credits` with its cost micros. This is simpler than conversation counting.
 
+## Gateways and price books (owner, 2026-11-29)
+
+- **Gateway behind an interface.** `app/billing` talks to a `Gateway` interface; Paystack is one driver in its own package. Tables say `gateway`, `gateway_customer_id`, `token_encrypted` and `fingerprint`, never Paystack names. Webhooks go through a per-gateway adapter into one `billing_gateway_events` inbox. `billing.gateway` picks the driver.
+- **Prices live in one place.** Every price, allowance and threshold, in every currency, is in `resources/billing/price-books/<id>.json`. The site and the Go rater both read it.
+- **Price books are versioned.** Each book has an id (`2026-12`) and a `model` (`usage` today; a subscription model can be added later). `billing.price_book` names the book new workspaces get, and `billing_accounts.price_book` pins each workspace to its own. Changing prices means adding a book: existing workspaces stay where they are until they are moved on purpose.
+
+## Naira billing (owner, 2026-11-29)
+
+Workspaces pick USD or NGN. The currency is a billing setting that applies from the next month, never mid-month. It defaults to NGN for a Nigerian card and USD otherwise. USD charging waits for Paystack to enable USD on the integration; NGN works now.
+
+Naira has its own price book, set for the local market rather than converted. It starts at ₦100 per AI conversation, so 300 conversations come to about ₦30,000 (about $20).
+
+| Conversations a month | AI | Human, or AI on own key |
+|---|---|---|
+| First 100 | free | free |
+| 101–500 | ₦100 | ₦50 |
+| 501–1,000 | ₦80 | ₦40 |
+| 1,001–2,500 | ₦55 | ₦15 |
+| 2,501–5,000 | ₦35 | ₦10 |
+| 5,001–10,000 | ₦35 | ₦7 |
+
+- **Free AI credits:** ₦3,000 a month. Credits are model cost × 2, converted at the month's rate.
+- **Email:** ₦750 per 1,000 sends.
+- **Carry-over threshold:** months under ₦15,000 roll into the next one.
+- **Card check:** ₦100, refunded straight away.
+- **Pricing page:** a USD / NGN toggle above the calculator. The competitor comparison stays in USD.
+
+Money is stored in minor units of the invoice's currency (kobo or cents) on invoices, with the currency on every money row.
+
 ## Data model
 
 | Table | Purpose |

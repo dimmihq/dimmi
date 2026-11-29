@@ -93,6 +93,7 @@ func schemaTextPartsFromConversationRating() []map[string]map[string]string {
 		schemaTextsFromHelpCenterLanguages(),
 		schemaTextsFromHelpCenterTheme(),
 		schemaTextsFromEmailSending(),
+		schemaTextsFromBilling(),
 		schemaTextsFromEmailSignatureRendering(),
 		schemaTextsFromEventDefinition(),
 		schemaTextsFromFeedbackBoard(),

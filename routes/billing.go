@@ -1,0 +1,51 @@
+/*
+|--------------------------------------------------------------------------
+| Billing Routes
+|--------------------------------------------------------------------------
+|
+| A workspace's billing on dimmi Cloud: its account and currency, and the
+| card check that saves a card. They are internal to the dashboard. The
+| payment gateway's events arrive at /webhooks/billing, signed by the
+| gateway. On an install that does not bill, they answer that billing is
+| unavailable.
+|
+*/
+
+package routes
+
+import (
+	fhttp "github.com/dimmihq/dimmi/framework/http"
+	"github.com/dimmihq/dimmi/framework/routing"
+
+	"github.com/dimmihq/dimmi/app"
+	v1 "github.com/dimmihq/dimmi/app/http/controllers/api/v1"
+	"github.com/dimmihq/dimmi/app/http/controllers/webhooks"
+)
+
+/*
+billingWebhookBytes caps a gateway event's body.
+*/
+const billingWebhookBytes = 1 << 20
+
+/*
+billingRoutes declares the workspace's billing routes.
+*/
+func billingRoutes(workspace *routing.Router, a *app.App) {
+	c := &v1.BillingController{Billing: a.Billing}
+
+	routing.Get(workspace, "/billing", "billing.show", c.Show).Internal().Ability("billing:read")
+	routing.Patch(workspace, "/billing", "billing.update", c.Update).Internal().Ability("billing:write")
+	routing.Post(workspace, "/billing/card-checks", "billing.card-checks.store", c.StoreCardCheck).
+		Internal().Ability("billing:write").Status(fhttp.StatusCreated)
+	routing.Post(workspace, "/billing/card-check-confirmations", "billing.card-check-confirmations.store",
+		c.StoreCardCheckConfirmation).Internal().Ability("billing:write").Status(fhttp.StatusOK)
+}
+
+/*
+billingWebhookRoutes declares where the payment gateway sends events.
+*/
+func billingWebhookRoutes(a *app.App) {
+	c := &webhooks.BillingController{Billing: a.Billing, MaxBytes: billingWebhookBytes}
+
+	a.Router.Handle(fhttp.MethodPost, "/webhooks/billing", "webhooks.billing.events", fhttp.HandlerFunc(c.Events))
+}

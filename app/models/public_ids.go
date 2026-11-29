@@ -367,11 +367,19 @@ func platformPublicIDs() []PublicIDEntry {
 }
 
 /*
+PrefixBillingPaymentMethod is the prefix of a saved card.
+*/
+const PrefixBillingPaymentMethod Prefix = "bpm"
+
+/*
 billingPublicIDs lists the prefixes of cloud billing.
 */
 func billingPublicIDs() []PublicIDEntry {
 	return []PublicIDEntry{
 		{"ba", "billing_accounts"},
+		{PrefixBillingPaymentMethod, "billing_payment_methods"},
+		{"bch", "billing_charges"},
+		{"bge", "billing_gateway_events"},
 		{"ul", "usage_ledger"},
 		{"ivc", "invoices_cache"},
 		{"cg", "credit_grants"},

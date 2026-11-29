@@ -592,6 +592,75 @@ type BacklogSnapshot struct {
 	TakenAt        time.Time   `json:"taken_at"`
 }
 
+type BillingAccount struct {
+	ID                ids.UUID   `json:"id"`
+	WorkspaceID       ids.UUID   `json:"workspace_id"`
+	Currency          string     `json:"currency"`
+	PriceBook         string     `json:"price_book"`
+	BillingEmail      *string    `json:"billing_email"`
+	Gateway           string     `json:"gateway"`
+	GatewayCustomerID *string    `json:"gateway_customer_id"`
+	Status            string     `json:"status"`
+	CardRequiredAt    *time.Time `json:"card_required_at"`
+	CreatedAt         time.Time  `json:"created_at"`
+	UpdatedAt         time.Time  `json:"updated_at"`
+}
+
+type BillingCharge struct {
+	ID              ids.UUID   `json:"id"`
+	WorkspaceID     ids.UUID   `json:"workspace_id"`
+	Gateway         string     `json:"gateway"`
+	Kind            string     `json:"kind"`
+	Reference       string     `json:"reference"`
+	AmountMinor     int64      `json:"amount_minor"`
+	Currency        string     `json:"currency"`
+	Status          string     `json:"status"`
+	PaymentMethodID *ids.UUID  `json:"payment_method_id"`
+	CheckoutUrl     *string    `json:"checkout_url"`
+	GatewayResponse string     `json:"gateway_response"`
+	RefundStatus    string     `json:"refund_status"`
+	PaidAt          *time.Time `json:"paid_at"`
+	CreatedAt       time.Time  `json:"created_at"`
+	UpdatedAt       time.Time  `json:"updated_at"`
+}
+
+type BillingGatewayEvent struct {
+	ID           ids.UUID        `json:"id"`
+	Gateway      string          `json:"gateway"`
+	Event        string          `json:"event"`
+	Kind         string          `json:"kind"`
+	Reference    string          `json:"reference"`
+	RefundStatus string          `json:"refund_status"`
+	Metadata     json.RawMessage `json:"metadata"`
+	DedupeKey    string          `json:"dedupe_key"`
+	Payload      json.RawMessage `json:"payload"`
+	Status       string          `json:"status"`
+	Attempts     int32           `json:"attempts"`
+	Error        string          `json:"error"`
+	ReceivedAt   time.Time       `json:"received_at"`
+	ProcessedAt  *time.Time      `json:"processed_at"`
+}
+
+type BillingPaymentMethod struct {
+	ID             ids.UUID          `json:"id"`
+	WorkspaceID    ids.UUID          `json:"workspace_id"`
+	Gateway        string            `json:"gateway"`
+	TokenEncrypted encryption.Sealed `json:"token_encrypted"`
+	Fingerprint    string            `json:"fingerprint"`
+	Email          string            `json:"email"`
+	Currency       string            `json:"currency"`
+	Brand          string            `json:"brand"`
+	Last4          string            `json:"last4"`
+	ExpMonth       string            `json:"exp_month"`
+	ExpYear        string            `json:"exp_year"`
+	Bank           string            `json:"bank"`
+	CountryCode    string            `json:"country_code"`
+	IsDefault      bool              `json:"is_default"`
+	DeactivatedAt  *time.Time        `json:"deactivated_at"`
+	CreatedAt      time.Time         `json:"created_at"`
+	UpdatedAt      time.Time         `json:"updated_at"`
+}
+
 type Broadcast struct {
 	ID                ids.UUID        `json:"id"`
 	WorkspaceID       ids.UUID        `json:"workspace_id"`

@@ -1,0 +1,98 @@
+/*
+|--------------------------------------------------------------------------
+| Billing Resources
+|--------------------------------------------------------------------------
+|
+| A workspace's billing on dimmi Cloud as the dashboard reads it: the
+| currency and price book it is billed on, where it stands, and its saved
+| cards. A card's token never leaves the server.
+|
+*/
+
+package resources
+
+import (
+	"time"
+
+	"github.com/dimmihq/dimmi/app/billing"
+	"github.com/dimmihq/dimmi/app/models"
+)
+
+/*
+BillingAccount is a workspace's billing account.
+*/
+type BillingAccount struct {
+	Object         string        `json:"object"`
+	Currency       string        `json:"currency"`
+	PriceBook      string        `json:"price_book"`
+	Status         string        `json:"status"`
+	BillingEmail   *string       `json:"billing_email"`
+	CardRequiredAt *time.Time    `json:"card_required_at"`
+	Cards          []BillingCard `json:"cards"`
+}
+
+/*
+BillingCard is a saved card, shown by its brand and last four digits.
+*/
+type BillingCard struct {
+	Object    string    `json:"object"`
+	ID        string    `json:"id"`
+	Brand     string    `json:"brand"`
+	Last4     string    `json:"last4"`
+	ExpMonth  string    `json:"exp_month"`
+	ExpYear   string    `json:"exp_year"`
+	Bank      string    `json:"bank"`
+	Currency  string    `json:"currency"`
+	IsDefault bool      `json:"is_default"`
+	CreatedAt time.Time `json:"created_at"`
+}
+
+/*
+BillingCheckout is a hosted checkout the teammate pays on.
+*/
+type BillingCheckout struct {
+	Object string `json:"object"`
+	URL    string `json:"url"`
+}
+
+/*
+NewBillingAccount returns the account as the dashboard reads it.
+*/
+func NewBillingAccount(a billing.Account) BillingAccount {
+	cards := make([]BillingCard, 0, len(a.Cards))
+	for _, card := range a.Cards {
+		cards = append(cards, newBillingCard(card))
+	}
+
+	return BillingAccount{
+		Object:         "billing_account",
+		Currency:       a.Account.Currency,
+		PriceBook:      a.Account.PriceBook,
+		Status:         a.Account.Status,
+		BillingEmail:   a.Account.BillingEmail,
+		CardRequiredAt: a.Account.CardRequiredAt,
+		Cards:          cards,
+	}
+}
+
+func newBillingCard(m models.BillingPaymentMethod) BillingCard {
+	return BillingCard{
+		Object:    "billing_card",
+		ID:        models.PublicID(models.PrefixBillingPaymentMethod, m.ID),
+		Brand:     m.Brand,
+		Last4:     m.Last4,
+		ExpMonth:  m.ExpMonth,
+		ExpYear:   m.ExpYear,
+		Bank:      m.Bank,
+		Currency:  m.Currency,
+		IsDefault: m.IsDefault,
+		CreatedAt: m.CreatedAt,
+	}
+}
+
+/*
+NewBillingCheckout returns the hosted checkout's page.
+*/
+func NewBillingCheckout(url string) BillingCheckout {
+	return BillingCheckout{Object: "billing_checkout", URL: url}
+}

@@ -5519,6 +5519,170 @@
         ],
         "type": "object"
       },
+      "BillingAccount": {
+        "additionalProperties": false,
+        "properties": {
+          "billing_email": {
+            "description": "Where receipts and invoices go. Null sends them to the teammate who saved the card.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "card_required_at": {
+            "description": "When the workspace passed its free allowance without a saved card, as a UTC time. Null when no card is needed.",
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "cards": {
+            "description": "The saved cards, the default first.",
+            "items": {
+              "$ref": "#/components/schemas/BillingCard"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "currency": {
+            "description": "The currency the workspace is billed in: USD or NGN.",
+            "type": "string"
+          },
+          "object": {
+            "description": "The kind of record this is, the same for every record of its kind, such as article.",
+            "type": "string"
+          },
+          "price_book": {
+            "description": "The price book the workspace is billed on, such as 2026-12. It stays the same when prices change.",
+            "type": "string"
+          },
+          "status": {
+            "description": "Where billing stands: free, card_on_file, past_due or suspended.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "object",
+          "currency",
+          "price_book",
+          "status",
+          "billing_email",
+          "card_required_at",
+          "cards"
+        ],
+        "type": "object"
+      },
+      "BillingCard": {
+        "additionalProperties": false,
+        "properties": {
+          "bank": {
+            "description": "The bank that issued the card, when the gateway knows it.",
+            "type": "string"
+          },
+          "brand": {
+            "description": "The card's brand, such as visa or mastercard.",
+            "type": "string"
+          },
+          "created_at": {
+            "description": "When it was created, as an RFC 3339 time, such as 2026-01-31T09:00:00Z.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "currency": {
+            "description": "The currency the card was saved in: USD or NGN.",
+            "type": "string"
+          },
+          "exp_month": {
+            "description": "The month the card expires, from 01 to 12.",
+            "type": "string"
+          },
+          "exp_year": {
+            "description": "The year the card expires.",
+            "type": "string"
+          },
+          "id": {
+            "description": "The id of this record. Send it wherever an endpoint asks for this record; never use its name or title in its place.",
+            "type": "string"
+          },
+          "is_default": {
+            "description": "Whether invoices are charged to this card first.",
+            "type": "boolean"
+          },
+          "last4": {
+            "description": "The card number's last four digits.",
+            "type": "string"
+          },
+          "object": {
+            "description": "The kind of record this is, the same for every record of its kind, such as article.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "object",
+          "id",
+          "brand",
+          "last4",
+          "exp_month",
+          "exp_year",
+          "bank",
+          "currency",
+          "is_default",
+          "created_at"
+        ],
+        "type": "object"
+      },
+      "BillingCardCheckConfirmationBody": {
+        "additionalProperties": false,
+        "properties": {
+          "reference": {
+            "description": "Reference: text of at most 100 characters.",
+            "maxLength": 100,
+            "type": "string"
+          }
+        },
+        "required": [
+          "reference"
+        ],
+        "type": "object"
+      },
+      "BillingCheckout": {
+        "additionalProperties": false,
+        "properties": {
+          "object": {
+            "description": "The kind of record this is, the same for every record of its kind, such as article.",
+            "type": "string"
+          },
+          "url": {
+            "description": "The hosted checkout page to send the teammate to.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "object",
+          "url"
+        ],
+        "type": "object"
+      },
+      "BillingUpdateBody": {
+        "additionalProperties": false,
+        "properties": {
+          "currency": {
+            "description": "A three-letter currency code, such as USD.",
+            "enum": [
+              "USD",
+              "NGN"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "currency"
+        ],
+        "type": "object"
+      },
       "Branding": {
         "additionalProperties": false,
         "properties": {
@@ -32397,6 +32561,30 @@
         ],
         "type": "object"
       },
+      "ResourceBillingAccount": {
+        "additionalProperties": false,
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/BillingAccount"
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "type": "object"
+      },
+      "ResourceBillingCheckout": {
+        "additionalProperties": false,
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/BillingCheckout"
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "type": "object"
+      },
       "ResourceBroadcast": {
         "additionalProperties": false,
         "properties": {
@@ -54296,6 +54484,156 @@
           }
         },
         "summary": "Read sign-in options",
+        "x-internal": true
+      }
+    },
+    "/billing": {
+      "get": {
+        "description": "Reads the currency and price book the workspace is billed on, where its billing stands, and its saved cards. Returns the billing account with its cards, each by brand and last four digits.",
+        "operationId": "billing.show",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResourceBillingAccount"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseError"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Read the workspace's billing",
+        "x-abilities": [
+          "billing:read"
+        ],
+        "x-internal": true
+      },
+      "patch": {
+        "description": "Changes the currency the workspace is billed in, USD or NGN. Takes an owner or an admin. Returns the billing account as it is now.",
+        "operationId": "billing.update",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BillingUpdateBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResourceBillingAccount"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseError"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Change the billing currency",
+        "x-abilities": [
+          "billing:write"
+        ],
+        "x-internal": true
+      }
+    },
+    "/billing/card-check-confirmations": {
+      "post": {
+        "description": "Finishes the card check the teammate came back from: saves the card when it succeeded and refunds the check. Returns the billing account with the saved card.",
+        "operationId": "billing.card-check-confirmations.store",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BillingCardCheckConfirmationBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResourceBillingAccount"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseError"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Finish saving a card",
+        "x-abilities": [
+          "billing:write"
+        ],
+        "x-internal": true
+      }
+    },
+    "/billing/card-checks": {
+      "post": {
+        "description": "Opens a hosted card checkout for a small card check, refunded once the card is verified. Send the teammate to the page it returns. Returns the checkout page's address.",
+        "operationId": "billing.card-checks.store",
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResourceBillingCheckout"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseError"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Start saving a card",
+        "x-abilities": [
+          "billing:write"
+        ],
         "x-internal": true
       }
     },

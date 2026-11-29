@@ -140,6 +140,7 @@ func featureRoutes(workspace *routing.Router, a *app.App) {
 	ticketIssueRoutes(workspace, a)
 	whatsappChannelRoutes(workspace, a)
 	socialChannelRoutes(workspace, a)
+	billingRoutes(workspace, a)
 }
 
 /*
