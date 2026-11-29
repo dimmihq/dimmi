@@ -8,9 +8,9 @@ import { type ReactNode, useState } from "react";
 import { cx } from "@/utils/cx";
 
 import { COMPETITORS, competitorBill, SCENARIOS } from "./competitors";
-import { useCurrency } from "./currency";
 import { PlanTip } from "./plan-tip";
 import { bill } from "./prices";
+import { useCurrency } from "./use-currency";
 
 export function CompareBars() {
   const [picked, setPicked] = useState(2);

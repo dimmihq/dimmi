@@ -14,11 +14,11 @@ import { APP_URL } from "../links";
 import { track } from "../track";
 
 import { COMPETITORS, competitorBill } from "./competitors";
-import { useCurrency } from "./currency";
 import { ModelChoice } from "./model-choice";
 import { PlanTip } from "./plan-tip";
 import { bill } from "./prices";
 import { Range } from "./range";
+import { useCurrency } from "./use-currency";
 
 let calculatorChanged = false;
 

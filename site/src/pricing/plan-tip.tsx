@@ -10,8 +10,8 @@ import { useId, useState } from "react";
 import { cx } from "@/utils/cx";
 
 import { type Competitor, fullBill } from "./competitors";
-import { useCurrency } from "./currency";
 import type { Usage } from "./prices";
+import { useCurrency } from "./use-currency";
 
 export function PlanTip({
   competitor,

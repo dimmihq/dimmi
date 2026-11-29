@@ -8,9 +8,10 @@ import { PriceSteps } from "../pricing/book";
 import { Calculator } from "../pricing/calculator";
 import { CompareBars } from "../pricing/comparison";
 import { CHECKED_ON, COMPETITORS, competitorBill, RESOLUTION_RATE, SCENARIOS } from "../pricing/competitors";
-import { CurrencyProvider, CurrencySwitch, useCurrency } from "../pricing/currency";
+import { CurrencyProvider, CurrencySwitch } from "../pricing/currency";
 import { bill } from "../pricing/prices";
 import { SERVERS } from "../pricing/servers";
+import { useCurrency } from "../pricing/use-currency";
 import { FinalCta } from "../sections/final-cta";
 import { track } from "../track";
 

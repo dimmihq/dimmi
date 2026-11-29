@@ -6,7 +6,7 @@
  */
 import { cx } from "@/utils/cx";
 
-import { useCurrency } from "./currency";
+import { useCurrency } from "./use-currency";
 
 export function PriceSteps() {
   const { prices, unit } = useCurrency();
