@@ -7,7 +7,7 @@ import { GITHUB_URL } from "../links";
 import { PriceSteps } from "../pricing/book";
 import { Calculator } from "../pricing/calculator";
 import { CompareBars } from "../pricing/comparison";
-import { CHECKED_ON, COMPETITORS, fullBill, RESOLUTION_RATE, SCENARIOS } from "../pricing/competitors";
+import { CHECKED_ON, COMPETITORS, competitorBill, RESOLUTION_RATE, SCENARIOS } from "../pricing/competitors";
 import {
   bill,
   cents,
@@ -58,17 +58,17 @@ function Hero() {
 
 /*
  * A busy month next to one with 60% less support. dimmi's bill follows
- * the volume; a subscription charges both months about the same.
+ * the volume; Intercom's seat fees charge both months the same, and only
+ * its AI resolutions shrink.
  */
 function QuietMonths() {
   const busy = 2000;
   const quiet = Math.round(busy * 0.4);
   const seats = 4;
   const month = (conversations: number) => ({ conversations, aiShare: 0.8, operator: 0, ownModel: false, seats });
-  const ours = (conversations: number) => bill(month(conversations)).total;
-  // The team that needed Plus in its busy month is still subscribed to it in the quiet one.
-  const crisp = COMPETITORS.find((c) => c.name === "Crisp");
-  const subscription = (conversations: number) => (crisp ? fullBill(crisp, month(conversations)) : 0);
+  const intercom = COMPETITORS.find((c) => c.name === "Intercom");
+  const seatFee = seats * (intercom?.seat?.(seats) ?? 0);
+  const theirs = (conversations: number) => (intercom ? competitorBill(intercom, month(conversations)) : 0);
   const months = [
     `Busy month, ${busy.toLocaleString("en-US")} conversations`,
     `Quiet month, ${quiet.toLocaleString("en-US")} conversations`,
@@ -76,14 +76,16 @@ function QuietMonths() {
   const columns = [
     {
       name: "dimmi",
-      note: "Priced per conversation, so it follows your volume.",
-      totals: [ours(busy), ours(quiet)],
+      note: "Priced per conversation, so the whole bill follows your volume.",
+      totals: [bill(month(busy)).total, bill(month(quiet)).total],
+      fixed: 0,
       own: true,
     },
     {
-      name: "Crisp Plus",
-      note: "A subscription, so it charges for the plan whatever the month brings.",
-      totals: [subscription(busy), subscription(quiet)],
+      name: `Intercom, ${seats} seats`,
+      note: `${dollars(seatFee)} of seats every month, busy or not. Only the AI resolutions on top shrink.`,
+      totals: [theirs(busy), theirs(quiet)],
+      fixed: seatFee,
       own: false,
     },
   ];
@@ -92,7 +94,7 @@ function QuietMonths() {
     <Section frameClassName="flex flex-col gap-12">
       <Intro
         title="A quiet month costs less."
-        body="When support drops 60%, your dimmi bill drops with it. Seats and subscriptions charge the same for a dead month as for launch week."
+        body="When support drops 60%, your dimmi bill drops with it. Seat fees charge the same for a dead month as for launch week."
       />
       <div className="grid grid-cols-1 gap-px overflow-hidden border border-border-button-default bg-separator-border lg:grid-cols-2 [&>*]:min-w-0">
         {columns.map((column) => (
@@ -116,10 +118,17 @@ function QuietMonths() {
                       {dollars(Math.round(total))}
                     </span>
                   </div>
-                  <span className="h-3 overflow-hidden rounded-full bg-background-secondary-default">
+                  <span className="flex h-3 overflow-hidden rounded-full bg-background-secondary-default">
+                    {column.fixed > 0 ? (
+                      <span
+                        title="Seats"
+                        className="block h-full bg-foreground-icon-tertiary"
+                        style={{ width: `${(column.fixed / highest) * 100}%` }}
+                      />
+                    ) : null}
                     <span
-                      className={`block h-full rounded-full ${column.own ? "bg-accent-500" : "bg-foreground-icon-tertiary/50"}`}
-                      style={{ width: `${(total / highest) * 100}%` }}
+                      className={`block h-full rounded-e-full ${column.own ? "rounded-s-full bg-accent-500" : "bg-foreground-icon-tertiary/40"}`}
+                      style={{ width: `${((total - column.fixed) / highest) * 100}%` }}
                     />
                   </span>
                 </li>
