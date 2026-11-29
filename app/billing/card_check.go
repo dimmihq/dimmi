@@ -22,17 +22,17 @@ var ErrNoCard = errors.New("billing: the card cannot be charged again")
 
 /*
 StartCardCheck opens a hosted checkout for the card check, in the
-workspace's currency and at its price book's amount, and returns the page
-the teammate pays on.
+workspace's currency and at its price book's amount, and returns it: the
+page the teammate pays on, and the token that opens it over the page.
 */
-func (b *Billing) StartCardCheck(ctx context.Context, m authz.Membership) (string, error) {
+func (b *Billing) StartCardCheck(ctx context.Context, m authz.Membership) (Checkout, error) {
 	if !m.Can("billing:write") {
-		return "", exceptions.ErrForbidden
+		return Checkout{}, exceptions.ErrForbidden
 	}
 
 	charge, email, err := b.recordCardCheck(ctx, m)
 	if err != nil {
-		return "", err
+		return Checkout{}, err
 	}
 
 	checkout, err := b.Gateway.StartCheckout(ctx, CheckoutRequest{
@@ -46,7 +46,7 @@ func (b *Billing) StartCardCheck(ctx context.Context, m authz.Membership) (strin
 	if err != nil {
 		cause := fmt.Errorf("%w: open card checkout: %w", ErrGateway, err)
 
-		return "", errors.Join(cause, b.finish(ctx, charge, PaymentFailed, cause.Error()))
+		return Checkout{}, errors.Join(cause, b.finish(ctx, charge, PaymentFailed, cause.Error()))
 	}
 
 	err = b.inWorkspace(ctx, m.Workspace.ID, func(ctx context.Context, q *models.Queries) error {
@@ -55,10 +55,10 @@ func (b *Billing) StartCardCheck(ctx context.Context, m authz.Membership) (strin
 		})
 	})
 	if err != nil {
-		return "", fmt.Errorf("keep checkout: %w", err)
+		return Checkout{}, fmt.Errorf("keep checkout: %w", err)
 	}
 
-	return checkout.URL, nil
+	return checkout, nil
 }
 
 /*

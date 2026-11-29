@@ -25,6 +25,7 @@ type BillingAccount struct {
 	Object         string        `json:"object"`
 	Currency       string        `json:"currency"`
 	PriceBook      string        `json:"price_book"`
+	Gateway        string        `json:"gateway"`
 	Status         string        `json:"status"`
 	BillingEmail   *string       `json:"billing_email"`
 	LegalName      string        `json:"legal_name"`
@@ -55,8 +56,10 @@ type BillingCard struct {
 BillingCheckout is a hosted checkout the teammate pays on.
 */
 type BillingCheckout struct {
-	Object string `json:"object"`
-	URL    string `json:"url"`
+	Object      string `json:"object"`
+	Gateway     string `json:"gateway"`
+	URL         string `json:"url"`
+	ClientToken string `json:"client_token"`
 }
 
 /*
@@ -72,6 +75,7 @@ func NewBillingAccount(a billing.Account) BillingAccount {
 		Object:         "billing_account",
 		Currency:       a.Account.Currency,
 		PriceBook:      a.Account.PriceBook,
+		Gateway:        a.Account.Gateway,
 		Status:         a.Account.Status,
 		BillingEmail:   a.Account.BillingEmail,
 		LegalName:      a.Account.LegalName,
@@ -99,8 +103,11 @@ func newBillingCard(m models.BillingPaymentMethod) BillingCard {
 }
 
 /*
-NewBillingCheckout returns the hosted checkout's page.
+NewBillingCheckout returns the hosted checkout: the gateway it is at, its
+page, and the token the gateway's script opens it with over the page.
 */
-func NewBillingCheckout(url string) BillingCheckout {
-	return BillingCheckout{Object: "billing_checkout", URL: url}
+func NewBillingCheckout(gateway string, checkout billing.Checkout) BillingCheckout {
+	return BillingCheckout{
+		Object: "billing_checkout", Gateway: gateway, URL: checkout.URL, ClientToken: checkout.ClientToken,
+	}
 }

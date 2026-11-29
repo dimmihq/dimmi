@@ -103,12 +103,14 @@ func (c *BillingController) StoreCardCheck(
 		return nil, exceptions.ErrBillingUnavailable
 	}
 
-	url, err := c.Billing.StartCardCheck(ctx, membership(ctx))
+	checkout, err := c.Billing.StartCardCheck(ctx, membership(ctx))
 	if err != nil {
 		return nil, billingError(err)
 	}
 
-	return &BillingCheckoutOutput{Body: fhttp.NewResource(resources.NewBillingCheckout(url))}, nil
+	return &BillingCheckoutOutput{
+		Body: fhttp.NewResource(resources.NewBillingCheckout(c.Billing.Gateway.Name(), checkout)),
+	}, nil
 }
 
 /*

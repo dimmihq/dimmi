@@ -211,7 +211,8 @@ messenger from wherever it is served, and send the browser app's error
 reports to the tracker its DSN names, since the sign-in pages run the app
 too. Pages that show articles, the help center ("embeds") and the
 dashboard's writer, frame the allowed video and demo players; the dashboard
-also shows pictures Meta serves. The pages that run the browser app, the
+also shows pictures Meta serves and opens the billing gateway's
+checkout over itself. The pages that run the browser app, the
 dashboard and the sign-in pages ("app"), load the session recorder and
 send it recordings when the server names one; no other page does.
 */
@@ -242,6 +243,13 @@ func (p RouteServiceProvider) pageSources(params []string) appmiddleware.Sources
 	}
 
 	extra.Images = append(extra.Images, metaImageHosts()...)
+
+	if a := p.App; a.Billing != nil {
+		gateway := a.Billing.Gateway.BrowserOrigins()
+		extra.Scripts = append(extra.Scripts, gateway.Scripts...)
+		extra.Frames = append(extra.Frames, gateway.Frames...)
+		extra.Connect = append(extra.Connect, gateway.Connect...)
+	}
 
 	return extra
 }

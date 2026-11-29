@@ -55,7 +55,9 @@ func (f *fakePaystack) serve(w fhttp.ResponseWriter, r *fhttp.Request) {
 		raw, _ := io.ReadAll(r.Body)
 		_ = json.Unmarshal(raw, &body)
 		f.initialize = append(f.initialize, body)
-		write(map[string]any{"authorization_url": "https://checkout.paystack.com/abc", "reference": body["reference"]})
+		write(map[string]any{
+			"authorization_url": "https://checkout.paystack.com/abc", "access_code": "ac_test", "reference": body["reference"],
+		})
 	case r.Method == fhttp.MethodGet && strings.HasPrefix(r.URL.Path, "/transaction/verify/"):
 		reference := strings.TrimPrefix(r.URL.Path, "/transaction/verify/")
 		started := f.started(reference)
@@ -135,7 +137,9 @@ func TestCardCheck(t *testing.T) {
 			AssertJSONPath("data.status", "free")
 
 		owner.PostJSON("/api/v1/billing/card-checks", map[string]any{}).AssertCreated().
-			AssertJSONPath("data.url", "https://checkout.paystack.com/abc")
+			AssertJSONPath("data.url", "https://checkout.paystack.com/abc").
+			AssertJSONPath("data.gateway", "paystack").
+			AssertJSONPath("data.client_token", "ac_test")
 
 		started := gateway.initialize[0]
 		assert.InDelta(t, 200, started["amount"], 0)

@@ -89,11 +89,24 @@ func (g *Gateway) Name() string {
 }
 
 /*
+BrowserOrigins allows Paystack's inline script and the checkout it
+frames.
+*/
+func (g *Gateway) BrowserOrigins() billing.BrowserOrigins {
+	return billing.BrowserOrigins{
+		Scripts: []string{"https://js.paystack.co"},
+		Frames:  []string{"https://checkout.paystack.com"},
+		Connect: []string{"https://api.paystack.co"},
+	}
+}
+
+/*
 StartCheckout opens a card-only checkout with transaction/initialize.
 */
 func (g *Gateway) StartCheckout(ctx context.Context, checkout billing.CheckoutRequest) (billing.Checkout, error) {
 	var out struct {
 		AuthorizationURL string `json:"authorization_url"`
+		AccessCode       string `json:"access_code"`
 	}
 
 	err := g.post(ctx, "/transaction/initialize", map[string]any{
@@ -109,7 +122,7 @@ func (g *Gateway) StartCheckout(ctx context.Context, checkout billing.CheckoutRe
 		return billing.Checkout{}, err
 	}
 
-	return billing.Checkout{URL: out.AuthorizationURL}, nil
+	return billing.Checkout{URL: out.AuthorizationURL, ClientToken: out.AccessCode}, nil
 }
 
 /*

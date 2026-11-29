@@ -28,6 +28,7 @@ export interface BillingAccount {
   object: "billing_account";
   currency: BillingCurrency;
   price_book: string;
+  gateway: string;
   status: "free" | "card_on_file" | "past_due" | "suspended";
   billing_email: string | null;
   legal_name: string;
@@ -61,18 +62,19 @@ export function updateBilling(workspace: string, change: BillingChange): Promise
   return request<BillingAccount>("PATCH", "/billing", change, { workspace });
 }
 
-/*
- * startCardCheck opens a hosted card checkout and returns its page.
- */
-export async function startCardCheck(workspace: string): Promise<string> {
-  const checkout = await request<{ object: "billing_checkout"; url: string }>(
-    "POST",
-    "/billing/card-checks",
-    {},
-    { workspace },
-  );
+export interface BillingCheckout {
+  object: "billing_checkout";
+  gateway: string;
+  url: string;
+  client_token: string;
+}
 
-  return checkout.url;
+/*
+ * startCardCheck opens a card checkout: its hosted page, and the token the
+ * gateway's own script opens it with over the page.
+ */
+export function startCardCheck(workspace: string): Promise<BillingCheckout> {
+  return request<BillingCheckout>("POST", "/billing/card-checks", {}, { workspace });
 }
 
 /*

@@ -13,9 +13,18 @@ first; every gateway sits behind this interface, so billing never names
 one and switching is a matter of adding a driver.
 */
 type Gateway interface {
+	Payments
+	Webhooks
+
 	// Name is the gateway's name as rows store it, such as "paystack".
 	Name() string
+}
 
+/*
+Payments is how a gateway takes money: a hosted checkout, asking how a
+payment ended, and refunding it.
+*/
+type Payments interface {
 	// StartCheckout opens a hosted card checkout for the amount and
 	// returns the page the customer pays on.
 	StartCheckout(ctx context.Context, checkout CheckoutRequest) (Checkout, error)
@@ -26,10 +35,31 @@ type Gateway interface {
 
 	// Refund returns the whole of a payment to the card.
 	Refund(ctx context.Context, reference string) (Refund, error)
+}
 
+/*
+Webhooks is how a gateway talks to dimmi and the browser: the events it
+sends, and the origins its checkout opens from.
+*/
+type Webhooks interface {
 	// ReadEvent checks a webhook's signature and reads it. It returns
 	// ErrUnsigned when the signature is missing or wrong.
 	ReadEvent(header fhttp.Header, body []byte) (Event, error)
+
+	// BrowserOrigins are the outside origins the dashboard loads the
+	// gateway's checkout popup from.
+	BrowserOrigins() BrowserOrigins
+}
+
+/*
+BrowserOrigins are what a page must allow for the gateway's checkout to
+open over it: the script that opens it, the frames it draws, and where
+it connects.
+*/
+type BrowserOrigins struct {
+	Scripts []string
+	Frames  []string
+	Connect []string
 }
 
 /*
@@ -59,8 +89,10 @@ type CheckoutRequest struct {
 }
 
 /*
-Checkout is an opened hosted checkout.
+Checkout is an opened hosted checkout: the page to send the customer to,
+and the token the gateway's own script opens it with over the page.
 */
 type Checkout struct {
-	URL string
+	URL         string
+	ClientToken string
 }

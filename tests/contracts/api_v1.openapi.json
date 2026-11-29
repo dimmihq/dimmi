@@ -5559,6 +5559,10 @@
             "description": "The currency the workspace is billed in: USD or NGN.",
             "type": "string"
           },
+          "gateway": {
+            "description": "The payment gateway that keeps the cards and charges them, such as paystack.",
+            "type": "string"
+          },
           "legal_name": {
             "description": "The company name invoices print. Empty prints the workspace's name.",
             "type": "string"
@@ -5584,6 +5588,7 @@
           "object",
           "currency",
           "price_book",
+          "gateway",
           "status",
           "billing_email",
           "legal_name",
@@ -5684,6 +5689,14 @@
       "BillingCheckout": {
         "additionalProperties": false,
         "properties": {
+          "client_token": {
+            "description": "The token the gateway's own script opens the checkout with over the page, such as a Paystack access code.",
+            "type": "string"
+          },
+          "gateway": {
+            "description": "The payment gateway the checkout is at, such as paystack.",
+            "type": "string"
+          },
           "object": {
             "description": "The kind of record this is, the same for every record of its kind, such as article.",
             "type": "string"
@@ -5695,7 +5708,9 @@
         },
         "required": [
           "object",
-          "url"
+          "gateway",
+          "url",
+          "client_token"
         ],
         "type": "object"
       },

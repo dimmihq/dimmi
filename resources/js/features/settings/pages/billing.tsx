@@ -37,9 +37,11 @@ import {
 } from "@/lib/api/billing";
 import { ApiError } from "@/lib/api/client";
 import { callerQuery } from "@/lib/api/workspace";
+import { openCheckout } from "@/lib/billing-checkout";
 import { type Country, countries } from "@/lib/countries";
 
 import { Empty, Glyph, Item, Row, Section, SettingsPage } from "../layout";
+import { PoweredBy } from "../powered-by";
 import { SaveBar } from "../save-bar";
 import { failureText } from "../teams";
 import { useAccount } from "../use-account";
@@ -96,7 +98,7 @@ type BillingDraft = ReturnType<typeof useBillingDraft>;
  * useReturnFromCheckout confirms the card check the checkout sent the
  * teammate back with, once, then takes the reference out of the address.
  */
-function useReturnFromCheckout(workspace: string) {
+function useConfirmCardCheck(workspace: string) {
   const client = useQueryClient();
   const started = useRef(false);
   const confirm = useMutation({
@@ -129,7 +131,7 @@ function useReturnFromCheckout(workspace: string) {
     confirm.mutate(reference);
   }, [confirm]);
 
-  return confirm.isPending;
+  return confirm;
 }
 
 function cardTitle(card: BillingCard): string {
@@ -154,15 +156,19 @@ function PaymentMethod({
   account,
   canManage,
   confirming,
+  onPaid,
 }: {
   account: BillingAccount;
   canManage: boolean;
   confirming: boolean;
+  onPaid: (reference: string) => void;
 }) {
   const workspace = useAccount().workspace.id;
   const open = useMutation({
-    mutationFn: () => startCardCheck(workspace),
-    onSuccess: (url) => window.location.assign(url),
+    mutationFn: async () => {
+      const checkout = await startCardCheck(workspace);
+      await openCheckout(checkout, { onPaid, onClosed: () => undefined });
+    },
     onError: (error) => toast.error(failureText(error)),
   });
   const client = useQueryClient();
@@ -184,7 +190,6 @@ function PaymentMethod({
     onError: (error) => toast.error(failureText(error)),
   });
   const [removing, setRemoving] = useState<BillingCard | null>(null);
-  const amount = account.currency === "NGN" ? "₦100" : "$2";
   const button = canManage ? (
     <Button size="small" variant="secondary" loading={open.isPending || confirming} onClick={() => open.mutate()}>
       Add card
@@ -194,7 +199,7 @@ function PaymentMethod({
   return (
     <Section
       title="Payment methods"
-      description={`Invoices go to the default card first, then the others in turn. Adding a card charges ${amount} to check it, refunded straight away.`}
+      description="Invoices go to the default card first, then the others in turn. Adding a card makes a small charge to check it, refunded straight away."
       action={account.cards.length > 0 ? button : null}
     >
       {account.cards.length === 0 ? (
@@ -220,6 +225,7 @@ function PaymentMethod({
           </Item>
         ))
       )}
+      <PoweredBy gateway={account.gateway} />
       <AlertDialog
         isOpen={removing !== null}
         onOpenChange={(isOpen) => !isOpen && setRemoving(null)}
@@ -369,7 +375,7 @@ export function BillingSettings() {
   const { data: caller } = useQuery(callerQuery(workspace));
   const canManage = (caller?.member?.permissions ?? []).includes("billing:write");
   const draft = useBillingDraft(workspace, data);
-  const confirming = useReturnFromCheckout(workspace);
+  const confirm = useConfirmCardCheck(workspace);
   useBlocker({
     shouldBlockFn: () => draft.dirty && !window.confirm("Leave without saving your changes?"),
     enableBeforeUnload: () => draft.dirty,
@@ -403,7 +409,12 @@ export function BillingSettings() {
     >
       {data ? (
         <>
-          <PaymentMethod account={data} canManage={canManage} confirming={confirming} />
+          <PaymentMethod
+            account={data}
+            canManage={canManage}
+            confirming={confirm.isPending}
+            onPaid={(reference) => confirm.mutate(reference)}
+          />
           <Currency draft={draft} canManage={canManage} />
           <Details draft={draft} canManage={canManage} />
         </>

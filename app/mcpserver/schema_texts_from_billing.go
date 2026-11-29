@@ -15,6 +15,7 @@ func schemaTextsFromBilling() map[string]map[string]string {
 			"card_required_at": "When the workspace passed its free allowance without a saved card, as a UTC " +
 				"time. Null when no card is needed.",
 			"cards":    "The saved cards, the default first.",
+			"gateway":  "The payment gateway that keeps the cards and charges them, such as paystack.",
 			"currency": "The currency the workspace is billed in: USD or NGN.",
 			"price_book": "The price book the workspace is billed on, such as 2026-12. It stays the same " +
 				"when prices change.",
@@ -30,7 +31,10 @@ func schemaTextsFromBilling() map[string]map[string]string {
 			"last4":      "The card number's last four digits.",
 		},
 		"BillingCheckout": {
-			"url": "The hosted checkout page to send the teammate to.",
+			"client_token": "The token the gateway's own script opens the checkout with over the page, " +
+				"such as a Paystack access code.",
+			"gateway": "The payment gateway the checkout is at, such as paystack.",
+			"url":     "The hosted checkout page to send the teammate to.",
 		},
 		"BillingUpdateBody": {
 			"address": "The postal address invoices print. An empty string removes it.",
