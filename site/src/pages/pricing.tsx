@@ -15,7 +15,6 @@ import {
   EMAIL_PER_THOUSAND,
   FREE_CONVERSATIONS,
   FREE_CREDITS,
-  OWN_KEY_RUN,
   TYPICAL_OPERATOR_RUN,
 } from "../pricing/prices";
 import { SERVERS } from "../pricing/servers";
@@ -212,8 +211,8 @@ function AiCredits() {
       body: `That covers about ${Math.round((FREE_CREDITS * 100) / TYPICAL_OPERATOR_RUN)} Operator runs. Past it, we ask for a card and bill each run at the same rate.`,
     },
     {
-      title: `${cents(OWN_KEY_RUN)} a run on your own key`,
-      body: `Connect Anthropic, OpenAI, or your ChatGPT plan. Your provider bills the tokens, and we charge ${cents(OWN_KEY_RUN)} a run.`,
+      title: "$0 on your own key",
+      body: "Connect Anthropic, OpenAI, or your ChatGPT plan. Your provider bills the tokens, and we charge nothing.",
     },
   ];
   return (

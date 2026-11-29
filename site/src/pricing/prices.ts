@@ -9,7 +9,7 @@
  *
  * Operator runs (its threads, routines and simulation tests) spend AI
  * credits instead: what the model run cost dimmi, times the markup, with the first
- * $2 of the month free. On your own key a run costs a flat platform fee.
+ * $2 of the month free. On your own key a run costs nothing.
  * What a run costs depends on how much it does, so the calculator prices
  * each at a typical run.
  */
@@ -32,8 +32,6 @@ export const EMAIL_PER_THOUSAND = 0.5;
 /* AI credits: model cost times the markup, with a free allowance in dollars. */
 export const CREDIT_MARKUP = 2;
 export const FREE_CREDITS = 2;
-/* Cents a run spends on your own key: dimmi's platform fee, no model cost. */
-export const OWN_KEY_RUN = 1;
 /* Cents a typical run spends on dimmi's model, markup included. */
 export const TYPICAL_OPERATOR_RUN = 5;
 
@@ -109,7 +107,8 @@ export function bill(usage: Usage): Bill {
 
 /* Cents of AI credits a month's Operator runs spend, at a typical run. */
 function creditCents(usage: Usage): number {
-  return usage.operator * (usage.ownModel ? OWN_KEY_RUN : TYPICAL_OPERATOR_RUN);
+  // On the workspace's own key the provider bills the tokens, and dimmi charges nothing.
+  return usage.ownModel ? 0 : usage.operator * TYPICAL_OPERATOR_RUN;
 }
 
 export function dollars(value: number): string {

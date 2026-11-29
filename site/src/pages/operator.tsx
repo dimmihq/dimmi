@@ -105,7 +105,7 @@ const questions = [
   {
     question: "How is Operator billed on dimmi Cloud?",
     answer:
-      "Each run, whether a thread, a routine or a simulation test, spends AI credits: what the model run cost us, times 2. Every workspace gets $2 of credits free each month, and on your own model key a run costs 1¢. You can also skip Operator and connect Claude or Cursor over MCP for $0.",
+      "Each run, whether a thread, a routine or a simulation test, spends AI credits: what the model run cost us, times 2. Every workspace gets $2 of credits free each month, and on your own model key Operator costs nothing. You can also skip Operator and connect Claude or Cursor over MCP for $0.",
   },
   {
     question: "Can it undo external API actions?",

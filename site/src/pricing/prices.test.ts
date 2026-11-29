@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { bill, FREE_CREDITS, OWN_KEY_RUN, TYPICAL_OPERATOR_RUN } from "./prices";
+import { bill, FREE_CREDITS, TYPICAL_OPERATOR_RUN } from "./prices";
 
 describe("bill", () => {
   it("keeps Operator out of the conversation count and the free 100", () => {
@@ -17,10 +17,10 @@ describe("bill", () => {
     expect(month.total).toBeCloseTo(credits - FREE_CREDITS);
   });
 
-  it("charges a flat platform fee per run on the workspace's own key", () => {
+  it("charges nothing for Operator runs on the workspace's own key", () => {
     const month = bill({ conversations: 0, aiShare: 0, operator: 500, ownModel: true });
-    expect(month.credits).toBeCloseTo((500 * OWN_KEY_RUN) / 100);
-    expect(month.total).toBeCloseTo((500 * OWN_KEY_RUN) / 100 - FREE_CREDITS);
+    expect(month.credits).toBe(0);
+    expect(month.total).toBe(0);
   });
 
   it("charges nothing for credits inside the allowance", () => {

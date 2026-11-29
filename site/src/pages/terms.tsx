@@ -523,7 +523,7 @@ export function TermsPage() {
               <strong className="font-medium text-text-primary">AI Credits:</strong> Operator threads, routines, and
               simulation tests ("Operator runs") spend AI Credits instead of counting as Conversations. An Operator run
               on dimmi's built-in models costs the model provider's list price for the tokens it used, multiplied by 2.
-              An Operator run on Customer's own AI provider key costs US$0.01. Each Workspace receives US$2 of AI
+              An Operator run on Customer's own AI provider key spends no AI Credits. Each Workspace receives US$2 of AI
               Credits free every calendar month; unused free credits do not carry over.
             </>,
             <>
