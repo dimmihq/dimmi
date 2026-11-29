@@ -20,7 +20,6 @@ package app
 
 import (
 	"cmp"
-	"github.com/dimmihq/dimmi/app/billing"
 	"io/fs"
 	"maps"
 	"net/url"
@@ -42,6 +41,7 @@ import (
 	"github.com/dimmihq/dimmi/app/auth"
 	"github.com/dimmihq/dimmi/app/auth/factors"
 	"github.com/dimmihq/dimmi/app/auth/providers"
+	"github.com/dimmihq/dimmi/app/billing"
 	appbroadcasting "github.com/dimmihq/dimmi/app/broadcasting"
 	"github.com/dimmihq/dimmi/app/channels"
 	"github.com/dimmihq/dimmi/app/contracts"
