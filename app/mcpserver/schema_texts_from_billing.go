@@ -53,3 +53,51 @@ func schemaTextsFromBilling() map[string]map[string]string {
 		},
 	}
 }
+
+/*
+schemaTextsFromBillingUsage describes a month's usage, a bill's lines and
+the workspace's invoices.
+*/
+func schemaTextsFromBillingUsage() map[string]map[string]string {
+	return map[string]map[string]string{
+		"BillingLine": {
+			"amount_minor": "The line's amount in the currency's minor unit, cents or kobo. A free " +
+				"allowance is negative.",
+			"description": "What the line is for, such as AI conversations, 101–500.",
+			"kind": "What the line counts: conversations_ai, conversations_human, free_conversations, credits, " +
+				"free_credits, email or carried.",
+			"quantity": "How many units the line prices.",
+			"rate":     "The price of one unit, written for a reader, such as $0.15 or ₦100.",
+		},
+		"BillingUsageCounts": {
+			"ai_conversations":    "Conversations the AI agent replied in on dimmi's models.",
+			"ai_on_own_key":       "Conversations the AI agent replied in on the workspace's own model key.",
+			"credit_runs":         "Operator, routine and simulation runs on dimmi's models.",
+			"emails":              "Broadcast and series emails sent.",
+			"extra_ai_units":      "Further units from long AI threads: one for every 10 AI replies.",
+			"human_conversations": "Conversations only the team replied in.",
+		},
+		"BillingUsage": {
+			"counts":       "What the workspace used, counted by the published rules.",
+			"currency":     "The currency the bill is in: USD or NGN.",
+			"lines":        "The bill so far, line by line.",
+			"period_end":   "When the month ends, as a UTC time.",
+			"period_start": "When the month began, as a UTC time.",
+			"price_book":   "The price book the bill is rated on.",
+			"total_minor":  "What the month comes to so far, in the currency's minor unit.",
+		},
+		"BillingInvoice": {
+			"checkout_url": "Where to finish paying when the card needed the customer, such as for a one-time " +
+				"code. Null otherwise.",
+			"currency":     "The currency the invoice is in: USD or NGN.",
+			"lines":        "The invoice's lines, when one invoice is read.",
+			"number":       "The invoice number, such as DIM-000042.",
+			"paid_at":      "When the invoice was paid, as a UTC time. Null until then.",
+			"period_end":   "When the month the invoice covers ended.",
+			"period_start": "When the month the invoice covers began.",
+			"status": "Where the invoice stands: open, paid, carried (under the minimum and rolled into the " +
+				"next invoice), or past_due once every card failed.",
+			"total_minor": "What the invoice comes to, in the currency's minor unit.",
+		},
+	}
+}

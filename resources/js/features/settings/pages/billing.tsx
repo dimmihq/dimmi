@@ -9,9 +9,9 @@
  * in a draft until Save in the bar at the bottom is pressed; Discard puts
  * them back. Only those who may manage billing see working controls.
  */
-import { RiBankCardLine, RiMoneyDollarCircleLine, RiWallet3Line } from "@remixicon/react";
+import { RiBankCardLine, RiFileList3Line, RiMoneyDollarCircleLine, RiWallet3Line } from "@remixicon/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useBlocker } from "@tanstack/react-router";
+import { Link, useBlocker } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 
 import { Button } from "@/components/base/buttons/button";
@@ -27,9 +27,13 @@ import {
   type BillingCard,
   type BillingChange,
   type BillingCurrency,
+  billingInvoicesQuery,
   billingKey,
   billingQuery,
   confirmCardCheck,
+  formatMoney,
+  formatMonth,
+  invoiceStatus,
   makeCardDefault,
   removeCard,
   startCardCheck,
@@ -40,8 +44,9 @@ import { callerQuery } from "@/lib/api/workspace";
 import { openCheckout } from "@/lib/billing-checkout";
 import { type Country, countries } from "@/lib/countries";
 
-import { Empty, Glyph, Item, Row, Section, SettingsPage } from "../layout";
+import { Empty, Glyph, Item, Row, RowsSkeleton, Section, SettingsPage } from "../layout";
 import { PoweredBy } from "../powered-by";
+import { rowLink } from "../row-link";
 import { SaveBar } from "../save-bar";
 import { failureText } from "../teams";
 import { useAccount } from "../use-account";
@@ -290,6 +295,34 @@ function Currency({ draft, canManage }: { draft: BillingDraft; canManage: boolea
   );
 }
 
+function Invoices() {
+  const workspace = useAccount().workspace.id;
+  const { data, isPending } = useQuery(billingInvoicesQuery(workspace));
+
+  return (
+    <Section title="Invoices" description="Each month is invoiced on the 1st. See this month so far on Usage.">
+      {isPending ? <RowsSkeleton rows={2} /> : null}
+      {!isPending && (data ?? []).length === 0 ? <Empty>No invoices yet</Empty> : null}
+      {(data ?? []).map((invoice) => (
+        <Item
+          key={invoice.id}
+          mark={<Glyph icon={RiFileList3Line} />}
+          title={
+            <Link to="/d/settings/billing/invoices/$invoice" params={{ invoice: invoice.id }} className={rowLink}>
+              {formatMonth(invoice.period_start)}
+            </Link>
+          }
+          detail={`${invoice.number} · ${invoiceStatus[invoice.status]}`}
+        >
+          <span className="text-body-regular text-text-primary tabular-nums">
+            {formatMoney(invoice.total_minor, invoice.currency)}
+          </span>
+        </Item>
+      ))}
+    </Section>
+  );
+}
+
 function Details({ draft, canManage }: { draft: BillingDraft; canManage: boolean }) {
   const shown = draft.shown;
   if (!shown) {
@@ -415,6 +448,7 @@ export function BillingSettings() {
             confirming={confirm.isPending}
             onPaid={(reference) => confirm.mutate(reference)}
           />
+          <Invoices />
           <Currency draft={draft} canManage={canManage} />
           <Details draft={draft} canManage={canManage} />
         </>

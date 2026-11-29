@@ -35,6 +35,23 @@ type Payments interface {
 
 	// Refund returns the whole of a payment to the card.
 	Refund(ctx context.Context, reference string) (Refund, error)
+
+	// Charge charges a saved card. A card that needs the customer, such
+	// as for a one-time code, comes back pending with a CheckoutURL.
+	Charge(ctx context.Context, charge ChargeRequest) (Payment, error)
+}
+
+/*
+ChargeRequest is a charge to a saved card: its token and the email it is
+bound to, how much, in what currency, and the charge's reference.
+*/
+type ChargeRequest struct {
+	Token       string
+	Email       string
+	AmountMinor int64
+	Currency    Currency
+	Reference   string
+	Metadata    map[string]string
 }
 
 /*

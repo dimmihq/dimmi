@@ -97,3 +97,108 @@ export function makeCardDefault(workspace: string, card: string): Promise<Billin
 export function removeCard(workspace: string, card: string): Promise<BillingAccount> {
   return request<BillingAccount>("DELETE", `/billing/cards/${card}`, undefined, { workspace });
 }
+
+export interface BillingLine {
+  kind:
+    | "conversations_ai"
+    | "conversations_human"
+    | "free_conversations"
+    | "credits"
+    | "free_credits"
+    | "email"
+    | "carried";
+  description: string;
+  quantity: number;
+  rate: string;
+  amount_minor: number;
+}
+
+export interface BillingUsage {
+  object: "billing_usage";
+  period_start: string;
+  period_end: string;
+  currency: BillingCurrency;
+  price_book: string;
+  counts: {
+    ai_conversations: number;
+    ai_on_own_key: number;
+    human_conversations: number;
+    extra_ai_units: number;
+    credit_runs: number;
+    emails: number;
+  };
+  lines: BillingLine[];
+  total_minor: number;
+}
+
+export type BillingInvoiceStatus = "open" | "paid" | "carried" | "past_due" | "void";
+
+export const invoiceStatus: Record<BillingInvoiceStatus, string> = {
+  open: "Due",
+  paid: "Paid",
+  carried: "Carried to next month",
+  past_due: "Past due",
+  void: "Void",
+};
+
+export interface BillingInvoice {
+  object: "billing_invoice";
+  id: string;
+  number: string;
+  period_start: string;
+  period_end: string;
+  currency: BillingCurrency;
+  status: BillingInvoiceStatus;
+  total_minor: number;
+  checkout_url: string | null;
+  paid_at: string | null;
+  created_at: string;
+  lines?: BillingLine[];
+}
+
+export function billingUsageQuery(workspace: string) {
+  return queryOptions({
+    queryKey: ["workspace", workspace, "billing", "usage"] as const,
+    queryFn: () => request<BillingUsage>("GET", "/billing/usage", undefined, { workspace }),
+    retry: false,
+  });
+}
+
+export function billingInvoicesQuery(workspace: string) {
+  return queryOptions({
+    queryKey: ["workspace", workspace, "billing", "invoices"] as const,
+    queryFn: () => request<BillingInvoice[]>("GET", "/billing/invoices", undefined, { workspace }),
+    retry: false,
+  });
+}
+
+export function billingInvoiceQuery(workspace: string, invoice: string) {
+  return queryOptions({
+    queryKey: ["workspace", workspace, "billing", "invoices", invoice] as const,
+    queryFn: () => request<BillingInvoice>("GET", `/billing/invoices/${invoice}`, undefined, { workspace }),
+    retry: false,
+  });
+}
+
+/*
+ * formatMoney writes an amount in a currency's minor unit for a reader,
+ * such as $36.60 or ₦18,000.
+ */
+export function formatMoney(minor: number, currency: BillingCurrency): string {
+  return new Intl.NumberFormat(undefined, {
+    style: "currency",
+    currency,
+    currencyDisplay: "narrowSymbol",
+    minimumFractionDigits: minor % 100 === 0 ? 0 : 2,
+  }).format(minor / 100);
+}
+
+/*
+ * formatMonth names the calendar month a period starts in, such as
+ * October 2026.
+ */
+export function formatMonth(periodStart: string): string {
+  return new Intl.DateTimeFormat(undefined, { month: "long", year: "numeric", timeZone: "UTC" }).format(
+    new Date(periodStart),
+  );
+}

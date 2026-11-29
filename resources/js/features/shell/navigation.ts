@@ -12,6 +12,7 @@ import {
   RiAtLine,
   RiBankCardLine,
   RiBarChart2Line,
+  RiBarChartBoxLine,
   RiBookOpenLine,
   RiChatQuoteLine,
   RiChatSmile3Line,
@@ -447,6 +448,13 @@ export const settingsPages = {
     "/d/settings/single-sign-on",
     "Sign in through your company's identity provider.",
   ),
+  usage: page(
+    "settings-usage",
+    "Usage",
+    RiBarChartBoxLine,
+    "/d/settings/usage",
+    "What this month comes to so far, line by line.",
+  ),
   billing: page(
     "settings-billing",
     "Billing",
@@ -523,7 +531,7 @@ export function appSections(
 export function settingsSections(options: { billing?: boolean } = {}): DashboardNavSection[] {
   const pages = settingsPages;
   const admin = [
-    ...(options.billing ? [pages.billing] : []),
+    ...(options.billing ? [pages.usage, pages.billing] : []),
     pages.workspace,
     pages.members,
     pages.teams,

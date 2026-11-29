@@ -16,6 +16,7 @@
 package providers
 
 import (
+	"errors"
 	"fmt"
 	"strings"
 
@@ -48,7 +49,14 @@ func bootBillingGateway(a *app.App) error {
 		return fmt.Errorf("billing price book: %w", err)
 	}
 
-	return queue.Register(a.Queue, &billing.ProcessGatewayEvent{Billing: a.Billing})
+	// The messenger's paid badge follows whether the workspace paid an invoice.
+	a.BillingStatus = a.Billing
+
+	return errors.Join(
+		queue.Register(a.Queue, &billing.ProcessGatewayEvent{Billing: a.Billing}),
+		queue.Register(a.Queue, &billing.CloseMonth{Billing: a.Billing}),
+		queue.Register(a.Queue, &billing.ChargeInvoice{Billing: a.Billing}),
+	)
 }
 
 /*

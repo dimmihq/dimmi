@@ -626,6 +626,7 @@ type BillingCharge struct {
 	PaidAt          *time.Time `json:"paid_at"`
 	CreatedAt       time.Time  `json:"created_at"`
 	UpdatedAt       time.Time  `json:"updated_at"`
+	InvoiceID       *ids.UUID  `json:"invoice_id"`
 }
 
 type BillingGatewayEvent struct {
@@ -643,6 +644,40 @@ type BillingGatewayEvent struct {
 	Error        string          `json:"error"`
 	ReceivedAt   time.Time       `json:"received_at"`
 	ProcessedAt  *time.Time      `json:"processed_at"`
+}
+
+type BillingInvoice struct {
+	ID            ids.UUID        `json:"id"`
+	WorkspaceID   ids.UUID        `json:"workspace_id"`
+	Number        string          `json:"number"`
+	PeriodStart   pgtype.Date     `json:"period_start"`
+	PeriodEnd     pgtype.Date     `json:"period_end"`
+	Currency      string          `json:"currency"`
+	PriceBook     string          `json:"price_book"`
+	Status        string          `json:"status"`
+	SubtotalMinor int64           `json:"subtotal_minor"`
+	TotalMinor    int64           `json:"total_minor"`
+	Details       json.RawMessage `json:"details"`
+	RolledIntoID  *ids.UUID       `json:"rolled_into_id"`
+	CheckoutUrl   *string         `json:"checkout_url"`
+	Attempts      int32           `json:"attempts"`
+	LastAttemptAt *time.Time      `json:"last_attempt_at"`
+	PaidAt        *time.Time      `json:"paid_at"`
+	PaidWithID    *ids.UUID       `json:"paid_with_id"`
+	CreatedAt     time.Time       `json:"created_at"`
+	UpdatedAt     time.Time       `json:"updated_at"`
+}
+
+type BillingInvoiceLine struct {
+	ID          ids.UUID `json:"id"`
+	InvoiceID   ids.UUID `json:"invoice_id"`
+	WorkspaceID ids.UUID `json:"workspace_id"`
+	Position    int32    `json:"position"`
+	Kind        string   `json:"kind"`
+	Description string   `json:"description"`
+	Quantity    int64    `json:"quantity"`
+	Rate        string   `json:"rate"`
+	AmountMinor int64    `json:"amount_minor"`
 }
 
 type BillingPaymentMethod struct {

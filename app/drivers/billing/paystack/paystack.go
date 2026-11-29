@@ -138,6 +138,40 @@ func (g *Gateway) Verify(ctx context.Context, reference string) (billing.Payment
 }
 
 /*
+Charge charges a saved card with transaction/charge_authorization. A
+charge Paystack pauses for the customer comes back pending, with the
+page they finish it on.
+*/
+func (g *Gateway) Charge(ctx context.Context, charge billing.ChargeRequest) (billing.Payment, error) {
+	var tx struct {
+		transaction
+
+		Paused           bool   `json:"paused"`
+		AuthorizationURL string `json:"authorization_url"`
+	}
+
+	err := g.post(ctx, "/transaction/charge_authorization", map[string]any{
+		"authorization_code": charge.Token,
+		"email":              charge.Email,
+		"amount":             charge.AmountMinor,
+		"currency":           string(charge.Currency),
+		"reference":          charge.Reference,
+		"metadata":           charge.Metadata,
+	}, &tx)
+	if err != nil {
+		return billing.Payment{}, err
+	}
+
+	payment := tx.payment()
+	if tx.Paused {
+		payment.Status = billing.PaymentPending
+		payment.CheckoutURL = tx.AuthorizationURL
+	}
+
+	return payment, nil
+}
+
+/*
 Refund refunds the whole transaction.
 */
 func (g *Gateway) Refund(ctx context.Context, reference string) (billing.Refund, error) {

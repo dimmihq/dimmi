@@ -39,6 +39,11 @@ func billingRoutes(workspace *routing.Router, a *app.App) {
 		Internal().Ability("billing:write").Status(fhttp.StatusCreated)
 	routing.Post(workspace, "/billing/card-check-confirmations", "billing.card-check-confirmations.store",
 		c.StoreCardCheckConfirmation).Internal().Ability("billing:write").Status(fhttp.StatusOK)
+	routing.Get(workspace, "/billing/usage", "billing.usage.show", c.ShowUsage).Internal().Ability("billing:read")
+	routing.Get(workspace, "/billing/invoices", "billing.invoices.index", c.IndexInvoices).Internal().
+		Ability("billing:read")
+	routing.Get(workspace, "/billing/invoices/{invoice}", "billing.invoices.show", c.ShowInvoice).Internal().
+		Ability("billing:read")
 	routing.Patch(workspace, "/billing/cards/{card}", "billing.cards.update", c.UpdateCard).Internal().
 		Ability("billing:write")
 	routing.Delete(workspace, "/billing/cards/{card}", "billing.cards.destroy", c.DestroyCard).Internal().

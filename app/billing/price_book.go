@@ -62,6 +62,7 @@ type Prices struct {
 	FreeCredits        int64   `json:"free_credits"`
 	TypicalOperatorRun float64 `json:"typical_operator_run"`
 	CarryUnder         int64   `json:"carry_under"`
+	UsdRate            int64   `json:"usd_rate"`
 	CardCheck          int64   `json:"card_check"`
 }
 

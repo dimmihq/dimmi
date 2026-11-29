@@ -1,11 +1,14 @@
 package mcpserver
 
+import "maps"
+
 /*
 billingDocs returns the entries for a workspace's billing on dimmi Cloud:
 its account and currency, and the card check that saves a card.
 */
 func billingDocs() map[string]Doc {
-	return map[string]Doc{
+	out := billingUsageDocs()
+	maps.Copy(out, map[string]Doc{
 		"billing.show": {
 			Title: "Read the workspace's billing",
 			Use: "Reads the currency and price book the workspace is billed on, where its billing stands, " +
@@ -47,6 +50,34 @@ func billingDocs() map[string]Doc {
 				"refunds the check.",
 			Returns: "the billing account with the saved card.",
 			Risk:    new(RiskWrite),
+		},
+	})
+
+	return out
+}
+
+/*
+billingUsageDocs returns the entries for what a workspace used this
+month and its invoices.
+*/
+func billingUsageDocs() map[string]Doc {
+	return map[string]Doc{
+		"billing.usage.show": {
+			Title: "Read this month's usage",
+			Use: "Reads what the workspace used so far this month and what it comes to, line by line, on its " +
+				"price book and in its currency.",
+			Returns: "the counts, the bill's lines and its total so far.",
+		},
+		"billing.invoices.index": {
+			Title:   "List invoices",
+			Use:     "Lists the workspace's monthly invoices, newest first.",
+			Returns: "each invoice's number, month, total and whether it is paid.",
+		},
+		"billing.invoices.show": {
+			Title:   "Read an invoice",
+			Use:     "Reads one invoice with its lines.",
+			Returns: "the invoice with every line.",
+			Params:  map[string]string{"invoice": "The invoice (bivc_...) to read."},
 		},
 	}
 }

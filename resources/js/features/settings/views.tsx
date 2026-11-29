@@ -37,11 +37,13 @@ import { SingleSignOnSettings } from "./pages/single-sign-on";
 import { TagsSettings } from "./pages/tags";
 import { TeamsSettings } from "./pages/teams";
 import { TokensSettings } from "./pages/tokens";
+import { UsageSettings } from "./pages/usage";
 import { MembersSettings, WorkspaceSettings } from "./pages/workspace";
 
 export const settingsViews: Record<SettingsSection, ComponentType> = {
   profile: ProfileSettings,
   billing: BillingSettings,
+  usage: UsageSettings,
   preferences: PreferencesSettings,
   notifications: NotificationsSettings,
   security: SecuritySettings,

@@ -1,6 +1,6 @@
 # Paystack billing spec
 
-Status: decided, 2026-11-29. Nothing here is built. Owner decisions are listed at the end.
+Status: decided, 2026-11-29. Steps 1 to 3 are built, without invoice PDFs and emails; see Build order. Owner decisions are listed at the end.
 
 ## Where we are
 
@@ -231,11 +231,11 @@ Implement the rules published on `site/src/pages/pricing.tsx:50-56` and in terms
 
 ## Build order
 
-1. Paystack client, config, webhook inbox, and `billing_accounts`/`payment_methods`. Adding a card works end to end in test mode.
-2. Metering ledger and live counters, with the nightly reconcile and the shared price book.
-3. Rater, invoices, PDF, emails, the monthly job, `ChargeInvoice`, and the `HasPaid` driver.
+1. **Built.** Gateway interface and Paystack driver, config, webhook inbox, `billing_accounts`/`payment_methods`, the card check in the Paystack popup, several cards.
+2. **Built, differently.** Metering reads the month straight from `messages`, `ai_runs`/`ai_run_steps` and `broadcast_recipients` (`database/queries/billing_usage.sql`) instead of a ledger written at each event. There is nothing to drift, so no nightly reconcile is needed. The price book is shared with the site.
+3. **Built, except PDFs and emails.** The rater (`app/billing/rate.go`), invoices and lines, carry-over, the monthly close (1st, 02:00 UTC, and `dimmi billing:close-month`), `ChargeInvoice` with card fallback, the `HasPaid` driver, and the Usage page and invoice pages. Invoice PDFs and invoice and receipt emails are still to do.
 4. Dunning, suspension tied to unpaid status, refunds and disputes.
-5. Settings → Billing page, card gate UX, and the spend cap switched to charges.
+5. Card gate UX and the spend cap switched to charges. (Settings → Billing and Usage are built.)
 6. Docs, legal fixes, and the enterprise Payment Request path.
 
 ## Decisions (owner, 2026-11-29)

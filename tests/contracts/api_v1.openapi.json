@@ -5714,6 +5714,125 @@
         ],
         "type": "object"
       },
+      "BillingInvoice": {
+        "additionalProperties": false,
+        "properties": {
+          "checkout_url": {
+            "description": "Where to finish paying when the card needed the customer, such as for a one-time code. Null otherwise.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "created_at": {
+            "description": "When it was created, as an RFC 3339 time, such as 2026-01-31T09:00:00Z.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "currency": {
+            "description": "The currency the invoice is in: USD or NGN.",
+            "type": "string"
+          },
+          "id": {
+            "description": "The id of this record. Send it wherever an endpoint asks for this record; never use its name or title in its place.",
+            "type": "string"
+          },
+          "lines": {
+            "description": "The invoice's lines, when one invoice is read.",
+            "items": {
+              "$ref": "#/components/schemas/BillingLine"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "number": {
+            "description": "The invoice number, such as DIM-000042.",
+            "type": "string"
+          },
+          "object": {
+            "description": "The kind of record this is, the same for every record of its kind, such as article.",
+            "type": "string"
+          },
+          "paid_at": {
+            "description": "When the invoice was paid, as a UTC time. Null until then.",
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "period_end": {
+            "description": "When the month the invoice covers ended.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "period_start": {
+            "description": "When the month the invoice covers began.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "status": {
+            "description": "Where the invoice stands: open, paid, carried (under the minimum and rolled into the next invoice), or past_due once every card failed.",
+            "type": "string"
+          },
+          "total_minor": {
+            "description": "What the invoice comes to, in the currency's minor unit.",
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "object",
+          "id",
+          "number",
+          "period_start",
+          "period_end",
+          "currency",
+          "status",
+          "total_minor",
+          "checkout_url",
+          "paid_at",
+          "created_at"
+        ],
+        "type": "object"
+      },
+      "BillingLine": {
+        "additionalProperties": false,
+        "properties": {
+          "amount_minor": {
+            "description": "The line's amount in the currency's minor unit, cents or kobo. A free allowance is negative.",
+            "format": "int64",
+            "type": "integer"
+          },
+          "description": {
+            "description": "What the line is for, such as AI conversations, 101–500.",
+            "type": "string"
+          },
+          "kind": {
+            "description": "What the line counts: conversations_ai, conversations_human, free_conversations, credits, free_credits, email or carried.",
+            "type": "string"
+          },
+          "quantity": {
+            "description": "How many units the line prices.",
+            "format": "int64",
+            "type": "integer"
+          },
+          "rate": {
+            "description": "The price of one unit, written for a reader, such as $0.15 or ₦100.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "description",
+          "quantity",
+          "rate",
+          "amount_minor"
+        ],
+        "type": "object"
+      },
       "BillingUpdateBody": {
         "additionalProperties": false,
         "properties": {
@@ -5751,6 +5870,106 @@
             "type": "string"
           }
         },
+        "type": "object"
+      },
+      "BillingUsage": {
+        "additionalProperties": false,
+        "properties": {
+          "counts": {
+            "$ref": "#/components/schemas/BillingUsageCounts"
+          },
+          "currency": {
+            "description": "The currency the bill is in: USD or NGN.",
+            "type": "string"
+          },
+          "lines": {
+            "description": "The bill so far, line by line.",
+            "items": {
+              "$ref": "#/components/schemas/BillingLine"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "object": {
+            "description": "The kind of record this is, the same for every record of its kind, such as article.",
+            "type": "string"
+          },
+          "period_end": {
+            "description": "When the month ends, as a UTC time.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "period_start": {
+            "description": "When the month began, as a UTC time.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "price_book": {
+            "description": "The price book the bill is rated on.",
+            "type": "string"
+          },
+          "total_minor": {
+            "description": "What the month comes to so far, in the currency's minor unit.",
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "object",
+          "period_start",
+          "period_end",
+          "currency",
+          "price_book",
+          "counts",
+          "lines",
+          "total_minor"
+        ],
+        "type": "object"
+      },
+      "BillingUsageCounts": {
+        "additionalProperties": false,
+        "properties": {
+          "ai_conversations": {
+            "description": "Conversations the AI agent replied in on dimmi's models.",
+            "format": "int64",
+            "type": "integer"
+          },
+          "ai_on_own_key": {
+            "description": "Conversations the AI agent replied in on the workspace's own model key.",
+            "format": "int64",
+            "type": "integer"
+          },
+          "credit_runs": {
+            "description": "Operator, routine and simulation runs on dimmi's models.",
+            "format": "int64",
+            "type": "integer"
+          },
+          "emails": {
+            "description": "Broadcast and series emails sent.",
+            "format": "int64",
+            "type": "integer"
+          },
+          "extra_ai_units": {
+            "description": "Further units from long AI threads: one for every 10 AI replies.",
+            "format": "int64",
+            "type": "integer"
+          },
+          "human_conversations": {
+            "description": "Conversations only the team replied in.",
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "ai_conversations",
+          "ai_on_own_key",
+          "human_conversations",
+          "extra_ai_units",
+          "credit_runs",
+          "emails"
+        ],
         "type": "object"
       },
       "Branding": {
@@ -32655,6 +32874,30 @@
         ],
         "type": "object"
       },
+      "ResourceBillingInvoice": {
+        "additionalProperties": false,
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/BillingInvoice"
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "type": "object"
+      },
+      "ResourceBillingUsage": {
+        "additionalProperties": false,
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/BillingUsage"
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "type": "object"
+      },
       "ResourceBroadcast": {
         "additionalProperties": false,
         "properties": {
@@ -33512,6 +33755,25 @@
         "properties": {
           "data": {
             "$ref": "#/components/schemas/KnowledgeUsage"
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "type": "object"
+      },
+      "ResourceListBillingInvoice": {
+        "additionalProperties": false,
+        "properties": {
+          "data": {
+            "description": "The items, as a list; empty when there are none.",
+            "items": {
+              "$ref": "#/components/schemas/BillingInvoice"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
           }
         },
         "required": [
@@ -54801,6 +55063,117 @@
         "summary": "Make a card the default",
         "x-abilities": [
           "billing:write"
+        ],
+        "x-internal": true
+      }
+    },
+    "/billing/invoices": {
+      "get": {
+        "description": "Lists the workspace's monthly invoices, newest first. Returns each invoice's number, month, total and whether it is paid.",
+        "operationId": "billing.invoices.index",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResourceListBillingInvoice"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseError"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "List invoices",
+        "x-abilities": [
+          "billing:read"
+        ],
+        "x-internal": true
+      }
+    },
+    "/billing/invoices/{invoice}": {
+      "get": {
+        "description": "Reads one invoice with its lines. Returns the invoice with every line.",
+        "operationId": "billing.invoices.show",
+        "parameters": [
+          {
+            "description": "The invoice (bivc_...) to read.",
+            "in": "path",
+            "name": "invoice",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResourceBillingInvoice"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseError"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Read an invoice",
+        "x-abilities": [
+          "billing:read"
+        ],
+        "x-internal": true
+      }
+    },
+    "/billing/usage": {
+      "get": {
+        "description": "Reads what the workspace used so far this month and what it comes to, line by line, on its price book and in its currency. Returns the counts, the bill's lines and its total so far.",
+        "operationId": "billing.usage.show",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResourceBillingUsage"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseError"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Read this month's usage",
+        "x-abilities": [
+          "billing:read"
         ],
         "x-internal": true
       }

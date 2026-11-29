@@ -121,7 +121,15 @@ actOnPayment finishes the card check a succeeded payment belongs to.
 func (b *Billing) actOnPayment(ctx context.Context, row models.BillingGatewayEvent, workspaceID ids.UUID) (
 	string, string, error,
 ) {
-	if eventMetadata(row)[metaKind] != kindCardCheck {
+	switch eventMetadata(row)[metaKind] {
+	case kindInvoice:
+		if err := b.completeInvoiceCharge(ctx, workspaceID, row.Reference); err != nil {
+			return "", "", err
+		}
+
+		return eventProcessed, "", nil
+	case kindCardCheck:
+	default:
 		return eventIgnored, "", nil
 	}
 
@@ -134,6 +142,63 @@ func (b *Billing) actOnPayment(ctx context.Context, row models.BillingGatewayEve
 	}
 
 	return eventProcessed, "", nil
+}
+
+/*
+completeInvoiceCharge settles an invoice charge the gateway reports as
+paid, such as one the customer finished on the gateway's page. It asks
+the gateway again first, and leaves a settled invoice as it is.
+*/
+func (b *Billing) completeInvoiceCharge(ctx context.Context, workspaceID ids.UUID, reference string) error {
+	payment, err := b.Gateway.Verify(ctx, reference)
+	if err != nil {
+		return fmt.Errorf("%w: verify invoice charge: %w", ErrGateway, err)
+	}
+
+	if payment.Status != PaymentSucceeded {
+		return nil
+	}
+
+	var charge models.BillingCharge
+	var invoice models.BillingInvoice
+	var card models.BillingPaymentMethod
+
+	err = b.inWorkspace(ctx, workspaceID, func(ctx context.Context, q *models.Queries) error {
+		var err error
+		if charge, err = q.LockBillingChargeByReference(ctx, models.LockBillingChargeByReferenceParams{
+			WorkspaceID: workspaceID, Gateway: b.Gateway.Name(), Reference: reference,
+		}); err != nil {
+			return fmt.Errorf("lock invoice charge: %w", err)
+		}
+
+		if charge.InvoiceID == nil || charge.PaymentMethodID == nil {
+			return nil
+		}
+
+		if invoice, err = q.LockBillingInvoice(ctx, models.LockBillingInvoiceParams{
+			WorkspaceID: workspaceID, ID: *charge.InvoiceID,
+		}); err != nil {
+			return fmt.Errorf("lock invoice: %w", err)
+		}
+
+		card, err = q.LockBillingPaymentMethod(ctx, models.LockBillingPaymentMethodParams{
+			WorkspaceID: workspaceID, ID: *charge.PaymentMethodID,
+		})
+
+		return err
+	})
+	if errors.Is(err, database.ErrNotFound) || invoice.Status == InvoicePaid || invoice.ID == (ids.UUID{}) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+
+	if err := b.finish(ctx, charge, PaymentSucceeded, payment.GatewayResponse); err != nil {
+		return err
+	}
+
+	return b.settleInvoice(ctx, invoice, card, payment.PaidAt)
 }
 
 /*

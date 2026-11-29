@@ -35,7 +35,7 @@ func (q *Queries) ClearOtherDefaultPaymentMethods(ctx context.Context, arg Clear
 const createBillingCharge = `-- name: CreateBillingCharge :one
 INSERT INTO billing_charges (workspace_id, gateway, kind, reference, amount_minor, currency)
 VALUES ($1, $2, $3, $4, $5, $6)
-RETURNING id, workspace_id, gateway, kind, reference, amount_minor, currency, status, payment_method_id, checkout_url, gateway_response, refund_status, paid_at, created_at, updated_at
+RETURNING id, workspace_id, gateway, kind, reference, amount_minor, currency, status, payment_method_id, checkout_url, gateway_response, refund_status, paid_at, created_at, updated_at, invoice_id
 `
 
 type CreateBillingChargeParams struct {
@@ -74,6 +74,7 @@ func (q *Queries) CreateBillingCharge(ctx context.Context, arg CreateBillingChar
 		&i.PaidAt,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.InvoiceID,
 	)
 	return i, err
 }
@@ -202,7 +203,7 @@ UPDATE billing_charges SET
     paid_at = coalesce($4, paid_at),
     updated_at = $5
 WHERE id = $6
-RETURNING id, workspace_id, gateway, kind, reference, amount_minor, currency, status, payment_method_id, checkout_url, gateway_response, refund_status, paid_at, created_at, updated_at
+RETURNING id, workspace_id, gateway, kind, reference, amount_minor, currency, status, payment_method_id, checkout_url, gateway_response, refund_status, paid_at, created_at, updated_at, invoice_id
 `
 
 type FinishBillingChargeParams struct {
@@ -241,6 +242,7 @@ func (q *Queries) FinishBillingCharge(ctx context.Context, arg FinishBillingChar
 		&i.PaidAt,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.InvoiceID,
 	)
 	return i, err
 }
@@ -372,7 +374,7 @@ func (q *Queries) LockBillingAccount(ctx context.Context, workspaceID ids.UUID) 
 }
 
 const lockBillingChargeByReference = `-- name: LockBillingChargeByReference :one
-SELECT id, workspace_id, gateway, kind, reference, amount_minor, currency, status, payment_method_id, checkout_url, gateway_response, refund_status, paid_at, created_at, updated_at FROM billing_charges
+SELECT id, workspace_id, gateway, kind, reference, amount_minor, currency, status, payment_method_id, checkout_url, gateway_response, refund_status, paid_at, created_at, updated_at, invoice_id FROM billing_charges
 WHERE workspace_id = $1 AND gateway = $2 AND reference = $3
 FOR UPDATE
 `
@@ -404,6 +406,7 @@ func (q *Queries) LockBillingChargeByReference(ctx context.Context, arg LockBill
 		&i.PaidAt,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.InvoiceID,
 	)
 	return i, err
 }

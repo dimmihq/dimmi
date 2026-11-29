@@ -35,6 +35,8 @@ describe("settingsSections", () => {
       settingsSections({ billing }).flatMap((section) => section.items.map((item) => item.label));
 
     expect(labels(false)).not.toContain("Billing");
+    expect(labels(false)).not.toContain("Usage");
     expect(labels(true)).toContain("Billing");
+    expect(labels(true)).toContain("Usage");
   });
 });

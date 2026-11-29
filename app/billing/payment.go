@@ -19,7 +19,8 @@ const (
 
 /*
 Payment is what the gateway knows about one payment. Card is set when the
-payment saved a card that can be charged again.
+payment saved a card that can be charged again; CheckoutURL when the
+customer must finish it themselves.
 */
 type Payment struct {
 	Reference       string
@@ -31,6 +32,7 @@ type Payment struct {
 	PaidAt          *time.Time
 	Metadata        map[string]string
 	Card            *Card
+	CheckoutURL     string
 }
 
 /*
