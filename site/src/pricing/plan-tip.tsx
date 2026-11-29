@@ -10,7 +10,8 @@ import { useId, useState } from "react";
 import { cx } from "@/utils/cx";
 
 import { type Competitor, fullBill } from "./competitors";
-import { dollars, type Usage } from "./prices";
+import { useCurrency } from "./currency";
+import type { Usage } from "./prices";
 
 export function PlanTip({
   competitor,
@@ -27,6 +28,9 @@ export function PlanTip({
 }) {
   const [open, setOpen] = useState(false);
   const id = useId();
+  const { format, fromDollars } = useCurrency();
+  // Whole amounts, converted from the dollars competitors publish.
+  const dollars = (value: number) => format(Math.round(fromDollars(value)));
   const full = fullBill(competitor, usage);
   const note = competitor.note?.(usage.conversations, usage.seats);
   // Nothing to add when the bar already uses the full plan and there is no note on it.
@@ -72,22 +76,20 @@ export function PlanTip({
         ) : (
           <>
             <span>
-              {dollars(Math.round(cheapest))} is their cheapest plan. It has no {competitor.full.adds}.
+              {dollars(cheapest)} is their cheapest plan. It has no {competitor.full.adds}.
             </span>
             <span>
-              With those, {competitor.name} is {competitor.full.plan} at {dollars(competitor.full.seat)} a{" "}
+              With those, {competitor.name} is {competitor.full.plan} at {format(fromDollars(competitor.full.seat))} a{" "}
               {competitor.full.workspace ? "workspace" : "seat"}:{" "}
-              <span className="font-medium text-text-primary tabular-nums">{dollars(Math.round(full))}</span> a month.
+              <span className="font-medium text-text-primary tabular-nums">{dollars(full)}</span> a month.
             </span>
           </>
         )}
         {ours === null ? null : (
           <span>
             dimmi is{" "}
-            <span className="font-medium text-accent-700 tabular-nums dark:text-accent-300">
-              {dollars(Math.round(ours))}
-            </span>
-            , with all of it included.
+            <span className="font-medium text-accent-700 tabular-nums dark:text-accent-300">{dollars(ours)}</span>, with
+            all of it included.
           </span>
         )}
       </span>

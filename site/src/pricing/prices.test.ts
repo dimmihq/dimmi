@@ -1,6 +1,25 @@
 import { describe, expect, it } from "vitest";
 
-import { bill, FREE_CREDITS, TYPICAL_OPERATOR_RUN } from "./prices";
+import { bill, FREE_CREDITS, money, pricesIn, TYPICAL_OPERATOR_RUN, unitPrice } from "./prices";
+
+describe("bill in naira", () => {
+  it("prices from the naira book, not converted dollars", () => {
+    const month = bill({ conversations: 400, aiShare: 1, operator: 0, ownModel: false }, "NGN");
+    // 300 AI conversations past the free 100, at ₦100 each.
+    expect(month.total).toBe(30000);
+    expect(money(month.total, "NGN")).toBe("₦30,000");
+  });
+
+  it("names a unit price in naira", () => {
+    expect(unitPrice(10000, "NGN")).toBe("₦100");
+    expect(unitPrice(15, "USD")).toBe("15¢");
+  });
+
+  it("converts dollars at the book's rate", () => {
+    expect(pricesIn("NGN").perDollar).toBe(1500);
+    expect(pricesIn("USD").perDollar).toBe(1);
+  });
+});
 
 describe("bill", () => {
   it("keeps Operator out of the conversation count and the free 100", () => {

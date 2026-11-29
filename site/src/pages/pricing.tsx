@@ -8,15 +8,8 @@ import { PriceSteps } from "../pricing/book";
 import { Calculator } from "../pricing/calculator";
 import { CompareBars } from "../pricing/comparison";
 import { CHECKED_ON, COMPETITORS, competitorBill, RESOLUTION_RATE, SCENARIOS } from "../pricing/competitors";
-import {
-  bill,
-  cents,
-  dollars,
-  EMAIL_PER_THOUSAND,
-  FREE_CONVERSATIONS,
-  FREE_CREDITS,
-  TYPICAL_OPERATOR_RUN,
-} from "../pricing/prices";
+import { CurrencyProvider, CurrencySwitch, useCurrency } from "../pricing/currency";
+import { bill } from "../pricing/prices";
 import { SERVERS } from "../pricing/servers";
 import { FinalCta } from "../sections/final-cta";
 import { track } from "../track";
@@ -24,6 +17,7 @@ import { track } from "../track";
 const mono = "font-mono text-[12px] leading-5 font-medium tracking-[0.04em] uppercase";
 
 function Hero() {
+  const { prices } = useCurrency();
   return (
     <section className="relative bg-background-full">
       <div className="relative mx-auto w-full max-w-[1200px] overflow-hidden border-x border-separator-border">
@@ -37,7 +31,7 @@ function Hero() {
             Pay for conversations. Never for seats.
           </h1>
           <ul className="mt-1 flex flex-wrap justify-center gap-x-6 gap-y-2 text-[15px] leading-6 text-text-primary">
-            {["Unlimited seats", "AI included", `First ${FREE_CONVERSATIONS} free, every month`, "No sales call"].map(
+            {["Unlimited seats", "AI included", `First ${prices.free} free, every month`, "No sales call"].map(
               (item) => (
                 <li key={item} className="inline-flex items-center gap-1.5">
                   <RiCheckLine className="size-4 text-accent-600 dark:text-accent-400" aria-hidden />
@@ -47,7 +41,13 @@ function Hero() {
             )}
           </ul>
         </div>
-        <div className="relative border-t border-separator-border px-5 py-12 sm:px-12 md:py-16">
+        <div className="relative flex flex-col gap-6 border-t border-separator-border px-5 py-12 sm:px-12 md:py-16">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <span className="text-[14px] leading-5 text-text-secondary">
+              Naira has its own prices, set for teams in Nigeria.
+            </span>
+            <CurrencySwitch />
+          </div>
           <Calculator />
         </div>
       </div>
@@ -61,13 +61,15 @@ function Hero() {
  * its AI resolutions shrink.
  */
 function QuietMonths() {
+  const { currency, format, fromDollars } = useCurrency();
   const busy = 2000;
   const quiet = Math.round(busy * 0.4);
   const seats = 4;
   const month = (conversations: number) => ({ conversations, aiShare: 0.8, operator: 0, ownModel: false, seats });
   const intercom = COMPETITORS.find((c) => c.name === "Intercom");
-  const seatFee = seats * (intercom?.seat?.(seats) ?? 0);
-  const theirs = (conversations: number) => (intercom ? competitorBill(intercom, month(conversations)) : 0);
+  const seatFee = fromDollars(seats * (intercom?.seat?.(seats) ?? 0));
+  const theirs = (conversations: number) =>
+    intercom ? fromDollars(competitorBill(intercom, month(conversations))) : 0;
   const months = [
     `Busy month, ${busy.toLocaleString("en-US")} conversations`,
     `Quiet month, ${quiet.toLocaleString("en-US")} conversations`,
@@ -76,13 +78,13 @@ function QuietMonths() {
     {
       name: "dimmi",
       note: "Priced per conversation, so the whole bill follows your volume.",
-      totals: [bill(month(busy)).total, bill(month(quiet)).total],
+      totals: [bill(month(busy), currency).total, bill(month(quiet), currency).total],
       fixed: 0,
       own: true,
     },
     {
       name: `Intercom, ${seats} seats`,
-      note: `${dollars(seatFee)} of seats every month, busy or not. Only the AI resolutions on top shrink.`,
+      note: `${format(seatFee)} of seats every month, busy or not. Only the AI resolutions on top shrink.`,
       totals: [theirs(busy), theirs(quiet)],
       fixed: seatFee,
       own: false,
@@ -114,7 +116,7 @@ function QuietMonths() {
                         column.own ? "font-medium text-text-primary tabular-nums" : "text-text-secondary tabular-nums"
                       }
                     >
-                      {dollars(Math.round(total))}
+                      {format(Math.round(total))}
                     </span>
                   </div>
                   <span className="flex h-3 overflow-hidden rounded-full bg-background-secondary-default">
@@ -167,6 +169,7 @@ function WhatCounts() {
 }
 
 function PriceBook() {
+  const { prices, format } = useCurrency();
   return (
     <Section frameClassName="grid grid-cols-1 gap-12 lg:grid-cols-[0.8fr_1.2fr] [&>*]:min-w-0">
       <div className="flex flex-col gap-4">
@@ -183,7 +186,7 @@ function PriceBook() {
           {[
             { label: "Seats", value: "free, unlimited" },
             { label: "Help center & changelogs", value: "free" },
-            { label: "Broadcast & series emails", value: `${dollars(EMAIL_PER_THOUSAND)} per 1,000` },
+            { label: "Broadcast & series emails", value: `${format(prices.emailPerThousand)} per 1,000` },
           ].map((item) => (
             <div key={item.label} className="flex flex-col justify-between gap-0.5">
               <dt className="text-[14px] leading-5 text-text-secondary">{item.label}</dt>
@@ -201,17 +204,18 @@ function PriceBook() {
  * come from the price book, so they move with it.
  */
 function AiCredits() {
+  const { prices, format, unit } = useCurrency();
   const ways = [
     {
       title: "Pay for what each run uses",
-      body: `Each Operator thread, routine, and simulation test spends credits. A typical run costs 3¢ to ${cents(TYPICAL_OPERATOR_RUN)}.`,
+      body: `Each Operator thread, routine, and simulation test spends credits. A typical run costs ${unit(prices.typicalRun * 0.6)} to ${unit(prices.typicalRun)}.`,
     },
     {
-      title: `${dollars(FREE_CREDITS)} free, every month`,
-      body: `That covers about ${Math.round((FREE_CREDITS * 100) / TYPICAL_OPERATOR_RUN)} Operator runs. Past it, we ask for a card and bill each run at the same rate.`,
+      title: `${format(prices.freeCredits)} free, every month`,
+      body: `That covers about ${Math.round((prices.freeCredits * 100) / prices.typicalRun)} Operator runs. Past it, we ask for a card and bill each run at the same rate.`,
     },
     {
-      title: "$0 on your own key",
+      title: `${format(0)} on your own key`,
       body: "Connect Anthropic, OpenAI, or your ChatGPT plan. Your provider bills the tokens, and we charge nothing.",
     },
   ];
@@ -244,24 +248,25 @@ function AiCredits() {
  * worked out from the price book, so they move with it.
  */
 function LessMoney() {
+  const { currency, format } = useCurrency();
   const example = 5000;
-  const included = bill({ conversations: example, aiShare: 1, operator: 0, ownModel: false }).total;
-  const own = bill({ conversations: example, aiShare: 1, operator: 0, ownModel: true }).total;
+  const included = bill({ conversations: example, aiShare: 1, operator: 0, ownModel: false }, currency).total;
+  const own = bill({ conversations: example, aiShare: 1, operator: 0, ownModel: true }, currency).total;
   const ways = [
     {
       title: "Bring your own model keys",
       body: "Use Anthropic, OpenAI, or your ChatGPT plan, and AI conversations drop to the human rate.",
-      note: `${example.toLocaleString("en-US")} AI chats: ${dollars(own)}, not ${dollars(included)}`,
+      note: `${example.toLocaleString("en-US")} AI chats: ${format(own)}, not ${format(included)}`,
     },
     {
       title: "Skip Operator, use MCP",
-      body: "Operator spends AI credits. Connect the assistant you already pay for over MCP for $0.",
-      note: "MCP calls: $0",
+      body: `Operator spends AI credits. Connect the assistant you already pay for over MCP for ${format(0)}.`,
+      note: `MCP calls: ${format(0)}`,
     },
     {
       title: "Self-host it",
       body: "Same full code under MIT on your own server. We get a GitHub star if you feel generous.",
-      note: "Paid to dimmi: $0",
+      note: `Paid to dimmi: ${format(0)}`,
       link: { href: "#self-host", label: "See what a server costs" },
       githubStars: true,
     },
@@ -366,39 +371,46 @@ function SelfHost() {
   );
 }
 
-const questions = [
-  {
-    question: "Then how do you make money?",
-    answer:
-      "From conversations and AI credits on dimmi Cloud. If you self-host, you pay us nothing and we're fine with it.",
-  },
-  {
-    question: "Can my bill surprise me?",
-    answer:
-      "Not if you set a spend cap. It covers AI credits too, and we alert you before you reach it. A month under $10 rolls into the next one instead of hitting your card.",
-  },
-  {
-    question: "Why isn't an Operator run a flat price, like a conversation?",
-    answer: `A customer conversation costs us about the same every time. An Operator run costs whatever its work takes: one quick answer, or an afternoon of reading your workspace. Credits charge each run for what it used, and the first ${dollars(FREE_CREDITS)} a month is on us.`,
-  },
-  {
-    question: "Is dimmi ever the more expensive one?",
-    answer:
-      "Sometimes, on paper. Two people answering 2,000 conversations by hand pay $60 on dimmi and $38 on the cheapest entry plan. That plan has no custom reports or multiple SLA policies. On plans with those, they pay $90 or more.",
-  },
-  {
-    question: "Do WhatsApp, SMS, and phone calls cost extra?",
-    answer: "Not from us. You connect your own carrier account and they bill you for messages and minutes.",
-  },
-  {
-    question: "When do I need a card?",
-    answer: `At conversation ${FREE_CONVERSATIONS + 1} in a month, before your first email broadcast, or once the free ${dollars(FREE_CREDITS)} of AI credits runs out. It isn't a trial.`,
-  },
-];
+function questionsIn(prices: ReturnType<typeof useCurrency>["prices"], format: (value: number) => string) {
+  return [
+    {
+      question: "Then how do you make money?",
+      answer:
+        "From conversations and AI credits on dimmi Cloud. If you self-host, you pay us nothing and we're fine with it.",
+    },
+    {
+      question: "Can my bill surprise me?",
+      answer:
+        "Not if you set a spend cap. It covers AI credits too, and we alert you before you reach it. A month under $10 rolls into the next one instead of hitting your card.",
+    },
+    {
+      question: "Why isn't an Operator run a flat price, like a conversation?",
+      answer: `A customer conversation costs us about the same every time. An Operator run costs whatever its work takes: one quick answer, or an afternoon of reading your workspace. Credits charge each run for what it used, and the first ${format(prices.freeCredits)} a month is on us.`,
+    },
+    {
+      question: "Is dimmi ever the more expensive one?",
+      answer:
+        "Sometimes, on paper. Two people answering 2,000 conversations by hand pay $60 on dimmi and $38 on the cheapest entry plan. That plan has no custom reports or multiple SLA policies. On plans with those, they pay $90 or more.",
+    },
+    {
+      question: "Do WhatsApp, SMS, and phone calls cost extra?",
+      answer: "Not from us. You connect your own carrier account and they bill you for messages and minutes.",
+    },
+    {
+      question: "When do I need a card?",
+      answer: `At conversation ${prices.free + 1} in a month, before your first email broadcast, or once the free ${format(prices.freeCredits)} of AI credits runs out. It isn't a trial.`,
+    },
+  ];
+}
+
+function PricingQuestions() {
+  const { prices, format } = useCurrency();
+  return <Questions items={questionsIn(prices, format)} />;
+}
 
 export function PricingPage() {
   return (
-    <>
+    <CurrencyProvider>
       <Hero />
       <QuietMonths />
       <WhatCounts />
@@ -407,8 +419,8 @@ export function PricingPage() {
       <LessMoney />
       <Comparison />
       <SelfHost />
-      <Questions items={questions} />
+      <PricingQuestions />
       <FinalCta />
-    </>
+    </CurrencyProvider>
   );
 }

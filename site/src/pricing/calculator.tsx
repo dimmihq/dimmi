@@ -14,9 +14,10 @@ import { APP_URL } from "../links";
 import { track } from "../track";
 
 import { COMPETITORS, competitorBill } from "./competitors";
+import { useCurrency } from "./currency";
 import { ModelChoice } from "./model-choice";
 import { PlanTip } from "./plan-tip";
-import { bill, cents, dollars, FREE_CONVERSATIONS, FREE_CREDITS, TYPICAL_OPERATOR_RUN } from "./prices";
+import { bill } from "./prices";
 import { Range } from "./range";
 
 let calculatorChanged = false;
@@ -36,15 +37,16 @@ export function Calculator() {
   const [seats, setSeats] = useState(3);
   const [ownModel, setOwnModel] = useState(false);
 
+  const { currency, prices, format, short, unit, fromDollars } = useCurrency();
   const usage = { conversations, aiShare: aiShare / 100, operator, ownModel };
-  const result = bill(usage);
-  const included = bill({ ...usage, ownModel: false });
-  const saving = included.total - bill({ ...usage, ownModel: true }).total;
-  const rows = COMPETITORS.map((c) => ({
-    competitor: c,
-    name: c.name,
-    total: competitorBill(c, { ...usage, seats }),
-  })).sort((a, b) => a.total - b.total);
+  const result = bill(usage, currency);
+  const included = bill({ ...usage, ownModel: false }, currency);
+  const saving = included.total - bill({ ...usage, ownModel: true }, currency).total;
+  // Competitors publish dollar prices; each is converted into the currency on show.
+  const rows = COMPETITORS.map((c) => {
+    const dollarsTotal = competitorBill(c, { ...usage, seats });
+    return { competitor: c, name: c.name, dollars: dollarsTotal, total: fromDollars(dollarsTotal) };
+  }).sort((a, b) => a.total - b.total);
   const ours = result.custom ? null : result.total;
   const highest = Math.max(result.total, ...rows.map((r) => r.total), 1);
   // The saving is always measured against Intercom, the name most teams compare with.
@@ -66,7 +68,7 @@ export function Calculator() {
           }}
           max={10000}
           curve
-          freeUpTo={FREE_CONVERSATIONS}
+          freeUpTo={prices.free}
         />
         <Range
           label="Answered by the AI agent"
@@ -83,7 +85,7 @@ export function Calculator() {
         />
         <Range
           label="Operator runs"
-          hint={`Threads, routines and simulation tests. About ${cents(TYPICAL_OPERATOR_RUN)} a run in AI credits.`}
+          hint={`Threads, routines and simulation tests. About ${unit(prices.typicalRun)} a run in AI credits.`}
           value={operator}
           onChange={(value) => {
             if (value !== operator) {
@@ -131,48 +133,48 @@ export function Calculator() {
             </span>
           ) : (
             <span className="text-[56px] leading-[1.05] font-medium tracking-[-0.035em] text-text-primary tabular-nums">
-              {dollars(result.total)}
+              {format(result.total)}
             </span>
           )}
           <span className="text-[14px] leading-5 text-text-secondary">
             {result.custom
               ? "Above 10,000 conversations a month we agree a price with you."
               : result.total === 0
-                ? `Free: inside this month's ${FREE_CONVERSATIONS} conversations and ${dollars(FREE_CREDITS)} of credits.`
+                ? `Free: inside this month's ${prices.free} conversations and ${format(prices.freeCredits)} of credits.`
                 : `${seats} ${seats === 1 ? "seat" : "seats"} included free. No subscription.`}
           </span>
-          <Savings saved={result.custom ? 0 : saved} against="Intercom" />
+          <Savings saved={result.custom ? 0 : saved} against="Intercom" format={format} short={short} />
         </div>
 
         <dl className="flex flex-col divide-y divide-separator-border border-y border-separator-border text-[15px] leading-6">
-          <Line label="AI conversations" detail={result.ai.toLocaleString("en-US")} value={dollars(result.aiCost)} />
+          <Line label="AI conversations" detail={result.ai.toLocaleString("en-US")} value={format(result.aiCost)} />
           <Line
             label="Human conversations"
             detail={result.human.toLocaleString("en-US")}
-            value={dollars(result.humanCost)}
+            value={format(result.humanCost)}
           />
           <Line
-            label={`First ${FREE_CONVERSATIONS} conversations`}
+            label={`First ${prices.free} conversations`}
             detail="every month"
-            value={result.waived > 0 ? `−${dollars(result.waived)}` : "free"}
+            value={result.waived > 0 ? `−${format(result.waived)}` : "free"}
             accent
           />
           <Line
             label="AI credits"
             detail={`${operator.toLocaleString("en-US")} Operator runs`}
-            value={dollars(result.credits)}
+            value={format(result.credits)}
           />
           <Line
-            label={`First ${dollars(FREE_CREDITS)} of credits`}
+            label={`First ${format(prices.freeCredits)} of credits`}
             detail="every month"
-            value={result.freeCredits > 0 ? `−${dollars(result.freeCredits)}` : "free"}
+            value={result.freeCredits > 0 ? `−${format(result.freeCredits)}` : "free"}
             accent
           />
           <Line label="Seats" detail={`${seats}, or any number`} value="free" />
           <Line
             label="Saved with your own keys"
             detail={ownModel ? "you pay your AI provider directly" : "if you bring your own keys or ChatGPT plan"}
-            value={`−${dollars(saving)}`}
+            value={`−${format(saving)}`}
             accent={ownModel}
           />
         </dl>
@@ -197,15 +199,21 @@ export function Calculator() {
             The same month elsewhere
           </span>
           <ul className="flex flex-col gap-2.5">
-            <Bar name="dimmi" total={ours} highest={highest} own />
+            <Bar name="dimmi" total={ours} highest={highest} format={format} own />
             {rows.map((row) => (
               <Bar
                 key={row.name}
                 name={row.name}
                 total={row.total}
                 highest={highest}
+                format={format}
                 tip={
-                  <PlanTip competitor={row.competitor} usage={{ ...usage, seats }} cheapest={row.total} ours={ours} />
+                  <PlanTip
+                    competitor={row.competitor}
+                    usage={{ ...usage, seats }}
+                    cheapest={row.dollars}
+                    ours={ours === null ? null : ours / prices.perDollar}
+                  />
                 }
               />
             ))}
@@ -227,7 +235,17 @@ export function Calculator() {
  * month in the accent, the year beside it. It never wraps, so the box
  * keeps its height whatever the numbers.
  */
-function Savings({ saved, against }: { saved: number; against: string }) {
+function Savings({
+  saved,
+  against,
+  format,
+  short,
+}: {
+  saved: number;
+  against: string;
+  format: (value: number) => string;
+  short: (value: number) => string;
+}) {
   return (
     <div className="mt-4 flex h-12 items-center gap-3 rounded-xl border border-accent-500/30 bg-accent-500/[0.07] px-4 text-[15px] leading-6">
       {saved > 0 ? (
@@ -235,12 +253,12 @@ function Savings({ saved, against }: { saved: number; against: string }) {
           <span className="min-w-0 flex-1 truncate text-text-secondary">
             Save{" "}
             <span className="font-medium text-accent-700 tabular-nums dark:text-accent-300">
-              {dollars(Math.round(saved))}
-            </span>{" "}
-            a month vs {against}
+              {format(Math.round(saved))}
+            </span>
+            /mo vs {against}
           </span>
           <span className="shrink-0 text-[13px] text-text-tertiary tabular-nums">
-            {dollars(Math.round(saved * 12))} a year
+            {short(Math.round(saved * 12))} a year
           </span>
         </>
       ) : (
@@ -282,12 +300,14 @@ function Bar({
   highest,
   own = false,
   tip,
+  format,
 }: {
   name: string;
   total: number | null;
   highest: number;
   own?: boolean;
   tip?: ReactNode;
+  format: (value: number) => string;
 }) {
   const width = total === null ? 0 : Math.max(1.5, (total / highest) * 100);
   return (
@@ -305,8 +325,8 @@ function Bar({
           style={{ width: `${width}%` }}
         />
       </span>
-      <span className={cx("w-16 text-end tabular-nums", own ? "font-medium text-text-primary" : "text-text-secondary")}>
-        {total === null ? "custom" : dollars(Math.round(total))}
+      <span className={cx("w-20 text-end tabular-nums", own ? "font-medium text-text-primary" : "text-text-secondary")}>
+        {total === null ? "custom" : format(Math.round(total))}
       </span>
     </li>
   );
