@@ -10,7 +10,6 @@ import { CompareBars } from "../pricing/comparison";
 import { CHECKED_ON, COMPETITORS, RESOLUTION_RATE, SCENARIOS } from "../pricing/competitors";
 import {
   bill,
-  CREDIT_MARKUP,
   cents,
   dollars,
   EMAIL_PER_THOUSAND,
@@ -120,8 +119,8 @@ function PriceBook() {
 function AiCredits() {
   const ways = [
     {
-      title: `Model cost × ${CREDIT_MARKUP}`,
-      body: `We price each run from the tokens it used, at the model's list rate, and multiply by ${CREDIT_MARKUP}. A typical run lands around ${cents(TYPICAL_OPERATOR_RUN)}.`,
+      title: "Pay for what each run uses",
+      body: `A run costs what the AI model charged us for it, doubled. Short questions cost less, long jobs cost more. A typical run is about ${cents(TYPICAL_OPERATOR_RUN)}.`,
     },
     {
       title: `${dollars(FREE_CREDITS)} free, every month`,
