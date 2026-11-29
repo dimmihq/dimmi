@@ -205,7 +205,7 @@ function AiCredits() {
   const ways = [
     {
       title: "Pay for what each run uses",
-      body: `A run costs what the AI model charged us, doubled. Quick questions cost less, long jobs more. A typical run is ${cents(TYPICAL_OPERATOR_RUN)}.`,
+      body: `Each Operator thread, routine, and simulation test spends credits. A typical run costs 3¢ to ${cents(TYPICAL_OPERATOR_RUN)}.`,
     },
     {
       title: `${dollars(FREE_CREDITS)} free, every month`,
