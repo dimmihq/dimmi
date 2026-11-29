@@ -27,7 +27,7 @@ func writtenTexts() map[string]map[string]string {
 	out := map[string]map[string]string{}
 	for _, area := range []map[string]map[string]string{
 		aiTexts(), agentStudioTexts(), ticketTexts(), otherTexts(), nestedTexts(), midNestedTexts(),
-		moreNestedTexts(), billingTexts(),
+		moreNestedTexts(),
 	} {
 		mergeTexts(out, area)
 	}

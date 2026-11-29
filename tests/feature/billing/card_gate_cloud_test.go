@@ -15,6 +15,18 @@ import (
 	appmail "github.com/dimmihq/dimmi/app/mail"
 )
 
+func TestBillingIsDashboardOnly(t *testing.T) {
+	t.Parallel()
+
+	tc, _ := newBillingCase(t)
+	token := tc.ActingAsToken(tc.Workspace.Owner, "billing:read", "billing:write")
+
+	token.GetJSON("/api/v1/billing").AssertStatus(403).AssertJSONPath("code", "first_party_only")
+	token.GetJSON("/api/v1/billing/usage").AssertStatus(403)
+	token.PostJSON("/api/v1/billing/card-checks", map[string]any{}).AssertStatus(403)
+	tc.ActingAsOwner().GetJSON("/api/v1/billing").AssertOK()
+}
+
 func TestCardGate(t *testing.T) {
 	t.Parallel()
 

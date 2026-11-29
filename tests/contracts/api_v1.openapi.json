@@ -54856,7 +54856,6 @@
     },
     "/billing": {
       "get": {
-        "description": "Reads the currency and price book the workspace is billed on, where its billing stands, and its saved cards. Returns the billing account with its cards, each by brand and last four digits.",
         "operationId": "billing.show",
         "responses": {
           "200": {
@@ -54880,14 +54879,12 @@
             "description": "Error"
           }
         },
-        "summary": "Read the workspace's billing",
         "x-abilities": [
           "billing:read"
         ],
         "x-internal": true
       },
       "patch": {
-        "description": "Changes the currency the workspace is billed in, USD or NGN, and the details its invoices print. Takes an owner or an admin. Returns the billing account as it is now.",
         "operationId": "billing.update",
         "requestBody": {
           "content": {
@@ -54921,7 +54918,6 @@
             "description": "Error"
           }
         },
-        "summary": "Change the workspace's billing",
         "x-abilities": [
           "billing:write"
         ],
@@ -54930,7 +54926,6 @@
     },
     "/billing/card-check-confirmations": {
       "post": {
-        "description": "Finishes the card check the teammate came back from: saves the card when it succeeded and refunds the check. Returns the billing account with the saved card.",
         "operationId": "billing.card-check-confirmations.store",
         "requestBody": {
           "content": {
@@ -54964,7 +54959,6 @@
             "description": "Error"
           }
         },
-        "summary": "Finish saving a card",
         "x-abilities": [
           "billing:write"
         ],
@@ -54973,7 +54967,6 @@
     },
     "/billing/card-checks": {
       "post": {
-        "description": "Opens a hosted card checkout for a small card check, refunded once the card is verified. Send the teammate to the page it returns. Returns the checkout page's address.",
         "operationId": "billing.card-checks.store",
         "responses": {
           "201": {
@@ -54997,7 +54990,6 @@
             "description": "Error"
           }
         },
-        "summary": "Start saving a card",
         "x-abilities": [
           "billing:write"
         ],
@@ -55006,11 +54998,10 @@
     },
     "/billing/cards/{card}": {
       "delete": {
-        "description": "Removes a saved card. The workspace keeps at least one; removing the default moves it to another card. Returns the billing account with the cards left.",
         "operationId": "billing.cards.destroy",
         "parameters": [
           {
-            "description": "The saved card (bpm_...) to remove.",
+            "description": "Card: text of at most 64 characters.",
             "in": "path",
             "name": "card",
             "required": true,
@@ -55042,18 +55033,16 @@
             "description": "Error"
           }
         },
-        "summary": "Remove a saved card",
         "x-abilities": [
           "billing:write"
         ],
         "x-internal": true
       },
       "patch": {
-        "description": "Makes a saved card the one invoices are charged to first. Takes an owner or an admin. Returns the billing account with its cards.",
         "operationId": "billing.cards.update",
         "parameters": [
           {
-            "description": "The saved card (bpm_...) to charge first.",
+            "description": "Card: text of at most 64 characters.",
             "in": "path",
             "name": "card",
             "required": true,
@@ -55095,7 +55084,6 @@
             "description": "Error"
           }
         },
-        "summary": "Make a card the default",
         "x-abilities": [
           "billing:write"
         ],
@@ -55104,7 +55092,6 @@
     },
     "/billing/invoices": {
       "get": {
-        "description": "Lists the workspace's monthly invoices, newest first. Returns each invoice's number, month, total and whether it is paid.",
         "operationId": "billing.invoices.index",
         "responses": {
           "200": {
@@ -55128,7 +55115,6 @@
             "description": "Error"
           }
         },
-        "summary": "List invoices",
         "x-abilities": [
           "billing:read"
         ],
@@ -55137,11 +55123,10 @@
     },
     "/billing/invoices/{invoice}": {
       "get": {
-        "description": "Reads one invoice with its lines. Returns the invoice with every line.",
         "operationId": "billing.invoices.show",
         "parameters": [
           {
-            "description": "The invoice (bivc_...) to read.",
+            "description": "Invoice: text of at most 64 characters.",
             "in": "path",
             "name": "invoice",
             "required": true,
@@ -55173,7 +55158,6 @@
             "description": "Error"
           }
         },
-        "summary": "Read an invoice",
         "x-abilities": [
           "billing:read"
         ],
@@ -55182,11 +55166,10 @@
     },
     "/billing/invoices/{invoice}/payments": {
       "post": {
-        "description": "Charges an unpaid invoice to the workspace's cards straight away, the default first. Returns the invoice as it stands after the charge.",
         "operationId": "billing.invoices.payments.store",
         "parameters": [
           {
-            "description": "The invoice (bivc_...) to pay.",
+            "description": "Invoice: text of at most 64 characters.",
             "in": "path",
             "name": "invoice",
             "required": true,
@@ -55218,7 +55201,6 @@
             "description": "Error"
           }
         },
-        "summary": "Pay an invoice now",
         "x-abilities": [
           "billing:write"
         ],
@@ -55227,11 +55209,10 @@
     },
     "/billing/invoices/{invoice}/pdf": {
       "get": {
-        "description": "Downloads one invoice as a PDF, with the details it prints and every line. Returns the invoice as a PDF file.",
         "operationId": "billing.invoices.pdf.show",
         "parameters": [
           {
-            "description": "The invoice (bivc_...) to download.",
+            "description": "Invoice: text of at most 64 characters.",
             "in": "path",
             "name": "invoice",
             "required": true,
@@ -55281,7 +55262,6 @@
             "description": "Error"
           }
         },
-        "summary": "Download an invoice",
         "x-abilities": [
           "billing:read"
         ],
@@ -55290,7 +55270,6 @@
     },
     "/billing/usage": {
       "get": {
-        "description": "Reads what the workspace used so far this month and what it comes to, line by line, on its price book and in its currency. Returns the counts, the bill's lines and its total so far.",
         "operationId": "billing.usage.show",
         "responses": {
           "200": {
@@ -55314,7 +55293,6 @@
             "description": "Error"
           }
         },
-        "summary": "Read this month's usage",
         "x-abilities": [
           "billing:read"
         ],

@@ -26,7 +26,6 @@ func settingsDocs() map[string]Doc {
 		emailDomainChangeDocs(),
 		messengerPrivacyDocs(),
 		ratingDocs(),
-		billingDocs(),
 	} {
 		maps.Copy(out, part)
 	}

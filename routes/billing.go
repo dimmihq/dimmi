@@ -28,9 +28,13 @@ billingWebhookBytes caps a gateway event's body.
 const billingWebhookBytes = 1 << 20
 
 /*
-billingRoutes declares the workspace's billing routes.
+billingRoutes declares the workspace's billing routes. Only a person
+signed in to the dashboard reaches them, never an access token: paying
+dimmi is the dashboard's job, not an integration's.
 */
 func billingRoutes(workspace *routing.Router, a *app.App) {
+	workspace.Middleware("csrf", "session", "auth:user", "workspace", "access.policy", "api.throttle")
+
 	c := &v1.BillingController{Billing: a.Billing, IDs: a.IDs}
 
 	routing.Get(workspace, "/billing", "billing.show", c.Show).Internal().Ability("billing:read")
