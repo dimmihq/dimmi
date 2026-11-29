@@ -7,7 +7,7 @@ import { GITHUB_URL } from "../links";
 import { PriceSteps } from "../pricing/book";
 import { Calculator } from "../pricing/calculator";
 import { CompareBars } from "../pricing/comparison";
-import { CHECKED_ON, COMPETITORS, RESOLUTION_RATE, SCENARIOS } from "../pricing/competitors";
+import { CHECKED_ON, COMPETITORS, fullBill, RESOLUTION_RATE, SCENARIOS } from "../pricing/competitors";
 import {
   bill,
   cents,
@@ -53,6 +53,82 @@ function Hero() {
         </div>
       </div>
     </section>
+  );
+}
+
+/*
+ * A busy month next to one with 60% less support. dimmi's bill follows
+ * the volume; a subscription charges both months about the same.
+ */
+function QuietMonths() {
+  const busy = 2000;
+  const quiet = Math.round(busy * 0.4);
+  const seats = 4;
+  const month = (conversations: number) => ({ conversations, aiShare: 0.8, operator: 0, ownModel: false, seats });
+  const ours = (conversations: number) => bill(month(conversations)).total;
+  // The team that needed Plus in its busy month is still subscribed to it in the quiet one.
+  const crisp = COMPETITORS.find((c) => c.name === "Crisp");
+  const subscription = (conversations: number) => (crisp ? fullBill(crisp, month(conversations)) : 0);
+  const months = [
+    `Busy month, ${busy.toLocaleString("en-US")} conversations`,
+    `Quiet month, ${quiet.toLocaleString("en-US")} conversations`,
+  ];
+  const columns = [
+    {
+      name: "dimmi",
+      note: "Priced per conversation, so it follows your volume.",
+      totals: [ours(busy), ours(quiet)],
+      own: true,
+    },
+    {
+      name: "Crisp Plus",
+      note: "A subscription, so it charges for the plan whatever the month brings.",
+      totals: [subscription(busy), subscription(quiet)],
+      own: false,
+    },
+  ];
+  const highest = Math.max(...columns.flatMap((column) => column.totals));
+  return (
+    <Section frameClassName="flex flex-col gap-12">
+      <Intro
+        title="A quiet month costs less."
+        body="When support drops 60%, your dimmi bill drops with it. Seats and subscriptions charge the same for a dead month as for launch week."
+      />
+      <div className="grid grid-cols-1 gap-px overflow-hidden border border-border-button-default bg-separator-border lg:grid-cols-2 [&>*]:min-w-0">
+        {columns.map((column) => (
+          <div key={column.name} className="flex flex-col gap-6 bg-background-full p-7">
+            <div className="flex flex-col gap-1">
+              <span className="text-[18px] leading-7 font-medium tracking-[-0.015em] text-text-primary">
+                {column.name}
+              </span>
+              <span className="text-[14px] leading-5 text-text-secondary">{column.note}</span>
+            </div>
+            <ul className="flex flex-col gap-4">
+              {column.totals.map((total, i) => (
+                <li key={months[i]} className="flex flex-col gap-2">
+                  <div className="flex items-baseline justify-between gap-4 text-[14px] leading-5">
+                    <span className="text-text-secondary">{months[i]}</span>
+                    <span
+                      className={
+                        column.own ? "font-medium text-text-primary tabular-nums" : "text-text-secondary tabular-nums"
+                      }
+                    >
+                      {dollars(Math.round(total))}
+                    </span>
+                  </div>
+                  <span className="h-3 overflow-hidden rounded-full bg-background-secondary-default">
+                    <span
+                      className={`block h-full rounded-full ${column.own ? "bg-accent-500" : "bg-foreground-icon-tertiary/50"}`}
+                      style={{ width: `${(total / highest) * 100}%` }}
+                    />
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </div>
+    </Section>
   );
 }
 
@@ -316,6 +392,7 @@ export function PricingPage() {
   return (
     <>
       <Hero />
+      <QuietMonths />
       <WhatCounts />
       <PriceBook />
       <AiCredits />
