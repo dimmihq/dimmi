@@ -1,7 +1,7 @@
 /*
  * The comparison as a picture: pick a month's volume, and dimmi and each
  * competitor are drawn as bars on one scale, cheapest first, with the
- * saving against the cheapest competitor called out above them.
+ * saving against Intercom called out above them.
  */
 import { type ReactNode, useState } from "react";
 
@@ -21,9 +21,10 @@ export function CompareBars() {
     name: c.name,
     total: competitorBill(c, { ...usage, seats: scenario.seats }),
   })).sort((a, b) => a.total - b.total);
-  const cheapest = rows[0];
+  // The headline always measures against Intercom, the one most teams know.
+  const intercom = rows.find((row) => row.name === "Intercom") ?? rows[0];
   const highest = rows[rows.length - 1].total;
-  const percent = Math.round(((cheapest.total - ours) / cheapest.total) * 100);
+  const percent = Math.round(((intercom.total - ours) / intercom.total) * 100);
 
   return (
     <div className="flex flex-col gap-8 rounded-xl border border-border-button-default bg-background-full p-5 sm:p-8">
@@ -34,7 +35,7 @@ export function CompareBars() {
           </span>
           <span className="text-[32px] leading-10 font-medium tracking-[-0.02em] text-text-primary tabular-nums">
             {Math.abs(percent)}% {percent < 0 ? "more" : "less"}{" "}
-            <span className="text-text-tertiary">than {cheapest.name}, the cheapest</span>
+            <span className="text-text-tertiary">than {intercom.name}</span>
           </span>
         </div>
         <fieldset
