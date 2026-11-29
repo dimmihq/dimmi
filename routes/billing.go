@@ -58,7 +58,7 @@ func billingRoutes(workspace *routing.Router, a *app.App) {
 billingWebhookRoutes declares where the payment gateway sends events.
 */
 func billingWebhookRoutes(a *app.App) {
-	c := &webhooks.BillingController{Billing: a.Billing, MaxBytes: billingWebhookBytes}
+	c := &webhooks.BillingController{Billing: a.Billing, MaxBytes: billingWebhookBytes, Log: a.Log}
 
 	a.Router.Handle(fhttp.MethodPost, "/webhooks/billing", "webhooks.billing.events", fhttp.HandlerFunc(c.Events))
 }

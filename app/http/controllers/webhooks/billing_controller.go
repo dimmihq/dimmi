@@ -15,8 +15,10 @@ package webhooks
 import (
 	"errors"
 	"io"
+	"strconv"
 
 	fhttp "github.com/dimmihq/dimmi/framework/http"
+	"github.com/dimmihq/dimmi/framework/log"
 
 	"github.com/dimmihq/dimmi/app/billing"
 )
@@ -28,6 +30,7 @@ that does not bill.
 type BillingController struct {
 	Billing  *billing.Billing
 	MaxBytes int64
+	Log      log.Logger
 }
 
 /*
@@ -54,6 +57,11 @@ func (c *BillingController) Events(w fhttp.ResponseWriter, r *fhttp.Request) {
 
 	switch {
 	case errors.Is(err, billing.ErrUnsigned):
+		// Which headers came, never their values, so a key or secret that
+		// does not match the gateway's dashboard shows in the log.
+		c.Log.WarnContext(r.Context(), "billing webhook signature rejected",
+			log.String("signature", strconv.FormatBool(r.Header.Get("Paystack-Signature") != "")),
+			log.String("legacy_signature", strconv.FormatBool(r.Header.Get("X-Paystack-Signature") != "")))
 		w.WriteHeader(fhttp.StatusUnauthorized)
 	case err != nil:
 		w.WriteHeader(fhttp.StatusInternalServerError)

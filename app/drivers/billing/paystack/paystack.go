@@ -260,7 +260,7 @@ func (g *Gateway) signed(header fhttp.Header, body []byte) bool {
 }
 
 /*
-signedCurrent checks a "t=<unix>,v1=<hex>" signature: HMAC-SHA512 over
+signedCurrent checks a "t=<unix>,v1=whk_<id>:<hex>" signature: HMAC-SHA512 over
 "<t>.<body>" under the webhook secret, made within the tolerance.
 */
 func (g *Gateway) signedCurrent(value string, body []byte) bool {
@@ -275,6 +275,11 @@ func (g *Gateway) signedCurrent(value string, body []byte) bool {
 		case "t":
 			stamp = val
 		case "v1":
+			// Paystack names the signing key before the digest:
+			// "whk_<id>:<hex>". Only the digest is compared.
+			if _, digest, ok := strings.Cut(val, ":"); ok {
+				val = digest
+			}
 			signatures = append(signatures, strings.ToLower(val))
 		}
 	}
@@ -304,7 +309,7 @@ time: what Paystack sends, for tests.
 */
 func Sign(webhookSecret string, at time.Time, body []byte) string {
 	stamp := strconv.FormatInt(at.Unix(), 10)
-	return "t=" + stamp + ",v1=" + hexHMAC(webhookSecret, append([]byte(stamp+"."), body...))
+	return "t=" + stamp + ",v1=whk_test:" + hexHMAC(webhookSecret, append([]byte(stamp+"."), body...))
 }
 
 func hexHMAC(key string, message []byte) string {
