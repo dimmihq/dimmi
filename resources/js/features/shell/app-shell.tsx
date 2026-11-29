@@ -52,6 +52,7 @@ import { countsQuery } from "@/lib/api/inbox";
 import { notificationCountsQuery } from "@/lib/api/notifications";
 import { callerQuery } from "@/lib/api/workspace";
 import { RealtimeProvider } from "@/lib/realtime/provider";
+import { startSession } from "@/lib/session";
 import { recordSession } from "@/lib/sessions";
 import { openSupport, readSupportMessenger, supportSettings } from "@/lib/support";
 
@@ -170,7 +171,7 @@ function useAccount(me: Me, workspace: string | undefined): DashboardAccount {
   const leave = useMutation({
     mutationFn: signOut,
     onSuccess: () => {
-      queryClient.setQueryData(meQuery.queryKey, null);
+      startSession(queryClient, null);
       router.history.push("/login");
     },
   });
