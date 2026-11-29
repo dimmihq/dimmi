@@ -46,6 +46,7 @@ type Billing struct {
 	Clock     clock.Clock
 	Mail      *mail.Manager
 	Documents DocumentRenderer
+	Suspender Suspender
 	Gateway   Gateway
 	PriceBook string
 	ReturnURL string

@@ -12,10 +12,12 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/dimmihq/dimmi/framework/mail"
+	"github.com/dimmihq/dimmi/framework/testkit"
 
 	appmail "github.com/dimmihq/dimmi/app/mail"
 	"github.com/dimmihq/dimmi/app/models"
 	"github.com/dimmihq/dimmi/database/factories"
+	"github.com/dimmihq/dimmi/tests"
 )
 
 func TestMonthlyInvoices(t *testing.T) {
@@ -192,4 +194,94 @@ func TestInvoicePaymentFailed(t *testing.T) {
 				strings.HasSuffix(m.BillingURL, "/settings/billing")
 		})
 	})
+}
+
+func TestDunning(t *testing.T) {
+	t.Parallel()
+
+	t.Run("retries on days 1, 3, 7 and 15, suspends, and comes back once paid", func(t *testing.T) {
+		t.Parallel()
+		tc, gateway := newBillingCase(t)
+		owner := tc.ActingAsOwner()
+		owner.PostJSON("/api/v1/billing/card-checks", map[string]any{}).AssertCreated()
+		declined := gateway.lastReference()
+		owner.PostJSON("/api/v1/billing/card-check-confirmations", map[string]any{"reference": declined}).AssertOK()
+		gateway.declines["AUTH_"+declined] = true
+		outbox := tc.Mail()
+		seedOctober(t, tc, owner, 400)
+
+		start := time.Date(2026, 11, 1, 2, 0, 0, 0, time.UTC)
+		tc.Clock.Freeze(start)
+		_, err := tc.App.Billing.CloseMonth(t.Context(), start)
+		require.NoError(t, err)
+		id := owner.GetJSON("/api/v1/billing/invoices").AssertOK().String("data.0.id")
+		invoiceID, err := tc.App.IDs.Decode(string(models.PrefixBillingInvoice), id)
+		require.NoError(t, err)
+
+		charge := func() {
+			t.Helper()
+			require.NoError(t, tc.App.Billing.ChargeInvoice(t.Context(), tc.Workspace.Workspace.ID, invoiceID))
+		}
+
+		charge()
+		tc.Table("billing_invoices").AssertCount(1, map[string]any{
+			"status": "past_due", "next_attempt_at": start.Add(24 * time.Hour),
+		})
+		tc.Table("billing_accounts").AssertCount(1, map[string]any{"status": "past_due"})
+
+		for _, day := range []int{1, 3, 7} {
+			tc.Clock.Freeze(start.AddDate(0, 0, day))
+			charge()
+		}
+		tc.Table("billing_invoices").AssertCount(1, map[string]any{
+			"status": "past_due", "next_attempt_at": start.AddDate(0, 0, 15),
+		})
+		tc.Table("workspaces").AssertCount(0, map[string]any{"suspended_reason": "unpaid"})
+
+		tc.Clock.Freeze(start.AddDate(0, 0, 15))
+		charge()
+		tc.Table("workspaces").AssertCount(1, map[string]any{"suspended_reason": "unpaid"})
+		tc.Table("billing_accounts").AssertCount(1, map[string]any{"status": "suspended"})
+		tc.Drain()
+		mail.AssertSent(t, outbox, func(m appmail.BillingSuspendedMail) bool { return m.Month == "October 2026" })
+
+		// The rest of the workspace refuses changes, but billing stays open
+		// so the owner can add a card that works, which pays at once.
+		owner.PostJSON("/api/v1/tags", map[string]any{"name": "vip"}).
+			AssertJSONPath("code", "workspace_suspended")
+		owner.PostJSON("/api/v1/billing/card-checks", map[string]any{}).AssertCreated()
+		owner.PostJSON("/api/v1/billing/card-check-confirmations", map[string]any{
+			"reference": gateway.lastReference(),
+		}).AssertOK()
+		tc.Drain()
+
+		owner.GetJSON("/api/v1/billing/invoices").AssertOK().AssertJSONPath("data.0.status", "paid")
+		tc.Table("workspaces").AssertCount(0, map[string]any{"suspended_reason": "unpaid"})
+		tc.Table("billing_accounts").AssertCount(1, map[string]any{"status": "card_on_file"})
+	})
+}
+
+/*
+seedOctober adds conversations a customer opened in October.
+*/
+func seedOctober(t *testing.T, tc *tests.TestCase, owner *testkit.Client, count int) {
+	t.Helper()
+
+	inbox, err := factories.DefaultInbox(t.Context(), tc.App, tc.Workspace.Workspace)
+	require.NoError(t, err)
+	owner.PostJSON("/api/v1/conversations", map[string]any{
+		"inbox_id": models.PublicID(models.PrefixInbox, inbox.Inbox.ID), "author": "contact",
+		"subject": "Seed", "body": "Seed", "contact": map[string]any{"email": "ann@example.com", "name": "Ann"},
+	}).AssertCreated()
+	_, err = tc.Operator().Exec(t.Context(), `
+		INSERT INTO conversations (workspace_id, number, inbox_id, channel_connection_id, contact_id, status)
+		SELECT workspace_id, number + g, inbox_id, channel_connection_id, contact_id, status
+		FROM conversations, generate_series(1, $1::int) AS g`, count)
+	require.NoError(t, err)
+	_, err = tc.Operator().Exec(t.Context(), `
+		INSERT INTO messages (workspace_id, conversation_id, type, author_type, body, created_at)
+		SELECT workspace_id, id, 'message', 'contact', 'Help', '2026-10-05T10:00:00Z' FROM conversations
+		WHERE number > (SELECT min(number) FROM conversations);
+		UPDATE billing_accounts SET created_at = '2026-09-01T00:00:00Z';`)
+	require.NoError(t, err)
 }

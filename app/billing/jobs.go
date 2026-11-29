@@ -44,11 +44,13 @@ func (w *CloseMonth) Handle(ctx context.Context, _ *queue.Job[CloseMonthArgs]) e
 }
 
 /*
-ChargeInvoiceArgs names the invoice to charge.
+ChargeInvoiceArgs names the invoice to charge, and which try this is, so
+each scheduled retry is a job of its own.
 */
 type ChargeInvoiceArgs struct {
 	WorkspaceID ids.UUID `json:"workspace_id"`
 	InvoiceID   ids.UUID `json:"invoice_id"`
+	Attempt     int      `json:"attempt"`
 }
 
 /*

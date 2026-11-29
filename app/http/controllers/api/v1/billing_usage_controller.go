@@ -150,3 +150,28 @@ func (c *BillingController) ShowInvoicePDF(
 		ContentDisposition: `attachment; filename="dimmi-invoice-` + invoice.Invoice.Number + `.pdf"`, Body: pdf,
 	}, nil
 }
+
+/*
+StoreInvoicePayment charges an unpaid invoice straight away.
+*/
+func (c *BillingController) StoreInvoicePayment(
+	ctx context.Context, in *requests.BillingInvoiceRequest,
+) (*BillingInvoiceOutput, error) {
+	if c.Billing == nil {
+		return nil, exceptions.ErrBillingUnavailable
+	}
+
+	id, err := c.IDs.Decode(string(models.PrefixBillingInvoice), in.Invoice)
+	if err != nil {
+		return nil, exceptions.ErrNotFound
+	}
+
+	invoice, err := c.Billing.PayNow(ctx, membership(ctx), id)
+	if err != nil {
+		return nil, billingError(err)
+	}
+
+	return &BillingInvoiceOutput{
+		Body: fhttp.NewResource(resources.NewBillingInvoice(invoice.Invoice, invoice.Lines)),
+	}, nil
+}

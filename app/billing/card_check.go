@@ -168,6 +168,11 @@ func (b *Billing) completeCardCheck(ctx context.Context, workspaceID ids.UUID, r
 		}
 	}
 
+	if paid && err == nil {
+		// A new card that works is the moment to try what is past due.
+		return b.retryUnpaid(ctx, workspaceID)
+	}
+
 	return err
 }
 

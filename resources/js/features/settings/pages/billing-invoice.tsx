@@ -5,7 +5,7 @@
  * finishes it.
  */
 import { RiArrowLeftLine, RiDownload2Line } from "@remixicon/react";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { Badge } from "@/components/base/badges/badge";
 import { Button } from "@/components/base/buttons/button";
@@ -13,9 +13,12 @@ import { toast } from "@/components/base/toast/toast";
 import {
   type BillingInvoice,
   billingInvoiceQuery,
+  billingInvoicesQuery,
+  billingQuery,
   downloadInvoicePDF,
   formatMonth,
   invoiceStatus,
+  payInvoice,
 } from "@/lib/api/billing";
 
 import { BillingLines } from "../billing-lines";
@@ -32,7 +35,9 @@ function statusDetail(invoice: BillingInvoice): string {
     case "carried":
       return "Under the monthly minimum, so it rolls into next month's invoice instead of charging your card.";
     case "past_due":
-      return "Every card on file was declined. Add a card or try again from Billing.";
+      return invoice.next_attempt_at
+        ? `Every card on file was declined. We try again on ${new Intl.DateTimeFormat(undefined, { dateStyle: "medium" }).format(new Date(invoice.next_attempt_at))}, or pay now.`
+        : "Every card on file was declined. Add a card that works, then pay now.";
     case "open":
       return invoice.checkout_url ? "Your bank needs you to confirm this payment." : "Being charged to your card.";
     default:
@@ -55,6 +60,23 @@ function save(blob: Blob, name: string) {
 export function BillingInvoiceSettings({ invoice: id }: { invoice: string }) {
   const workspace = useAccount().workspace.id;
   const { data: invoice, error } = useQuery(billingInvoiceQuery(workspace, id));
+  const client = useQueryClient();
+  const pay = useMutation({
+    mutationFn: () => payInvoice(workspace, id),
+    onSuccess: (next) => {
+      client.setQueryData(billingInvoiceQuery(workspace, id).queryKey, next);
+      void client.invalidateQueries({ queryKey: billingInvoicesQuery(workspace).queryKey });
+      void client.invalidateQueries({ queryKey: billingQuery(workspace).queryKey });
+      if (next.status === "paid") {
+        toast.success("Paid. Thank you.");
+      } else if (next.checkout_url) {
+        toast.success("Your bank wants you to confirm this payment.");
+      } else {
+        toast.error("Every card was declined. Add a card that works, then try again.");
+      }
+    },
+    onError: (failure) => toast.error(failureText(failure)),
+  });
   const download = useMutation({
     mutationFn: () => downloadInvoicePDF(workspace, id),
     onSuccess: (file) => save(file.blob, file.filename),
@@ -104,6 +126,10 @@ export function BillingInvoiceSettings({ invoice: id }: { invoice: string }) {
             <a href={invoice.checkout_url} target="_blank" rel="noopener noreferrer">
               <Button size="small">Confirm payment</Button>
             </a>
+          ) : invoice.status === "past_due" || invoice.status === "open" ? (
+            <Button size="small" loading={pay.isPending} onClick={() => pay.mutate()}>
+              Pay now
+            </Button>
           ) : (
             <Badge>{invoice.currency}</Badge>
           )}

@@ -5747,6 +5747,14 @@
               "null"
             ]
           },
+          "next_attempt_at": {
+            "description": "When a past-due invoice is charged again, as a UTC time. Null when no retry is scheduled.",
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "number": {
             "description": "The invoice number, such as DIM-000042.",
             "type": "string"
@@ -5793,6 +5801,7 @@
           "status",
           "total_minor",
           "checkout_url",
+          "next_attempt_at",
           "paid_at",
           "created_at"
         ],
@@ -55141,6 +55150,51 @@
         "summary": "Read an invoice",
         "x-abilities": [
           "billing:read"
+        ],
+        "x-internal": true
+      }
+    },
+    "/billing/invoices/{invoice}/payments": {
+      "post": {
+        "description": "Charges an unpaid invoice to the workspace's cards straight away, the default first. Returns the invoice as it stands after the charge.",
+        "operationId": "billing.invoices.payments.store",
+        "parameters": [
+          {
+            "description": "The invoice (bivc_...) to pay.",
+            "in": "path",
+            "name": "invoice",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResourceBillingInvoice"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseError"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Pay an invoice now",
+        "x-abilities": [
+          "billing:write"
         ],
         "x-internal": true
       }

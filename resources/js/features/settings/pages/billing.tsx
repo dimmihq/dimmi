@@ -295,6 +295,31 @@ function Currency({ draft, canManage }: { draft: BillingDraft; canManage: boolea
   );
 }
 
+/*
+ * Standing warns when an invoice is overdue or the workspace is suspended
+ * for one, and says what brings it back.
+ */
+function Standing({ account }: { account: BillingAccount }) {
+  if (account.status !== "past_due" && account.status !== "suspended") {
+    return null;
+  }
+
+  const suspended = account.status === "suspended";
+
+  return (
+    <Section title={suspended ? "Workspace suspended" : "Payment overdue"}>
+      <Row
+        label={suspended ? "An invoice stayed unpaid, so this workspace is suspended." : "An invoice is past due."}
+        description={
+          suspended
+            ? "Your team can read but not change anything, and new messages wait. Paying brings everything back at once."
+            : "Every card was declined. We keep trying for 15 days, then suspend the workspace. Add a card that works or pay the invoice below."
+        }
+      />
+    </Section>
+  );
+}
+
 function Invoices() {
   const workspace = useAccount().workspace.id;
   const { data, isPending } = useQuery(billingInvoicesQuery(workspace));
@@ -442,6 +467,7 @@ export function BillingSettings() {
     >
       {data ? (
         <>
+          <Standing account={data} />
           <PaymentMethod
             account={data}
             canManage={canManage}

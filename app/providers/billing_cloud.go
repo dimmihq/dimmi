@@ -16,6 +16,7 @@
 package providers
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"strings"
@@ -23,6 +24,7 @@ import (
 	"github.com/dimmihq/dimmi/framework/queue"
 
 	"github.com/dimmihq/dimmi/app"
+	"github.com/dimmihq/dimmi/app/actions/workspaces"
 	"github.com/dimmihq/dimmi/app/billing"
 	"github.com/dimmihq/dimmi/app/drivers/billing/paystack"
 	"github.com/dimmihq/dimmi/app/drivers/pdf"
@@ -44,6 +46,12 @@ func bootBillingGateway(a *app.App) error {
 	a.Billing = &billing.Billing{
 		DB: a.DB, Keys: a.Keys, Queue: a.Queue, Clock: a.Clock, Gateway: gateway,
 		Mail: a.Mail, Documents: pdf.Renderer{}, PriceBook: cfg.PriceBook,
+		Suspender: workspaceSuspender{
+			suspend: &workspaces.SuspendWorkspace{DB: a.DB, Clock: a.Clock, Audit: a.Actions.RecordAuditLog},
+			unsuspend: &workspaces.UnsuspendWorkspace{
+				DB: a.DB, Clock: a.Clock, Audit: a.Actions.RecordAuditLog, Queue: a.Queue,
+			},
+		},
 		ReturnURL: strings.TrimRight(a.Application.Config.App.URL, "/") + "/d/settings/billing",
 		AppURL:    strings.TrimRight(a.Application.Config.App.URL, "/") + "/d",
 		Issuer:    billing.Issuer{Name: cfg.Issuer.Name, Address: cfg.Issuer.Address, TaxID: cfg.Issuer.TaxID},
@@ -84,4 +92,31 @@ func billingGateway(a *app.App) (billing.Gateway, error) {
 	default:
 		return nil, fmt.Errorf("billing: unknown gateway %q", cfg.Gateway)
 	}
+}
+
+/*
+workspaceSuspender freezes and thaws workspaces for billing, through the
+same actions the command line uses.
+*/
+type workspaceSuspender struct {
+	suspend   *workspaces.SuspendWorkspace
+	unsuspend *workspaces.UnsuspendWorkspace
+}
+
+/*
+Suspend freezes the workspace with the reason.
+*/
+func (s workspaceSuspender) Suspend(ctx context.Context, slug, reason string) error {
+	_, err := s.suspend.Handle(ctx, slug, reason)
+
+	return err
+}
+
+/*
+Unsuspend thaws the workspace.
+*/
+func (s workspaceSuspender) Unsuspend(ctx context.Context, slug string) error {
+	_, err := s.unsuspend.Handle(ctx, slug)
+
+	return err
 }

@@ -234,7 +234,7 @@ Implement the rules published on `site/src/pages/pricing.tsx:50-56` and in terms
 1. **Built.** Gateway interface and Paystack driver, config, webhook inbox, `billing_accounts`/`payment_methods`, the card check in the Paystack popup, several cards.
 2. **Built, differently.** Metering reads the month straight from `messages`, `ai_runs`/`ai_run_steps` and `broadcast_recipients` (`database/queries/billing_usage.sql`) instead of a ledger written at each event. There is nothing to drift, so no nightly reconcile is needed. The price book is shared with the site.
 3. **Built.** The rater (`app/billing/rate.go`), invoices and lines, carry-over, the monthly close (1st, 02:00 UTC, and `dimmi billing:close-month`), `ChargeInvoice` with card fallback, the `HasPaid` driver, and the Usage page and invoice pages. Invoice PDFs (`app/drivers/pdf`, behind `billing.DocumentRenderer`) and the receipt, confirm-payment and payment-failed emails are built too.
-4. Dunning, suspension tied to unpaid status, refunds and disputes.
+4. **Dunning built.** A declined invoice is tried again 1, 3, 7 and 15 days after the first decline, then the workspace is suspended with reason `unpaid`. Billing stays writable while suspended; a working card or Pay now settles it and lifts the suspension. Refunds and disputes are still to do.
 5. Card gate UX and the spend cap switched to charges. (Settings → Billing and Usage are built.)
 6. Docs, legal fixes, and the enterprise Payment Request path.
 

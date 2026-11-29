@@ -5,8 +5,9 @@
 |
 | The mail a workspace's owners and admins, or its billing email, get
 | about a month's invoice: a receipt with the invoice attached once it is
-| paid, a note when their bank wants them to confirm the payment, and a
-| warning when every card on file was declined.
+| paid, a note when their bank wants them to confirm the payment, a
+| warning when every card on file was declined, and word that the
+| workspace was suspended once the last retry failed.
 |
 */
 
@@ -120,10 +121,40 @@ func (m BillingPaymentFailedMail) Content(ctx context.Context) (mail.Content, er
 }
 
 /*
+BillingSuspendedMail tells Name that Workspace was suspended because its
+Total invoice for Month stayed unpaid, and where to pay: BillingURL.
+*/
+type BillingSuspendedMail struct {
+	Name       string `json:"name"`
+	Workspace  string `json:"workspace"`
+	Month      string `json:"month"`
+	Total      string `json:"total"`
+	BillingURL string `json:"billing_url"`
+}
+
+/*
+Envelope leaves the subject to the content, which translates it.
+*/
+func (BillingSuspendedMail) Envelope() mail.Envelope {
+	return mail.Envelope{}
+}
+
+/*
+Content renders the mail.
+*/
+func (m BillingSuspendedMail) Content(ctx context.Context) (mail.Content, error) {
+	c := mail.View(accounts.BillingSuspended(m.Name, m.Workspace, m.Month, m.Total, m.BillingURL))
+	c.Subject = i18n.T(ctx, "mail.billing_suspended.subject", i18n.Args{"workspace": m.Workspace})
+
+	return c, nil
+}
+
+/*
 RegisterBillingMail lets the billing mail be queued.
 */
 func RegisterBillingMail(m *mail.Manager) {
 	mail.Register[BillingReceiptMail](m, "billing_receipt")
 	mail.Register[BillingPaymentActionMail](m, "billing_payment_action")
 	mail.Register[BillingPaymentFailedMail](m, "billing_payment_failed")
+	mail.Register[BillingSuspendedMail](m, "billing_suspended")
 }

@@ -70,6 +70,7 @@ type BillingInvoice struct {
 	Status      string        `json:"status"`
 	TotalMinor  int64         `json:"total_minor"`
 	CheckoutURL *string       `json:"checkout_url"`
+	NextAttempt *time.Time    `json:"next_attempt_at"`
 	PaidAt      *time.Time    `json:"paid_at"`
 	CreatedAt   time.Time     `json:"created_at"`
 	Lines       []BillingLine `json:"lines,omitempty"`
@@ -109,7 +110,8 @@ func NewBillingInvoice(invoice models.BillingInvoice, lines []models.BillingInvo
 		Object: "billing_invoice", ID: models.PublicID(models.PrefixBillingInvoice, invoice.ID),
 		Number: invoice.Number, PeriodStart: invoice.PeriodStart.Time, PeriodEnd: invoice.PeriodEnd.Time,
 		Currency: invoice.Currency, Status: invoice.Status, TotalMinor: invoice.TotalMinor,
-		CheckoutURL: invoice.CheckoutUrl, PaidAt: invoice.PaidAt, CreatedAt: invoice.CreatedAt,
+		CheckoutURL: invoice.CheckoutUrl, NextAttempt: invoice.NextAttemptAt, PaidAt: invoice.PaidAt,
+		CreatedAt: invoice.CreatedAt,
 	}
 
 	for _, line := range lines {

@@ -151,6 +151,7 @@ export interface BillingInvoice {
   status: BillingInvoiceStatus;
   total_minor: number;
   checkout_url: string | null;
+  next_attempt_at: string | null;
   paid_at: string | null;
   created_at: string;
   lines?: BillingLine[];
@@ -170,6 +171,13 @@ export function billingInvoicesQuery(workspace: string) {
     queryFn: () => request<BillingInvoice[]>("GET", "/billing/invoices", undefined, { workspace }),
     retry: false,
   });
+}
+
+/*
+ * payInvoice charges an unpaid invoice to the workspace's cards now.
+ */
+export function payInvoice(workspace: string, invoice: string): Promise<BillingInvoice> {
+  return request<BillingInvoice>("POST", `/billing/invoices/${invoice}/payments`, {}, { workspace });
 }
 
 /*

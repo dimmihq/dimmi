@@ -61,6 +61,7 @@ UPDATE billing_invoices SET
     attempts = attempts + 1,
     last_attempt_at = @now,
     paid_at = sqlc.narg(paid_at),
+    next_attempt_at = NULL,
     paid_with_id = sqlc.narg(paid_with_id),
     checkout_url = sqlc.narg(checkout_url),
     updated_at = @now
@@ -96,3 +97,28 @@ SELECT sqlc.embed(u) FROM workspace_members m
 JOIN users u ON u.id = m.user_id
 WHERE m.workspace_id = @workspace_id AND m.role IN ('owner', 'admin') AND m.status = 'active'
 ORDER BY m.created_at, m.id;
+
+-- name: MarkBillingInvoicePastDue :one
+-- MarkBillingInvoicePastDue records that every card declined the invoice:
+-- since when, the first time, and when it is tried next.
+UPDATE billing_invoices SET
+    status = 'past_due',
+    attempts = attempts + 1,
+    last_attempt_at = @now,
+    past_due_since = coalesce(past_due_since, @now),
+    next_attempt_at = sqlc.narg(next_attempt_at),
+    updated_at = @now
+WHERE id = @id
+RETURNING *;
+
+-- name: ListUnpaidBillingInvoices :many
+-- ListUnpaidBillingInvoices returns the workspace's invoices still waiting
+-- to be paid, oldest first.
+SELECT * FROM billing_invoices
+WHERE workspace_id = @workspace_id AND status IN ('open', 'past_due')
+ORDER BY period_start;
+
+-- name: SetBillingAccountStatus :exec
+-- SetBillingAccountStatus records where the workspace's billing stands.
+UPDATE billing_accounts SET status = @status, updated_at = @now
+WHERE workspace_id = @workspace_id;

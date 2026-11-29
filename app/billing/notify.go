@@ -205,3 +205,29 @@ InvoiceFile renders an invoice the teammate read as a file to download.
 func (b *Billing) InvoiceFile(invoice Invoice, workspace string) ([]byte, error) {
 	return b.Documents.Render(Document(b.Issuer, workspace, invoice))
 }
+
+/*
+sendSuspended tells whoever hears about the workspace's invoices that it
+was suspended for an unpaid invoice.
+*/
+func (b *Billing) sendSuspended(ctx context.Context, invoice models.BillingInvoice) error {
+	if b.Mail == nil {
+		return nil
+	}
+
+	readers, workspace, err := b.readers(ctx, invoice.WorkspaceID)
+	if err != nil {
+		return err
+	}
+
+	for _, r := range readers {
+		if err := r.pending.Queue(ctx, appmail.BillingSuspendedMail{
+			Name: r.name, Workspace: workspace.Name, Month: invoice.PeriodStart.Time.Format("January 2006"),
+			Total: amountText(invoice.TotalMinor, invoice.Currency), BillingURL: b.billingURL(workspace),
+		}); err != nil {
+			return fmt.Errorf("queue suspended mail: %w", err)
+		}
+	}
+
+	return nil
+}

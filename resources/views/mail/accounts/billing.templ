@@ -42,3 +42,17 @@ templ BillingPaymentFailed(name, workspace, month, total, billingURL string) {
 		@button(billingURL, i18n.T(ctx, "mail.billing_payment_failed.action", nil))
 	}
 }
+
+/*
+BillingSuspended tells an owner or admin the workspace was suspended
+because an invoice stayed unpaid after every retry, and where to pay.
+*/
+
+templ BillingSuspended(name, workspace, month, total, billingURL string) {
+	@layout(i18n.T(ctx, "mail.billing_suspended.subject", i18n.Args{"workspace": workspace})) {
+		@greeting(name)
+		<p>{ i18n.T(ctx, "mail.billing_suspended.intro", i18n.Args{"workspace": workspace, "month": month, "total": total}) }</p>
+		<p>{ i18n.T(ctx, "mail.billing_suspended.next", nil) }</p>
+		@button(billingURL, i18n.T(ctx, "mail.billing_suspended.action", nil))
+	}
+}

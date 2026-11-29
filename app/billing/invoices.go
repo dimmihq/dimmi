@@ -242,7 +242,8 @@ ChargeInvoice charges an open invoice to the workspace's cards: the
 default first, then each other card, newest first, until one passes. The
 card that passes becomes the default. A card that needs the customer
 stops the run and leaves the invoice open with the page to finish it on;
-when every card fails, the invoice is past due.
+when every card fails, the invoice is past due and tried again on the
+dunning schedule.
 */
 func (b *Billing) ChargeInvoice(ctx context.Context, workspaceID, invoiceID ids.UUID) error {
 	var invoice models.BillingInvoice
@@ -281,12 +282,7 @@ func (b *Billing) ChargeInvoice(ctx context.Context, workspaceID, invoiceID ids.
 		return err
 	}
 
-	pastDue := models.RecordBillingInvoiceAttemptParams{Status: InvoicePastDue}
-	if err := b.recordAttempt(ctx, invoice, pastDue); err != nil {
-		return err
-	}
-
-	return b.sendPaymentFailed(ctx, invoice)
+	return b.declined(ctx, invoice)
 }
 
 /*
@@ -408,6 +404,10 @@ func (b *Billing) settleInvoice(
 	if err := b.inWorkspace(ctx, invoice.WorkspaceID, func(ctx context.Context, q *models.Queries) error {
 		return b.makeDefault(ctx, q, card)
 	}); err != nil {
+		return err
+	}
+
+	if err := b.settled(ctx, invoice.WorkspaceID); err != nil {
 		return err
 	}
 

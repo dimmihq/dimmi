@@ -666,6 +666,8 @@ type BillingInvoice struct {
 	PaidWithID    *ids.UUID       `json:"paid_with_id"`
 	CreatedAt     time.Time       `json:"created_at"`
 	UpdatedAt     time.Time       `json:"updated_at"`
+	PastDueSince  *time.Time      `json:"past_due_since"`
+	NextAttemptAt *time.Time      `json:"next_attempt_at"`
 }
 
 type BillingInvoiceLine struct {

@@ -79,6 +79,13 @@ func billingUsageDocs() map[string]Doc {
 			Returns: "the invoice as a PDF file.",
 			Params:  map[string]string{"invoice": "The invoice (bivc_...) to download."},
 		},
+		"billing.invoices.payments.store": {
+			Title:   "Pay an invoice now",
+			Use:     "Charges an unpaid invoice to the workspace's cards straight away, the default first.",
+			Returns: "the invoice as it stands after the charge.",
+			Params:  map[string]string{"invoice": "The invoice (bivc_...) to pay."},
+			Risk:    new(RiskWrite),
+		},
 		"billing.invoices.show": {
 			Title:   "Read an invoice",
 			Use:     "Reads one invoice with its lines.",

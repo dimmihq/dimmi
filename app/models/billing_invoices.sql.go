@@ -35,7 +35,7 @@ INSERT INTO billing_invoices (
     $2, $3, $4, $5, $6, $7, $8, $9
 )
 ON CONFLICT (workspace_id, period_start) DO NOTHING
-RETURNING id, workspace_id, number, period_start, period_end, currency, price_book, status, subtotal_minor, total_minor, details, rolled_into_id, checkout_url, attempts, last_attempt_at, paid_at, paid_with_id, created_at, updated_at
+RETURNING id, workspace_id, number, period_start, period_end, currency, price_book, status, subtotal_minor, total_minor, details, rolled_into_id, checkout_url, attempts, last_attempt_at, paid_at, paid_with_id, created_at, updated_at, past_due_since, next_attempt_at
 `
 
 type CreateBillingInvoiceParams struct {
@@ -85,6 +85,8 @@ func (q *Queries) CreateBillingInvoice(ctx context.Context, arg CreateBillingInv
 		&i.PaidWithID,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.PastDueSince,
+		&i.NextAttemptAt,
 	)
 	return i, err
 }
@@ -177,7 +179,7 @@ func (q *Queries) CreateBillingInvoiceLine(ctx context.Context, arg CreateBillin
 }
 
 const getBillingInvoice = `-- name: GetBillingInvoice :one
-SELECT id, workspace_id, number, period_start, period_end, currency, price_book, status, subtotal_minor, total_minor, details, rolled_into_id, checkout_url, attempts, last_attempt_at, paid_at, paid_with_id, created_at, updated_at FROM billing_invoices WHERE workspace_id = $1 AND id = $2
+SELECT id, workspace_id, number, period_start, period_end, currency, price_book, status, subtotal_minor, total_minor, details, rolled_into_id, checkout_url, attempts, last_attempt_at, paid_at, paid_with_id, created_at, updated_at, past_due_since, next_attempt_at FROM billing_invoices WHERE workspace_id = $1 AND id = $2
 `
 
 type GetBillingInvoiceParams struct {
@@ -209,6 +211,8 @@ func (q *Queries) GetBillingInvoice(ctx context.Context, arg GetBillingInvoicePa
 		&i.PaidWithID,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.PastDueSince,
+		&i.NextAttemptAt,
 	)
 	return i, err
 }
@@ -255,7 +259,7 @@ func (q *Queries) ListBillingInvoiceLines(ctx context.Context, arg ListBillingIn
 }
 
 const listBillingInvoices = `-- name: ListBillingInvoices :many
-SELECT id, workspace_id, number, period_start, period_end, currency, price_book, status, subtotal_minor, total_minor, details, rolled_into_id, checkout_url, attempts, last_attempt_at, paid_at, paid_with_id, created_at, updated_at FROM billing_invoices WHERE workspace_id = $1
+SELECT id, workspace_id, number, period_start, period_end, currency, price_book, status, subtotal_minor, total_minor, details, rolled_into_id, checkout_url, attempts, last_attempt_at, paid_at, paid_with_id, created_at, updated_at, past_due_since, next_attempt_at FROM billing_invoices WHERE workspace_id = $1
 ORDER BY period_start DESC
 LIMIT $2
 `
@@ -295,6 +299,8 @@ func (q *Queries) ListBillingInvoices(ctx context.Context, arg ListBillingInvoic
 			&i.PaidWithID,
 			&i.CreatedAt,
 			&i.UpdatedAt,
+			&i.PastDueSince,
+			&i.NextAttemptAt,
 		); err != nil {
 			return nil, err
 		}
@@ -363,7 +369,7 @@ func (q *Queries) ListBillingRecipients(ctx context.Context, workspaceID ids.UUI
 }
 
 const listCarriedBillingInvoices = `-- name: ListCarriedBillingInvoices :many
-SELECT id, workspace_id, number, period_start, period_end, currency, price_book, status, subtotal_minor, total_minor, details, rolled_into_id, checkout_url, attempts, last_attempt_at, paid_at, paid_with_id, created_at, updated_at FROM billing_invoices
+SELECT id, workspace_id, number, period_start, period_end, currency, price_book, status, subtotal_minor, total_minor, details, rolled_into_id, checkout_url, attempts, last_attempt_at, paid_at, paid_with_id, created_at, updated_at, past_due_since, next_attempt_at FROM billing_invoices
 WHERE workspace_id = $1 AND status = 'carried' AND rolled_into_id IS NULL
   AND currency = $2 AND period_start < $3
 ORDER BY period_start
@@ -407,6 +413,58 @@ func (q *Queries) ListCarriedBillingInvoices(ctx context.Context, arg ListCarrie
 			&i.PaidWithID,
 			&i.CreatedAt,
 			&i.UpdatedAt,
+			&i.PastDueSince,
+			&i.NextAttemptAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listUnpaidBillingInvoices = `-- name: ListUnpaidBillingInvoices :many
+SELECT id, workspace_id, number, period_start, period_end, currency, price_book, status, subtotal_minor, total_minor, details, rolled_into_id, checkout_url, attempts, last_attempt_at, paid_at, paid_with_id, created_at, updated_at, past_due_since, next_attempt_at FROM billing_invoices
+WHERE workspace_id = $1 AND status IN ('open', 'past_due')
+ORDER BY period_start
+`
+
+// ListUnpaidBillingInvoices returns the workspace's invoices still waiting
+// to be paid, oldest first.
+func (q *Queries) ListUnpaidBillingInvoices(ctx context.Context, workspaceID ids.UUID) ([]BillingInvoice, error) {
+	rows, err := q.db.Query(ctx, listUnpaidBillingInvoices, workspaceID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []BillingInvoice
+	for rows.Next() {
+		var i BillingInvoice
+		if err := rows.Scan(
+			&i.ID,
+			&i.WorkspaceID,
+			&i.Number,
+			&i.PeriodStart,
+			&i.PeriodEnd,
+			&i.Currency,
+			&i.PriceBook,
+			&i.Status,
+			&i.SubtotalMinor,
+			&i.TotalMinor,
+			&i.Details,
+			&i.RolledIntoID,
+			&i.CheckoutUrl,
+			&i.Attempts,
+			&i.LastAttemptAt,
+			&i.PaidAt,
+			&i.PaidWithID,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+			&i.PastDueSince,
+			&i.NextAttemptAt,
 		); err != nil {
 			return nil, err
 		}
@@ -448,7 +506,7 @@ func (q *Queries) ListWorkspacesToInvoice(ctx context.Context) ([]ids.UUID, erro
 }
 
 const lockBillingInvoice = `-- name: LockBillingInvoice :one
-SELECT id, workspace_id, number, period_start, period_end, currency, price_book, status, subtotal_minor, total_minor, details, rolled_into_id, checkout_url, attempts, last_attempt_at, paid_at, paid_with_id, created_at, updated_at FROM billing_invoices WHERE workspace_id = $1 AND id = $2 FOR UPDATE
+SELECT id, workspace_id, number, period_start, period_end, currency, price_book, status, subtotal_minor, total_minor, details, rolled_into_id, checkout_url, attempts, last_attempt_at, paid_at, paid_with_id, created_at, updated_at, past_due_since, next_attempt_at FROM billing_invoices WHERE workspace_id = $1 AND id = $2 FOR UPDATE
 `
 
 type LockBillingInvoiceParams struct {
@@ -480,6 +538,57 @@ func (q *Queries) LockBillingInvoice(ctx context.Context, arg LockBillingInvoice
 		&i.PaidWithID,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.PastDueSince,
+		&i.NextAttemptAt,
+	)
+	return i, err
+}
+
+const markBillingInvoicePastDue = `-- name: MarkBillingInvoicePastDue :one
+UPDATE billing_invoices SET
+    status = 'past_due',
+    attempts = attempts + 1,
+    last_attempt_at = $1,
+    past_due_since = coalesce(past_due_since, $1),
+    next_attempt_at = $2,
+    updated_at = $1
+WHERE id = $3
+RETURNING id, workspace_id, number, period_start, period_end, currency, price_book, status, subtotal_minor, total_minor, details, rolled_into_id, checkout_url, attempts, last_attempt_at, paid_at, paid_with_id, created_at, updated_at, past_due_since, next_attempt_at
+`
+
+type MarkBillingInvoicePastDueParams struct {
+	Now           *time.Time `json:"now"`
+	NextAttemptAt *time.Time `json:"next_attempt_at"`
+	ID            ids.UUID   `json:"id"`
+}
+
+// MarkBillingInvoicePastDue records that every card declined the invoice:
+// since when, the first time, and when it is tried next.
+func (q *Queries) MarkBillingInvoicePastDue(ctx context.Context, arg MarkBillingInvoicePastDueParams) (BillingInvoice, error) {
+	row := q.db.QueryRow(ctx, markBillingInvoicePastDue, arg.Now, arg.NextAttemptAt, arg.ID)
+	var i BillingInvoice
+	err := row.Scan(
+		&i.ID,
+		&i.WorkspaceID,
+		&i.Number,
+		&i.PeriodStart,
+		&i.PeriodEnd,
+		&i.Currency,
+		&i.PriceBook,
+		&i.Status,
+		&i.SubtotalMinor,
+		&i.TotalMinor,
+		&i.Details,
+		&i.RolledIntoID,
+		&i.CheckoutUrl,
+		&i.Attempts,
+		&i.LastAttemptAt,
+		&i.PaidAt,
+		&i.PaidWithID,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.PastDueSince,
+		&i.NextAttemptAt,
 	)
 	return i, err
 }
@@ -490,11 +599,12 @@ UPDATE billing_invoices SET
     attempts = attempts + 1,
     last_attempt_at = $2,
     paid_at = $3,
+    next_attempt_at = NULL,
     paid_with_id = $4,
     checkout_url = $5,
     updated_at = $2
 WHERE id = $6
-RETURNING id, workspace_id, number, period_start, period_end, currency, price_book, status, subtotal_minor, total_minor, details, rolled_into_id, checkout_url, attempts, last_attempt_at, paid_at, paid_with_id, created_at, updated_at
+RETURNING id, workspace_id, number, period_start, period_end, currency, price_book, status, subtotal_minor, total_minor, details, rolled_into_id, checkout_url, attempts, last_attempt_at, paid_at, paid_with_id, created_at, updated_at, past_due_since, next_attempt_at
 `
 
 type RecordBillingInvoiceAttemptParams struct {
@@ -539,6 +649,8 @@ func (q *Queries) RecordBillingInvoiceAttempt(ctx context.Context, arg RecordBil
 		&i.PaidWithID,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.PastDueSince,
+		&i.NextAttemptAt,
 	)
 	return i, err
 }
@@ -557,5 +669,22 @@ type RollBillingInvoiceParams struct {
 // RollBillingInvoice marks a carried invoice as rolled into a later one.
 func (q *Queries) RollBillingInvoice(ctx context.Context, arg RollBillingInvoiceParams) error {
 	_, err := q.db.Exec(ctx, rollBillingInvoice, arg.RolledIntoID, arg.Now, arg.ID)
+	return err
+}
+
+const setBillingAccountStatus = `-- name: SetBillingAccountStatus :exec
+UPDATE billing_accounts SET status = $1, updated_at = $2
+WHERE workspace_id = $3
+`
+
+type SetBillingAccountStatusParams struct {
+	Status      string    `json:"status"`
+	Now         time.Time `json:"now"`
+	WorkspaceID ids.UUID  `json:"workspace_id"`
+}
+
+// SetBillingAccountStatus records where the workspace's billing stands.
+func (q *Queries) SetBillingAccountStatus(ctx context.Context, arg SetBillingAccountStatusParams) error {
+	_, err := q.db.Exec(ctx, setBillingAccountStatus, arg.Status, arg.Now, arg.WorkspaceID)
 	return err
 }

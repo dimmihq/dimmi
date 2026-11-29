@@ -278,8 +278,14 @@
   "billing_payment_failed": {
     "subject": "Payment failed for {{.workspace}}'s {{.month}} invoice",
     "intro": "We couldn't charge {{.total}} for {{.workspace}}'s usage in {{.month}}: every card on file was declined.",
-    "next": "Add a card that works, or check with your bank. Your AI agent, messenger and workflows keep running in the meantime.",
+    "next": "Add a card that works, or check with your bank. We try again 1, 3, 7 and 15 days after the first decline, and suspend the workspace if the last try fails. Until then your AI agent, messenger and workflows keep running.",
     "action": "Update payment method"
+  },
+  "billing_suspended": {
+    "subject": "{{.workspace}} is suspended for an unpaid invoice",
+    "intro": "We tried your cards for {{.workspace}}'s {{.total}} invoice for {{.month}} over 15 days, and every try was declined, so {{.workspace}} is suspended.",
+    "next": "Your team can still sign in and read conversations, but nothing can change and incoming messages wait. Paying the invoice brings everything back straight away.",
+    "action": "Pay the invoice"
   },
   "email_sending_paused": {
     "subject": "Bulk email paused for {{.workspace}}",

@@ -89,8 +89,10 @@ func schemaTextsFromBillingUsage() map[string]map[string]string {
 		"BillingInvoice": {
 			"checkout_url": "Where to finish paying when the card needed the customer, such as for a one-time " +
 				"code. Null otherwise.",
-			"currency":     "The currency the invoice is in: USD or NGN.",
-			"lines":        "The invoice's lines, when one invoice is read.",
+			"currency": "The currency the invoice is in: USD or NGN.",
+			"lines":    "The invoice's lines, when one invoice is read.",
+			"next_attempt_at": "When a past-due invoice is charged again, as a UTC time. Null when no retry " +
+				"is scheduled.",
 			"number":       "The invoice number, such as DIM-000042.",
 			"paid_at":      "When the invoice was paid, as a UTC time. Null until then.",
 			"period_end":   "When the month the invoice covers ended.",
