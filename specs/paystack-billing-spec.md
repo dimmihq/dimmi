@@ -235,7 +235,7 @@ Implement the rules published on `site/src/pages/pricing.tsx:50-56` and in terms
 2. **Built, differently.** Metering reads the month straight from `messages`, `ai_runs`/`ai_run_steps` and `broadcast_recipients` (`database/queries/billing_usage.sql`) instead of a ledger written at each event. There is nothing to drift, so no nightly reconcile is needed. The price book is shared with the site.
 3. **Built.** The rater (`app/billing/rate.go`), invoices and lines, carry-over, the monthly close (1st, 02:00 UTC, and `dimmi billing:close-month`), `ChargeInvoice` with card fallback, the `HasPaid` driver, and the Usage page and invoice pages. Invoice PDFs (`app/drivers/pdf`, behind `billing.DocumentRenderer`) and the receipt, confirm-payment and payment-failed emails are built too.
 4. **Dunning built.** A declined invoice is tried again 1, 3, 7 and 15 days after the first decline, then the workspace is suspended with reason `unpaid`. Billing stays writable while suspended; a working card or Pay now settles it and lifts the suspension. Refunds and disputes are handled in the Paystack dashboard; `refund.*` and `charge.dispute.*` webhooks record the refunded amount and the dispute status on the invoice (`app/billing/refunds.go`). A lost dispute's money comes back as a refund event, and the invoice is not charged again.
-5. Card gate UX and the spend cap switched to charges. (Settings → Billing and Usage are built.)
+5. Card gate built; the spend cap switched to charges is next. (Settings → Billing and Usage are built.)
 6. Docs, legal fixes, and the enterprise Payment Request path.
 
 ## Decisions (owner, 2026-11-29)
@@ -257,7 +257,11 @@ Implement the rules published on `site/src/pages/pricing.tsx:50-56` and in terms
    - There is no grace timer. Adding a card unlocks the dashboard immediately.
    - The gate is enforced server-side for dashboard sessions: a 402 `card_required` on app routes, except billing, auth and the account itself.
    - The API keys and messenger API are not gated.
-   - Open question: whether a broadcast already in flight finishes sending. Proposal: yes, but no new broadcast can be scheduled.
+   - A broadcast already sending finishes; sending a new one without a card is refused and closes the dashboard.
+   - A sweep every five minutes closes the dashboard of a cardless workspace whose month comes to more than nothing.
+   - Owners and admins only (never the billing email) are emailed at 50, 80 and 100 percent of the free conversations, once each a month, and when the dashboard closes.
+   - From 50 percent, the sidebar shows owners and admins a meter of the free conversations with a link to add a card.
+   - The locked screen explains why: the free conversations used, what keeps running, the refunded card check and monthly billing. Members without billing access are told to ask an owner or admin.
 6. **No VAT. Tax IDs on invoices.**
    - Invoices carry no VAT line and no tax engine is built.
    - Terms clause 12 already says prices exclude VAT, so the terms need no change.

@@ -127,6 +127,7 @@ export interface BillingUsage {
     credit_runs: number;
     emails: number;
   };
+  free_conversations: number;
   lines: BillingLine[];
   total_minor: number;
 }
@@ -231,4 +232,12 @@ export function formatMonth(periodStart: string): string {
   return new Intl.DateTimeFormat(undefined, { month: "long", year: "numeric", timeZone: "UTC" }).format(
     new Date(periodStart),
   );
+}
+
+/*
+ * conversationsUsed counts the month's conversations the free ones come
+ * off: AI and human alike.
+ */
+export function conversationsUsed(usage: BillingUsage): number {
+  return usage.counts.ai_conversations + usage.counts.ai_on_own_key + usage.counts.human_conversations;
 }

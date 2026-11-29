@@ -151,3 +151,23 @@ WHERE workspace_id = @workspace_id AND id = @id;
 -- so charges made with it still name it.
 UPDATE billing_payment_methods SET deactivated_at = @now, is_default = false, updated_at = @now
 WHERE workspace_id = @workspace_id AND id = @id;
+
+-- name: RequireBillingCard :execrows
+-- RequireBillingCard records that the workspace must add a card before
+-- its dashboard opens again. A workspace with a card, or already asked,
+-- is left as it is.
+UPDATE billing_accounts AS a SET card_required_at = @now, updated_at = @now
+WHERE a.workspace_id = @workspace_id
+    AND a.card_required_at IS NULL
+    AND NOT EXISTS (
+        SELECT 1 FROM billing_payment_methods AS p
+        WHERE p.workspace_id = a.workspace_id AND p.deactivated_at IS NULL
+    );
+
+-- name: RecordBillingFreeNotice :execrows
+-- RecordBillingFreeNotice records that the workspace heard it used the
+-- percent of the month's free conversations, unless it already heard as
+-- much this month.
+UPDATE billing_accounts SET free_notice_month = @month, free_notice_percent = @percent, updated_at = @now
+WHERE workspace_id = @workspace_id
+    AND (free_notice_month IS DISTINCT FROM @month OR free_notice_percent < @percent);

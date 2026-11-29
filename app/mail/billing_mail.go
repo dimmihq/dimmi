@@ -157,4 +157,6 @@ func RegisterBillingMail(m *mail.Manager) {
 	mail.Register[BillingPaymentActionMail](m, "billing_payment_action")
 	mail.Register[BillingPaymentFailedMail](m, "billing_payment_failed")
 	mail.Register[BillingSuspendedMail](m, "billing_suspended")
+	mail.Register[BillingCardRequiredMail](m, "billing_card_required")
+	mail.Register[BillingFreeUsedMail](m, "billing_free_used")
 }

@@ -300,6 +300,17 @@ function Currency({ draft, canManage }: { draft: BillingDraft; canManage: boolea
  * for one, and says what brings it back.
  */
 function Standing({ account }: { account: BillingAccount }) {
+  if (account.card_required_at && account.status === "free") {
+    return (
+      <Section title="Add a card">
+        <Row
+          label="This workspace now uses paid features, so it needs a card."
+          description="Until one is added, the dashboard shows only this page. Your messenger, AI agent and automations keep running."
+        />
+      </Section>
+    );
+  }
+
   if (account.status !== "past_due" && account.status !== "suspended") {
     return null;
   }

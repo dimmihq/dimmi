@@ -593,21 +593,23 @@ type BacklogSnapshot struct {
 }
 
 type BillingAccount struct {
-	ID                ids.UUID   `json:"id"`
-	WorkspaceID       ids.UUID   `json:"workspace_id"`
-	Currency          string     `json:"currency"`
-	PriceBook         string     `json:"price_book"`
-	BillingEmail      *string    `json:"billing_email"`
-	LegalName         string     `json:"legal_name"`
-	Address           string     `json:"address"`
-	Country           string     `json:"country"`
-	TaxID             string     `json:"tax_id"`
-	Gateway           string     `json:"gateway"`
-	GatewayCustomerID *string    `json:"gateway_customer_id"`
-	Status            string     `json:"status"`
-	CardRequiredAt    *time.Time `json:"card_required_at"`
-	CreatedAt         time.Time  `json:"created_at"`
-	UpdatedAt         time.Time  `json:"updated_at"`
+	ID                ids.UUID    `json:"id"`
+	WorkspaceID       ids.UUID    `json:"workspace_id"`
+	Currency          string      `json:"currency"`
+	PriceBook         string      `json:"price_book"`
+	BillingEmail      *string     `json:"billing_email"`
+	LegalName         string      `json:"legal_name"`
+	Address           string      `json:"address"`
+	Country           string      `json:"country"`
+	TaxID             string      `json:"tax_id"`
+	Gateway           string      `json:"gateway"`
+	GatewayCustomerID *string     `json:"gateway_customer_id"`
+	Status            string      `json:"status"`
+	CardRequiredAt    *time.Time  `json:"card_required_at"`
+	CreatedAt         time.Time   `json:"created_at"`
+	UpdatedAt         time.Time   `json:"updated_at"`
+	FreeNoticeMonth   pgtype.Date `json:"free_notice_month"`
+	FreeNoticePercent int32       `json:"free_notice_percent"`
 }
 
 type BillingCharge struct {

@@ -172,10 +172,13 @@ func scheduleReports(a *app.App) {
 
 /*
 scheduleBilling closes the month at 02:00 UTC on the 1st, once every
-workspace's last day is over. Only an install that bills has the job.
+workspace's last day is over, and every five minutes asks the workspaces
+that started owing money for a card. Only an install that bills has the
+jobs.
 */
 func scheduleBilling(a *app.App) {
 	if a.Billing != nil {
 		a.Schedule.Job(billing.CloseMonthArgs{}).Cron("0 2 1 * *")
+		a.Schedule.Job(billing.GateCardsArgs{}).Cron("*/5 * * * *")
 	}
 }

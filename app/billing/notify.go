@@ -26,7 +26,7 @@ readers returns who hears about the workspace's invoices, and the
 workspace.
 */
 func (b *Billing) readers(ctx context.Context, workspaceID ids.UUID) ([]reader, models.Workspace, error) {
-	var out []reader
+	var email string
 	var workspace models.Workspace
 
 	err := b.inWorkspace(ctx, workspaceID, func(ctx context.Context, q *models.Queries) error {
@@ -40,10 +40,34 @@ func (b *Billing) readers(ctx context.Context, workspaceID ids.UUID) ([]reader, 
 			return fmt.Errorf("find billing account: %w", err)
 		}
 
-		if email := deref(account.BillingEmail); email != "" {
-			out = append(out, reader{name: workspace.Name, pending: b.Mail.To(mail.Address{Email: email})})
+		email = deref(account.BillingEmail)
 
-			return nil
+		return nil
+	})
+	if err != nil {
+		return nil, workspace, err
+	}
+
+	if email != "" {
+		return []reader{{name: workspace.Name, pending: b.Mail.To(mail.Address{Email: email})}}, workspace, nil
+	}
+
+	return b.admins(ctx, workspaceID)
+}
+
+/*
+admins returns the workspace's active owners and admins, the only people
+who can add a card, and the workspace. Unlike invoices, what asks for a
+card never goes to the billing email.
+*/
+func (b *Billing) admins(ctx context.Context, workspaceID ids.UUID) ([]reader, models.Workspace, error) {
+	var out []reader
+	var workspace models.Workspace
+
+	err := b.inWorkspace(ctx, workspaceID, func(ctx context.Context, q *models.Queries) error {
+		var err error
+		if workspace, err = q.FindWorkspace(ctx, workspaceID); err != nil {
+			return fmt.Errorf("find workspace: %w", err)
 		}
 
 		people, err := q.ListBillingRecipients(ctx, workspaceID)

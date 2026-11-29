@@ -24,7 +24,9 @@ ErrBillingLastCard refuses removing the workspace's only card.
 ErrBillingCardNotReusable answers a card check whose card cannot be
 charged again; the check is refunded. ErrBillingUnavailable answers on
 an install that does not bill. ErrBillingGateway answers when the
-payment gateway refused or could not be reached.
+payment gateway refused or could not be reached. ErrCardRequired
+answers a dashboard request, or a broadcast about to send, while a
+workspace that started owing money has no card.
 */
 var (
 	ErrBillingCurrency = fault.New(fault.Invalid, "billing_currency_unsupported",
@@ -41,4 +43,7 @@ var (
 		"Billing isn't available on this server.")
 	ErrBillingGateway = fault.New(fault.Unavailable, "billing_gateway_unavailable",
 		"The payment provider couldn't take this request. Try again in a minute.")
+	ErrCardRequired = fault.New(fault.PaymentRequired, "card_required",
+		"This workspace now uses paid features, so it needs a card on file. "+
+			"Your messenger, AI agent and automations are still running.")
 )

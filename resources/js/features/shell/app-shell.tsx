@@ -46,6 +46,7 @@ import { NotificationsPanel } from "@/features/notifications/notifications-panel
 import { useNotificationFocus } from "@/features/notifications/use-notification-focus";
 import { ViewingProvider } from "@/features/operator/viewing-provider";
 import { ConnectionIndicator } from "@/features/realtime/connection-indicator";
+import { FreeConversationsMeter } from "@/features/settings/card-gate";
 import { type Me, meQuery, signOut } from "@/lib/api/auth";
 import { countsQuery } from "@/lib/api/inbox";
 import { notificationCountsQuery } from "@/lib/api/notifications";
@@ -288,7 +289,14 @@ function SignedInShell({
       selected={selected}
       switcher={switcher}
       account={account}
-      footer={inSettings || !workspace ? null : <GetStarted workspace={workspace.id} />}
+      footer={
+        inSettings || !workspace ? null : (
+          <>
+            <FreeConversationsMeter workspace={workspace.id} />
+            <GetStarted workspace={workspace.id} />
+          </>
+        )
+      }
       showThemeToggle={false}
       density="compact"
       collapsed={mobile ? false : collapsed}

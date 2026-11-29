@@ -78,8 +78,10 @@ func schemaTextsFromBillingUsage() map[string]map[string]string {
 			"human_conversations": "Conversations only the team replied in.",
 		},
 		"BillingUsage": {
-			"counts":       "What the workspace used, counted by the published rules.",
-			"currency":     "The currency the bill is in: USD or NGN.",
+			"counts":   "What the workspace used, counted by the published rules.",
+			"currency": "The currency the bill is in: USD or NGN.",
+			"free_conversations": "How many conversations the workspace's price book gives free each " +
+				"month.",
 			"lines":        "The bill so far, line by line.",
 			"period_end":   "When the month ends, as a UTC time.",
 			"period_start": "When the month began, as a UTC time.",

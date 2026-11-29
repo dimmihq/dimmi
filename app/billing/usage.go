@@ -32,13 +32,15 @@ func MonthOf(t time.Time) Period {
 }
 
 /*
-Statement is a period's usage rated for a workspace: the usage, and the
-bill it comes to on the workspace's price book in its currency.
+Statement is a period's usage rated for a workspace: the usage, the
+free conversations its price book gives each month, and the bill it
+comes to on that price book in its currency.
 */
 type Statement struct {
 	Period    Period
 	PriceBook string
 	Usage     Usage
+	Free      int64
 	Bill      Bill
 }
 
@@ -95,6 +97,7 @@ func (b *Billing) statement(
 		Period:    period,
 		PriceBook: account.PriceBook,
 		Usage:     usage,
+		Free:      prices.FreeConversations,
 		Bill:      Rate(Currency(account.Currency), prices, usage),
 	}, nil
 }

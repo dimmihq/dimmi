@@ -56,3 +56,38 @@ templ BillingSuspended(name, workspace, month, total, billingURL string) {
 		@button(billingURL, i18n.T(ctx, "mail.billing_suspended.action", nil))
 	}
 }
+
+/*
+BillingCardRequired tells an owner or admin the workspace started owing
+money without a card, so the dashboard waits for one, while everything
+customers see keeps running.
+*/
+
+templ BillingCardRequired(name, workspace, billingURL string) {
+	@layout(i18n.T(ctx, "mail.billing_card_required.subject", i18n.Args{"workspace": workspace})) {
+		@greeting(name)
+		<p>{ i18n.T(ctx, "mail.billing_card_required.intro", i18n.Args{"workspace": workspace}) }</p>
+		<p>{ i18n.T(ctx, "mail.billing_card_required.next", nil) }</p>
+		@button(billingURL, i18n.T(ctx, "mail.billing_card_required.action", nil))
+	}
+}
+
+/*
+BillingFreeUsed tells an owner or admin of a workspace without a card
+how many of the month's free conversations it used, why a card is
+needed before it goes past them, and where to add one.
+*/
+
+templ BillingFreeUsed(name, workspace, used, free string, all bool, billingURL string) {
+	@layout(i18n.T(ctx, "mail.billing_free_used.subject", i18n.Args{"workspace": workspace, "used": used, "free": free})) {
+		@greeting(name)
+		<p>{ i18n.T(ctx, "mail.billing_free_used.intro", i18n.Args{"workspace": workspace, "used": used, "free": free}) }</p>
+		if all {
+			<p>{ i18n.T(ctx, "mail.billing_free_used.all", i18n.Args{"free": free}) }</p>
+		} else {
+			<p>{ i18n.T(ctx, "mail.billing_free_used.some", i18n.Args{"free": free}) }</p>
+		}
+		<p>{ i18n.T(ctx, "mail.billing_free_used.why", nil) }</p>
+		@button(billingURL, i18n.T(ctx, "mail.billing_free_used.action", nil))
+	}
+}

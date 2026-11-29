@@ -5911,6 +5911,11 @@
             "description": "The currency the bill is in: USD or NGN.",
             "type": "string"
           },
+          "free_conversations": {
+            "description": "How many conversations the workspace's price book gives free each month.",
+            "format": "int64",
+            "type": "integer"
+          },
           "lines": {
             "description": "The bill so far, line by line.",
             "items": {
@@ -5952,6 +5957,7 @@
           "currency",
           "price_book",
           "counts",
+          "free_conversations",
           "lines",
           "total_minor"
         ],

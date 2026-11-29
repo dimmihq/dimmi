@@ -123,7 +123,8 @@ func (p RouteServiceProvider) Boot(context.Context, *foundation.Application) err
 
 /*
 aliasCallers names the middleware that learn who is calling: auth, and
-workspace for the workspace they work in. Each picks the request's
+workspace for the workspace they work in, which also holds the dashboard
+of a workspace that waits for a card. Each picks the request's
 language again once it knows more.
 */
 func (p RouteServiceProvider) aliasCallers(fa *foundation.Application) {
@@ -142,7 +143,9 @@ func (p RouteServiceProvider) aliasCallers(fa *foundation.Application) {
 		return then(slow, then(guard, locale)), nil
 	})
 	fa.Kernel.Alias("workspace", func(...string) (fhttp.Middleware, error) {
-		return then(appmiddleware.ResolveWorkspace(p.App.Actions.ResolveWorkspace, fa.Errors), locale), nil
+		resolve := appmiddleware.ResolveWorkspace(p.App.Actions.ResolveWorkspace, fa.Errors)
+
+		return then(resolve, then(appmiddleware.RequireCard(p.App.CardGate, fa.Errors), locale)), nil
 	})
 }
 

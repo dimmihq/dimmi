@@ -287,6 +287,20 @@
     "next": "Your team can still sign in and read conversations, but nothing can change and incoming messages wait. Paying the invoice brings everything back straight away.",
     "action": "Pay the invoice"
   },
+  "billing_free_used": {
+    "subject": "{{.workspace}} used {{.used}} of {{.free}} free conversations this month",
+    "intro": "{{.workspace}} has had {{.used}} of its {{.free}} free conversations this month.",
+    "some": "Conversation {{.free}} is the last free one. From the next, dimmi bills by usage, so it needs a card on file first. Without one, your team's dashboard closes until a card is added.",
+    "all": "That was the last free one. The next conversation is billed, so dimmi needs a card on file now. Without one, your team's dashboard closes at the next conversation until a card is added.",
+    "why": "Adding a card takes a minute: we make a small check on it and refund it straight away. You're only charged on the 1st, for what you used the month before, and your messenger, AI agent and automations never stop.",
+    "action": "Add a card"
+  },
+  "billing_card_required": {
+    "subject": "Add a card to keep using {{.workspace}}",
+    "intro": "{{.workspace}} now uses paid features, such as more than the free conversations each month or a broadcast, so it needs a card on file. Until one is added, your team's dashboard shows only the add-card screen.",
+    "next": "Your messenger, AI agent, workflows and channels keep running, and customers notice nothing. Adding a card opens the dashboard again straight away.",
+    "action": "Add a card"
+  },
   "email_sending_paused": {
     "subject": "Bulk email paused for {{.workspace}}",
     "intro": "dimmi paused broadcasts, series and rating emails for {{.workspace}} to protect the addresses you send from. Replies to customers still go out.",

@@ -28,6 +28,14 @@ type Usage struct {
 }
 
 /*
+Conversations counts every conversation the usage holds, AI and human,
+the count the month's free conversations come off.
+*/
+func (u Usage) Conversations() int64 {
+	return u.AIManaged + u.AIOwn + u.Human
+}
+
+/*
 LineKind names what a bill line is for.
 */
 type LineKind string

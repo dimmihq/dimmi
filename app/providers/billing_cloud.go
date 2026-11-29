@@ -64,11 +64,17 @@ func bootBillingGateway(a *app.App) error {
 
 	// The messenger's paid badge follows whether the workspace paid an invoice.
 	a.BillingStatus = a.Billing
+	// The dashboard and broadcasts wait for a card once the workspace owes money.
+	a.CardGate = a.Billing
+	if a.Actions.Broadcasts != nil {
+		a.Actions.Broadcasts.Cards = a.Billing
+	}
 
 	return errors.Join(
 		queue.Register(a.Queue, &billing.ProcessGatewayEvent{Billing: a.Billing}),
 		queue.Register(a.Queue, &billing.CloseMonth{Billing: a.Billing}),
 		queue.Register(a.Queue, &billing.ChargeInvoice{Billing: a.Billing}),
+		queue.Register(a.Queue, &billing.GateCards{Billing: a.Billing}),
 	)
 }
 
