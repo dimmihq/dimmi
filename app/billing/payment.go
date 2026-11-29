@@ -67,9 +67,11 @@ const (
 )
 
 /*
-Refund is a refund the gateway accepted.
+Refund is a refund the gateway accepted. Amount, in minor units, is
+what it returned when the gateway says; 0 means all of it.
 */
 type Refund struct {
 	Reference string
 	Status    RefundStatus
+	Amount    int64
 }

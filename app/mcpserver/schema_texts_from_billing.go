@@ -93,8 +93,13 @@ func schemaTextsFromBillingUsage() map[string]map[string]string {
 			"lines":    "The invoice's lines, when one invoice is read.",
 			"next_attempt_at": "When a past-due invoice is charged again, as a UTC time. Null when no retry " +
 				"is scheduled.",
-			"number":       "The invoice number, such as DIM-000042.",
-			"paid_at":      "When the invoice was paid, as a UTC time. Null until then.",
+			"number":  "The invoice number, such as DIM-000042.",
+			"paid_at": "When the invoice was paid, as a UTC time. Null until then.",
+			"refunded_minor": "How much of the invoice was refunded, in the currency's minor unit. 0 when " +
+				"nothing was.",
+			"refunded_at": "When the latest refund on the invoice finished, as a UTC time. Null when none did.",
+			"dispute_status": "Where a dispute on the invoice's payment stands: none, open, won (the payment " +
+				"stands) or lost (it was returned).",
 			"period_end":   "When the month the invoice covers ended.",
 			"period_start": "When the month the invoice covers began.",
 			"status": "Where the invoice stands: open, paid, carried (under the minimum and rolled into the " +

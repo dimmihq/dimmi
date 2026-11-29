@@ -141,6 +141,18 @@ export const invoiceStatus: Record<BillingInvoiceStatus, string> = {
   void: "Void",
 };
 
+/*
+ * invoiceLabel names where an invoice stands, counting refunds on a paid
+ * one.
+ */
+export function invoiceLabel(invoice: Pick<BillingInvoice, "status" | "total_minor" | "refunded_minor">): string {
+  if (invoice.status === "paid" && invoice.refunded_minor > 0) {
+    return invoice.refunded_minor >= invoice.total_minor ? "Refunded" : "Partly refunded";
+  }
+
+  return invoiceStatus[invoice.status];
+}
+
 export interface BillingInvoice {
   object: "billing_invoice";
   id: string;
@@ -153,6 +165,9 @@ export interface BillingInvoice {
   checkout_url: string | null;
   next_attempt_at: string | null;
   paid_at: string | null;
+  refunded_minor: number;
+  refunded_at: string | null;
+  dispute_status: "none" | "open" | "won" | "lost";
   created_at: string;
   lines?: BillingLine[];
 }

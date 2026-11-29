@@ -33,7 +33,7 @@ import {
   confirmCardCheck,
   formatMoney,
   formatMonth,
-  invoiceStatus,
+  invoiceLabel,
   makeCardDefault,
   removeCard,
   startCardCheck,
@@ -337,7 +337,7 @@ function Invoices() {
               {formatMonth(invoice.period_start)}
             </Link>
           }
-          detail={`${invoice.number} · ${invoiceStatus[invoice.status]}`}
+          detail={`${invoice.number} · ${invoiceLabel(invoice)}`}
         >
           <span className="text-body-regular text-text-primary tabular-nums">
             {formatMoney(invoice.total_minor, invoice.currency)}

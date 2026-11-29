@@ -81,23 +81,26 @@ func (q *Queries) CreateBillingCharge(ctx context.Context, arg CreateBillingChar
 
 const createBillingGatewayEvent = `-- name: CreateBillingGatewayEvent :one
 INSERT INTO billing_gateway_events (
-    gateway, event, kind, reference, refund_status, metadata, dedupe_key, payload
+    gateway, event, kind, reference, refund_status, metadata, dedupe_key, payload, amount_minor, dispute_status
 ) VALUES (
-    $1, $2, $3, $4, $5, $6, $7, $8
+    $1, $2, $3, $4, $5, $6, $7, $8, $9,
+    $10
 )
 ON CONFLICT (gateway, dedupe_key) DO NOTHING
-RETURNING id, gateway, event, kind, reference, refund_status, metadata, dedupe_key, payload, status, attempts, error, received_at, processed_at
+RETURNING id, gateway, event, kind, reference, refund_status, metadata, dedupe_key, payload, status, attempts, error, received_at, processed_at, amount_minor, dispute_status
 `
 
 type CreateBillingGatewayEventParams struct {
-	Gateway      string          `json:"gateway"`
-	Event        string          `json:"event"`
-	Kind         string          `json:"kind"`
-	Reference    string          `json:"reference"`
-	RefundStatus string          `json:"refund_status"`
-	Metadata     json.RawMessage `json:"metadata"`
-	DedupeKey    string          `json:"dedupe_key"`
-	Payload      json.RawMessage `json:"payload"`
+	Gateway       string          `json:"gateway"`
+	Event         string          `json:"event"`
+	Kind          string          `json:"kind"`
+	Reference     string          `json:"reference"`
+	RefundStatus  string          `json:"refund_status"`
+	Metadata      json.RawMessage `json:"metadata"`
+	DedupeKey     string          `json:"dedupe_key"`
+	Payload       json.RawMessage `json:"payload"`
+	AmountMinor   int64           `json:"amount_minor"`
+	DisputeStatus string          `json:"dispute_status"`
 }
 
 // CreateBillingGatewayEvent keeps a signed webhook. A resend of one
@@ -112,6 +115,8 @@ func (q *Queries) CreateBillingGatewayEvent(ctx context.Context, arg CreateBilli
 		arg.Metadata,
 		arg.DedupeKey,
 		arg.Payload,
+		arg.AmountMinor,
+		arg.DisputeStatus,
 	)
 	var i BillingGatewayEvent
 	err := row.Scan(
@@ -129,6 +134,8 @@ func (q *Queries) CreateBillingGatewayEvent(ctx context.Context, arg CreateBilli
 		&i.Error,
 		&i.ReceivedAt,
 		&i.ProcessedAt,
+		&i.AmountMinor,
+		&i.DisputeStatus,
 	)
 	return i, err
 }
@@ -620,7 +627,7 @@ func (q *Queries) SetBillingChargeRefund(ctx context.Context, arg SetBillingChar
 const startBillingGatewayEvent = `-- name: StartBillingGatewayEvent :one
 UPDATE billing_gateway_events SET attempts = attempts + 1
 WHERE id = $1 AND status = 'pending'
-RETURNING id, gateway, event, kind, reference, refund_status, metadata, dedupe_key, payload, status, attempts, error, received_at, processed_at
+RETURNING id, gateway, event, kind, reference, refund_status, metadata, dedupe_key, payload, status, attempts, error, received_at, processed_at, amount_minor, dispute_status
 `
 
 // StartBillingGatewayEvent claims a kept webhook for processing.
@@ -642,6 +649,8 @@ func (q *Queries) StartBillingGatewayEvent(ctx context.Context, id ids.UUID) (Bi
 		&i.Error,
 		&i.ReceivedAt,
 		&i.ProcessedAt,
+		&i.AmountMinor,
+		&i.DisputeStatus,
 	)
 	return i, err
 }

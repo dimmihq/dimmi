@@ -122,3 +122,26 @@ ORDER BY period_start;
 -- SetBillingAccountStatus records where the workspace's billing stands.
 UPDATE billing_accounts SET status = @status, updated_at = @now
 WHERE workspace_id = @workspace_id;
+
+-- name: RefundBillingInvoice :one
+-- RefundBillingInvoice adds a refund the gateway finished to the invoice,
+-- never past its total.
+UPDATE billing_invoices SET
+    refunded_minor = least(total_minor, refunded_minor + @amount_minor),
+    refunded_at = @now,
+    updated_at = @now
+WHERE id = @id
+RETURNING *;
+
+-- name: SetBillingInvoiceDispute :one
+-- SetBillingInvoiceDispute records where a dispute on the invoice's
+-- payment stands. A late reminder never reopens a settled dispute.
+UPDATE billing_invoices SET
+    dispute_status = CASE
+        WHEN @dispute_status::text = 'open' AND dispute_status IN ('won', 'lost') THEN dispute_status
+        ELSE @dispute_status::text
+    END,
+    disputed_at = coalesce(disputed_at, @now),
+    updated_at = @now
+WHERE id = @id
+RETURNING *;

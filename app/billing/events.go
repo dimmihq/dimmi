@@ -41,7 +41,7 @@ func (b *Billing) Receive(ctx context.Context, header fhttp.Header, body []byte)
 		row, err := models.New(tx).CreateBillingGatewayEvent(ctx, models.CreateBillingGatewayEventParams{
 			Gateway: b.Gateway.Name(), Event: event.Name, Kind: string(event.Kind), Reference: event.Reference,
 			RefundStatus: string(event.RefundStatus), Metadata: meta, DedupeKey: event.DedupeKey,
-			Payload: event.Payload,
+			Payload: event.Payload, AmountMinor: event.Amount, DisputeStatus: string(event.Dispute),
 		})
 		if errors.Is(err, database.ErrNotFound) {
 			return nil
@@ -56,7 +56,7 @@ func (b *Billing) Receive(ctx context.Context, header fhttp.Header, body []byte)
 
 /*
 Process acts on a kept webhook: a succeeded card check saves the card, a
-refund update is recorded, and anything else is kept only. An error
+refund or dispute update is recorded, and anything else is kept only. An error
 leaves the event pending for the job to try again.
 */
 func (b *Billing) Process(ctx context.Context, eventID ids.UUID) error {
@@ -103,12 +103,19 @@ func (b *Billing) act(ctx context.Context, row models.BillingGatewayEvent) (stri
 	case EventPaymentSucceeded:
 		return b.actOnPayment(ctx, row, workspaceID)
 	case EventRefundUpdated:
-		if err := b.recordRefund(ctx, workspaceID, row.Reference, RefundStatus(row.RefundStatus)); err != nil {
+		refund := Refund{Reference: row.Reference, Status: RefundStatus(row.RefundStatus), Amount: row.AmountMinor}
+		if err := b.recordRefund(ctx, workspaceID, refund); err != nil {
 			return "", "", err
 		}
 
 		return eventProcessed, "", nil
-	case EventDispute, EventOther:
+	case EventDispute:
+		if err := b.recordDispute(ctx, workspaceID, row.Reference, DisputeStatus(row.DisputeStatus)); err != nil {
+			return "", "", err
+		}
+
+		return eventProcessed, "", nil
+	case EventOther:
 		return eventIgnored, "", nil
 	}
 

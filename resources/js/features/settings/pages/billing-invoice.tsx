@@ -16,8 +16,9 @@ import {
   billingInvoicesQuery,
   billingQuery,
   downloadInvoicePDF,
+  formatMoney,
   formatMonth,
-  invoiceStatus,
+  invoiceLabel,
   payInvoice,
 } from "@/lib/api/billing";
 
@@ -29,9 +30,10 @@ import { useAccount } from "../use-account";
 function statusDetail(invoice: BillingInvoice): string {
   switch (invoice.status) {
     case "paid":
-      return invoice.paid_at
-        ? `Paid on ${new Intl.DateTimeFormat(undefined, { dateStyle: "medium" }).format(new Date(invoice.paid_at))}`
-        : "Paid";
+      if (invoice.refunded_minor > 0) {
+        return `${formatMoney(invoice.refunded_minor, invoice.currency)} returned to your card${invoice.refunded_at ? ` on ${day(invoice.refunded_at)}` : ""}.`;
+      }
+      return invoice.paid_at ? `Paid on ${day(invoice.paid_at)}` : "Paid";
     case "carried":
       return "Under the monthly minimum, so it rolls into next month's invoice instead of charging your card.";
     case "past_due":
@@ -40,6 +42,26 @@ function statusDetail(invoice: BillingInvoice): string {
         : "Every card on file was declined. Add a card that works, then pay now.";
     case "open":
       return invoice.checkout_url ? "Your bank needs you to confirm this payment." : "Being charged to your card.";
+    default:
+      return "";
+  }
+}
+
+function day(at: string): string {
+  return new Intl.DateTimeFormat(undefined, { dateStyle: "medium" }).format(new Date(at));
+}
+
+/*
+ * disputeDetail says where a dispute on the invoice's payment stands.
+ */
+function disputeDetail(status: BillingInvoice["dispute_status"]): string {
+  switch (status) {
+    case "open":
+      return "This payment is being disputed with your bank. This page updates when it is settled.";
+    case "won":
+      return "The dispute was settled and the payment stands.";
+    case "lost":
+      return "The dispute was settled and the payment went back to your card.";
     default:
       return "";
   }
@@ -121,7 +143,7 @@ export function BillingInvoiceSettings({ invoice: id }: { invoice: string }) {
       }
     >
       <Section title="Status">
-        <Row label={invoiceStatus[invoice.status]} description={statusDetail(invoice)}>
+        <Row label={invoiceLabel(invoice)} description={statusDetail(invoice)}>
           {invoice.status === "open" && invoice.checkout_url ? (
             <a href={invoice.checkout_url} target="_blank" rel="noopener noreferrer">
               <Button size="small">Confirm payment</Button>
@@ -134,6 +156,12 @@ export function BillingInvoiceSettings({ invoice: id }: { invoice: string }) {
             <Badge>{invoice.currency}</Badge>
           )}
         </Row>
+        {invoice.dispute_status !== "none" && (
+          <Row
+            label={invoice.dispute_status === "open" ? "Disputed" : "Dispute settled"}
+            description={disputeDetail(invoice.dispute_status)}
+          />
+        )}
       </Section>
       <Section title="Lines">
         <BillingLines

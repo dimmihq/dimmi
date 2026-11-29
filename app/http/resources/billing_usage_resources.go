@@ -72,6 +72,9 @@ type BillingInvoice struct {
 	CheckoutURL *string       `json:"checkout_url"`
 	NextAttempt *time.Time    `json:"next_attempt_at"`
 	PaidAt      *time.Time    `json:"paid_at"`
+	Refunded    int64         `json:"refunded_minor"`
+	RefundedAt  *time.Time    `json:"refunded_at"`
+	Dispute     string        `json:"dispute_status"`
 	CreatedAt   time.Time     `json:"created_at"`
 	Lines       []BillingLine `json:"lines,omitempty"`
 }
@@ -111,6 +114,7 @@ func NewBillingInvoice(invoice models.BillingInvoice, lines []models.BillingInvo
 		Number: invoice.Number, PeriodStart: invoice.PeriodStart.Time, PeriodEnd: invoice.PeriodEnd.Time,
 		Currency: invoice.Currency, Status: invoice.Status, TotalMinor: invoice.TotalMinor,
 		CheckoutURL: invoice.CheckoutUrl, NextAttempt: invoice.NextAttemptAt, PaidAt: invoice.PaidAt,
+		Refunded: invoice.RefundedMinor, RefundedAt: invoice.RefundedAt, Dispute: invoice.DisputeStatus,
 		CreatedAt: invoice.CreatedAt,
 	}
 

@@ -115,9 +115,10 @@ WHERE id = @id AND refund_status NOT IN ('processed', 'failed');
 -- CreateBillingGatewayEvent keeps a signed webhook. A resend of one
 -- already kept returns no row.
 INSERT INTO billing_gateway_events (
-    gateway, event, kind, reference, refund_status, metadata, dedupe_key, payload
+    gateway, event, kind, reference, refund_status, metadata, dedupe_key, payload, amount_minor, dispute_status
 ) VALUES (
-    @gateway, @event, @kind, @reference, @refund_status, @metadata, @dedupe_key, @payload
+    @gateway, @event, @kind, @reference, @refund_status, @metadata, @dedupe_key, @payload, @amount_minor,
+    @dispute_status
 )
 ON CONFLICT (gateway, dedupe_key) DO NOTHING
 RETURNING *;

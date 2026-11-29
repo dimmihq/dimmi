@@ -630,20 +630,22 @@ type BillingCharge struct {
 }
 
 type BillingGatewayEvent struct {
-	ID           ids.UUID        `json:"id"`
-	Gateway      string          `json:"gateway"`
-	Event        string          `json:"event"`
-	Kind         string          `json:"kind"`
-	Reference    string          `json:"reference"`
-	RefundStatus string          `json:"refund_status"`
-	Metadata     json.RawMessage `json:"metadata"`
-	DedupeKey    string          `json:"dedupe_key"`
-	Payload      json.RawMessage `json:"payload"`
-	Status       string          `json:"status"`
-	Attempts     int32           `json:"attempts"`
-	Error        string          `json:"error"`
-	ReceivedAt   time.Time       `json:"received_at"`
-	ProcessedAt  *time.Time      `json:"processed_at"`
+	ID            ids.UUID        `json:"id"`
+	Gateway       string          `json:"gateway"`
+	Event         string          `json:"event"`
+	Kind          string          `json:"kind"`
+	Reference     string          `json:"reference"`
+	RefundStatus  string          `json:"refund_status"`
+	Metadata      json.RawMessage `json:"metadata"`
+	DedupeKey     string          `json:"dedupe_key"`
+	Payload       json.RawMessage `json:"payload"`
+	Status        string          `json:"status"`
+	Attempts      int32           `json:"attempts"`
+	Error         string          `json:"error"`
+	ReceivedAt    time.Time       `json:"received_at"`
+	ProcessedAt   *time.Time      `json:"processed_at"`
+	AmountMinor   int64           `json:"amount_minor"`
+	DisputeStatus string          `json:"dispute_status"`
 }
 
 type BillingInvoice struct {
@@ -668,6 +670,10 @@ type BillingInvoice struct {
 	UpdatedAt     time.Time       `json:"updated_at"`
 	PastDueSince  *time.Time      `json:"past_due_since"`
 	NextAttemptAt *time.Time      `json:"next_attempt_at"`
+	RefundedMinor int64           `json:"refunded_minor"`
+	RefundedAt    *time.Time      `json:"refunded_at"`
+	DisputeStatus string          `json:"dispute_status"`
+	DisputedAt    *time.Time      `json:"disputed_at"`
 }
 
 type BillingInvoiceLine struct {

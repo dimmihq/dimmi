@@ -5733,6 +5733,10 @@
             "description": "The currency the invoice is in: USD or NGN.",
             "type": "string"
           },
+          "dispute_status": {
+            "description": "Where a dispute on the invoice's payment stands: none, open, won (the payment stands) or lost (it was returned).",
+            "type": "string"
+          },
           "id": {
             "description": "The id of this record. Send it wherever an endpoint asks for this record; never use its name or title in its place.",
             "type": "string"
@@ -5781,6 +5785,19 @@
             "format": "date-time",
             "type": "string"
           },
+          "refunded_at": {
+            "description": "When the latest refund on the invoice finished, as a UTC time. Null when none did.",
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "refunded_minor": {
+            "description": "How much of the invoice was refunded, in the currency's minor unit. 0 when nothing was.",
+            "format": "int64",
+            "type": "integer"
+          },
           "status": {
             "description": "Where the invoice stands: open, paid, carried (under the minimum and rolled into the next invoice), or past_due once every card failed.",
             "type": "string"
@@ -5803,6 +5820,9 @@
           "checkout_url",
           "next_attempt_at",
           "paid_at",
+          "refunded_minor",
+          "refunded_at",
+          "dispute_status",
           "created_at"
         ],
         "type": "object"

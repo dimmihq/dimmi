@@ -202,16 +202,7 @@ func (g *Gateway) ReadEvent(header fhttp.Header, body []byte) (billing.Event, er
 		return billing.Event{}, fmt.Errorf("read paystack event: %w", err)
 	}
 
-	var data struct {
-		ID                   json.Number     `json:"id"`
-		Reference            string          `json:"reference"`
-		Metadata             json.RawMessage `json:"metadata"`
-		Status               string          `json:"status"`
-		TransactionReference string          `json:"transaction_reference"`
-		Transaction          struct {
-			Reference string `json:"reference"`
-		} `json:"transaction"`
-	}
+	var data eventData
 	_ = json.Unmarshal(envelope.Data, &data)
 
 	event := billing.Event{
@@ -223,23 +214,48 @@ func (g *Gateway) ReadEvent(header fhttp.Header, body []byte) (billing.Event, er
 		Payload:   json.RawMessage(body),
 	}
 
-	switch {
-	case envelope.Event == "charge.success":
-		event.Kind = billing.EventPaymentSucceeded
-	case strings.HasPrefix(envelope.Event, "refund."):
-		event.Kind = billing.EventRefundUpdated
-		event.Reference = data.TransactionReference
-		event.RefundStatus = refundStatus(data.Status)
-	case strings.HasPrefix(envelope.Event, "charge.dispute."):
-		event.Kind = billing.EventDispute
-		event.Reference = data.Transaction.Reference
-	}
+	classify(&event, data)
 
 	if data.ID == "" {
 		event.DedupeKey = envelope.Event + ":" + hashing.SHA256Hex(body)
 	}
 
 	return event, nil
+}
+
+/*
+eventData is the part of a webhook's data billing reads.
+*/
+type eventData struct {
+	ID                   json.Number     `json:"id"`
+	Reference            string          `json:"reference"`
+	Metadata             json.RawMessage `json:"metadata"`
+	Status               string          `json:"status"`
+	Amount               json.RawMessage `json:"amount"`
+	Resolution           string          `json:"resolution"`
+	TransactionReference string          `json:"transaction_reference"`
+	Transaction          struct {
+		Reference string `json:"reference"`
+	} `json:"transaction"`
+}
+
+/*
+classify says what the event means to billing, by its name.
+*/
+func classify(event *billing.Event, data eventData) {
+	switch {
+	case event.Name == "charge.success":
+		event.Kind = billing.EventPaymentSucceeded
+	case strings.HasPrefix(event.Name, "refund."):
+		event.Kind = billing.EventRefundUpdated
+		event.Reference = data.TransactionReference
+		event.RefundStatus = refundStatus(data.Status)
+		event.Amount = minorUnits(data.Amount)
+	case strings.HasPrefix(event.Name, "charge.dispute."):
+		event.Kind = billing.EventDispute
+		event.Reference = data.Transaction.Reference
+		event.Dispute = disputeStatus(data.Resolution)
+	}
 }
 
 /*
@@ -474,6 +490,34 @@ func paymentStatus(status string) billing.PaymentStatus {
 		return billing.PaymentAbandoned
 	default:
 		return billing.PaymentPending
+	}
+}
+
+/*
+minorUnits reads an amount Paystack sends as a number or a string.
+*/
+func minorUnits(raw json.RawMessage) int64 {
+	amount, err := strconv.ParseInt(strings.Trim(string(raw), `"`), 10, 64)
+	if err != nil {
+		return 0
+	}
+
+	return amount
+}
+
+/*
+disputeStatus reads a dispute's resolution: none yet is open, "declined"
+means the merchant's evidence won, and any other resolution returned
+the payment.
+*/
+func disputeStatus(resolution string) billing.DisputeStatus {
+	switch resolution {
+	case "":
+		return billing.DisputeOpen
+	case "declined":
+		return billing.DisputeWon
+	default:
+		return billing.DisputeLost
 	}
 }
 

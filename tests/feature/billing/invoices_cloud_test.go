@@ -4,6 +4,8 @@ package billing_test
 
 import (
 	"bytes"
+	"encoding/json"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -14,6 +16,7 @@ import (
 	"github.com/dimmihq/dimmi/framework/mail"
 	"github.com/dimmihq/dimmi/framework/testkit"
 
+	"github.com/dimmihq/dimmi/app/drivers/billing/paystack"
 	appmail "github.com/dimmihq/dimmi/app/mail"
 	"github.com/dimmihq/dimmi/app/models"
 	"github.com/dimmihq/dimmi/database/factories"
@@ -284,4 +287,71 @@ func seedOctober(t *testing.T, tc *tests.TestCase, owner *testkit.Client, count 
 		WHERE number > (SELECT min(number) FROM conversations);
 		UPDATE billing_accounts SET created_at = '2026-09-01T00:00:00Z';`)
 	require.NoError(t, err)
+}
+
+func TestRefundsAndDisputes(t *testing.T) {
+	t.Parallel()
+
+	t.Run("adds up refunds from the dashboard and tracks a dispute until settled", func(t *testing.T) {
+		t.Parallel()
+		tc, gateway := newBillingCase(t)
+		owner := tc.ActingAsOwner()
+		owner.PostJSON("/api/v1/billing/card-checks", map[string]any{}).AssertCreated()
+		owner.PostJSON("/api/v1/billing/card-check-confirmations", map[string]any{
+			"reference": gateway.lastReference(),
+		}).AssertOK()
+		seedOctober(t, tc, owner, 400)
+
+		start := time.Date(2026, 11, 1, 2, 0, 0, 0, time.UTC)
+		tc.Clock.Freeze(start)
+		_, err := tc.App.Billing.CloseMonth(t.Context(), start)
+		require.NoError(t, err)
+		tc.Drain()
+		owner.GetJSON("/api/v1/billing/invoices").AssertOK().AssertJSONPath("data.0.status", "paid")
+
+		var reference string
+		var total int64
+		require.NoError(t, tc.Operator().QueryRow(t.Context(), `
+			SELECT c.reference, i.total_minor FROM billing_charges c JOIN billing_invoices i ON i.id = c.invoice_id
+			WHERE c.status = 'succeeded'`).Scan(&reference, &total))
+
+		send := func(event string, data map[string]any) {
+			t.Helper()
+			raw, err := json.Marshal(map[string]any{"event": event, "data": data})
+			require.NoError(t, err)
+			tc.Client().WithHeader(paystack.SignatureHeader, paystack.Sign(webhookSecret, tc.Clock.Now(), raw)).
+				Send("POST", "/webhooks/billing", raw).AssertOK()
+			tc.Drain()
+		}
+
+		// A partial refund, sent twice, counts once.
+		refund := map[string]any{
+			"id": 81, "status": "processed", "transaction_reference": reference,
+			"amount": strconv.FormatInt(total/4, 10),
+		}
+		send("refund.processed", refund)
+		send("refund.processed", refund)
+		tc.Table("billing_invoices").AssertCount(1, map[string]any{"status": "paid", "refunded_minor": total / 4})
+
+		// The rest never takes the refunded amount past the total.
+		send("refund.processed", map[string]any{
+			"id": 82, "status": "processed", "transaction_reference": reference, "amount": total,
+		})
+		owner.GetJSON("/api/v1/billing/invoices").AssertOK().AssertJSONPath("data.0.refunded_minor", total)
+
+		dispute := map[string]any{
+			"id": 9, "status": "awaiting-merchant-feedback", "transaction": map[string]any{"reference": reference},
+		}
+		send("charge.dispute.create", dispute)
+		owner.GetJSON("/api/v1/billing/invoices").AssertOK().AssertJSONPath("data.0.dispute_status", "open")
+
+		// A reminder after the dispute was settled leaves it settled.
+		send("charge.dispute.resolve", map[string]any{
+			"id": 9, "status": "resolved", "resolution": "declined",
+			"transaction": map[string]any{"reference": reference},
+		})
+		dispute["status"] = "awaiting-bank-feedback"
+		send("charge.dispute.remind", dispute)
+		owner.GetJSON("/api/v1/billing/invoices").AssertOK().AssertJSONPath("data.0.dispute_status", "won")
+	})
 }

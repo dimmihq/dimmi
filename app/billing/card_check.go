@@ -237,25 +237,7 @@ func (b *Billing) refund(ctx context.Context, workspaceID ids.UUID, reference st
 		return fmt.Errorf("%w: refund card check: %w", ErrGateway, err)
 	}
 
-	return b.recordRefund(ctx, workspaceID, reference, result.Status)
-}
-
-func (b *Billing) recordRefund(ctx context.Context, workspaceID ids.UUID, reference string, status RefundStatus) error {
-	return b.inWorkspace(ctx, workspaceID, func(ctx context.Context, q *models.Queries) error {
-		charge, err := q.LockBillingChargeByReference(ctx, models.LockBillingChargeByReferenceParams{
-			WorkspaceID: workspaceID, Gateway: b.Gateway.Name(), Reference: reference,
-		})
-		if errors.Is(err, database.ErrNotFound) {
-			return nil
-		}
-		if err != nil {
-			return fmt.Errorf("lock refunded charge: %w", err)
-		}
-
-		return q.SetBillingChargeRefund(ctx, models.SetBillingChargeRefundParams{
-			ID: charge.ID, RefundStatus: string(status), Now: b.Clock.Now(),
-		})
-	})
+	return b.recordRefund(ctx, workspaceID, Refund{Reference: reference, Status: result.Status})
 }
 
 /*
