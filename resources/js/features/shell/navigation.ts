@@ -482,18 +482,15 @@ export const inboxLink = page("inbox", "Inbox", RiInbox2Line, "/d/inbox", "Every
 
 /*
  * appSections lists the workspace's pages in the sidebar, the inbox
- * showing how many open conversations are assigned to the person.
- * Reports are listed only for those who may read conversations, once
- * their permissions are known.
+ * showing how many open conversations are assigned to the person. Who
+ * sees which page is decided in page-access.ts.
  */
 export function appSections(
   inboxBadge?: number,
   notificationBadge?: number,
   notifications?: DashboardNavPanel,
-  permissions?: string[],
 ): DashboardNavSection[] {
   const unseen = notificationBadge && notificationBadge >= 100 ? "99+" : notificationBadge || undefined;
-  const reports = permissions === undefined || permissions.includes("conversations:read");
   return [
     {
       key: "you",
@@ -501,7 +498,7 @@ export function appSections(
         workspacePages.home,
         { ...workspacePages.notifications, href: undefined, badge: unseen, panel: notifications },
         { ...inboxLink, badge: inboxBadge || undefined },
-        ...(reports ? [workspacePages.reports] : []),
+        workspacePages.reports,
       ],
     },
     {
@@ -586,6 +583,16 @@ export function settingsSections(options: { billing?: boolean } = {}): Dashboard
     { key: "developers", label: "Developers", items: [pages.webhooks, pages.identity] },
     { key: "administration", label: "Administration", items: admin },
   ];
+}
+
+/*
+ * pageAt returns the key of the page that holds the path, among every
+ * page of the app, or "" for none.
+ */
+export function pageAt(path: string): string {
+  const items = [...Object.values(workspacePages), inboxLink, ...Object.values(settingsPages)];
+
+  return selectedKey([{ key: "pages", items }], [], path);
 }
 
 /*

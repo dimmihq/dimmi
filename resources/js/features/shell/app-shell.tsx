@@ -59,6 +59,7 @@ import { openSupport, readSupportMessenger, supportSettings } from "@/lib/suppor
 import { useAvailability } from "./availability";
 import { GetStarted } from "./get-started";
 import { appSections, selectedKey, settingsLink, settingsPages, settingsSections } from "./navigation";
+import { visibleSections } from "./page-access";
 import { useCurrentWorkspace } from "./workspace";
 
 const paneledPath =
@@ -263,18 +264,17 @@ function SignedInShell({
   useNotificationFocus(workspace?.id ?? null, path);
   const [bellOpen, setBellOpen] = useState(false);
   const openBell = useCallback(() => setBellOpen(true), []);
-  const sections = inSettings
-    ? settingsSections({ billing: me?.instance?.edition === "cloud" })
-    : appSections(
-        counts?.views.mine.open,
-        bell?.unseen_count,
-        {
+  const permissions = caller?.member?.permissions;
+  const sections = visibleSections(
+    inSettings
+      ? settingsSections({ billing: me?.instance?.edition === "cloud" })
+      : appSections(counts?.views.mine.open, bell?.unseen_count, {
           isOpen: bellOpen,
           onOpenChange: setBellOpen,
           content: (close) => <NotificationsPanel onClose={close} />,
-        },
-        caller?.member?.permissions,
-      );
+        }),
+    permissions,
+  );
   // Below Settings, so it shows on every page and as an icon on the folded rail.
   const help: DashboardNavItem[] = support
     ? [{ key: "support", label: "Chat with support", icon: RiCustomerService2Line, onSelect: openSupport }]
