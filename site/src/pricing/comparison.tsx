@@ -33,7 +33,8 @@ export function CompareBars() {
             {scenario.conversations.toLocaleString("en-US")} conversations, {scenario.seats} seats
           </span>
           <span className="text-[32px] leading-10 font-medium tracking-[-0.02em] text-text-primary tabular-nums">
-            {percent}% less <span className="text-text-tertiary">than {cheapest.name}, the cheapest</span>
+            {Math.abs(percent)}% {percent < 0 ? "more" : "less"}{" "}
+            <span className="text-text-tertiary">than {cheapest.name}, the cheapest</span>
           </span>
         </div>
         <fieldset

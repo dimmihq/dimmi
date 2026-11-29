@@ -1,7 +1,7 @@
 /*
  * The estimate: the month's customer conversations, how many the AI agent
- * answers, the Operator threads teammates start, and whether the workspace
- * brings its own model. The bill updates as the inputs move, and the same
+ * answers, the Operator runs that spend AI credits,
+ * and whether the workspace brings its own model. The bill updates as the inputs move, and the same
  * month is priced at each competitor's public rates beside it.
  */
 import { RiArrowRightLine, RiBankCardLine, RiInformation2Line } from "@remixicon/react";
@@ -16,7 +16,7 @@ import { track } from "../track";
 import { COMPETITORS, competitorBill } from "./competitors";
 import { ModelChoice } from "./model-choice";
 import { PlanTip } from "./plan-tip";
-import { bill, dollars, FREE_CONVERSATIONS } from "./prices";
+import { bill, cents, dollars, FREE_CONVERSATIONS, FREE_CREDITS, TYPICAL_OPERATOR_RUN } from "./prices";
 import { Range } from "./range";
 
 let calculatorChanged = false;
@@ -82,8 +82,8 @@ export function Calculator() {
           format={{ style: "unit", unit: "percent" }}
         />
         <Range
-          label="Operator conversations"
-          hint="Threads your team starts with Operator."
+          label="Operator runs"
+          hint={`Threads, routines and simulation tests. About ${cents(TYPICAL_OPERATOR_RUN)} a run in AI credits.`}
           value={operator}
           onChange={(value) => {
             if (value !== operator) {
@@ -91,7 +91,7 @@ export function Calculator() {
               trackCalculatorChange("operator");
             }
           }}
-          max={5000}
+          max={2000}
           curve
         />
         <Range
@@ -138,27 +138,34 @@ export function Calculator() {
             {result.custom
               ? "Above 10,000 conversations a month we agree a price with you."
               : result.total === 0
-                ? `Free: ${FREE_CONVERSATIONS} conversations or fewer this month.`
+                ? `Free: inside this month's ${FREE_CONVERSATIONS} conversations and ${dollars(FREE_CREDITS)} of credits.`
                 : `${seats} ${seats === 1 ? "seat" : "seats"} included free. No subscription.`}
           </span>
           <Savings saved={result.custom ? 0 : saved} against="Intercom" />
         </div>
 
         <dl className="flex flex-col divide-y divide-separator-border border-y border-separator-border text-[15px] leading-6">
-          <Line
-            label="AI conversations"
-            detail={`${result.ai.toLocaleString("en-US")} (${Math.round(conversations * usage.aiShare).toLocaleString("en-US")} customer + ${operator.toLocaleString("en-US")} Operator)`}
-            value={dollars(result.aiCost)}
-          />
+          <Line label="AI conversations" detail={result.ai.toLocaleString("en-US")} value={dollars(result.aiCost)} />
           <Line
             label="Human conversations"
             detail={result.human.toLocaleString("en-US")}
             value={dollars(result.humanCost)}
           />
           <Line
-            label="First 100 conversations"
-            detail="customer and Operator, every month"
+            label={`First ${FREE_CONVERSATIONS} conversations`}
+            detail="every month"
             value={result.waived > 0 ? `−${dollars(result.waived)}` : "free"}
+            accent
+          />
+          <Line
+            label="AI credits"
+            detail={`${operator.toLocaleString("en-US")} Operator runs`}
+            value={dollars(result.credits)}
+          />
+          <Line
+            label={`First ${dollars(FREE_CREDITS)} of credits`}
+            detail="every month"
+            value={result.freeCredits > 0 ? `−${dollars(result.freeCredits)}` : "free"}
             accent
           />
           <Line label="Seats" detail={`${seats}, or any number`} value="free" />

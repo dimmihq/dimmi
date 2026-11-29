@@ -70,7 +70,7 @@ export const routes: Route[] = [
     path: "/pricing",
     title: "Pricing: pay per conversation, not per seat | dimmi",
     description:
-      "Unlimited free seats, 100 free conversations every month, and 50% to 83% off AI fees with your own model keys. Free to self-host under MIT.",
+      "Unlimited free seats, 100 free conversations every month, and 50% to 80% off AI fees with your own model keys. Free to self-host under MIT.",
     ogImage: "/og/pricing.png",
     load: () => import("./pages/pricing").then((m) => m.PricingPage),
   },

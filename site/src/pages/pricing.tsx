@@ -8,7 +8,17 @@ import { PriceSteps } from "../pricing/book";
 import { Calculator } from "../pricing/calculator";
 import { CompareBars } from "../pricing/comparison";
 import { CHECKED_ON, COMPETITORS, RESOLUTION_RATE, SCENARIOS } from "../pricing/competitors";
-import { bill, dollars, EMAIL_PER_THOUSAND, FREE_CONVERSATIONS } from "../pricing/prices";
+import {
+  bill,
+  CREDIT_MARKUP,
+  cents,
+  dollars,
+  EMAIL_PER_THOUSAND,
+  FREE_CONVERSATIONS,
+  FREE_CREDITS,
+  OWN_KEY_RUN,
+  TYPICAL_OPERATOR_RUN,
+} from "../pricing/prices";
 import { SERVERS } from "../pricing/servers";
 import { FinalCta } from "../sections/final-cta";
 import { track } from "../track";
@@ -58,7 +68,7 @@ function WhatCounts() {
     <Section frameClassName="flex flex-col gap-12">
       <Intro
         title="What you pay for."
-        body="Customer conversations and the Operator threads your team starts. Nothing else."
+        body="Customer conversations, plus AI credits when your team runs Operator. Nothing else."
       />
       <dl className="grid grid-cols-1 gap-px overflow-hidden border border-border-button-default bg-separator-border sm:grid-cols-2 [&>*]:min-w-0">
         {rules.map((rule, i) => (
@@ -104,6 +114,49 @@ function PriceBook() {
 }
 
 /*
+ * Operator runs, priced from what each one cost. The figures
+ * come from the price book, so they move with it.
+ */
+function AiCredits() {
+  const ways = [
+    {
+      title: `Model cost × ${CREDIT_MARKUP}`,
+      body: `We price each run from the tokens it used, at the model's list rate, and multiply by ${CREDIT_MARKUP}. A typical run lands around ${cents(TYPICAL_OPERATOR_RUN)}.`,
+    },
+    {
+      title: `${dollars(FREE_CREDITS)} free, every month`,
+      body: `That buys about ${Math.round((FREE_CREDITS * 100) / TYPICAL_OPERATOR_RUN)} Operator runs. Past it, we ask for a card.`,
+    },
+    {
+      title: `${cents(OWN_KEY_RUN)} a run on your own key`,
+      body: "Connect Anthropic, OpenAI, or your ChatGPT plan and your provider bills the tokens. We charge for running it.",
+    },
+  ];
+  return (
+    <Section frameClassName="flex flex-col gap-12">
+      <Intro
+        title="Operator runs spend AI credits."
+        body="An Operator run is a thread, a routine, or a simulation test. One answers a quick question. Another reads 40 conversations and drafts a workflow. A flat price would overcharge the first or lose money on the second, so you pay for what each run used."
+      />
+      <dl className="grid grid-cols-1 gap-px overflow-hidden border border-border-button-default bg-separator-border lg:grid-cols-3 [&>*]:min-w-0">
+        {ways.map((way) => (
+          <div key={way.title} className="flex flex-col gap-2 bg-background-full p-7">
+            <dt className="text-[18px] leading-7 font-medium tracking-[-0.015em] text-text-primary tabular-nums">
+              {way.title}
+            </dt>
+            <dd className="text-[15px] leading-6 text-pretty text-text-secondary">{way.body}</dd>
+          </div>
+        ))}
+      </dl>
+      <p className="mx-auto max-w-[560px] text-center text-[14px] leading-6 text-text-tertiary">
+        Your monthly spend cap covers credits too. When you hit it, Operator pauses and your AI agent keeps answering
+        customers.
+      </p>
+    </Section>
+  );
+}
+
+/*
  * The three biggest ways to shrink a dimmi bill, in one place. The figures are
  * worked out from the price book, so they move with it.
  */
@@ -114,12 +167,12 @@ function LessMoney() {
   const ways = [
     {
       title: "Bring your own model keys",
-      body: "Use Anthropic, OpenAI, or your ChatGPT plan. AI threads drop to the human rate, saving 50% to 83%.",
+      body: `Use Anthropic, OpenAI, or your ChatGPT plan. AI threads drop to the human rate, saving 50% to 80%, and Operator costs ${cents(OWN_KEY_RUN)} a run.`,
       note: `${example.toLocaleString("en-US")} AI conversations: ${dollars(own)} instead of ${dollars(included)}`,
     },
     {
       title: "Skip Operator, use MCP",
-      body: "Operator threads count as AI conversations. The AI assistant you already pay for over MCP costs $0.",
+      body: "Operator spends AI credits. The AI assistant you already pay for over MCP costs $0.",
       note: "MCP calls: $0",
     },
     {
@@ -156,7 +209,10 @@ function LessMoney() {
 function Comparison() {
   return (
     <Section frameClassName="flex flex-col gap-10">
-      <Intro title="What the same support costs elsewhere." body="They're good products. They also charge per seat." />
+      <Intro
+        title="What the same support costs elsewhere."
+        body="They're good products. Most charge per seat, and all of them gate features behind bigger plans."
+      />
       <CompareBars />
       <p className="max-w-[760px] text-[14px] leading-6 text-text-tertiary">
         Each vendor's cheapest plan with an AI agent, at list price, checked {CHECKED_ON}:{" "}
@@ -169,7 +225,8 @@ function Comparison() {
           </span>
         ))}
         The AI answers {Math.round(SCENARIOS[0].aiShare * 100)}% of conversations and theirs resolves{" "}
-        {Math.round(RESOLUTION_RATE * 100)}% of those.
+        {Math.round(RESOLUTION_RATE * 100)}% of those. Crisp is on Plus from 1,000 conversations a month or past 10
+        seats.
       </p>
     </Section>
   );
@@ -229,11 +286,17 @@ function SelfHost() {
 const questions = [
   {
     question: "Then how do you make money?",
-    answer: "From conversations on dimmi Cloud. If you self-host, you pay us nothing and we're fine with it.",
+    answer:
+      "From conversations and AI credits on dimmi Cloud. If you self-host, you pay us nothing and we're fine with it.",
   },
   {
     question: "Can my bill surprise me?",
-    answer: "Not if you set a spend cap. We alert you before you reach it. A month under $10 isn't charged at all.",
+    answer:
+      "Not if you set a spend cap. It covers AI credits too, and we alert you before you reach it. A month under $10 rolls into the next one instead of hitting your card.",
+  },
+  {
+    question: "Why isn't an Operator run a flat price, like a conversation?",
+    answer: `A customer conversation costs us about the same every time. An Operator run costs whatever its work takes: one quick answer, or an afternoon of reading your workspace. Credits charge each run for what it used, and the first ${dollars(FREE_CREDITS)} a month is on us.`,
   },
   {
     question: "Is dimmi ever the more expensive one?",
@@ -246,7 +309,7 @@ const questions = [
   },
   {
     question: "When do I need a card?",
-    answer: `At conversation ${FREE_CONVERSATIONS + 1} in a month, or before your first email broadcast. It isn't a trial.`,
+    answer: `At conversation ${FREE_CONVERSATIONS + 1} in a month, before your first email broadcast, or once the free ${dollars(FREE_CREDITS)} of AI credits runs out. It isn't a trial.`,
   },
 ];
 
@@ -256,6 +319,7 @@ export function PricingPage() {
       <Hero />
       <WhatCounts />
       <PriceBook />
+      <AiCredits />
       <LessMoney />
       <Comparison />
       <SelfHost />

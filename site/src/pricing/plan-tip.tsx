@@ -28,11 +28,13 @@ export function PlanTip({
   const [open, setOpen] = useState(false);
   const id = useId();
   const full = fullBill(competitor, usage);
-  if (ours === null || full <= ours) {
+  const note = competitor.note?.(usage.conversations, usage.seats);
+  // Nothing to add when the bar already uses the full plan and there is no note on it.
+  if (!note && (ours === null || full <= ours || full <= cheapest)) {
     return null;
   }
   // The cheapest plan undercuts dimmi here, and the full one does not.
-  const flips = cheapest < ours;
+  const flips = !note && ours !== null && cheapest < ours;
 
   return (
     <span
@@ -65,20 +67,29 @@ export function PlanTip({
           open ? "visible translate-y-0 opacity-100" : "invisible translate-y-1 opacity-0",
         )}
       >
-        <span>
-          {dollars(Math.round(cheapest))} is their cheapest plan. It has no {competitor.full.adds}.
-        </span>
-        <span>
-          With those, {competitor.name} is {competitor.full.plan} at {dollars(competitor.full.seat)} a seat:{" "}
-          <span className="font-medium text-text-primary tabular-nums">{dollars(Math.round(full))}</span> a month.
-        </span>
-        <span>
-          dimmi is{" "}
-          <span className="font-medium text-accent-700 tabular-nums dark:text-accent-300">
-            {dollars(Math.round(ours))}
+        {note ? (
+          <span>{note}</span>
+        ) : (
+          <>
+            <span>
+              {dollars(Math.round(cheapest))} is their cheapest plan. It has no {competitor.full.adds}.
+            </span>
+            <span>
+              With those, {competitor.name} is {competitor.full.plan} at {dollars(competitor.full.seat)} a{" "}
+              {competitor.full.workspace ? "workspace" : "seat"}:{" "}
+              <span className="font-medium text-text-primary tabular-nums">{dollars(Math.round(full))}</span> a month.
+            </span>
+          </>
+        )}
+        {ours === null ? null : (
+          <span>
+            dimmi is{" "}
+            <span className="font-medium text-accent-700 tabular-nums dark:text-accent-300">
+              {dollars(Math.round(ours))}
+            </span>
+            , with all of it included.
           </span>
-          , with all of it included.
-        </span>
+        )}
       </span>
     </span>
   );
