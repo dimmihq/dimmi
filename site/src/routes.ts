@@ -309,6 +309,48 @@ export const routes: Route[] = [
     },
   },
   {
+    path: "/vs/crisp",
+    title: "dimmi vs Crisp: open-source Crisp alternative",
+    description:
+      "dimmi vs Crisp: unlimited free seats instead of plans capped at 4 to 20, tickets on every plan instead of only at $295, and AI priced per conversation.",
+    ogImage: "/og/vs-crisp.png",
+    load: () => import("./pages/vs/crisp").then((m) => m.VsCrispPage),
+    meta: {
+      type: "vs",
+      status: "published",
+      published: "2026-11-27",
+      updated: "2026-11-27",
+      author: "frantz-kati",
+      reviewedBy: "frantz-kati",
+      reviewedOn: "2026-11-27",
+      keyword: "crisp alternative",
+      answer: "Crisp limits seats on each plan and keeps ticketing for its $295 tier.",
+      proof: ["/shots/vs-members-light.webp"],
+      rivals: [{ name: "Crisp", checkedOn: "2026-11-27", source: "https://crisp.chat/en/pricing/" }],
+    },
+  },
+  {
+    path: "/vs/tawk-to",
+    title: "dimmi vs tawk.to: open-source tawk.to alternative",
+    description:
+      "dimmi vs tawk.to: AI agents that follow your procedures and act in your own systems, every channel in one inbox, and open-source code you can host.",
+    ogImage: "/og/vs-tawk-to.png",
+    load: () => import("./pages/vs/tawk-to").then((m) => m.VsTawkToPage),
+    meta: {
+      type: "vs",
+      status: "published",
+      published: "2026-11-27",
+      updated: "2026-11-27",
+      author: "frantz-kati",
+      reviewedBy: "frantz-kati",
+      reviewedOn: "2026-11-27",
+      keyword: "tawk.to alternative",
+      answer: "tawk.to gives you free live chat and sells AI as an add-on.",
+      proof: ["/shots/vs-byo-key-light.webp", "/shots/help-center-light.webp", "/shots/vs-changelog-light.webp"],
+      rivals: [{ name: "Tawk.to", checkedOn: "2026-11-27", source: "https://www.tawk.to/pricing/" }],
+    },
+  },
+  {
     path: "/terms",
     title: "Terms of Service | dimmi",
     description:
