@@ -292,7 +292,7 @@ export const routes: Route[] = [
     path: "/vs/chatwoot",
     title: "dimmi vs Chatwoot: MIT self-hosted Chatwoot alternative",
     description:
-      "dimmi vs Chatwoot: pure MIT license with zero enterprise paywall, single Go binary vs Rails and Sidekiq, and BYO AI keys vs Captain AI credit caps.",
+      "dimmi vs Chatwoot: unlimited free agents, as many AI agents as you need with procedures you test first, and every feature free to run on your own server.",
     page: VsChatwootPage,
     meta: {
       type: "vs",
@@ -303,7 +303,7 @@ export const routes: Route[] = [
       reviewedBy: "frantz-kati",
       reviewedOn: "2026-11-27",
       keyword: "chatwoot alternative",
-      answer: "Pick Chatwoot if you need Telegram or LINE channels today",
+      answer: "dimmi gives every teammate a free seat and lets you build as many AI agents as you need.",
       proof: ["/shots/vs-sso-light.webp"],
       rivals: [{ name: "Chatwoot", checkedOn: "2026-11-27", source: "https://www.chatwoot.com/pricing" }],
     },
