@@ -247,6 +247,27 @@ export const routes: Route[] = [
     load: () => import("./pages/channels/api").then((m) => m.ApiChannelPage),
   },
   {
+    path: "/vs/intercom",
+    title: "dimmi vs Intercom: open-source Intercom alternative",
+    description:
+      "dimmi vs Intercom: free seats instead of $29 to $132 each, your own AI key instead of $0.99 per Fin outcome, and MIT code you can self-host for $0.",
+    ogImage: "/og/vs-intercom.png",
+    load: () => import("./pages/vs/intercom").then((m) => m.VsIntercomPage),
+    meta: {
+      type: "vs",
+      status: "published",
+      published: "2026-11-27",
+      updated: "2026-11-27",
+      author: "frantz-kati",
+      reviewedBy: "frantz-kati",
+      reviewedOn: "2026-11-27",
+      keyword: "intercom alternative",
+      answer: "dimmi puts every channel in one inbox, with an AI agent at $0.06 to $0.10 a conversation",
+      proof: ["/shots/vs-byo-key-light.webp", "/shots/vs-reports-light.webp"],
+      rivals: [{ name: "Intercom", checkedOn: "2026-11-27", source: "https://www.intercom.com/pricing" }],
+    },
+  },
+  {
     path: "/terms",
     title: "Terms of Service | dimmi",
     description:
