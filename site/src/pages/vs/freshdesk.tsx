@@ -53,12 +53,12 @@ const QUESTIONS = [
   {
     question: "How do Freddy AI sessions work out against dimmi?",
     answer:
-      "Freshdesk includes 500 AI sessions, then sells them at $49 per 100, about $0.49 each. dimmi's agent costs $0.06 to $0.10 a conversation with no packs to buy, and less again with your own model key.",
+      "Freshdesk bundles 500 AI sessions, then sells packs of 100 for $49, roughly 49 cents each. dimmi bills $0.06 to $0.10 per AI conversation as it happens, with no packs, and less again with your own model key.",
   },
   {
     question: "What do MCP actions cost on dimmi?",
     answer:
-      "Nothing extra. Connect your API or an MCP server and the agent and Operator can use its tools as part of the conversation. Freshdesk charges $15 for each 1,000 MCP actions.",
+      "No add-on fee. Plug in your API or an MCP server, and the AI agent and Operator call its tools mid-conversation. Freshdesk meters this at $15 per 1,000 MCP actions.",
   },
   {
     question: "Is Operator like Freddy Copilot?",
@@ -81,14 +81,18 @@ const QUESTIONS = [
       "Customers follow their tickets right in the messenger, see each update as it happens, and reply in the same thread.",
   },
   {
+    question: "Where do audit logs sit on each plan?",
+    answer:
+      "Freshdesk keeps audit logs for Enterprise at $89 a seat, alongside its sandbox and IP allowlists. Every dimmi workspace records who changed what, and dimmi Cloud keeps that history for 365 days, so a small team gets the same trail a large one does.",
+  },
+  {
     question: "Can we keep everything on our own infrastructure?",
     answer:
       "You can. dimmi's MIT code runs on your own server with every feature switched on, and we don't charge for it.",
   },
   {
     question: "Will you help us leave Freshdesk?",
-    answer:
-      "Yes, for free. Ping us in the chat on this page, mention Freshdesk, and we'll work through the move with your team.",
+    answer: "Yes, for free. Ping us from this page, mention Freshdesk, and we'll work through the move with your team.",
   },
 ];
 
@@ -97,7 +101,7 @@ export function VsFreshdeskPage() {
     <VsPage
       rival="Freshdesk"
       title="Every help desk feature, and AI without session packs."
-      lede="Freshdesk charges $19 to $89 a seat, then $49 for every 100 AI sessions past the first 500. dimmi gives everyone a seat and prices AI per conversation, with nothing to prepay."
+      lede="Freshdesk charges $19 to $89 a seat, then $49 for every 100 AI sessions past the first 500. dimmi charges nothing for seats and bills AI by the conversation, with nothing to prepay."
       checks={["Unlimited seats", "No AI session packs", "Audit logs on every plan"]}
       table={{
         title: "How Freshdesk and dimmi line up.",
@@ -141,7 +145,7 @@ export function VsFreshdeskPage() {
       }}
       move={{
         title: "Free help getting off Freshdesk.",
-        body: "Tell us about your ticket fields, groups, and portal and we'll plan the move with your team, free of charge.",
+        body: "Walk us through your ticket fields, groups, and customer portal, and we'll map the move with your team, free of charge.",
         ask: "I need help moving from Freshdesk.",
         steps: [
           {
@@ -150,11 +154,11 @@ export function VsFreshdeskPage() {
           },
           {
             title: "Match it up",
-            body: "We pair your ticket fields, groups, and articles with their places in dimmi.",
+            body: "Ticket fields, groups, and solution articles each land in their dimmi equivalent.",
           },
           {
             title: "Switch when you're set",
-            body: "Keep Freshdesk on while your team learns dimmi, then move your channels.",
+            body: "Leave Freshdesk running during the changeover, and point channels at dimmi once your team is comfortable.",
           },
         ],
       }}
@@ -164,7 +168,7 @@ export function VsFreshdeskPage() {
         { href: "/vs/intercom", rival: "Intercom" },
         { href: "/vs/chatwoot", rival: "Chatwoot" },
       ]}
-      closing="Give every teammate a seat and drop the AI packs."
+      closing="Seats for everyone, and no AI packs to prepay."
     />
   );
 }

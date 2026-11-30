@@ -70,7 +70,7 @@ const QUESTIONS = [
   {
     question: "How does Autopilot compare with dimmi's AI agent?",
     answer:
-      "Autopilot starts at $0.39 a conversation on top of seats. dimmi's agent costs $0.06 to $0.10 a conversation, follows the procedures you write, and can act in your systems with your approval.",
+      "Autopilot starts at $0.39 a conversation on top of seats. On dimmi, AI runs $0.06 to $0.10 a conversation, sticks to the playbooks you write, and acts in your systems once you approve.",
   },
   {
     question: "Do automations cost extra?",
@@ -84,7 +84,7 @@ const QUESTIONS = [
   {
     question: "Will you help us move from Front?",
     answer:
-      "Happily, and it's free. Drop a message in the chat on this page, say you're on Front, and we'll plan the switch with you.",
+      "Happily, and it's free. Drop us a note from this page, say you're on Front, and our team sets up the changeover with you.",
   },
 ];
 
@@ -93,7 +93,7 @@ export function VsFrontPage() {
     <VsPage
       rival="Front"
       title="Shared inboxes for the whole company, with no seat bill."
-      lede="Front charges $25 to $105 a seat and keeps Starter to 10 seats and one channel type. dimmi gives everyone a seat and puts every channel in one inbox from day one."
+      lede="Front charges $25 to $105 a seat and keeps Starter to 10 seats and one channel type. On dimmi, everybody gets access, and email, chat, and social messages share one inbox from day one."
       checks={["Unlimited seats", "Every channel on every plan", "WhatsApp with no markup"]}
       table={{
         title: "Front and dimmi, plan for plan.",
@@ -153,7 +153,7 @@ export function VsFrontPage() {
         { href: "/vs/freshdesk", rival: "Freshdesk" },
         { href: "/vs/chatwoot", rival: "Chatwoot" },
       ]}
-      closing="Put every team in one inbox, without paying per seat."
+      closing="One shared inbox for every team, with no seat fees."
     />
   );
 }

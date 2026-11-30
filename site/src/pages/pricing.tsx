@@ -324,6 +324,22 @@ function Comparison() {
           Chatwoot
         </a>
         ,{" "}
+        <a href="/vs/zendesk" className="underline underline-offset-4 hover:text-text-secondary">
+          Zendesk
+        </a>
+        ,{" "}
+        <a href="/vs/help-scout" className="underline underline-offset-4 hover:text-text-secondary">
+          Help Scout
+        </a>
+        ,{" "}
+        <a href="/vs/crisp" className="underline underline-offset-4 hover:text-text-secondary">
+          Crisp
+        </a>
+        ,{" "}
+        <a href="/vs/tawk-to" className="underline underline-offset-4 hover:text-text-secondary">
+          tawk.to
+        </a>
+        ,{" "}
         <a href="/vs/front" className="underline underline-offset-4 hover:text-text-secondary">
           Front
         </a>

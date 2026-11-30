@@ -33,6 +33,7 @@ export function Person({ person }: { person: Contact }) {
       <Avatar
         size="sm"
         src={person.avatar_url ?? undefined}
+        email={person.email}
         color={avatarColor(name)}
         initials={name.charAt(0).toUpperCase()}
       />
