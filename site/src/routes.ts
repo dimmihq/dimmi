@@ -119,7 +119,7 @@ export const routes: Route[] = [
     path: "/self-host",
     title: "Self-hosted help desk and live chat, MIT licensed | dimmi",
     description:
-      "Self-host dimmi on a $7 server. The same MIT code as dimmi Cloud, with the inbox, AI agents, help center, and workflows. You pay us $0.",
+      "Self-host dimmi on a $7 server. The same MIT code as dimmi Cloud, with the shared inbox, AI agents, help center, and workflows. You pay us $0.",
     page: SelfHostPage,
     meta: {
       type: "self-host",
