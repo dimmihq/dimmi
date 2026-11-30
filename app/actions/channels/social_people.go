@@ -75,7 +75,8 @@ func (s *Social) Profile(ctx context.Context, conn models.ChannelConnection, cus
 
 	token, err := s.Token(ctx, conn)
 	if err != nil {
-		s.Log.WarnContext(ctx, "social profile token not read", log.String("platform", string(s.Platform)), log.Err(err))
+		s.Log.WarnContext(ctx, "social profile token not read",
+			log.String("platform", string(s.Platform)), log.Err(err))
 
 		return profile
 	}

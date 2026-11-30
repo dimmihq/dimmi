@@ -11,7 +11,7 @@ import type { APIRequestContext } from "@playwright/test";
 import { Centrifuge, type PublicationContext, type SubscribedContext } from "centrifuge";
 
 import { addTeammate, startConversation } from "./support/database";
-import { createAccount, expect, test as it, type Person, signIn } from "./support/fixtures";
+import { createAccount, expect, expectedRefusal, test as it, type Person, signIn } from "./support/fixtures";
 import { openComposer, startConversation as relayConversation } from "./support/inbox";
 
 const base = `http://localhost:${process.env.E2E_PORT ?? 18090}`;
@@ -69,8 +69,7 @@ it.describe("realtime", () => {
     const problems: string[] = [];
     watching.on("pageerror", (error) => problems.push(error.message));
     watching.on("console", (message) => {
-      const apiRefusal = /status of 4\d\d/.test(message.text()) && message.location().url.includes("/api/v1/");
-      if (message.type() === "error" && !apiRefusal) {
+      if (message.type() === "error" && !expectedRefusal(message)) {
         problems.push(message.text());
       }
     });
@@ -107,8 +106,7 @@ it.describe("realtime", () => {
     const problems: string[] = [];
     watching.on("pageerror", (error) => problems.push(error.message));
     watching.on("console", (message) => {
-      const apiRefusal = /status of 4\d\d/.test(message.text()) && message.location().url.includes("/api/v1/");
-      if (message.type() === "error" && !apiRefusal) {
+      if (message.type() === "error" && !expectedRefusal(message)) {
         problems.push(message.text());
       }
     });

@@ -10,7 +10,7 @@
  * email, refuses it; that refusal is the sandbox working, so it is let
  * through too.
  */
-import { type APIRequestContext, test as base, expect, type Page } from "@playwright/test";
+import { type APIRequestContext, test as base, type ConsoleMessage, expect, type Page } from "@playwright/test";
 
 import { finishSetup } from "./database";
 
@@ -20,20 +20,29 @@ export interface Person {
   password: string;
 }
 
-const refusedByApi = /Failed to load resource: the server responded with a status of 4\d\d/;
+const refused = /Failed to load resource: the server responded with a status of 4\d\d/;
 const refusedBySandbox =
   /^Blocked script execution in 'about:srcdoc' because the document's frame is sandboxed and the 'allow-scripts' permission is not set\.$/;
 
 /*
+ * expectedRefusal tells whether a console message is a 4xx the page asked
+ * for on purpose: the API refusing a request, or Gravatar answering 404
+ * for an email it does not know, after which avatars show initials.
+ */
+export function expectedRefusal(message: ConsoleMessage): boolean {
+  const url = message.location().url;
+  return refused.test(message.text()) && (url.includes("/api/v1/") || url.startsWith("https://gravatar.com/avatar/"));
+}
+
+/*
  * listen collects every script error, console error and blocked content
- * the page reports, leaving out the API's refusals.
+ * the page reports, leaving out expected refusals.
  */
 function listen(page: Page): string[] {
   const problems: string[] = [];
   page.on("pageerror", (error) => problems.push(`page error: ${error.message}`));
   page.on("console", (message) => {
-    const apiRefusal = refusedByApi.test(message.text()) && message.location().url.includes("/api/v1/");
-    if (message.type() === "error" && !apiRefusal && !refusedBySandbox.test(message.text())) {
+    if (message.type() === "error" && !expectedRefusal(message) && !refusedBySandbox.test(message.text())) {
       problems.push(`console error: ${message.text()}`);
     }
   });
