@@ -27,15 +27,20 @@ export type VsPageProps = {
   lede: ReactNode;
   checks: string[];
   table: { title: string; body: string; rows: VsRow[]; source: string };
-  cost: { title: string; body: string; chart: ReactNode };
+  /* Left out where the rival's prices don't compare fairly per seat or conversation. */
+  cost?: { title: string; body: string; chart: ReactNode };
   extras: { title: string; body: string; items: VsExtra[] };
+  /* The self-host strip under the extras, in each page's own words. */
+  selfHost: { title: string; body: string };
   move?: { title: string; body: string; ask: string; steps: VsStep[]; guide?: string };
   questions: { question: string; answer: string }[];
+  /* The other comparisons this page points to, so they link to each other. */
+  related: { href: string; rival: string }[];
   closing: string;
 };
 
 export function VsPage(props: VsPageProps) {
-  const { rival, title, lede, checks, table, cost, extras, move, questions, closing } = props;
+  const { rival, title, lede, checks, table, cost, extras, selfHost, move, questions, related, closing } = props;
 
   return (
     <main>
@@ -135,13 +140,15 @@ export function VsPage(props: VsPageProps) {
         <p className="text-[13px] leading-5 text-text-tertiary">{table.source}</p>
       </Section>
 
-      <Section frameClassName="flex flex-col gap-12">
-        <Intro title={cost.title} body={cost.body} />
-        <div className="mx-auto w-full max-w-4xl">{cost.chart}</div>
-        <div className="flex flex-wrap items-center justify-center gap-6">
-          <MonoLink href="/pricing">See the full price book</MonoLink>
-        </div>
-      </Section>
+      {cost ? (
+        <Section frameClassName="flex flex-col gap-12">
+          <Intro title={cost.title} body={cost.body} />
+          <div className="mx-auto w-full max-w-4xl">{cost.chart}</div>
+          <div className="flex flex-wrap items-center justify-center gap-6">
+            <MonoLink href="/pricing">See the full price book</MonoLink>
+          </div>
+        </Section>
+      ) : null}
 
       <Section frameClassName="flex flex-col gap-12">
         <Intro title={extras.title} body={extras.body} />
@@ -163,10 +170,8 @@ export function VsPage(props: VsPageProps) {
         </div>
         <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-separator-border bg-background-secondary-default/40 px-6 py-5">
           <div className="flex flex-col gap-1">
-            <p className="text-[15px] font-medium text-text-primary">Rather keep it on your own server?</p>
-            <p className="text-[14px] leading-6 text-text-secondary">
-              The self-hosted build runs the same MIT code, with every feature, on a server you pay for.
-            </p>
+            <p className="text-[15px] font-medium text-text-primary">{selfHost.title}</p>
+            <p className="text-[14px] leading-6 text-text-secondary">{selfHost.body}</p>
           </div>
           <div className="flex flex-wrap gap-3">
             <ButtonLink href={GITHUB_URL} variant="secondary" size="small" leadingIcon={RiGithubFill}>
@@ -182,6 +187,15 @@ export function VsPage(props: VsPageProps) {
       {move ? <Move {...move} /> : null}
 
       <Questions items={questions} />
+      <Section frameClassName="flex flex-wrap items-center gap-x-6 gap-y-3">
+        <span className="text-[14px] leading-6 text-text-secondary">Weighing up something else?</span>
+        {related.map((item) => (
+          <MonoLink key={item.href} href={item.href}>
+            dimmi vs {item.rival}
+          </MonoLink>
+        ))}
+        <MonoLink href="/vs">All comparisons</MonoLink>
+      </Section>
       <FinalCta title={closing} />
     </main>
   );
