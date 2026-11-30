@@ -1,7 +1,7 @@
 /*
  * dimmi vs Chatwoot (`/vs/chatwoot`). Both are open source, so the page
- * leads with what dimmi does that Chatwoot doesn't: unlimited agents, human
- * and AI, procedures the AI follows, Operator, and a smaller, cheaper
+ * leads with what dimmi does that Chatwoot doesn't: unlimited seats, as
+ * many AI agents as you need, procedures the AI follows, Operator, and a smaller, cheaper
  * server to run it on. Written for buyers, so no stack talk.
  */
 import { bill, FREE_CONVERSATIONS } from "../../pricing/prices";
@@ -22,18 +22,18 @@ const SERVER_SAVING = Math.round((1 - OUR_SERVER / THEIR_SERVER) * 100);
 
 const ours = bill({ conversations: CONVERSATIONS, aiShare: 0, operator: 0, ownModel: false }).total;
 
-const TEAMS: CostOption[] = [5, 10, 25, 50].map((agents) => ({
-  label: String(agents),
-  caption: `${agents} agents answering ${CONVERSATIONS.toLocaleString("en-US")} conversations a month`,
+const TEAMS: CostOption[] = [5, 10, 25, 50].map((seats) => ({
+  label: String(seats),
+  caption: `${seats} teammates answering ${CONVERSATIONS.toLocaleString("en-US")} conversations a month`,
   dimmi: ours,
-  rival: agents * BUSINESS,
+  rival: seats * BUSINESS,
 }));
 
 const ROWS: VsRow[] = [
   {
-    label: "Agents",
-    dimmi: { value: "Unlimited, free", note: "Every teammate gets a seat" },
-    rival: { value: "$19 to $99 an agent", note: "Free plan stops at 2 agents" },
+    label: "Seats",
+    dimmi: { value: "Unlimited, free", note: "Every teammate gets one" },
+    rival: { value: "$19 to $99 a seat", note: "Free plan stops at 2 seats" },
   },
   {
     label: "AI agents",
@@ -68,12 +68,12 @@ const ROWS: VsRow[] = [
   {
     label: "Your own AI key",
     dimmi: { value: "Cloud and your server", note: "Your provider bills you for tokens" },
-    rival: { value: "Premium on your server", note: "$19 an agent" },
+    rival: { value: "Premium on your server", note: "$19 a seat" },
   },
   {
     label: "SSO and audit logs",
     dimmi: { value: "Free everywhere", note: "Cloud or your own server" },
-    rival: { value: "Enterprise, $99 an agent", note: "Cloud or your own server" },
+    rival: { value: "Enterprise, $99 a seat", note: "Cloud or your own server" },
   },
   {
     label: "Feedback and changelog",
@@ -84,9 +84,9 @@ const ROWS: VsRow[] = [
 
 const QUESTIONS = [
   {
-    question: "What does unlimited agents mean?",
+    question: "What does unlimited seats mean?",
     answer:
-      "Every teammate gets a seat at no cost, and you can build as many AI agents as you like. Give billing, onboarding, and each brand its own agent, with its own docs and procedures.",
+      "Every teammate gets a seat at no cost, so engineers and founders can join without changing the bill. AI agents are unlimited too: give billing, onboarding, and each brand its own agent.",
   },
   {
     question: "How is a procedure different from a prompt?",
@@ -122,9 +122,9 @@ export function VsChatwootPage() {
   return (
     <VsPage
       rival="Chatwoot"
-      title="Unlimited agents, and AI that follows your procedures and gets things done."
+      title="Unlimited seats, and AI agents that follow your procedures and get things done."
       lede="dimmi gives every teammate a free seat and lets you build as many AI agents as you need. Connect your API or MCP server, and they can process refunds and orders, with your approval."
-      checks={["Unlimited agents", "AI that takes action", "Free to self-host"]}
+      checks={["Unlimited seats", "AI that takes action", "Free to self-host"]}
       table={{
         title: "Where dimmi goes further than Chatwoot.",
         body: "Both are open source and both cover the shared inbox. These are the places dimmi does more.",
@@ -133,17 +133,17 @@ export function VsChatwootPage() {
           "Chatwoot prices from chatwoot.com/pricing and its self-hosted plans, and its server minimum from its developer docs, checked November 27, 2026.",
       }}
       cost={{
-        title: "Add every agent you want, and the bill stays put.",
-        body: "Chatwoot Cloud charges per agent. We charge per conversation, so hiring doesn't change the price. We compare Chatwoot's Business plan, which has the teams and automation rules dimmi includes.",
-        chart: <CostBars rival="Chatwoot" label="Agents" options={TEAMS} start={1} />,
+        title: "Add every teammate you want, and the bill stays put.",
+        body: "Chatwoot Cloud charges per seat. We charge per conversation, so hiring doesn't change the price. We compare Chatwoot's Business plan, which has the teams and automation rules dimmi includes.",
+        chart: <CostBars rival="Chatwoot" label="Seats" options={TEAMS} start={1} />,
       }}
       extras={{
         title: "Where dimmi's AI goes further.",
         body: "Chatwoot handles the inbox well. dimmi's AI does more of the work, and every part of it is in the free build.",
         items: [
           {
-            title: "An agent for every queue",
-            body: "Give billing, onboarding, and each brand an agent of its own, with its own docs, tone, and handoff rules.",
+            title: "An AI agent for every queue",
+            body: "Give billing, onboarding, and each brand an AI agent of its own, with its own docs, tone, and handoff rules.",
             shot: "agent-studio-compare",
             alt: "dimmi agent studio comparing a draft agent's answers against the live agent",
           },
@@ -181,7 +181,7 @@ export function VsChatwootPage() {
         ],
       }}
       questions={QUESTIONS}
-      closing="Bring every agent, human and AI, without paying per seat."
+      closing="Bring your whole team and every AI agent, without paying per seat."
     />
   );
 }

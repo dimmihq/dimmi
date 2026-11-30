@@ -251,9 +251,9 @@ export const routes: Route[] = [
   },
   {
     path: "/vs",
-    title: "Compare dimmi against Intercom and Chatwoot | dimmi",
+    title: "Compare dimmi with Intercom, Zendesk, and more | dimmi",
     description:
-      "Honest side-by-side comparisons of dimmi vs Intercom and Chatwoot: verified pricing, real product screenshots, MIT self-hosting, and trade-offs.",
+      "Compare dimmi with Intercom, Zendesk, Chatwoot, and more: prices side by side, the features you'd pay extra for elsewhere, and free help moving over.",
     page: VsHubPage,
     meta: {
       type: "alternatives",
@@ -264,7 +264,7 @@ export const routes: Route[] = [
       reviewedBy: "frantz-kati",
       reviewedOn: "2026-11-27",
       keyword: "compare customer support platforms",
-      answer: "Every comparison below checks each vendor's live pricing page",
+      answer: "Each comparison puts the prices side by side, shows what you get for them",
       proof: ["/shots/vs-byo-key-light.webp", "/shots/vs-sso-light.webp"],
     },
   },
@@ -292,7 +292,7 @@ export const routes: Route[] = [
     path: "/vs/chatwoot",
     title: "dimmi vs Chatwoot: MIT self-hosted Chatwoot alternative",
     description:
-      "dimmi vs Chatwoot: unlimited free agents, as many AI agents as you need with procedures you test first, and every feature free to run on your own server.",
+      "dimmi vs Chatwoot: unlimited free seats, as many AI agents as you need with procedures you test first, and every feature free to run on your own server.",
     page: VsChatwootPage,
     meta: {
       type: "vs",
