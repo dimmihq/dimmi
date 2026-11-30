@@ -10,6 +10,7 @@ import { useRouter } from "@tanstack/react-router";
 
 import { Button } from "@/components/base/buttons/button";
 import { type AwaitingAccess, meQuery, signOut } from "@/lib/api/auth";
+import { startSession } from "@/lib/session";
 
 import { AuthStatus } from "./auth-frame";
 import { awaitingLine } from "./awaiting-text";
@@ -24,7 +25,7 @@ export function AwaitingAccessPage({ awaiting }: { awaiting: AwaitingAccess[] })
   const leave = useMutation({
     mutationFn: signOut,
     onSuccess: () => {
-      queryClient.setQueryData(meQuery.queryKey, null);
+      startSession(queryClient, null);
       router.history.push("/login");
     },
   });

@@ -129,7 +129,7 @@ export function ModelFragment() {
       <div className="flex flex-col gap-1 border-b border-separator-border px-5 py-4">
         <span className="text-headline-semibold text-text-primary">AI providers</span>
         <span className="text-body-regular text-text-secondary">
-          Connect your own keys and save 50% to 83% on dimmi AI fees.
+          Connect your own keys and save 50% to 80% on dimmi AI fees.
         </span>
       </div>
       <ul className="flex flex-col gap-2 px-5 py-4">

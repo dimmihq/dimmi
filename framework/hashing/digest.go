@@ -15,6 +15,7 @@ package hashing
 import (
 	"crypto/hmac"
 	"crypto/sha256"
+	"crypto/sha512"
 	"crypto/subtle"
 	"encoding/hex"
 	"hash"
@@ -49,6 +50,17 @@ HMAC returns the HMAC-SHA256 of the message under the key.
 */
 func HMAC(key, message []byte) []byte {
 	mac := hmac.New(sha256.New, key)
+	mac.Write(message)
+
+	return mac.Sum(nil)
+}
+
+/*
+HMACSHA512 returns the HMAC-SHA512 of the message under the key, for
+providers that sign with it, such as Paystack.
+*/
+func HMACSHA512(key, message []byte) []byte {
+	mac := hmac.New(sha512.New, key)
 	mac.Write(message)
 
 	return mac.Sum(nil)

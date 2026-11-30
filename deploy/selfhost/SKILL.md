@@ -22,8 +22,8 @@ branch.
 Ask only what you cannot find yourself:
 
 1. **The server.** A fresh Ubuntu 22.04/24.04 or Debian 12 machine with a
-   public IPv4, at least 2 vCPU, 4 GB RAM and 40 GB disk (add about 1.5 GB
-   of RAM for malware scanning). Root over SSH, or a sudo user.
+   public IPv4, at least 1 vCPU, 1 GB RAM with 1 GB of swap and 25 GB disk
+   (add about 1.5 GB of RAM for malware scanning). Root over SSH, or a sudo user.
 2. **The domain** dimmi will live on, and who controls its DNS.
 3. **An email** for Let's Encrypt notices.
 4. **The first account**: name, email and workspace name.

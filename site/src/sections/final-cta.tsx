@@ -4,6 +4,7 @@ import { ButtonLink } from "@/components/base/buttons/button";
 
 import { Section } from "../components/container";
 import { APP_URL, GITHUB_URL } from "../links";
+import { track } from "../track";
 
 /* Rays fanning up from the bottom edge, each ending in a small node. */
 const rays = Array.from({ length: 34 }, (_, i) => {
@@ -50,6 +51,9 @@ export function FinalCta({
               variant={item.variant === "secondary" ? "secondary" : undefined}
               leadingIcon={item.icon === "github" ? RiGithubFill : undefined}
               trailingIcon={item.icon === "arrow" ? RiArrowRightLine : undefined}
+              onClick={() =>
+                track(item.icon === "github" ? "github_click" : "cta_start_free", { location: "final_cta" })
+              }
             >
               {item.label}
             </ButtonLink>

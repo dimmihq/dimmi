@@ -1,3 +1,4 @@
+import { accessRequirement, reportAccessRequirement } from "./access-required";
 import { ApiError, request } from "./client";
 
 function respond(status: number, body?: unknown) {
@@ -21,6 +22,14 @@ describe("request", () => {
     expect(init.credentials).toBe("same-origin");
     expect(init.body).toBe('{"name":"Ada"}');
     expect((init.headers as Record<string, string>)["Content-Type"]).toBe("application/json");
+  });
+
+  it("sends a workspace that waits for a card to the billing page", async () => {
+    respond(402, { code: "card_required", message: "Add a card to keep using the dashboard." });
+
+    await expect(request("GET", "/tags")).rejects.toMatchObject({ status: 402, code: "card_required" });
+    expect(accessRequirement()).toMatchObject({ requirement: "card_required", actionUrl: "/d/settings/billing" });
+    reportAccessRequirement(null);
   });
 
   it("returns nothing for a response without a body", async () => {
