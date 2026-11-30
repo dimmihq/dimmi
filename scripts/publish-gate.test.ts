@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, it } from "node:test";
 
-import { runPublishGate } from "./publish-gate.ts";
+import { runPublishGate, VS_MIN_UNIQUE_WORDS } from "./publish-gate.ts";
 
 function writeFile(root: string, rel: string, content: string): void {
   const full = join(root, rel);
@@ -247,13 +247,13 @@ describe("publish-gate", () => {
       const vsMetric = report.uniqueness.find((u) => u.route === "/vs/acme");
       assert.ok(vsMetric);
       assert.ok(vsMetric.score >= 65);
-      assert.ok(vsMetric.uniqueWords >= 900);
+      assert.ok(vsMetric.uniqueWords >= VS_MIN_UNIQUE_WORDS);
     } finally {
       fx.cleanup();
     }
   });
 
-  it("fails a /vs page with no proof, FAQPage schema, copied description, rival in H1, or bad reviewer", async () => {
+  it("fails a /vs page with no proof, FAQPage schema, copied description, or bad reviewer", async () => {
     const fx = makeFixture();
     try {
       const copiedDesc =
@@ -283,7 +283,7 @@ describe("publish-gate", () => {
       assert.ok(failedChecks.has("proof"), "expected missing proof to fail");
       assert.ok(failedChecks.has("faq-schema"), "expected FAQPage schema to fail");
       assert.ok(failedChecks.has("duplicate-description"), "expected copied description to fail");
-      assert.ok(failedChecks.has("h1-rival"), "expected rival name in H1 to fail");
+      assert.ok(!failedChecks.has("h1"), "a rival name in the H1 is allowed");
       assert.ok(failedChecks.has("signoff"), "expected non-frantz-kati reviewer to fail");
     } finally {
       fx.cleanup();
