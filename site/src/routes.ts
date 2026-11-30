@@ -29,6 +29,7 @@ import { PrivacyPage } from "./pages/privacy";
 import { ProceduresPage } from "./pages/procedures";
 import { ReportsPage } from "./pages/reports";
 import { RoutinesPage } from "./pages/routines";
+import { SelfHostPage } from "./pages/self-host";
 import { TermsPage } from "./pages/terms";
 import { TicketsPage } from "./pages/tickets";
 import { WorkflowsPage } from "./pages/workflows";
@@ -116,6 +117,26 @@ export const routes: Route[] = [
     description:
       "Unlimited free seats, 100 free conversations every month, and 50% to 83% off AI fees with your own model keys. Free to self-host under MIT.",
     page: PricingPage,
+  },
+  {
+    path: "/self-host",
+    title: "Self-hosted help desk and live chat, MIT licensed | dimmi",
+    description:
+      "Self-host dimmi on a $7 server. The same MIT code as dimmi Cloud, with the shared inbox, AI agents, help center, and workflows. You pay us $0.",
+    page: SelfHostPage,
+    meta: {
+      type: "self-host",
+      keyword: "self-hosted help desk",
+      answer: "The self-hosted build runs the same MIT code as dimmi Cloud.",
+      author: "frantz-kati",
+      published: "2026-11-27",
+      updated: "2026-11-27",
+      status: "published",
+      reviewedBy: "frantz-kati",
+      reviewedOn: "2026-11-27",
+      batch: "wave-1",
+      proof: ["public/shots/inbox-light.webp"],
+    },
   },
   {
     path: "/operator",

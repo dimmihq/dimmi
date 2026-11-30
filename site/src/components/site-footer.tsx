@@ -12,7 +12,7 @@ const pages = new Map<string, string>([
   ...CHANNELS.map((c) => [c.name, c.href] as const),
   ["Pricing", "/pricing"],
   ["Blog", "/blog"],
-  ["Self-host", "/#self-host"],
+  ["Self-host", "/self-host"],
   ["dimmi Cloud", `${APP_URL}/signup`],
   ["Docs", "/docs"],
   ["API reference", "/docs/api-reference"],
