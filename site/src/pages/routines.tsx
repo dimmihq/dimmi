@@ -120,7 +120,7 @@ const questions = [
   {
     question: "How are routines billed and capped?",
     answer:
-      "Each routine run counts like a standard Operator conversation under your workspace's monthly spend cap, and you can add an optional per-routine monthly budget cap. Every run shows its exact cost in history.",
+      "Each routine run spends AI credits like any Operator run and counts toward your workspace's monthly spend cap. You can add an optional per-routine monthly budget cap. Every run shows its exact cost in history.",
   },
 ];
 

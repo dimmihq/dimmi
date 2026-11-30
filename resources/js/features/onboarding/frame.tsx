@@ -13,7 +13,8 @@ import { Button } from "@/components/base/buttons/button";
 import { LinkButton } from "@/components/base/buttons/link-button";
 import { ProgressBar } from "@/components/base/progress/progress";
 import { DimmiLogo } from "@/features/brand/logo";
-import { meQuery, signOut } from "@/lib/api/auth";
+import { signOut } from "@/lib/api/auth";
+import { startSession } from "@/lib/session";
 
 import { steps } from "./steps";
 
@@ -23,7 +24,7 @@ export function OnboardingFrame({ email, done, children }: { email: string; done
   const leave = useMutation({
     mutationFn: signOut,
     onSuccess: () => {
-      queryClient.setQueryData(meQuery.queryKey, null);
+      startSession(queryClient, null);
       router.history.push("/login");
     },
   });

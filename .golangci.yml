@@ -442,7 +442,13 @@ linters:
             - "!**/app/services/altcha/**"
             - "!**/app/services/stripe/**"
             - "!**/app/services/ses/**"
+            - "!**/app/drivers/pdf/**"
           allow: [$gostd, github.com/dimmihq/dimmi]
+          deny: *app_std_deny
+        adapter-pdf:
+          list-mode: strict
+          files: ["**/app/drivers/pdf/**"]
+          allow: [$gostd, github.com/dimmihq/dimmi, github.com/go-pdf/fpdf]
           deny: *app_std_deny
         support-openapiimport:
           list-mode: strict

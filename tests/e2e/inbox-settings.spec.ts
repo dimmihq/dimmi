@@ -108,23 +108,16 @@ it.describe("inbox settings", () => {
     expect((await client.get(`conversations/${conversation.id}`)).inbox.id).toBe(main.id);
   });
 
-  it("shows a member the settings without letting them change them", async ({ page, person, request }) => {
+  it("keeps the inbox settings from a member", async ({ page, person, request }) => {
     const teammate = teammateOf(person);
     await createAccount(request, person, workspaceOf(person, "Readonly"));
     await createAccount(request, teammate);
     addTeammate(person.email, teammate.email, "member");
     await signIn(page, teammate);
+
     await page.goto("/d/settings/inboxes");
-
-    const inboxes = page.getByRole("region", { name: "Inboxes" });
-    await expect(inboxes.getByRole("button", { name: "New inbox" })).toHaveCount(0);
-    await expect(page.getByRole("switch", { name: "Name in seen receipts" })).toBeDisabled();
-    await inboxes.getByRole("button", { name: "View" }).first().click();
-
-    await expect(page.getByText("Only admins can change inboxes.")).toBeVisible();
-    await expect(page.getByRole("textbox", { name: "Inbox name" })).toBeDisabled();
-    await expect(page.getByRole("switch", { name: "Assign to whoever replies" })).toBeDisabled();
-    await expect(page.getByRole("button", { name: "Save", exact: true })).toHaveCount(0);
-    await expect(page.getByRole("button", { name: "Delete inbox" })).toHaveCount(0);
+    await expect(page.getByText("You don't have access to this page")).toBeVisible();
+    await expect(page.getByRole("region", { name: "Inboxes" })).toHaveCount(0);
+    await expect(page.getByRole("link", { name: "Inboxes" })).toHaveCount(0);
   });
 });

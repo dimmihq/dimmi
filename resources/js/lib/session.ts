@@ -16,3 +16,14 @@ import { type Me, meQuery } from "./api/auth";
 export function currentUser(queryClient: QueryClient): Promise<Me | null> {
   return queryClient.query({ ...meQuery, staleTime: 60_000 });
 }
+
+/*
+ * startSession forgets everything read for whoever used the browser
+ * before, then records who is signed in now, or null after signing out.
+ * Workspace data cached for one person must never show to the next, even
+ * for a moment before it is read again.
+ */
+export function startSession(queryClient: QueryClient, me: Me | null) {
+  queryClient.clear();
+  queryClient.setQueryData(meQuery.queryKey, me);
+}
