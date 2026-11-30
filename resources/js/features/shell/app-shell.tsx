@@ -47,17 +47,20 @@ import { NotificationsPanel } from "@/features/notifications/notifications-panel
 import { useNotificationFocus } from "@/features/notifications/use-notification-focus";
 import { ViewingProvider } from "@/features/operator/viewing-provider";
 import { ConnectionIndicator } from "@/features/realtime/connection-indicator";
+import { FreeConversationsMeter } from "@/features/settings/card-gate";
 import { type Me, meQuery, signOut } from "@/lib/api/auth";
 import { countsQuery } from "@/lib/api/inbox";
 import { notificationCountsQuery } from "@/lib/api/notifications";
 import { callerQuery } from "@/lib/api/workspace";
 import { RealtimeProvider } from "@/lib/realtime/provider";
+import { startSession } from "@/lib/session";
 import { recordSession } from "@/lib/sessions";
 import { matchSupportTheme, openSupport, readSupportMessenger, supportSettings } from "@/lib/support";
 
 import { useAvailability } from "./availability";
 import { GetStarted } from "./get-started";
 import { appSections, selectedKey, settingsLink, settingsPages, settingsSections } from "./navigation";
+import { visibleSections } from "./page-access";
 import { useCurrentWorkspace } from "./workspace";
 
 const paneledPath =
@@ -170,7 +173,7 @@ function useAccount(me: Me, workspace: string | undefined): DashboardAccount {
   const leave = useMutation({
     mutationFn: signOut,
     onSuccess: () => {
-      queryClient.setQueryData(meQuery.queryKey, null);
+      startSession(queryClient, null);
       router.history.push("/login");
     },
   });
@@ -269,18 +272,17 @@ function SignedInShell({
   useNotificationFocus(workspace?.id ?? null, path);
   const [bellOpen, setBellOpen] = useState(false);
   const openBell = useCallback(() => setBellOpen(true), []);
-  const sections = inSettings
-    ? settingsSections()
-    : appSections(
-        counts?.views.mine.open,
-        bell?.unseen_count,
-        {
+  const permissions = caller?.member?.permissions;
+  const sections = visibleSections(
+    inSettings
+      ? settingsSections({ billing: me?.instance?.edition === "cloud" })
+      : appSections(counts?.views.mine.open, bell?.unseen_count, {
           isOpen: bellOpen,
           onOpenChange: setBellOpen,
           content: (close) => <NotificationsPanel onClose={close} />,
-        },
-        caller?.member?.permissions,
-      );
+        }),
+    permissions,
+  );
   // Below Settings, so it shows on every page and as an icon on the folded rail.
   const help: DashboardNavItem[] = support
     ? [{ key: "support", label: "Chat with support", icon: RiCustomerService2Line, onSelect: openSupport }]
@@ -296,7 +298,14 @@ function SignedInShell({
       selected={selected}
       switcher={switcher}
       account={account}
-      footer={inSettings || !workspace ? null : <GetStarted workspace={workspace.id} />}
+      footer={
+        inSettings || !workspace ? null : (
+          <>
+            <FreeConversationsMeter workspace={workspace.id} />
+            <GetStarted workspace={workspace.id} />
+          </>
+        )
+      }
       showThemeToggle={false}
       density="compact"
       collapsed={mobile ? false : collapsed}

@@ -1133,3 +1133,25 @@ integrations:
   enabled: [slack, notion, github, linear, jira, incident_io, rootly, pagerduty]  # DIMMI_INTEGRATIONS__ENABLED
   refresh_skew: 5m  # DIMMI_INTEGRATIONS__REFRESH_SKEW
   health_interval: 24h  # DIMMI_INTEGRATIONS__HEALTH_INTERVAL
+
+# BillingConfig holds the payment gateway dimmi Cloud charges through.
+# Gateway names the one in use; each gateway keeps its own keys beside it,
+# so switching is a setting, not a rewrite. PriceBook is the price book a
+# new workspace is billed on, one of resources/billing/price-books; a
+# workspace keeps the book it started on until it is moved.
+billing:
+  gateway: paystack  # DIMMI_BILLING__GATEWAY
+  price_book: 2026-12  # DIMMI_BILLING__PRICE_BOOK
+  # IssuerConfig is who issues dimmi Cloud's invoices, printed at the top of
+  # each: the legal name, the address as lines, and the tax ID.
+  issuer:
+    name: dimmi  # DIMMI_BILLING__ISSUER__NAME
+    address: ""  # DIMMI_BILLING__ISSUER__ADDRESS
+    tax_id: ""  # DIMMI_BILLING__ISSUER__TAX_ID
+  # PaystackConfig is dimmi's Paystack integration. SecretKey calls the API
+  # and may be a restricted key; WebhookSecret checks the Paystack-Signature
+  # header on events. URL is the API's base address, changed only in tests.
+  paystack:
+    secret_key: ""  # DIMMI_BILLING__PAYSTACK__SECRET_KEY (secret; or DIMMI_BILLING__PAYSTACK__SECRET_KEY_FILE naming a file)
+    webhook_secret: ""  # DIMMI_BILLING__PAYSTACK__WEBHOOK_SECRET (secret; or DIMMI_BILLING__PAYSTACK__WEBHOOK_SECRET_FILE naming a file)
+    url: https://api.paystack.co  # DIMMI_BILLING__PAYSTACK__URL

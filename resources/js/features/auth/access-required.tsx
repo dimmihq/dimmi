@@ -2,14 +2,15 @@
  * Shown over a page when the workspace on screen will not let the person
  * work until they meet one of its rules: what it asks and the button that
  * goes and does it. Signing in again comes back to the same page, so
- * nothing is lost. The page where a rule is met, such as adding a second
- * factor, is never covered, and an unknown rule still shows the server's
- * own message.
+ * nothing is lost. The pages where a rule is met, such as adding a second
+ * factor or a card, are never covered, and an unknown rule still shows
+ * the server's own message.
  */
-import { useRouterState } from "@tanstack/react-router";
+import { useNavigate, useRouterState } from "@tanstack/react-router";
 import { type ReactNode, useEffect, useSyncExternalStore } from "react";
 
 import { Button } from "@/components/base/buttons/button";
+import { CardGatePanel } from "@/features/settings/card-gate";
 import {
   type AccessRequirement,
   accessRequirement,
@@ -34,8 +35,21 @@ const actions: Record<string, string> = {
   two_factor: "Open security settings",
 };
 
+/*
+ * meets reports whether the page on screen is where the requirement is
+ * met, or one of its own pages, such as an invoice under billing.
+ */
+function meets(actionUrl: string | null, path: string): boolean {
+  return actionUrl !== null && (path === actionUrl || path.startsWith(`${actionUrl}/`));
+}
+
 function AccessRequiredPanel({ required, here }: { required: AccessRequirement; here: string }) {
   const { actionUrl } = required;
+  const navigate = useNavigate();
+
+  // A dashboard page opens inside the app, in the workspace on screen.
+  const go = (url: string) =>
+    url.startsWith("/d/") ? void navigate({ to: url }) : window.location.assign(destination(url, here));
 
   return (
     <div role="alert" className="flex h-full min-w-0 flex-1 items-center justify-center p-6">
@@ -50,9 +64,7 @@ function AccessRequiredPanel({ required, here }: { required: AccessRequirement; 
           </p>
         ) : null}
         {actionUrl ? (
-          <Button onClick={() => window.location.assign(destination(actionUrl, here))}>
-            {actions[required.requirement] ?? "Continue"}
-          </Button>
+          <Button onClick={() => go(actionUrl)}>{actions[required.requirement] ?? "Continue"}</Button>
         ) : null}
       </div>
     </div>
@@ -72,14 +84,18 @@ export function AccessRequired({ children }: { children: ReactNode }) {
     return () => reportAccessRequirement(null);
   }, [path]);
 
-  if (!required || required.actionUrl === path) {
+  if (!required || meets(required.actionUrl, path)) {
     return <>{children}</>;
   }
 
   return (
     <>
       <div className="hidden">{children}</div>
-      <AccessRequiredPanel required={required} here={here} />
+      {required.requirement === "card_required" ? (
+        <CardGatePanel />
+      ) : (
+        <AccessRequiredPanel required={required} here={here} />
+      )}
     </>
   );
 }

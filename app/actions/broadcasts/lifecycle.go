@@ -44,11 +44,19 @@ var ErrStatus = fault.New(fault.Conflict, "broadcast_status_conflict",
 	"This broadcast can't do that in its current state.")
 
 /*
-Send starts the broadcast now, or holds it for its scheduled time.
+Send starts the broadcast now, or holds it for its scheduled time. On an
+install that bills, a workspace without a card adds one first; one
+already sending finishes.
 */
 func (b *Broadcasts) Send(ctx context.Context, m authz.Membership, id ids.UUID) (models.Broadcast, error) {
 	if !m.Can("broadcasts:send") {
 		return models.Broadcast{}, exceptions.ErrForbidden
+	}
+
+	if b.Cards != nil {
+		if err := b.Cards.RequireCard(ctx, m.Workspace.ID); err != nil {
+			return models.Broadcast{}, err
+		}
 	}
 
 	var out models.Broadcast

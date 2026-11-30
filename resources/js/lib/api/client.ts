@@ -51,10 +51,24 @@ interface ErrorBody {
 }
 
 /*
+ * billingPage is where a workspace that waits for a card adds one.
+ */
+const billingPage = "/d/settings/billing";
+
+/*
  * reportRefusal hands a workspace's refusal over to the screen that
- * explains it, whatever page the request came from.
+ * explains it, whatever page the request came from. A workspace that
+ * waits for a card is one more requirement, met on the billing page.
  */
 function reportRefusal(status: number, body: ErrorBody | null) {
+  if (status === 402 && body?.code === "card_required") {
+    reportAccessRequirement({
+      requirement: "card_required",
+      message: body.message ?? "Add a card to keep using the dashboard.",
+      actionUrl: billingPage,
+    });
+  }
+
   if (status === 403 && body?.requirement) {
     reportAccessRequirement({
       requirement: body.requirement,
