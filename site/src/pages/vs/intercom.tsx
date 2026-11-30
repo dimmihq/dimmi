@@ -182,17 +182,13 @@ export function VsIntercomPage() {
                 Home
               </a>
               <span aria-hidden>/</span>
-              <a href="/compare" className="transition-colors hover:text-text-primary">
-                Compare
-              </a>
-              <span aria-hidden>/</span>
               <span className="text-text-secondary" aria-current="page">
                 dimmi vs Intercom
               </span>
             </nav>
             <Tag className="self-center">dimmi vs Intercom</Tag>
             <h1 className="max-w-3xl text-[60px] leading-[1.04] font-medium tracking-[-0.035em] text-balance text-text-primary max-md:text-[46px] max-sm:text-[36px]">
-              The open-source Intercom alternative with free seats.
+              Open-source support with free seats and no $0.99 resolution fees.
             </h1>
             <p className="max-w-2xl text-[18px] leading-7 text-pretty text-text-secondary">
               dimmi puts every channel in one inbox, with an AI agent at $0.06 to $0.10 a conversation instead of $0.99
