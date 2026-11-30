@@ -317,7 +317,15 @@ function Comparison() {
         {Math.round(RESOLUTION_RATE * 100)}% of those. Crisp is on Plus from 1,000 conversations a month or past 10
         seats.{" "}
         <a href="/vs/intercom" className="underline underline-offset-4 hover:text-text-secondary">
-          See the full dimmi vs Intercom breakdown
+          dimmi vs Intercom
+        </a>
+        ,{" "}
+        <a href="/vs/chatwoot" className="underline underline-offset-4 hover:text-text-secondary">
+          dimmi vs Chatwoot
+        </a>
+        , or{" "}
+        <a href="/vs" className="underline underline-offset-4 hover:text-text-secondary">
+          see all comparisons
         </a>
         .
       </p>

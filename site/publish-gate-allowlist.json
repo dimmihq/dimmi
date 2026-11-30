@@ -119,6 +119,11 @@
     "reason": "Pre-existing marketing page tracked for follow-up cleanup (#90 image sizes/SDK count/copy slips, legacy meta descriptions and body links).",
     "checks": ["slop", "description-length", "links-out"]
   },
+  "/vs": {
+    "reviewBy": "2027-01-15",
+    "reason": "The hub links every planned comparison before its page merges; the links go live as each /vs page lands.",
+    "checks": ["links-broken"]
+  },
   "/workflows": {
     "reviewBy": "2027-01-15",
     "reason": "Pre-existing marketing page tracked for follow-up cleanup (#90 image sizes/SDK count/copy slips, legacy meta descriptions and body links).",

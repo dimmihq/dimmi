@@ -268,6 +268,47 @@ export const routes: Route[] = [
     },
   },
   {
+    path: "/vs",
+    title: "Compare dimmi with Intercom, Zendesk, and more | dimmi",
+    description:
+      "Compare dimmi with Intercom, Zendesk, Chatwoot, and more: prices side by side, the features you'd pay extra for elsewhere, and free help moving over.",
+    ogImage: "/og/vs.png",
+    load: () => import("./pages/vs/index").then((m) => m.VsHubPage),
+    meta: {
+      type: "alternatives",
+      status: "published",
+      published: "2026-11-27",
+      updated: "2026-11-27",
+      author: "frantz-kati",
+      reviewedBy: "frantz-kati",
+      reviewedOn: "2026-11-27",
+      keyword: "compare customer support platforms",
+      answer: "Each comparison puts the prices side by side, shows what you get for them",
+      proof: ["/shots/vs-byo-key-light.webp", "/shots/vs-sso-light.webp"],
+    },
+  },
+  {
+    path: "/vs/chatwoot",
+    title: "dimmi vs Chatwoot: MIT self-hosted Chatwoot alternative",
+    description:
+      "dimmi vs Chatwoot: unlimited free seats, as many AI agents as you need with procedures you test first, and every feature free to run on your own server.",
+    ogImage: "/og/vs-chatwoot.png",
+    load: () => import("./pages/vs/chatwoot").then((m) => m.VsChatwootPage),
+    meta: {
+      type: "vs",
+      status: "published",
+      published: "2026-11-27",
+      updated: "2026-11-27",
+      author: "frantz-kati",
+      reviewedBy: "frantz-kati",
+      reviewedOn: "2026-11-27",
+      keyword: "chatwoot alternative",
+      answer: "dimmi gives every teammate a free seat and lets you build as many AI agents as you need.",
+      proof: ["/shots/vs-sso-light.webp"],
+      rivals: [{ name: "Chatwoot", checkedOn: "2026-11-27", source: "https://www.chatwoot.com/pricing" }],
+    },
+  },
+  {
     path: "/terms",
     title: "Terms of Service | dimmi",
     description:
