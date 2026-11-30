@@ -108,6 +108,8 @@ export function boot(win: Window & DimmiWindow, doc: Document): Widget | undefin
     .register("scroll", ScrollController);
   const find = () => app.controller<MessengerController>(root.firstElementChild as HTMLElement, "messenger");
   let options = defaults;
+  /* The theme the page asked for, which the server's config never overrides. */
+  let pageTheme: Options["appearance"]["theme"] | undefined;
   let latency = settings.preview ? (settings.latency ?? 700) : 0;
   let live: Live | undefined;
   let preview: typeof import("./preview") | undefined;
@@ -269,6 +271,9 @@ export function boot(win: Window & DimmiWindow, doc: Document): Widget | undefin
     },
     update(changes) {
       options = merge(options, changes);
+      if (pageTheme) {
+        options = merge(options, { appearance: { theme: pageTheme } });
+      }
       return draw();
     },
   };
@@ -357,6 +362,9 @@ export function boot(win: Window & DimmiWindow, doc: Document): Widget | undefin
    */
   const change = (argument: unknown) => {
     const changes = (argument ?? {}) as OptionsUpdate;
+    if (!settings.preview) {
+      pageTheme = changes.appearance?.theme ?? pageTheme;
+    }
     widget.update(changes);
     live?.redraw();
     if (typeof changes.language === "string" && changes.language !== language) {

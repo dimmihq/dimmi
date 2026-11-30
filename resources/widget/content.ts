@@ -7,6 +7,7 @@
 
 export interface Member {
   name: string;
+  avatar?: string | null;
 }
 
 export interface Conversation {

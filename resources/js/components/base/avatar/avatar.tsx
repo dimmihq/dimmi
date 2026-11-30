@@ -1,5 +1,5 @@
 /* eslint-disable @next/next/no-img-element */
-import { type HTMLAttributes, type Ref, useState } from "react";
+import { type HTMLAttributes, type Ref, useEffect, useState } from "react";
 import { cx, sortCx } from "@/utils/cx";
 
 /**
@@ -12,9 +12,10 @@ import { cx, sortCx } from "@/utils/cx";
  *   md = 32   sidebar workspace / team card  (initials 16/22 semibold)
  *   lg = 36   people cards                   (initials 18/24 semibold)
  *
- * Renders a photo when `src` is given, otherwise centered initials on a
- * tinted disc. A photo that fails to load gives way to the initials, so
- * a dead address never shows as a broken image. Initial tints from Figma:
+ * Renders a photo when `src` is given, then the Gravatar of `email` when
+ * one exists, otherwise centered initials on a tinted disc. A photo that
+ * fails to load gives way to the next, so a dead address never shows as
+ * a broken image; Gravatar answers 404 for an address it does not know. Initial tints from Figma:
  *   neutral → bg avatar/neutral/background, text text/secondary
  *   blue    → bg color/blue/300,    text color/blue/900
  *   lime    → bg color/lime/200,    text color/lime/700
@@ -30,9 +31,55 @@ export interface AvatarProps extends HTMLAttributes<HTMLSpanElement> {
   /** Photo URL. Wins over `initials`. */
   src?: string;
   alt?: string;
+  /** Email whose Gravatar shows when there is no `src`. */
+  email?: string | null;
   /** Fallback initials, e.g. "M". */
   initials?: string;
   ref?: Ref<HTMLSpanElement>;
+}
+
+/** Pixels asked of Gravatar: twice the largest size, for sharp screens. */
+const gravatarSide = 72;
+
+const hashes = new Map<string, Promise<string>>();
+
+/** Gravatar addresses that answered 404, so other avatars skip them. */
+const missing = new Set<string>();
+
+/** The Gravatar address of an email: SHA-256 of its trimmed, lowercased form. */
+export function gravatarUrl(email: string): Promise<string> {
+  const key = email.trim().toLowerCase();
+  let hash = hashes.get(key);
+  if (!hash) {
+    hash = crypto.subtle.digest("SHA-256", new TextEncoder().encode(key)).then((digest) =>
+      Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join(""),
+    );
+    hashes.set(key, hash);
+  }
+
+  return hash.then((hex) => `https://gravatar.com/avatar/${hex}?d=404&s=${gravatarSide}`);
+}
+
+function useGravatar(email: string | null | undefined, wanted: boolean): string | undefined {
+  const [url, setUrl] = useState<{ email: string; url: string } | null>(null);
+  const address = wanted && email?.includes("@") ? email : undefined;
+
+  useEffect(() => {
+    if (!address || !globalThis.crypto?.subtle) {
+      return;
+    }
+    let live = true;
+    gravatarUrl(address).then(
+      (found) => live && setUrl({ email: address, url: found }),
+      () => undefined,
+    );
+
+    return () => {
+      live = false;
+    };
+  }, [address]);
+
+  return address && url?.email === address ? url.url : undefined;
 }
 
 const styles = sortCx({
@@ -56,13 +103,16 @@ export function Avatar({
   color = "neutral",
   src,
   alt,
+  email,
   initials,
   className,
   ref,
   ...props
 }: AvatarProps) {
-  const [failed, setFailed] = useState<string | null>(null);
-  const photo = src && failed !== src ? src : undefined;
+  const [failed, setFailed] = useState<string[]>([]);
+  const own = src && !failed.includes(src) ? src : undefined;
+  const gravatar = useGravatar(email, !own);
+  const photo = own ?? (gravatar && !failed.includes(gravatar) && !missing.has(gravatar) ? gravatar : undefined);
 
   return (
     <span
@@ -73,7 +123,12 @@ export function Avatar({
       {photo ? (
         <img
           src={photo}
-          onError={() => setFailed(photo)}
+          onError={() => {
+            if (photo === gravatar) {
+              missing.add(photo);
+            }
+            setFailed((list) => [...list, photo]);
+          }}
           alt={alt ?? ""}
           loading="lazy"
           decoding="async"

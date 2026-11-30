@@ -229,13 +229,13 @@ func TestAppPage(t *testing.T) {
 		assert.Equal(t, "/d", res.Header.Get("Location"))
 	})
 
-	t.Run("lets only the app show pictures from Meta's servers", func(t *testing.T) {
+	t.Run("lets only the app show pictures from Meta's servers and Gravatar", func(t *testing.T) {
 		t.Parallel()
 		tc := tests.New(t, withBuild())
 
 		policy := ownPolicy(t, tc,
 			tc.Client().Send(fhttp.MethodGet, "/d/inbox", nil).AssertOK().Header.Get("Content-Security-Policy"))
-		assert.Contains(t, policy, "img-src 'self' data: blob: "+metaImages+";")
+		assert.Contains(t, policy, "img-src 'self' data: blob: "+metaImages+" https://gravatar.com;")
 		assert.NotContains(t, tc.Client().Send(fhttp.MethodGet, "/login", nil).Header.Get("Content-Security-Policy"),
 			"fbcdn")
 	})

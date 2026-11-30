@@ -37,6 +37,7 @@ import {
   MenuHeader,
   MenuRowList,
 } from "@/components/application/dashboard/dashboard-user-menu";
+import { useThemeMode } from "@/components/application/theme/theme-toggle";
 import { IconButton } from "@/components/base/buttons/icon-button";
 import { Drawer } from "@/components/base/drawer/drawer";
 import { Toaster } from "@/components/base/toast/toast";
@@ -52,7 +53,7 @@ import { notificationCountsQuery } from "@/lib/api/notifications";
 import { callerQuery } from "@/lib/api/workspace";
 import { RealtimeProvider } from "@/lib/realtime/provider";
 import { recordSession } from "@/lib/sessions";
-import { openSupport, readSupportMessenger, supportSettings } from "@/lib/support";
+import { matchSupportTheme, openSupport, readSupportMessenger, supportSettings } from "@/lib/support";
 
 import { useAvailability } from "./availability";
 import { GetStarted } from "./get-started";
@@ -239,6 +240,13 @@ function SignedInShell({
   const { current: onScreen } = useCurrentWorkspace(me.workspaces);
   // The server's own messenger, when its page names one, for the signed-in teammate.
   const [support] = useState(() => readSupportMessenger());
+  const mode = useThemeMode();
+  // The messenger follows the dashboard's theme, not the operating system's.
+  useEffect(() => {
+    if (support) {
+      matchSupportTheme(mode);
+    }
+  }, [support, mode]);
   const account = useAccount(me, onScreen?.id);
   const { current: workspace } = useCurrentWorkspace(me.workspaces);
   const { id } = me.user;

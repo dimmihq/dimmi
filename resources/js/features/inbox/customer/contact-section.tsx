@@ -170,7 +170,13 @@ export function ContactSection({ workspace, context }: { workspace: string; cont
     <>
       <Section title="Customer">
         <div className="group/who flex items-center gap-2.5 pb-1">
-          <Avatar size="sm" color={avatarColor(name)} initials={name.charAt(0).toUpperCase()} />
+          <Avatar
+            size="sm"
+            color={avatarColor(name)}
+            src={contact.avatar_url ?? undefined}
+            email={contact.email}
+            initials={name.charAt(0).toUpperCase()}
+          />
           <div className="min-w-0 flex-1">
             <Name key={contact.id} context={context} />
           </div>

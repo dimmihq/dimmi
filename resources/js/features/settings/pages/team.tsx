@@ -193,6 +193,7 @@ function TeamPage({ team, canManage }: { team: Team; canManage: boolean }) {
                 color={avatarColor(member.user.name)}
                 initials={member.user.name.charAt(0)}
                 src={member.user.avatar_url ?? undefined}
+                email={member.user.email}
               />
             }
             title={member.user.name}

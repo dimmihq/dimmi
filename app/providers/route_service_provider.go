@@ -211,7 +211,7 @@ messenger from wherever it is served, and send the browser app's error
 reports to the tracker its DSN names, since the sign-in pages run the app
 too. Pages that show articles, the help center ("embeds") and the
 dashboard's writer, frame the allowed video and demo players; the dashboard
-also shows pictures Meta serves. The pages that run the browser app, the
+also shows pictures Meta serves and people's Gravatars. The pages that run the browser app, the
 dashboard and the sign-in pages ("app"), load the session recorder and
 send it recordings when the server names one; no other page does.
 */
@@ -242,6 +242,7 @@ func (p RouteServiceProvider) pageSources(params []string) appmiddleware.Sources
 	}
 
 	extra.Images = append(extra.Images, metaImageHosts()...)
+	extra.Images = append(extra.Images, "https://gravatar.com")
 
 	return extra
 }
