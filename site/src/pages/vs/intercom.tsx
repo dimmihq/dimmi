@@ -147,6 +147,7 @@ export function VsIntercomPage() {
         body: "A few things you'd pay extra for at Intercom, or can't get there at all, come with every dimmi workspace.",
         items: EXTRAS,
       }}
+      selfHost={{ title: "Rather keep it on your own server?", body: "The self-hosted build runs the same MIT code, with every feature, on a server you pay for." }}
       move={{
         title: "Free migration from Intercom, on our cloud or your server.",
         body: "Whether you run dimmi Cloud or your own server, we'll help you bring everything over at no cost. Your customers won't notice a thing.",
@@ -168,6 +169,7 @@ export function VsIntercomPage() {
         ],
       }}
       questions={QUESTIONS}
+      related={[{ href: "/vs/chatwoot", rival: "Chatwoot" }, { href: "/vs/crisp", rival: "Crisp" }, { href: "/vs/tawk-to", rival: "tawk.to" }]}
       closing="Keep your Intercom history and drop the per-seat bill."
     />
   );

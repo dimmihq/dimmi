@@ -314,7 +314,7 @@ export const routes: Route[] = [
     path: "/vs/crisp",
     title: "dimmi vs Crisp: open-source Crisp alternative",
     description:
-      "dimmi vs Crisp: $45 to $295 flat workspace seat caps (+$10/seat) and AI credit limits vs unlimited free seats, built-in tickets, BYO keys, and MIT.",
+      "dimmi vs Crisp: unlimited free seats instead of plans capped at 4 to 20, tickets on every plan instead of only at $295, and AI priced per conversation.",
     page: VsCrispPage,
     meta: {
       type: "vs",
@@ -325,16 +325,16 @@ export const routes: Route[] = [
       reviewedBy: "frantz-kati",
       reviewedOn: "2026-11-27",
       keyword: "crisp alternative",
-      answer: "Pick Crisp if you are a small team under 4 to 10 people",
+      answer: "Crisp limits seats on each plan and keeps ticketing for its $295 tier.",
       proof: ["/shots/vs-members-light.webp"],
       rivals: [{ name: "Crisp", checkedOn: "2026-11-27", source: "https://crisp.chat/en/pricing/" }],
     },
   },
   {
     path: "/vs/tawk-to",
-    title: "dimmi vs Tawk.to: open-source Tawk.to alternative",
+    title: "dimmi vs tawk.to: open-source tawk.to alternative",
     description:
-      "dimmi vs Tawk.to: free live chat with $29 branding and AI add-ons vs BYO model keys, help center, changelog, developer SDKs, and MIT self-hosting.",
+      "dimmi vs tawk.to: AI agents that follow your procedures and act in your own systems, every channel in one inbox, and open-source code you can host.",
     page: VsTawkToPage,
     meta: {
       type: "vs",
@@ -345,7 +345,7 @@ export const routes: Route[] = [
       reviewedBy: "frantz-kati",
       reviewedOn: "2026-11-27",
       keyword: "tawk.to alternative",
-      answer: "Pick Tawk.to if you only need free human live chat for unlimited",
+      answer: "tawk.to gives you free live chat and sells AI as an add-on.",
       proof: ["/shots/vs-byo-key-light.webp", "/shots/help-center-light.webp", "/shots/vs-changelog-light.webp"],
       rivals: [{ name: "Tawk.to", checkedOn: "2026-11-27", source: "https://www.tawk.to/pricing/" }],
     },
