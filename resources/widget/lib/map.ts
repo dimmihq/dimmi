@@ -133,7 +133,9 @@ export function content(
     links: links(config),
     ai: store.conversations.find((c) => c.id === open)?.ai_state === "active",
     reply_time: availability?.reply_time_text ?? base.reply_time,
-    team: availability ? availability.team.map((member): Member => ({ name: member.name })) : base.team,
+    team: availability
+      ? availability.team.map((member): Member => ({ name: member.name, avatar: member.avatar_url }))
+      : base.team,
     conversations: store.conversations.map((c) => toConversation(c, now)),
     thread: open ? (store.messages.get(open) ?? []).flatMap((m) => toMessages(m, now)) : [],
     incoming: undefined,

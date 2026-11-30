@@ -148,7 +148,13 @@ function Row({
         )}
       >
         <span className={cx("relative shrink-0", selection && (selecting ? "invisible" : "group-hover/row:invisible"))}>
-          <Avatar size="lg" color={avatarColor(name)} initials={name.charAt(0).toUpperCase()} />
+          <Avatar
+            size="lg"
+            color={avatarColor(name)}
+            src={conversation.contact.avatar_url ?? undefined}
+            email={conversation.contact.email}
+            initials={name.charAt(0).toUpperCase()}
+          />
           <ChannelBadge channel={conversation.channel} />
         </span>
         <span className="flex min-w-0 flex-1 flex-col gap-1">

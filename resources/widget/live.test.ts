@@ -1,6 +1,6 @@
 import "./lib/thread_parts";
 import { boot } from "./core";
-import type { DimmiWindow } from "./settings";
+import type { Command, DimmiWindow } from "./settings";
 
 type TestWindow = Window & DimmiWindow;
 
@@ -110,6 +110,45 @@ describe("a connected messenger", () => {
     expect(root?.textContent).toContain("Ask us anything");
     expect(root?.querySelectorAll("[role=tab]")).toHaveLength(2);
     expect(calls).toEqual(["GET /apps/wgt_1/config", "GET /apps/wgt_1/availability"]);
+  });
+
+  it("shows a teammate's avatar in place of their initials", async () => {
+    serve({
+      "GET /apps/wgt_1/config": () => ({ status: 200, body: config }),
+      "GET /apps/wgt_1/availability": () => ({
+        status: 200,
+        body: { data: { online: true, team: [{ name: "Kim Lee", avatar_url: "https://files.test/kim.png" }] } },
+      }),
+    });
+
+    boot(win, document);
+    await settle();
+    await settle();
+    await settle();
+
+    const face = shadow()?.querySelector('[data-target="whoami"] .faces > span');
+    expect(face?.querySelector("img")?.getAttribute("src")).toBe("https://files.test/kim.png");
+    expect(face?.textContent).toBe("");
+  });
+
+  it("keeps the theme the page asked for when its settings load again", async () => {
+    serve({
+      "GET /apps/wgt_1/config": () => ({
+        status: 200,
+        body: { data: { ...config.data, appearance: { ...config.data.appearance, theme: "dark" } } },
+      }),
+      "GET /apps/wgt_1/availability": () => ({ status: 200, body: availability }),
+    });
+
+    win.Dimmi = Object.assign(() => undefined, { q: [["update", { appearance: { theme: "light" } }] as Command] });
+    boot(win, document);
+    await settle();
+    await settle();
+    win.Dimmi?.("update", { language: "fr" });
+    await settle();
+    await settle();
+
+    expect(document.getElementById("dimmi-messenger")?.dataset.theme).toBe("light");
   });
 
   it("fills the Help tab from the linked help center", async () => {

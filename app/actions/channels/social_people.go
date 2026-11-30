@@ -11,7 +11,8 @@
 | days, so a profile is asked for when it is shown and remembered for a
 | day. On Messenger, until Meta grants profile reading, the name comes
 | from the Page's conversation with the customer. A customer Meta says
-| nothing about has no profile, and is asked about again next time.
+| nothing about has no profile, and is asked about again next time; a
+| refusal is logged with Meta's own reason.
 |
 | A conversation's standing is when its customer last wrote and what
 | Meta therefore still allows: anyone may reply, only a teammate may, or
@@ -31,6 +32,7 @@ import (
 
 	"github.com/dimmihq/dimmi/framework/database"
 	"github.com/dimmihq/dimmi/framework/ids"
+	"github.com/dimmihq/dimmi/framework/log"
 	"github.com/dimmihq/dimmi/framework/tenancy"
 
 	"github.com/dimmihq/dimmi/app/auth/authz"
@@ -73,6 +75,9 @@ func (s *Social) Profile(ctx context.Context, conn models.ChannelConnection, cus
 
 	token, err := s.Token(ctx, conn)
 	if err != nil {
+		s.Log.WarnContext(ctx, "social profile token not read",
+			log.String("platform", string(s.Platform)), log.Err(err))
+
 		return profile
 	}
 
@@ -114,6 +119,8 @@ func (s *Social) participant(ctx context.Context, token, page, customer string) 
 		"platform": {"messenger"}, "user_id": {customer}, "fields": {"participants"},
 	}, &out)
 	if err != nil {
+		s.Log.WarnContext(ctx, "social participant not read", log.String("platform", string(s.Platform)), log.Err(err))
+
 		return ""
 	}
 
@@ -149,6 +156,8 @@ func (s *Social) ask(ctx context.Context, token, customer string) SocialProfile 
 	}
 
 	if err := s.graph(token).Get(ctx, customer, url.Values{"fields": {fields}}, &out); err != nil {
+		s.Log.WarnContext(ctx, "social profile not read", log.String("platform", string(s.Platform)), log.Err(err))
+
 		return SocialProfile{}
 	}
 

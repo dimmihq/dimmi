@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 
-import { forgetSupportVisitor, openSupport, readSupportMessenger, supportSettings } from "./support";
+import { forgetSupportVisitor, matchSupportTheme, openSupport, readSupportMessenger, supportSettings } from "./support";
 
 type Queue = { q?: unknown[][] };
 
@@ -52,5 +52,13 @@ describe("openSupport", () => {
 
     expect((window as unknown as { Dimmi?: Queue }).Dimmi?.q).toEqual([["open"]]);
     expect(supportSettings.appearance?.launcher?.style).toBe("hidden");
+  });
+});
+
+describe("matchSupportTheme", () => {
+  it("gives the messenger the dashboard's theme", () => {
+    matchSupportTheme("light");
+
+    expect((window as unknown as { Dimmi?: Queue }).Dimmi?.q).toEqual([["update", { appearance: { theme: "light" } }]]);
   });
 });

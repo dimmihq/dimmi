@@ -28,6 +28,14 @@ export function readSupportMessenger(doc: Document = document, win: Window = win
 /** The messenger's settings in the dashboard: no launcher. One object, so it is sent once. */
 export const supportSettings: MessengerSettings = { appearance: { launcher: { style: "hidden" } } };
 
+/**
+ * Gives the messenger the dashboard's own light or dark theme, which the
+ * messenger keeps over the one its settings name.
+ */
+export function matchSupportTheme(mode: "light" | "dark"): void {
+  getDimmi().update({ appearance: { theme: mode } });
+}
+
 /** Opens the messenger, as from the sidebar. */
 export function openSupport(): void {
   getDimmi().show();

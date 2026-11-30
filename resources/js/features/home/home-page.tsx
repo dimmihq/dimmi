@@ -138,6 +138,7 @@ function Queue({ workspace }: { workspace: string }) {
                     size="sm"
                     color={avatarColor(name)}
                     src={conversation.contact.avatar_url ?? undefined}
+                    email={conversation.contact.email}
                     initials={initialsOf(name)}
                   />
                 }
