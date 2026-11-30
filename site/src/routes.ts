@@ -230,7 +230,7 @@ export const routes: Route[] = [
     path: "/vs/intercom",
     title: "dimmi vs Intercom: open-source Intercom alternative",
     description:
-      "dimmi vs Intercom: $29 seats ($19 promo) and $0.99 Fin outcomes vs free seats, BYO model keys, and MIT self-hosting. Bills at 1, 5, and 25 seats.",
+      "dimmi vs Intercom: free seats instead of $29 to $132 each, your own AI key instead of $0.99 per Fin outcome, and MIT code you can self-host for $0.",
     page: VsIntercomPage,
     meta: {
       type: "vs",
@@ -241,7 +241,7 @@ export const routes: Route[] = [
       reviewedBy: "frantz-kati",
       reviewedOn: "2026-11-27",
       keyword: "intercom alternative",
-      answer: "Pick Intercom if you need a mature platform with SOC 2",
+      answer: "dimmi puts every channel in one inbox, with an AI agent at $0.06 to $0.10 a conversation",
       proof: ["/shots/vs-byo-key-light.webp", "/shots/vs-reports-light.webp"],
       rivals: [{ name: "Intercom", checkedOn: "2026-11-27", source: "https://www.intercom.com/pricing" }],
     },
