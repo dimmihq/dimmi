@@ -1,423 +1,169 @@
 /*
- * dimmi vs Zendesk comparison page (`/vs/zendesk`).
- * Unique elements: stacked seat-tier hero visual, interactive feature-to-plan
- * picker backed by `fullBill`, and real dimmi SLA policies + workflow routing
- * captures.
+ * dimmi vs Zendesk (`/vs/zendesk`). Zendesk prices by the seat, charges
+ * again for every AI resolution, and sells its agent assistant as an
+ * add-on, so the page leads with free seats, AI at cents a conversation,
+ * and Operator included.
  */
-import { useId, useState } from "react";
 
-import { cx } from "@/utils/cx";
+import { CompareBars } from "../../pricing/comparison";
+import { FREE_CONVERSATIONS } from "../../pricing/prices";
+import { VsPage, type VsRow } from "../../vs/vs-page";
 
-import { MonoLink, Section, SplitHead } from "../../components/container";
-import { Questions } from "../../components/product-page";
-import { ProductShot } from "../../components/product-shot";
-import { CHECKED_ON, CHECKED_ON_ISO, competitorBill, fullBill, getRival } from "../../data/rivals";
-import { APP_URL, GITHUB_URL } from "../../links";
-import { bill, dollars, FREE_CONVERSATIONS } from "../../pricing/prices";
-import {
-  BillDuel,
-  CtaBand,
-  ProofBand,
-  rivalToneStyle,
-  SwitchTriggers,
-  TeamPicker,
-  VsHero,
-  VsMatrix,
-  type VsMatrixGroup,
-  WinCards,
-} from "../../vs";
-
-const zendesk = getRival("zendesk");
-
-const ZENDESK_MATRIX: VsMatrixGroup[] = [
+const ROWS: VsRow[] = [
   {
-    title: "Seats, tiers, and AI billing",
-    rows: [
-      {
-        feature: "Teammate seat price",
-        dimmi: { status: "yes", label: "$0 unlimited" },
-        rival: { status: "no", label: "$69 to $149/seat monthly" },
-      },
-      {
-        feature: "Automated AI resolution fee",
-        dimmi: { status: "yes", label: "From $0.10/chat or BYO key" },
-        rival: { status: "no", label: "$2.00/res after 5-10/seat" },
-      },
-      {
-        feature: "Teammate AI copilot",
-        dimmi: { status: "yes", label: "Operator included" },
-        rival: { status: "partial", label: "$50/agent/mo add-on" },
-      },
-      {
-        feature: "Open-source self-hosting",
-        dimmi: { status: "yes", label: "100% MIT ($0)" },
-        rival: { status: "no", label: "Closed SaaS" },
-      },
-    ],
+    label: "Seats",
+    dimmi: { value: "Unlimited, free", note: "No seat to buy, ever" },
+    rival: { value: "$55 to $115 a seat", note: "Suite plans, billed yearly" },
   },
   {
-    title: "Support ops and routing",
-    rows: [
-      {
-        feature: "Business-hour SLA policies",
-        dimmi: { status: "yes", label: "Every workspace" },
-        rival: { status: "partial", label: "Suite Pro ($149/seat)" },
-      },
-      {
-        feature: "Visual workflow routing and skills",
-        dimmi: { status: "yes", label: "Every workspace" },
-        rival: { status: "partial", label: "Suite Pro ($149/seat)" },
-      },
-      {
-        feature: "Multilingual help center",
-        dimmi: { status: "yes", label: "Every workspace" },
-        rival: { status: "partial", label: "Suite Pro ($149/seat)" },
-      },
-      {
-        feature: "Built-in ticket types and incident trackers",
-        dimmi: { status: "yes", label: "Included" },
-        rival: { status: "yes", label: "Included" },
-      },
-    ],
+    label: "AI agent",
+    dimmi: { value: "$0.06 to $0.10 a conversation", note: "Charged once, however long the chat runs" },
+    rival: { value: "$1.50 to $2 a resolution", note: "On top of the seat price" },
   },
   {
-    title: "Enterprise scale and compliance",
-    rows: [
-      {
-        feature: "SOC 2, ISO 27001, and HIPAA compliance",
-        requestTitle: "SOC 2 and ISO 27001 certification",
-        dimmi: { status: "no" },
-        rival: { status: "yes", label: "Certified" },
-      },
-      {
-        feature: "1,800+ app marketplace",
-        requestTitle: "Third-party app marketplace",
-        dimmi: { status: "no" },
-        rival: { status: "yes", label: "1,800+ apps" },
-      },
-      {
-        feature: "Enterprise call-center IVR and WFM",
-        requestTitle: "Call-center IVR and shift rosters",
-        dimmi: { status: "no" },
-        rival: { status: "yes", label: "Suite Pro + WFM" },
-      },
-      {
-        feature: "REST API, 12 typed SDKs, and MCP server",
-        dimmi: { status: "yes", label: "Included" },
-        rival: { status: "partial", label: "REST API" },
-      },
-    ],
+    label: "AI for teammates",
+    dimmi: { value: "Operator, included", note: "Summaries, drafts, and changes you approve" },
+    rival: { value: "Copilot, $50 a seat", note: "An add-on, billed yearly" },
+  },
+  {
+    label: "Actions",
+    dimmi: { value: "Your API or MCP server", note: "With the customer's or your team's approval" },
+    rival: { value: "Action Builder", note: "Use past your allowance is billed" },
+  },
+  {
+    label: "SLAs and routing",
+    dimmi: { value: "Every workspace", note: "SLAs, round robin, and business hours" },
+    rival: { value: "Suite Professional", note: "Skills-based routing at $115 a seat" },
+  },
+  {
+    label: "Custom roles",
+    dimmi: { value: "Every workspace", note: "Give any teammate narrower access" },
+    rival: { value: "Suite Enterprise", note: "Priced through sales" },
+  },
+  {
+    label: "Free to start",
+    dimmi: { value: `${FREE_CONVERSATIONS} conversations a month`, note: "Every feature, for as long as you like" },
+    rival: { value: "Free trial", note: "Then a paid plan" },
+  },
+  {
+    label: "Hosting",
+    dimmi: { value: "Our cloud or your server", note: "Free and open source" },
+    rival: { value: "Zendesk's cloud", note: "Closed source" },
   },
 ];
 
-const ZENDESK_QUESTIONS = [
+const QUESTIONS = [
   {
-    question: "Why do Zendesk bills jump so fast once you add SLAs?",
+    question: "What does Zendesk's AI agent cost?",
     answer:
-      "Suite Team ($69/agent monthly, $55 annual) excludes SLA policies, side conversations, skills-based routing, and multilingual help centers. Turning any one of those on forces every agent seat onto Suite Professional ($149/agent monthly, $115 annual).",
+      "Zendesk bills each automated resolution: $1.50 when you commit to a volume, $2 when you pay as you go. That's on top of $55 to $115 a seat. dimmi's AI agent costs $0.06 to $0.10 a conversation, and less with your own model key.",
   },
   {
-    question: "How do Zendesk automated resolutions compare with dimmi AI pricing?",
+    question: "Is Operator the same as Copilot?",
     answer:
-      "Zendesk bundles 5 automated resolutions per agent on Suite Team (10 on Suite Professional) and charges $2.00 pay-as-you-go ($1.50 committed) beyond that. dimmi gives you 100 free conversations a month, starts paid AI chats at $0.10, and lets you connect your own OpenAI or Anthropic key to save 50% to 83%.",
+      "They do similar jobs: summing up tickets and drafting replies. Operator can also answer questions about your workspace and propose changes you approve. It comes with every seat, where Copilot is $50 a seat on top.",
   },
   {
-    question: "When should an enterprise stay on Zendesk?",
+    question: "Do customers have to talk to the AI?",
     answer:
-      "Stay on Zendesk if you run a 200+ seat support floor with complex telephony IVR trees, rely on specialized Zendesk Marketplace apps, or require vendor SOC 2, ISO 27001, or HIPAA sign-off today.",
+      "No. You choose which channels and topics the agent handles. When a chat needs a person, it hands over to a teammate with a summary, so nobody has to repeat themselves.",
   },
   {
-    question: "Does dimmi include ticket types, SLA clocks, and routing on the free tier?",
+    question: "What does dimmi charge for, then?",
+    answer: `Conversations. The first ${FREE_CONVERSATIONS} each month are free, the price per conversation drops as your volume grows, and you can set a monthly cap. Seats, Operator, workflows, and SLAs cost nothing extra.`,
+  },
+  {
+    question: "Do we need Suite Professional for SLAs?",
     answer:
-      "Yes. Custom ticket types, business-hour SLA policies, visual workflows, SAML SSO, and the full shared inbox unlock on every dimmi Cloud workspace and on self-hosted MIT servers.",
+      "On Zendesk, SLA policies and skills-based routing come with Suite Professional, at $115 a seat billed yearly. On dimmi, SLA timers, business hours, and round robin are part of every workspace, the free tier included.",
+  },
+  {
+    question: "Does dimmi have a help center?",
+    answer:
+      "Yes, on your own domain. Customers and the AI agent read the same articles, each article has a Markdown copy for AI tools, and you get a nudge when a translation falls behind.",
+  },
+  {
+    question: "Can we run dimmi on our own servers?",
+    answer:
+      "Yes. dimmi is MIT licensed. Your team can run the whole product on infrastructure you control, with every feature on and no licence fee.",
+  },
+  {
+    question: "Will you help us leave Zendesk?",
+    answer:
+      "Gladly, and for free. Open the chat on this page, tell the agent how your Zendesk is set up, and we'll plan the move with your team.",
   },
 ];
-
-function TierStackHeroVisual() {
-  const tiers = [
-    { name: "Suite Team", price: "$69/seat", note: "Monthly ($55 annual). No SLAs, no skills routing, 5 AR/seat." },
-    {
-      name: "Suite Professional",
-      price: "$149/seat",
-      note: "Monthly ($115 annual). Unlocks SLAs, skills routing, multilingual docs.",
-    },
-    {
-      name: "+ Automated Resolutions",
-      price: "+$2.00/res",
-      note: "Pay-as-you-go AI resolutions after plan allowance.",
-    },
-    { name: "+ Copilot add-on", price: "+$50/seat", note: "Billed yearly on top of Suite seats." },
-  ];
-
-  return (
-    <div className="flex flex-col gap-4 rounded-2xl border border-border-button-default bg-background-full p-6 shadow-xs">
-      <div className="flex items-center justify-between border-b border-separator-border pb-3 font-mono text-[11px] text-text-tertiary uppercase">
-        <span>How Zendesk Suite stacks up</span>
-        <span>Checked {CHECKED_ON}</span>
-      </div>
-
-      <div className="flex flex-col gap-2">
-        {tiers.map((tier) => (
-          <div
-            key={tier.name}
-            className="flex items-start justify-between gap-3 rounded-xl border border-separator-border bg-background-secondary-default/35 px-4 py-3"
-          >
-            <div className="flex flex-col gap-0.5">
-              <span className="text-[14px] font-medium text-text-primary">{tier.name}</span>
-              <span className="text-[12px] text-text-secondary">{tier.note}</span>
-            </div>
-            <span className="shrink-0 font-mono text-[14px] font-medium text-text-primary tabular-nums">
-              {tier.price}
-            </span>
-          </div>
-        ))}
-      </div>
-
-      <div className="flex items-center justify-between rounded-xl border border-accent-500/40 bg-accent-500/[0.05] px-4 py-3">
-        <div className="flex flex-col">
-          <span className="text-[14px] font-medium text-text-primary">dimmi (all features unlocked)</span>
-          <span className="text-[12px] text-text-secondary">
-            SLAs, workflows, Operator, multilingual docs, MIT self-host
-          </span>
-        </div>
-        <span className="font-mono text-[16px] font-medium text-accent-700 dark:text-accent-300">$0/seat</span>
-      </div>
-    </div>
-  );
-}
-
-function ZendeskPlanPicker() {
-  const seatsId = useId();
-  const [seats, setSeats] = useState(6);
-  const [needSlas, setNeedSlas] = useState(true);
-  const [needSkills, setNeedSkills] = useState(false);
-  const [needMultilingual, setNeedMultilingual] = useState(false);
-  const [needCopilot, setNeedCopilot] = useState(false);
-
-  const forcesPro = needSlas || needSkills || needMultilingual;
-  const usage = { conversations: 3000, aiShare: 0.75, operator: 0, ownModel: false, seats };
-  const competitor = zendesk.competitor;
-  const baseZendesk = competitor ? (forcesPro ? fullBill(competitor, usage) : competitorBill(competitor, usage)) : 0;
-  const copilotCost = needCopilot ? seats * 50 : 0;
-  const totalZendesk = Math.round(baseZendesk + copilotCost);
-  const dimmiCloud = Math.round(bill(usage).total);
-  const dimmiByok = Math.round(bill({ ...usage, ownModel: true }).total);
-
-  const toggles = [
-    {
-      label: "Business-hour SLA policies",
-      checked: needSlas,
-      flip: () => setNeedSlas((v) => !v),
-      tag: "Forces Suite Pro",
-    },
-    {
-      label: "Skills-based ticket routing",
-      checked: needSkills,
-      flip: () => setNeedSkills((v) => !v),
-      tag: "Forces Suite Pro",
-    },
-    {
-      label: "Multilingual help center",
-      checked: needMultilingual,
-      flip: () => setNeedMultilingual((v) => !v),
-      tag: "Forces Suite Pro",
-    },
-    {
-      label: "AI teammate copilot",
-      checked: needCopilot,
-      flip: () => setNeedCopilot((v) => !v),
-      tag: "+$50/seat add-on",
-    },
-  ];
-
-  return (
-    <Section frameClassName="flex flex-col gap-10">
-      <SplitHead
-        tag="Zendesk plan picker"
-        title="Tick the ops features you need and watch the required Zendesk tier jump."
-        body="Models a team answering 3,000 monthly chats (75% AI-assisted) using Zendesk monthly list rates ($69 Suite Team vs $149 Suite Professional) and $2.00 automated resolution overages."
-      />
-
-      <div className="flex flex-col gap-6 rounded-2xl border border-border-button-default bg-background-full p-6 sm:p-8">
-        <div className="flex flex-col gap-2">
-          <div className="flex items-baseline justify-between">
-            <label htmlFor={seatsId} className="text-[14px] font-medium text-text-primary">
-              Support seats
-            </label>
-            <span className="font-mono text-[14px] font-medium text-text-primary tabular-nums">{seats} agents</span>
-          </div>
-          <input
-            id={seatsId}
-            type="range"
-            min={2}
-            max={25}
-            step={1}
-            value={seats}
-            onChange={(e) => setSeats(Number(e.target.value))}
-            className="w-full cursor-pointer accent-accent-600"
-          />
-        </div>
-
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          {toggles.map((item) => (
-            <label
-              key={item.label}
-              className={cx(
-                "flex cursor-pointer items-center justify-between gap-3 rounded-xl border px-4 py-3 transition-colors",
-                item.checked ? "border-accent-500/45 bg-accent-500/[0.05]" : "border-border-button-default",
-              )}
-            >
-              <span className="inline-flex items-center gap-2.5 text-[14px] text-text-primary">
-                <input
-                  type="checkbox"
-                  checked={item.checked}
-                  onChange={item.flip}
-                  className="size-4 cursor-pointer accent-accent-600"
-                />
-                {item.label}
-              </span>
-              <span className="font-mono text-[11px] text-text-tertiary">{item.tag}</span>
-            </label>
-          ))}
-        </div>
-
-        <div className="grid grid-cols-1 gap-4 border-t border-separator-border pt-5 md:grid-cols-3">
-          <div className="flex flex-col gap-1 rounded-xl border border-border-button-default bg-background-secondary-default/40 p-5">
-            <span className="font-mono text-[11px] text-text-tertiary uppercase">
-              Required: {forcesPro ? "Zendesk Suite Pro" : "Zendesk Suite Team"}
-            </span>
-            <span className="font-mono text-[30px] font-medium text-text-primary tabular-nums">
-              {dollars(totalZendesk)}/mo
-            </span>
-            <span className="text-[12px] text-text-secondary">
-              {forcesPro ? "$149/seat monthly" : "$69/seat monthly"} + $2.00 AR overages
-              {needCopilot ? " + Copilot" : ""}
-            </span>
-          </div>
-
-          <div className="flex flex-col gap-1 rounded-xl border border-accent-500/35 bg-accent-500/[0.04] p-5">
-            <span className="font-mono text-[11px] text-accent-700 uppercase dark:text-accent-300">
-              Managed AI tier
-            </span>
-            <span className="font-mono text-[30px] font-medium text-text-primary tabular-nums">
-              {dollars(dimmiCloud)}/mo
-            </span>
-            <span className="text-[12px] text-text-secondary">All 4 ticked features included, $0 seats</span>
-          </div>
-
-          <div className="flex flex-col gap-1 rounded-xl border border-accent-500/35 bg-accent-500/[0.04] p-5">
-            <span className="font-mono text-[11px] text-accent-700 uppercase dark:text-accent-300">Own model keys</span>
-            <span className="font-mono text-[30px] font-medium text-text-primary tabular-nums">
-              {dollars(dimmiByok)}/mo
-            </span>
-            <span className="text-[12px] text-text-secondary">Run on your own Linux server for zero license cost</span>
-          </div>
-        </div>
-      </div>
-    </Section>
-  );
-}
 
 export function VsZendeskPage() {
   return (
-    <div style={rivalToneStyle(zendesk)}>
-      <VsHero
-        rival={zendesk}
-        eyebrow="dimmi vs Zendesk"
-        title="Skip $69 to $149 seat tiers and $2.00 resolution fees."
-        verdict={
-          <p>
-            Pick Zendesk if you run a 200+ seat call center needing SOC 2, ISO 27001, HIPAA, IVR trees, and 1,800+
-            marketplace apps today. Pick dimmi if you want business-hour SLAs, visual routing, multilingual docs,
-            unlimited free seats, and BYO AI keys on MIT code starting at $0 for {FREE_CONVERSATIONS} chats a month.
-          </p>
-        }
-        authorId="frantz-kati"
-        reviewedById="frantz-kati"
-        published={CHECKED_ON_ISO}
-        updated={CHECKED_ON_ISO}
-        primaryCta={{ label: "Try dimmi Cloud free", href: `${APP_URL}/signup` }}
-        secondaryCta={{ label: "Inspect MIT repo", href: GITHUB_URL, github: true }}
-        visual={<TierStackHeroVisual />}
-      />
-
-      <WinCards
-        tag="Zendesk trade-offs"
-        title="Where Zendesk still wins, and where dimmi cuts the complexity."
-        body="Verified against zendesk.com/pricing on November 27, 2026."
-        rivalName="Zendesk"
-        rivalWins={zendesk.rivalWins}
-        dimmiWins={zendesk.dimmiWins}
-      />
-
-      <ZendeskPlanPicker />
-
-      <BillDuel
-        rival={zendesk}
-        tag="Suite cost duel"
-        title="Compare monthly bills at your team size."
-        body="Includes Zendesk Suite Team ($69 monthly / $55 annual) and Suite Professional ($149 monthly / $115 annual) with $2.00 automated resolution overages."
-        defaultSeats={6}
-        defaultConversations={3000}
-        defaultAiShare={0.75}
-      />
-
-      <ProofBand
-        tag="SLAs and routing included"
-        title="SLA policies and visual workflow routing on every dimmi plan."
-        body="You never pay $149 a seat to turn on open-hour SLA clocks or conditional routing. Both screens ship on the free tier and on self-hosted MIT servers."
-        caption="Left: dimmi SLA policies settings page. Right: dimmi visual workflow routing canvas."
-      >
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-          <ProductShot
-            name="vs-sla"
-            alt="dimmi SLA policies settings screen showing open-hour response and resolution target controls"
-          />
-          <ProductShot
-            name="workflow-canvas"
-            alt="dimmi visual workflow canvas routing incoming support conversations across teams and SLAs"
-          />
-        </div>
-        <div className="flex flex-wrap gap-6 pt-3">
-          <MonoLink href="/vs">Browse comparison hub</MonoLink>
-          <MonoLink href="/vs/intercom">Read Intercom breakdown</MonoLink>
-          <MonoLink href="/vs/help-scout">Read Help Scout breakdown</MonoLink>
-          <MonoLink href="/pricing">Open price book</MonoLink>
-        </div>
-      </ProofBand>
-
-      <SwitchTriggers
-        tag="Zendesk triggers"
-        title="Four billing walls that push growing teams off Zendesk."
-        body="Checked against zendesk.com/pricing on November 27, 2026."
-        rivalName="Zendesk"
-        triggers={zendesk.switchTriggers}
-      />
-
-      <VsMatrix
-        title="Capabilities and real compliance gaps side by side."
-        body="Every enterprise certification we do not hold yet is marked plainly."
-        rivalName="Zendesk"
-        groups={ZENDESK_MATRIX}
-      />
-
-      <TeamPicker
-        rival={zendesk}
-        tag="Zendesk team fit"
-        title="Four support teams and which help desk fits each."
-        body="Includes the enterprise call center that should stay on Zendesk today."
-        teams={zendesk.teams}
-      />
-
-      <Questions items={ZENDESK_QUESTIONS} />
-
-      <CtaBand
-        title="Get SLAs, routing, and AI agents without $149 seats."
-        links={[
-          { label: "Create free workspace", href: `${APP_URL}/signup`, variant: "primary", icon: "arrow" },
-          { label: "Deploy MIT binary", href: GITHUB_URL, variant: "secondary", icon: "github" },
-        ]}
-      />
-    </div>
+    <VsPage
+      rival="Zendesk"
+      title="A Zendesk alternative where seats are free and AI costs cents."
+      lede="Zendesk charges $55 to $115 a seat, then $1.50 to $2 for each AI resolution. dimmi gives everyone a seat for free and prices AI at $0.06 to $0.10 a conversation."
+      checks={["Unlimited seats", "AI from 6 cents a chat", "Operator for every teammate"]}
+      table={{
+        title: "Zendesk and dimmi, feature for feature.",
+        body: "Zendesk spreads its features across Support and Suite plans and sells AI help for agents separately. dimmi puts all of it in one plan.",
+        rows: ROWS,
+        source:
+          "Zendesk prices from zendesk.com/pricing, checked November 30, 2026, a month and billed yearly unless noted.",
+      }}
+      cost={{
+        title: "Run your own numbers against Suite Team.",
+        body: "Choose how many conversations you handle in a month. We price Zendesk at $69 a seat paid monthly, with $2 for every AI resolution beyond 5 a seat.",
+        chart: <CompareBars only="Zendesk" />,
+      }}
+      extras={{
+        title: "Included here, sold separately there.",
+        body: "Some of what Zendesk charges extra for comes with every dimmi workspace, and a few things it doesn't have at all.",
+        items: [
+          {
+            title: "Operator, no seat fee",
+            body: "Every teammate gets summaries, drafted replies, and setting changes they approve, without a $50 add-on.",
+            shot: "inbox-operator",
+            alt: "Operator panel in the dimmi inbox summing up a long customer thread",
+          },
+          {
+            title: "Procedures for whole requests",
+            body: "Write how your team handles a refund or a cancellation, test it on sample chats, then switch it on.",
+            shot: "procedure-simulations",
+            alt: "Simulation results for a dimmi procedure, with passing and failing test chats",
+          },
+          {
+            title: "Reports you can click into",
+            body: "Every number opens the conversations behind it, so you can see which chats actually missed the SLA.",
+            shot: "vs-reports",
+            alt: "dimmi reports overview with first response time, resolution time, and conversation volume",
+          },
+        ],
+      }}
+      selfHost={{
+        title: "Tired of renting your help desk?",
+        body: "dimmi is MIT licensed. Run it on your own servers, keep the data there, and nothing gets billed per seat.",
+      }}
+      move={{
+        title: "Leave Zendesk with free help from our team.",
+        body: "Tell us how your Zendesk is set up and we'll plan the switch with you, from ticket fields to help center articles.",
+        ask: "I need help moving from Zendesk.",
+        steps: [
+          {
+            title: "Tell us your setup",
+            body: "Our agent asks about your plans, channels, and the triggers you rely on.",
+          },
+          { title: "Plan it together", body: "We match your groups, views, and articles to their places in dimmi." },
+          {
+            title: "Cut over in your time",
+            body: "Run both while your team gets used to dimmi, then move your channels.",
+          },
+        ],
+      }}
+      questions={QUESTIONS}
+      related={[
+        { href: "/vs/intercom", rival: "Intercom" },
+        { href: "/vs/help-scout", rival: "Help Scout" },
+        { href: "/vs/chatwoot", rival: "Chatwoot" },
+      ]}
+      closing="Give every teammate a seat and pay cents for AI."
+    />
   );
 }

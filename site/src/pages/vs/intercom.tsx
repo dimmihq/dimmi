@@ -172,7 +172,11 @@ export function VsIntercomPage() {
         ],
       }}
       questions={QUESTIONS}
-      related={[{ href: "/vs/chatwoot", rival: "Chatwoot" }]}
+      related={[
+        { href: "/vs/chatwoot", rival: "Chatwoot" },
+        { href: "/vs/zendesk", rival: "Zendesk" },
+        { href: "/vs/help-scout", rival: "Help Scout" },
+      ]}
       closing="Keep your Intercom history and drop the per-seat bill."
     />
   );

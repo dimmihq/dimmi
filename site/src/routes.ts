@@ -314,7 +314,7 @@ export const routes: Route[] = [
     path: "/vs/zendesk",
     title: "dimmi vs Zendesk: open-source Zendesk alternative",
     description:
-      "dimmi vs Zendesk: $69 to $149 Suite seats and $2.00 AI resolutions vs unlimited free seats, included SLAs and routing, BYO keys, and MIT self-hosting.",
+      "dimmi vs Zendesk: free seats instead of $55 to $115 each, AI at $0.06 to $0.10 a conversation instead of $2 a resolution, and Operator included.",
     page: VsZendeskPage,
     meta: {
       type: "vs",
@@ -325,7 +325,7 @@ export const routes: Route[] = [
       reviewedBy: "frantz-kati",
       reviewedOn: "2026-11-27",
       keyword: "zendesk alternative",
-      answer: "Pick Zendesk if you run a 200+ seat call center needing SOC 2",
+      answer: "Zendesk charges $55 to $115 a seat, then $1.50 to $2 for each AI resolution.",
       proof: ["/shots/vs-sla-light.webp", "/shots/workflow-canvas-light.webp"],
       rivals: [{ name: "Zendesk", checkedOn: "2026-11-27", source: "https://www.zendesk.com/pricing/" }],
     },
@@ -334,7 +334,7 @@ export const routes: Route[] = [
     path: "/vs/help-scout",
     title: "dimmi vs Help Scout: open-source Help Scout alternative",
     description:
-      "dimmi vs Help Scout: $25 to $45 seats, $10 extra inbox fees, and $0.75 Envoy resolutions vs unlimited inboxes, free seats, BYO keys, and MIT code.",
+      "dimmi vs Help Scout: unlimited users and inboxes instead of $25 to $75 a user, and AI at $0.06 to $0.10 a conversation instead of $0.75 a resolution.",
     page: VsHelpScoutPage,
     meta: {
       type: "vs",
@@ -345,7 +345,7 @@ export const routes: Route[] = [
       reviewedBy: "frantz-kati",
       reviewedOn: "2026-11-27",
       keyword: "help scout alternative",
-      answer: "Pick Help Scout if you want a veteran email-first help desk",
+      answer: "Help Scout charges $25 to $75 a user, plus $0.75 each time Envoy resolves a chat.",
       proof: ["/shots/help-center-light.webp", "/shots/vs-inboxes-light.webp"],
       rivals: [{ name: "Help Scout", checkedOn: "2026-11-27", source: "https://www.helpscout.com/pricing/" }],
     },
