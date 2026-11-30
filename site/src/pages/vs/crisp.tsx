@@ -138,7 +138,10 @@ export function VsCrispPage() {
           },
         ],
       }}
-      selfHost={{ title: "Want your conversations on your own machine?", body: "Crisp only runs in its own cloud. dimmi's MIT code runs anywhere you can rent a small server." }}
+      selfHost={{
+        title: "Want your conversations on your own machine?",
+        body: "Crisp only runs in its own cloud. dimmi's MIT code runs anywhere you can rent a small server.",
+      }}
       move={{
         title: "Moving off Crisp? We'll help you do it, free.",
         body: "Tell us how your team uses Crisp and we'll plan the move with you, from your chat widget to your help articles.",
@@ -150,7 +153,11 @@ export function VsCrispPage() {
         ],
       }}
       questions={QUESTIONS}
-      related={[{ href: "/vs/intercom", rival: "Intercom" }, { href: "/vs/chatwoot", rival: "Chatwoot" }, { href: "/vs/tawk-to", rival: "tawk.to" }]}
+      related={[
+        { href: "/vs/intercom", rival: "Intercom" },
+        { href: "/vs/chatwoot", rival: "Chatwoot" },
+        { href: "/vs/tawk-to", rival: "tawk.to" },
+      ]}
       closing="Give everyone a seat and keep tickets on every plan."
     />
   );
