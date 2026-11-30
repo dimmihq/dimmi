@@ -244,8 +244,8 @@ export function TermsPage() {
             </>,
             <>
               <strong className="font-medium text-text-primary">"Conversation"</strong> means a single message thread
-              between Customer and an End Customer on any Channel, or an internal Operator thread started by a Team
-              Member, counted in accordance with Clause 12 and the pricing page.
+              between Customer and an End Customer on any Channel, counted in accordance with Clause 12 and the pricing
+              page. Operator threads, routines, and simulation tests are not Conversations; they spend AI Credits.
             </>,
             <>
               <strong className="font-medium text-text-primary">"Customer Data"</strong> means all electronic data,
@@ -471,14 +471,14 @@ export function TermsPage() {
         summary="The 100 free monthly conversations and optional Beta Features are provided as-is without SLA commitments. We give 30 days' notice before changing the free allowance."
       >
         <p>
-          Every Workspace receives a monthly free allowance of 100 Conversations (and months totaling under US$10 are
-          not charged) as described in Clause 12. Free-tier usage and optional Beta Features are provided strictly "AS
-          IS" and "AS AVAILABLE," without warranties, service-level commitments, or IP indemnification from dimmi, and
-          subject to the liability caps in Clause 18.
+          Every Workspace receives a monthly free allowance of 100 Conversations and US$2 of AI Credits, as described in
+          Clause 12. Free-tier usage and optional Beta Features are provided strictly "AS IS" and "AS AVAILABLE,"
+          without warranties, service-level commitments, or IP indemnification from dimmi, and subject to the liability
+          caps in Clause 18.
         </p>
         <p>
-          We may modify or discontinue any Beta Feature at any time, and we may adjust the free monthly Conversation
-          allowance on at least 30 days' advance notice by email and in-app.
+          We may modify or discontinue any Beta Feature at any time, and we may adjust the free monthly Conversation and
+          AI Credit allowances on at least 30 days' advance notice by email and in-app.
         </p>
       </Clause>
 
@@ -486,7 +486,7 @@ export function TermsPage() {
         anchor="fees"
         number="12"
         title="Fees and payment"
-        summary="Unlimited free seats, 100 free conversations every month, graduated conversation pricing up to 10,000/month, and $0.50 per 1,000 broadcast emails. Billed monthly in arrears in USD via Paystack."
+        summary="Unlimited free seats, 100 free conversations and $2 of AI credits every month, graduated conversation pricing up to 10,000/month, AI credits for Operator runs, and $0.50 per 1,000 broadcast emails. Billed monthly in arrears in USD via Paystack."
       >
         <p>
           dimmi Cloud uses transparent usage-based pricing with unlimited free Team Member seats, free help centers, and
@@ -502,11 +502,11 @@ export function TermsPage() {
           ]}
           rows={[
             ["First 100 conversations", "Free (applied to AI first, then human)", "Free"],
-            ["101 to 500", "10¢ per conversation", "5¢ per conversation"],
-            ["501 to 1,000", "8¢ per conversation", "4¢ per conversation"],
+            ["101 to 500", "15¢ per conversation", "7.5¢ per conversation"],
+            ["501 to 1,000", "12¢ per conversation", "6¢ per conversation"],
             ["1,001 to 2,500", "8¢ per conversation", "2¢ per conversation"],
-            ["2,501 to 5,000", "6¢ per conversation", "1.5¢ per conversation"],
-            ["5,001 to 10,000", "6¢ per conversation", "1¢ per conversation"],
+            ["2,501 to 5,000", "5¢ per conversation", "1.5¢ per conversation"],
+            ["5,001 to 10,000", "5¢ per conversation", "1¢ per conversation"],
             ["Above 10,000", "Custom pricing via Order Form", "Custom pricing via Order Form"],
           ]}
         />
@@ -515,9 +515,16 @@ export function TermsPage() {
             <>
               <strong className="font-medium text-text-primary">Conversation counting:</strong> Each Conversation counts
               once until it has remained quiet for 7 consecutive days. A Conversation counts at the AI rate if a dimmi
-              agent replies at least once (or for Operator threads started by a Team Member), and every 10 AI replies
-              within the same Conversation count as one additional Conversation. Outbound messages remain free until the
-              End Customer replies. Bringing your own AI provider API key prices AI Conversations at the human rate.
+              agent replies at least once, and every 10 AI replies within the same Conversation count as one additional
+              Conversation. Outbound messages remain free until the End Customer replies. Bringing your own AI provider
+              API key prices AI Conversations at the human rate.
+            </>,
+            <>
+              <strong className="font-medium text-text-primary">AI Credits:</strong> Operator threads, routines, and
+              simulation tests ("Operator runs") spend AI Credits instead of counting as Conversations. An Operator run
+              on dimmi's built-in models costs the model provider's list price for the tokens it used, multiplied by 2.
+              An Operator run on Customer's own AI provider key spends no AI Credits. Each Workspace receives US$2 of AI
+              Credits free every calendar month; unused free credits do not carry over.
             </>,
             <>
               <strong className="font-medium text-text-primary">Broadcast and series email:</strong> Charged at US$0.50
@@ -526,13 +533,15 @@ export function TermsPage() {
             <>
               <strong className="font-medium text-text-primary">Minimum billing threshold and payment method:</strong>{" "}
               No payment card is required to start; there is no expiring trial period. A valid payment method via
-              Paystack is required at Conversation 101 in a calendar month or before sending your first email broadcast.
-              Any calendar month whose total charges are under US$10.00 is waived and not billed.
+              Paystack is required at Conversation 101 in a calendar month, before sending your first email broadcast,
+              or once the month's free AI Credits are spent. A calendar month whose total charges are under US$10.00 is
+              not charged that month; its charges carry over and are billed with the next month that reaches US$10.00.
             </>,
             <>
               <strong className="font-medium text-text-primary">Spend caps:</strong> Workspaces can set monthly spend
-              caps with pre-cap alerts. The AI spend cap defaults to US$25 per month until changed by Customer. When an
-              AI spend cap is reached, automated AI replies pause while human inbox replies continue uninterrupted.
+              caps with pre-cap alerts. The AI spend cap defaults to US$25 per month until changed by Customer and
+              covers AI Credits. When an AI spend cap is reached, automated AI replies and Operator runs pause while
+              human inbox replies continue uninterrupted.
             </>,
             <>
               <strong className="font-medium text-text-primary">Billing, currency, and payment processor:</strong>{" "}

@@ -1,0 +1,59 @@
+/*
+|--------------------------------------------------------------------------
+| Billing Settings
+|--------------------------------------------------------------------------
+|
+| dimmi Cloud bills each workspace monthly in arrears through Paystack:
+| Paystack keeps the card and charges it, dimmi meters, rates and
+| invoices. Self-hosted installs never bill, so these settings only take
+| effect on the cloud edition.
+|
+| The keys are secrets: set them in the environment, such as
+| DIMMI_BILLING__PAYSTACK__SECRET_KEY, or name a file that holds the
+| value with DIMMI_BILLING__PAYSTACK__SECRET_KEY_FILE.
+|
+*/
+
+package config
+
+/*
+BillingConfig holds the payment gateway dimmi Cloud charges through.
+Gateway names the one in use; each gateway keeps its own keys beside it,
+so switching is a setting, not a rewrite. PriceBook is the price book a
+new workspace is billed on, one of resources/billing/price-books; a
+workspace keeps the book it started on until it is moved.
+*/
+type BillingConfig struct {
+	Gateway   string         `koanf:"gateway"    default:"paystack"`
+	PriceBook string         `koanf:"price_book" default:"2026-12"`
+	Issuer    IssuerConfig   `koanf:"issuer"`
+	Paystack  PaystackConfig `koanf:"paystack"`
+}
+
+/*
+IssuerConfig is who issues dimmi Cloud's invoices, printed at the top of
+each: the legal name, the address as lines, and the tax ID.
+*/
+type IssuerConfig struct {
+	Name    string `koanf:"name"    default:"dimmi"`
+	Address string `koanf:"address"`
+	TaxID   string `koanf:"tax_id"`
+}
+
+/*
+PaystackConfig is dimmi's Paystack integration. SecretKey calls the API
+and may be a restricted key; WebhookSecret checks the Paystack-Signature
+header on events. URL is the API's base address, changed only in tests.
+*/
+type PaystackConfig struct {
+	SecretKey     string `koanf:"secret_key"     secret:"true"`
+	WebhookSecret string `koanf:"webhook_secret" secret:"true"`
+	URL           string `koanf:"url"            default:"https://api.paystack.co"`
+}
+
+/*
+Configured reports whether dimmi can charge cards through Paystack.
+*/
+func (c PaystackConfig) Configured() bool {
+	return c.SecretKey != ""
+}

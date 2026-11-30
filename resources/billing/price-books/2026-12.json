@@ -1,0 +1,44 @@
+{
+  "id": "2026-12",
+  "model": "usage",
+  "currencies": {
+    "USD": {
+      "minor_unit": 100,
+      "free_conversations": 100,
+      "published_limit": 10000,
+      "bands": [
+        { "up_to": 500, "ai": 15, "human": 7.5 },
+        { "up_to": 1000, "ai": 12, "human": 6 },
+        { "up_to": 2500, "ai": 8, "human": 2 },
+        { "up_to": 5000, "ai": 5, "human": 1.5 },
+        { "up_to": 10000, "ai": 5, "human": 1 }
+      ],
+      "email_per_thousand": 50,
+      "credit_markup": 2,
+      "free_credits": 200,
+      "typical_operator_run": 5,
+      "carry_under": 1000,
+      "usd_rate": 100,
+      "card_check": 200
+    },
+    "NGN": {
+      "minor_unit": 100,
+      "free_conversations": 100,
+      "published_limit": 10000,
+      "bands": [
+        { "up_to": 500, "ai": 10000, "human": 5000 },
+        { "up_to": 1000, "ai": 8000, "human": 4000 },
+        { "up_to": 2500, "ai": 5500, "human": 1500 },
+        { "up_to": 5000, "ai": 3500, "human": 1000 },
+        { "up_to": 10000, "ai": 3500, "human": 700 }
+      ],
+      "email_per_thousand": 75000,
+      "credit_markup": 2,
+      "free_credits": 300000,
+      "typical_operator_run": 7500,
+      "carry_under": 1500000,
+      "usd_rate": 150000,
+      "card_check": 10000
+    }
+  }
+}

@@ -90,12 +90,26 @@ func catalog() map[string]Doc {
 }
 
 /*
-excluded names API operations that are not tools, and why. They need a
+excluded names API operations that are not tools, and why. Most need a
 person at a browser, such as finishing a sign-in with a provider, so an
-agent could never complete them.
+agent could never complete them. Billing is the dashboard's own: paying
+dimmi is for a person, never an agent.
 */
 func excluded() map[string]string {
+	const billingOnly = "Billing is managed by a person in the dashboard, never by an agent."
+
 	return map[string]string{
+		"billing.show":                           billingOnly,
+		"billing.update":                         billingOnly,
+		"billing.card-checks.store":              billingOnly,
+		"billing.card-check-confirmations.store": billingOnly,
+		"billing.usage.show":                     billingOnly,
+		"billing.invoices.index":                 billingOnly,
+		"billing.invoices.show":                  billingOnly,
+		"billing.invoices.pdf.show":              billingOnly,
+		"billing.invoices.payments.store":        billingOnly,
+		"billing.cards.update":                   billingOnly,
+		"billing.cards.destroy":                  billingOnly,
 		"ai.chatgpt.connect.store":               "Connecting ChatGPT needs a person to sign in to OpenAI.",
 		"ai.chatgpt.callback.store":              "Finishes the ChatGPT browser sign-in; only the browser calls it.",
 		"channels.whatsapp.signup-config.index":  "What Meta's signup popup opens with; only the browser uses it.",

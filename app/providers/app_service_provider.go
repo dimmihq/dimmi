@@ -163,7 +163,7 @@ registerAll registers every job worker and the outbound webhooks.
 func registerAll(a *app.App) error {
 	return errors.Join(
 		registerJobs(a), registerWorkspaceJobs(a), registerWorkflowJobs(a), registerChangelogJobs(a), bootWebhooks(a),
-		registerReportJobs(a),
+		registerReportJobs(a), bootBillingGateway(a),
 	)
 }
 
