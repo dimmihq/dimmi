@@ -10,6 +10,7 @@ import { ButtonLink } from "@/components/base/buttons/button";
 import { BlogCover } from "../../blog/blog-cover";
 import { type BlogPostSummary, publishedBlogPosts } from "../../blog/posts";
 import { Section } from "../../components/container";
+import { HELP_URL } from "../../links";
 import { FinalCta } from "../../sections/final-cta";
 
 export function BlogIndexPage() {
@@ -23,9 +24,12 @@ export function BlogIndexPage() {
             Blog
           </h1>
           <p className="text-[17px] leading-7 text-pretty text-text-secondary">
-            How we price, how we build, and what we learn running support software in the open. For what shipped this
-            week, see the{" "}
-            <a href="/changelog" className="text-text-primary underline underline-offset-4">
+            How we{" "}
+            <a href="/pricing" className="text-text-primary underline underline-offset-4">
+              price
+            </a>
+            , how we build, and what we learn running support software in the open. For what shipped this week, see our{" "}
+            <a href={`${HELP_URL}/changelog`} className="text-text-primary underline underline-offset-4">
               changelog
             </a>
             .
