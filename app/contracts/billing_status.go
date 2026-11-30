@@ -17,6 +17,23 @@ import (
 	"github.com/dimmihq/dimmi/framework/ids"
 )
 
+// BillingStatus abstracts the billing subsystem for actions that need to
+// know whether a workspace has paid for a particular feature.
+type BillingStatus interface {
+	// HasPaid reports whether the workspace has any successful payment.
+	HasPaid(context.Context, ids.UUID) (bool, error)
+
+	// HasPaidBadgeRemoval reports whether the workspace has successfully
+	// purchased the one-time badge removal fee.
+	HasPaidBadgeRemoval(context.Context, ids.UUID) (bool, error)
+}
+
+import (
+	"context"
+
+	"github.com/dimmihq/dimmi/framework/ids"
+)
+
 /*
 BillingStatus answers what billing knows about a workspace.
 */
