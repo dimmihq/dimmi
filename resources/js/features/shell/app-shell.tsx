@@ -10,8 +10,11 @@
  * leaves that page. The shell also opens the app's one realtime
  * connection, for the workspace on screen, and says when it drops.
  */
+
+import { Dimmi } from "@dimmi/react";
 import {
   RiAddLine,
+  RiCustomerService2Line,
   RiLogoutBoxRLine,
   RiMenuLine,
   RiSettings4Line,
@@ -24,6 +27,7 @@ import { type ReactNode, useCallback, useEffect, useState } from "react";
 
 import {
   type DashboardAccount,
+  type DashboardNavItem,
   DashboardSidebar,
   type DashboardSwitcher,
 } from "@/components/application/dashboard/dashboard-sidebar";
@@ -42,16 +46,20 @@ import { NotificationsPanel } from "@/features/notifications/notifications-panel
 import { useNotificationFocus } from "@/features/notifications/use-notification-focus";
 import { ViewingProvider } from "@/features/operator/viewing-provider";
 import { ConnectionIndicator } from "@/features/realtime/connection-indicator";
+import { FreeConversationsMeter } from "@/features/settings/card-gate";
 import { type Me, meQuery, signOut } from "@/lib/api/auth";
 import { countsQuery } from "@/lib/api/inbox";
 import { notificationCountsQuery } from "@/lib/api/notifications";
 import { callerQuery } from "@/lib/api/workspace";
 import { RealtimeProvider } from "@/lib/realtime/provider";
+import { startSession } from "@/lib/session";
 import { recordSession } from "@/lib/sessions";
+import { openSupport, readSupportMessenger, supportSettings } from "@/lib/support";
 
 import { useAvailability } from "./availability";
 import { GetStarted } from "./get-started";
 import { appSections, selectedKey, settingsLink, settingsPages, settingsSections } from "./navigation";
+import { visibleSections } from "./page-access";
 import { useCurrentWorkspace } from "./workspace";
 
 const paneledPath =
@@ -164,7 +172,7 @@ function useAccount(me: Me, workspace: string | undefined): DashboardAccount {
   const leave = useMutation({
     mutationFn: signOut,
     onSuccess: () => {
-      queryClient.setQueryData(meQuery.queryKey, null);
+      startSession(queryClient, null);
       router.history.push("/login");
     },
   });
@@ -232,6 +240,8 @@ function SignedInShell({
 }) {
   const switcher = useSwitcher(me);
   const { current: onScreen } = useCurrentWorkspace(me.workspaces);
+  // The server's own messenger, when its page names one, for the signed-in teammate.
+  const [support] = useState(() => readSupportMessenger());
   const account = useAccount(me, onScreen?.id);
   const { current: workspace } = useCurrentWorkspace(me.workspaces);
   const { id } = me.user;
@@ -254,19 +264,22 @@ function SignedInShell({
   useNotificationFocus(workspace?.id ?? null, path);
   const [bellOpen, setBellOpen] = useState(false);
   const openBell = useCallback(() => setBellOpen(true), []);
-  const sections = inSettings
-    ? settingsSections()
-    : appSections(
-        counts?.views.mine.open,
-        bell?.unseen_count,
-        {
+  const permissions = caller?.member?.permissions;
+  const sections = visibleSections(
+    inSettings
+      ? settingsSections({ billing: me?.instance?.edition === "cloud" })
+      : appSections(counts?.views.mine.open, bell?.unseen_count, {
           isOpen: bellOpen,
           onOpenChange: setBellOpen,
           content: (close) => <NotificationsPanel onClose={close} />,
-        },
-        caller?.member?.permissions,
-      );
-  const secondary = inSettings ? [] : [settingsLink];
+        }),
+    permissions,
+  );
+  // Below Settings, so it shows on every page and as an icon on the folded rail.
+  const help: DashboardNavItem[] = support
+    ? [{ key: "support", label: "Chat with support", icon: RiCustomerService2Line, onSelect: openSupport }]
+    : [];
+  const secondary = inSettings ? help : [settingsLink, ...help];
   const selected = selectedKey(sections, secondary, path);
   const sidebar = (mobile: boolean) => (
     <DashboardSidebar
@@ -277,7 +290,14 @@ function SignedInShell({
       selected={selected}
       switcher={switcher}
       account={account}
-      footer={inSettings || !workspace ? null : <GetStarted workspace={workspace.id} />}
+      footer={
+        inSettings || !workspace ? null : (
+          <>
+            <FreeConversationsMeter workspace={workspace.id} />
+            <GetStarted workspace={workspace.id} />
+          </>
+        )
+      }
       showThemeToggle={false}
       density="compact"
       collapsed={mobile ? false : collapsed}
@@ -288,6 +308,7 @@ function SignedInShell({
 
   return (
     <RealtimeProvider workspace={workspace?.id ?? null}>
+      {support ? <Dimmi appId={support.appId} host={support.host} settings={supportSettings} /> : null}
       <div className="flex h-dvh flex-col gap-3 bg-background-full p-3 lg:flex-row lg:gap-4">
         <div className="hidden h-full lg:flex">{sidebar(false)}</div>
 

@@ -123,7 +123,7 @@ const rows = [
   },
   {
     label: "Your model keys",
-    title: "Bring your own model keys and save 50% to 83% on dimmi AI fees.",
+    title: "Bring your own model keys and save 50% to 80% on dimmi AI fees.",
     body: "Connect Anthropic, OpenAI, or any OpenAI-compatible provider directly and pay your model provider yourself.",
     visual: <ModelFragment />,
   },
@@ -191,7 +191,7 @@ const questions = [
   {
     question: "Do you charge $0.99 per AI resolution like Intercom?",
     answer:
-      "AI is included in our standard conversation pricing, with 100 free conversations each month. Bring your own OpenAI or Anthropic model keys and save 50% to 83% on dimmi AI fees.",
+      "AI is included in our standard conversation pricing, with 100 free conversations each month. Bring your own OpenAI or Anthropic model keys and save 50% to 80% on dimmi AI fees.",
   },
 ];
 

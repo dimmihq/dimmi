@@ -32,8 +32,9 @@ identity; Invalid, input that breaks a rule; Gone, something that
 existed and was removed; Locked, a resource held by someone else;
 TooLarge, input over a size limit; RateLimited, too many attempts;
 FailedDependency, a step that depended on another failed one;
-Unavailable, a temporary outage worth retrying. Internal is what KindOf
-reports for errors that are not faults.
+Unavailable, a temporary outage worth retrying; PaymentRequired, a
+caller that must pay or add a way to pay first. Internal is what
+KindOf reports for errors that are not faults.
 */
 const (
 	NotFound         Kind = "not_found"
@@ -47,6 +48,7 @@ const (
 	RateLimited      Kind = "rate_limited"
 	FailedDependency Kind = "failed_dependency"
 	Unavailable      Kind = "unavailable"
+	PaymentRequired  Kind = "payment_required"
 	Internal         Kind = "internal"
 )
 

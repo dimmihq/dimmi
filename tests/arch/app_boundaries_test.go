@@ -20,7 +20,9 @@ generates its queries on the database driver. The lint's import rules
 still hold every hand-written file there. The LLM drivers under
 app/drivers/llm, and the Slack channel driver, are the one place the
 providers' SDKs may be imported: each driver translates its SDK into
-its contract and nothing above it sees a provider type. The agent
+its contract and nothing above it sees a provider type. The PDF driver
+under app/drivers/pdf is likewise the one place the PDF library may be
+imported. The agent
 action support packages each wrap the one library the lint allows
 them: JSON Schema, URI templates and JSON paths. Views are compiled by
 templ onto its own runtime, so they may import templ, the framework and
@@ -38,7 +40,8 @@ func TestAppBoundaries(t *testing.T) {
 		t.Parallel()
 
 		m.Expect("app/...", "routes/...", "config/...", "bootstrap/...", "lang/...", "resources/...").
-			Except("app/models", "app/drivers/llm/...", "app/drivers/channel/slack", "resources/views/...",
+			Except("app/models", "app/drivers/llm/...", "app/drivers/channel/slack", "app/drivers/pdf",
+				"resources/views/...",
 				"app/support/actionschema",
 				"app/support/actiontemplate", "app/support/actionresult").
 			IgnoringTests().

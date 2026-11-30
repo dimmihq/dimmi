@@ -5,8 +5,9 @@
 |
 | A workspace export carries what the workspace wrote and set up. It
 | leaves out secrets, logs that have their own export, what is worked
-| out from exported records and can be worked out again, and the
-| application's own bookkeeping. Each table left out says why.
+| out from exported records and can be worked out again, the
+| application's own bookkeeping, and the workspace's billing with dimmi
+| Cloud. Each table left out says why.
 |
 */
 
@@ -23,8 +24,24 @@ func ArchiveExclusions() map[string]string {
 	maps.Copy(out, logTables())
 	maps.Copy(out, derivedTables())
 	maps.Copy(out, bookkeepingTables())
+	maps.Copy(out, billingTables())
 
 	return out
+}
+
+/*
+billingTables are what dimmi Cloud keeps to bill the workspace: its
+account with dimmi rather than its own records. Invoices are read and
+downloaded from Billing.
+*/
+func billingTables() map[string]string {
+	return map[string]string{
+		"billing_accounts":        "billing: the workspace's account with dimmi Cloud",
+		"billing_payment_methods": "secret: saved card tokens",
+		"billing_charges":         "billing: each charge attempt at the payment provider",
+		"billing_invoices":        "billing: invoices are downloaded from Billing",
+		"billing_invoice_lines":   "billing: invoice lines are on each invoice's PDF",
+	}
 }
 
 /*

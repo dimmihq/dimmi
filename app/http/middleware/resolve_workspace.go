@@ -16,6 +16,8 @@
 package middleware
 
 import (
+	"strings"
+
 	fhttp "github.com/dimmihq/dimmi/framework/http"
 	"github.com/dimmihq/dimmi/framework/tenancy"
 
@@ -40,7 +42,7 @@ func ResolveWorkspace(resolve *workspaces.ResolveWorkspace, errs fhttp.Errors) f
 			p, _ := appauth.CurrentPrincipal(r.Context())
 
 			membership, err := resolve.Handle(r.Context(), workspaces.ResolveWorkspaceInput{
-				Principal: p, Named: r.Header.Get(WorkspaceHeader), Writes: writes(r.Method),
+				Principal: p, Named: r.Header.Get(WorkspaceHeader), Writes: writes(r.Method) && !billing(r.URL.Path),
 			})
 			if err != nil {
 				errs.Render(w, r, err)
@@ -54,6 +56,15 @@ func ResolveWorkspace(resolve *workspaces.ResolveWorkspace, errs fhttp.Errors) f
 			next.ServeHTTP(w, r.WithContext(ctx))
 		})
 	}
+}
+
+/*
+Billing reports whether the request is to the workspace's billing, which
+stays open in a suspended workspace: paying is how an unpaid one comes
+back.
+*/
+func billing(path string) bool {
+	return path == "/api/v1/billing" || strings.HasPrefix(path, "/api/v1/billing/")
 }
 
 /*
