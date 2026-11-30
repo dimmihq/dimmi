@@ -11,16 +11,19 @@ import { COMPETITORS, competitorBill, SCENARIOS } from "./competitors";
 import { PlanTip } from "./plan-tip";
 import { bill, dollars } from "./prices";
 
-export function CompareBars() {
+/* only narrows the bars to one competitor, for a page about that one. */
+export function CompareBars({ only }: { only?: string } = {}) {
   const [picked, setPicked] = useState(2);
   const scenario = SCENARIOS[picked];
   const usage = { conversations: scenario.conversations, aiShare: scenario.aiShare, operator: 0, ownModel: false };
   const ours = bill(usage).total;
-  const rows = COMPETITORS.map((c) => ({
-    competitor: c,
-    name: c.name,
-    total: competitorBill(c, { ...usage, seats: scenario.seats }),
-  })).sort((a, b) => a.total - b.total);
+  const rows = COMPETITORS.filter((c) => !only || c.name === only)
+    .map((c) => ({
+      competitor: c,
+      name: c.name,
+      total: competitorBill(c, { ...usage, seats: scenario.seats }),
+    }))
+    .sort((a, b) => a.total - b.total);
   const cheapest = rows[0];
   const highest = rows[rows.length - 1].total;
   const percent = Math.round(((cheapest.total - ours) / cheapest.total) * 100);
@@ -33,7 +36,11 @@ export function CompareBars() {
             {scenario.conversations.toLocaleString("en-US")} conversations, {scenario.seats} seats
           </span>
           <span className="text-[32px] leading-10 font-medium tracking-[-0.02em] text-text-primary tabular-nums">
-            {percent}% less <span className="text-text-tertiary">than {cheapest.name}, the cheapest</span>
+            {percent}% less{" "}
+            <span className="text-text-tertiary">
+              than {cheapest.name}
+              {only ? "" : ", the cheapest"}
+            </span>
           </span>
         </div>
         <fieldset
