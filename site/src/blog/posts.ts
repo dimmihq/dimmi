@@ -6,6 +6,7 @@
 import type { ComponentType } from "react";
 
 import type { PageMeta, PageRival } from "../routes";
+import { SHOTS } from "../shots";
 
 export type BlogMdxComponents = Record<string, ComponentType<Record<string, unknown>>>;
 
@@ -15,6 +16,9 @@ export type BlogPostSummary = {
   title: string;
   heading: string;
   description: string;
+  /* The product screenshot on the post's cover, a key of SHOTS. */
+  cover: keyof typeof SHOTS;
+  coverAlt: string;
   meta: PageMeta;
 };
 
@@ -76,6 +80,10 @@ export function parseBlogEntry(entry: RawMdxEntry): BlogPost {
   const status = asString(fm.status) === "published" ? "published" : "draft";
   const proof = asStringArray(fm.proof);
   const rivals = asRivals(fm.rivals);
+  const cover = asString(fm.cover, "inbox");
+  if (!(cover in SHOTS)) {
+    throw new Error(`Blog post ${slug}: cover "${cover}" is not a product shot`);
+  }
 
   const meta: PageMeta = {
     type: "blog",
@@ -97,6 +105,8 @@ export function parseBlogEntry(entry: RawMdxEntry): BlogPost {
     title,
     heading,
     description,
+    cover: cover as keyof typeof SHOTS,
+    coverAlt: asString(fm.coverAlt, heading),
     meta,
     Component: entry.Component,
   };

@@ -265,14 +265,14 @@ export const routes: Route[] = [
   },
   {
     path: "/blog",
-    title: "Blog: engineering notes & open support guides | dimmi",
+    title: "Blog: notes from the team building dimmi | dimmi",
     description:
-      "First-hand engineering notes, live customer support pricing audits, and MIT self-hosting guides from the team building dimmi's open support platform.",
+      "How we price, how we build, and what we learn running open-source support software, from the team behind dimmi. Release notes live in the changelog.",
     page: BlogIndexPage,
     meta: {
       type: "marketing",
       keyword: "dimmi blog",
-      answer: "First-hand teardowns, real architecture numbers, and setup guides from the team building dimmi.",
+      answer: "How we price, how we build, and what we learn running support software in the open.",
       author: "frantz-kati",
       published: "2026-11-27",
       updated: "2026-11-27",

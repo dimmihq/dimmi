@@ -1,12 +1,12 @@
 /*
- * Individual blog post page (/blog/<slug>).
- * Renders breadcrumb, H1, visible author + published/updated dates, the
- * direct answer block in the first 50 words, MDX body, and Start free + GitHub
- * star CTA buttons.
+ * A blog post (/blog/<slug>): a centered header with the post's answer as
+ * its lede, the author and publish date, the cover, then the MDX body in
+ * one readable column.
  */
-import { RiArrowLeftLine, RiArrowRightLine, RiGithubFill, RiStarLine } from "@remixicon/react";
+import { RiArrowLeftLine } from "@remixicon/react";
 
 import { getAuthor } from "../../authors";
+import { BlogCover } from "../../blog/blog-cover";
 import {
   MdxA,
   MdxBlockquote,
@@ -22,8 +22,8 @@ import {
   MdxUl,
 } from "../../blog/mdx-components";
 import { type BlogMdxComponents, findBlogPost } from "../../blog/posts";
-import { MonoLink, Section } from "../../components/container";
-import { APP_URL, GITHUB_URL } from "../../links";
+import { Section } from "../../components/container";
+import { FinalCta } from "../../sections/final-cta";
 
 const BLOG_MDX_COMPONENTS = {
   h2: MdxH2,
@@ -45,12 +45,16 @@ function formatDate(iso: string): string {
   if (Number.isNaN(parsed.getTime())) {
     return iso;
   }
-  return parsed.toLocaleDateString("en-US", {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-    timeZone: "UTC",
-  });
+  return parsed.toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" });
+}
+
+function initials(name: string): string {
+  return name
+    .split(/\s+/)
+    .map((part) => part[0] ?? "")
+    .join("")
+    .slice(0, 2)
+    .toUpperCase();
 }
 
 export function BlogPostPage({ path }: { path?: string }) {
@@ -60,103 +64,66 @@ export function BlogPostPage({ path }: { path?: string }) {
     return null;
   }
 
-  const author = getAuthor(post.meta.author);
   const Content = post.Component;
-  const mdxComponents = BLOG_MDX_COMPONENTS;
+  const author = getAuthor(post.meta.author);
 
   return (
-    <article className="flex flex-col">
-      <Section frameClassName="flex flex-col gap-6 pt-12 pb-10 sm:pt-18 sm:pb-12">
-        <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-2 text-[13px] text-text-tertiary">
-          <a href="/" className="transition-colors hover:text-text-primary">
-            Home
-          </a>
-          <span aria-hidden>/</span>
-          <a href="/blog" className="transition-colors hover:text-text-primary">
-            Blog
-          </a>
-          <span aria-hidden>/</span>
-          <span className="text-text-secondary">{post.heading}</span>
-        </nav>
-
-        <h1 className="max-w-3xl text-[32px] leading-[1.1] font-medium tracking-[-0.03em] text-text-primary sm:text-[46px]">
-          {post.heading}
-        </h1>
-
-        <p className="max-w-3xl rounded-xl border border-accent-500/30 bg-accent-500/[0.04] p-5 text-[16px] leading-[1.65] text-text-primary">
-          {post.meta.answer}
-        </p>
-
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-separator-border pt-4 text-[13px] text-text-secondary">
-          <span className="font-medium text-text-primary">
-            By {author.name} ({author.role})
-          </span>
-          <span aria-hidden className="text-text-tertiary">
-            ·
-          </span>
-          <span>
-            Published <time dateTime={post.meta.published}>{formatDate(post.meta.published)}</time>
-          </span>
-          <span aria-hidden className="text-text-tertiary">
-            ·
-          </span>
-          <span>
-            Updated <time dateTime={post.meta.updated}>{formatDate(post.meta.updated)}</time>
-          </span>
-        </div>
-      </Section>
-
-      <Section frameClassName="py-10">
-        <div className="max-w-3xl">
-          <Content components={mdxComponents} />
-        </div>
-      </Section>
-
-      <Section frameClassName="flex flex-col gap-6 py-12">
-        <div className="flex flex-col gap-5 rounded-2xl border border-border-button-default bg-background-secondary-default/40 p-6 sm:flex-row sm:items-center sm:justify-between sm:p-8">
-          <div className="flex max-w-xl flex-col gap-2">
-            <h2 className="text-[20px] font-medium tracking-[-0.02em] text-text-primary">
-              Try dimmi free or inspect the MIT source code.
-            </h2>
-            <p className="text-[14px] leading-6 text-text-secondary">
-              Start on dimmi Cloud with 100 free monthly conversations and unlimited free seats, or deploy the open Go
-              binary on your own Linux server.
-            </p>
+    <main>
+      <section className="relative bg-background-full">
+        <div className="relative mx-auto w-full max-w-[1200px] overflow-hidden border-x border-separator-border">
+          <div
+            aria-hidden
+            className="pointer-events-none absolute inset-0 opacity-60 [background-image:linear-gradient(var(--color-separator-border)_1px,transparent_1px),linear-gradient(90deg,var(--color-separator-border)_1px,transparent_1px)] [background-size:64px_64px] [mask-image:radial-gradient(60%_50%_at_50%_30%,black,transparent)]"
+          />
+          <div className="relative flex flex-col items-center gap-6 px-5 pt-20 pb-12 text-center sm:px-12 md:pt-28">
+            <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-[13px] leading-5 text-text-tertiary">
+              <a href="/" className="transition-colors hover:text-text-primary">
+                Home
+              </a>
+              <span aria-hidden>/</span>
+              <a href="/blog" className="transition-colors hover:text-text-primary">
+                Blog
+              </a>
+            </nav>
+            <h1 className="max-w-3xl text-[52px] leading-[1.06] font-medium tracking-[-0.035em] text-balance text-text-primary max-md:text-[40px] max-sm:text-[32px]">
+              {post.heading}
+            </h1>
+            <p className="max-w-2xl text-[18px] leading-7 text-pretty text-text-secondary">{post.meta.answer}</p>
+            <div className="mt-2 flex items-center gap-3 text-start">
+              <span
+                aria-hidden
+                className="flex size-9 items-center justify-center rounded-full bg-accent-500/15 text-[13px] font-medium text-accent-700 dark:text-accent-300"
+              >
+                {initials(author.name)}
+              </span>
+              <div className="flex flex-col">
+                <span className="text-[14px] leading-5 font-medium text-text-primary">{author.name}</span>
+                <span className="text-[13px] leading-5 text-text-tertiary">
+                  {author.role} · <time dateTime={post.meta.published}>{formatDate(post.meta.published)}</time>
+                </span>
+              </div>
+            </div>
           </div>
-          <div className="flex flex-wrap items-center gap-3">
-            <a
-              href={`${APP_URL}/signup`}
-              className="inline-flex h-10 items-center gap-1.5 rounded-lg bg-accent-600 px-4 text-[14px] font-medium text-white transition-colors hover:bg-accent-700"
-            >
-              Start free
-              <RiArrowRightLine className="size-4" aria-hidden />
-            </a>
-            <a
-              href={GITHUB_URL}
-              className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-border-button-default bg-background-full px-4 text-[14px] font-medium text-text-primary transition-colors hover:border-text-primary/30"
-            >
-              <RiGithubFill className="size-4" aria-hidden />
-              <RiStarLine className="size-3.5 text-text-tertiary" aria-hidden />
-              Star on GitHub
-            </a>
+          <div className="relative px-5 pb-12 sm:px-12">
+            <BlogCover post={post} className="mx-auto max-w-4xl" />
           </div>
         </div>
+      </section>
 
-        <div className="flex flex-wrap items-center justify-between gap-4 pt-2">
+      <Section frameClassName="flex justify-center">
+        <div className="w-full max-w-[680px]">
+          <Content components={BLOG_MDX_COMPONENTS} />
           <a
             href="/blog"
-            className="inline-flex items-center gap-1.5 text-[14px] font-medium text-text-secondary transition-colors hover:text-text-primary"
+            className="mt-12 inline-flex items-center gap-1.5 text-[14px] leading-5 font-medium text-text-secondary transition-colors hover:text-text-primary"
           >
             <RiArrowLeftLine className="size-4" aria-hidden />
-            Back to all posts
+            All posts
           </a>
-          <div className="flex flex-wrap gap-6">
-            <MonoLink href="/pricing">Pricing breakdown</MonoLink>
-            <MonoLink href="/agents">AI support agents</MonoLink>
-            <MonoLink href="/docs">Developer docs</MonoLink>
-          </div>
         </div>
       </Section>
-    </article>
+
+      <FinalCta />
+    </main>
   );
 }

@@ -1,61 +1,58 @@
 ---
 title: "Why we built dimmi: an open-source Intercom alternative"
-heading: "Why we built dimmi: open customer support with zero seat taxes."
-description: "Why we built an MIT-licensed support platform with free seats, BYO AI keys, and 100 free monthly chats instead of paying per seat and per AI outcome."
+heading: "Why we built dimmi: support software that doesn't charge you per seat."
+description: "Support tools charge for every teammate and again for every AI answer. Here's why dimmi gives seats away, prices by the conversation, and ships under MIT."
+cover: "inbox"
+coverAlt: "The dimmi shared inbox with customer conversations, internal notes, and the customer's details beside the thread"
 type: "blog"
 keyword: "open source intercom alternative"
-answer: "We built dimmi because support platforms charge twice: once for every teammate seat and again at $0.99 per AI resolution. dimmi gives you free seats, BYO model keys, and MIT self-hosting."
+answer: "We built dimmi because support tools charge twice: once for every seat and again for every AI answer. dimmi gives every teammate a free seat, lets you bring your own AI key, and runs on your own server under MIT."
 author: "frantz-kati"
 published: "2026-11-27"
-updated: "2026-11-27"
+updated: "2026-11-30"
 status: "published"
 reviewedBy: "frantz-kati"
-reviewedOn: "2026-11-27"
+reviewedOn: "2026-11-30"
 proof:
   - "shots/inbox-light.webp"
   - "shots/agent-studio-hero-light.webp"
 ---
 
-Every growing software team hits the same billing wall once support gets busy. First you pay `$29` to `$132` per teammate every month just to let engineers read customer threads. Then you turn on an AI agent and pay `$0.99` on top for every resolved conversation.
+Every software company hits the same wall once support gets busy. You pay `$29` to `$132` a month for each person who needs to read a customer thread, engineers included. Then you switch on an AI agent and pay again, often `$0.99` for every chat it resolves.
 
-We built dimmi to remove both taxes from the ground up. You can inspect our [per-conversation pricing breakdown](/pricing) or read the [self-hosting guide](/#self-host) to see the numbers side by side.
+We built dimmi to take both charges away. The rest of this post is the reasoning, and the [pricing page](/pricing) has the numbers.
 
-## Why charge per conversation instead of per seat?
+## Why charge for conversations instead of seats?
 
-Per-seat pricing punishes teams for bringing engineers, founders, and finance reviewers into the customer inbox. When every login costs extra, companies share passwords or copy screenshots into Slack instead of fixing bugs at the source.
+Per-seat pricing punishes the habit you want most: pulling the right person into a customer's problem. When every login costs money, teams share passwords or paste screenshots into Slack, and the engineer who could fix the bug never sees the customer's own words.
 
-On dimmi Cloud, teammate seats cost `$0` forever. Every workspace gets 100 free conversations a month with workflows, SLAs, tickets, help center, and SAML SSO unlocked. After the free tier, human conversations start at `$0.03` and managed AI conversations start at `$0.10`.
+On dimmi Cloud, seats are free for everyone. Each workspace gets 100 free conversations a month with workflows, SLAs, tickets, the help center, and SAML SSO switched on. After that, a conversation your team answers costs `$0.05` and falls to `$0.01` as volume grows. One the AI agent answers starts at `$0.10` and falls to `$0.06`.
 
-<ProductShot
-  name="inbox"
-  alt="dimmi shared inbox showing customer messages, internal notes, and account context side by side with unlimited free teammate seats"
-/>
+## Why let you bring your own AI key?
 
-## Why allow bring-your-own OpenAI and Anthropic keys?
+Answering a routine billing question costs a fraction of a cent in model tokens. Support tools that bill per resolution charge `$0.75` to `$2` for the same answer.
 
-Closed help desks mark up token costs by 10x or more when they charge per resolution. A routine billing lookup costs a fraction of a cent in raw API tokens, yet vendors bill `$0.75` to `$2.00` per resolved ticket.
-
-Inside dimmi, you can paste your own OpenAI, Anthropic, DeepSeek, Mistral, or OpenRouter API key in Workspace Settings. Your model provider bills you directly at raw API prices, and dimmi Cloud drops AI chats to the human conversation rate (cutting AI charges by 50% to 83%). If you self-host, dimmi bills you `$0`.
-
-## How does the architecture run on a single Linux server?
-
-Most open-source support tools ask you to maintain a heavy Ruby or Java stack with multiple background containers before your first message arrives. We wrote dimmi as one compiled Go binary paired with a React dashboard and PostgreSQL.
-
-- **Single server setup:** Install on one 2 vCPU Linux VPS with PostgreSQL in about 5 minutes using the script on our [home page self-host section](/#self-host).
-- **Full product surface:** The same open codebase ships the [shared inbox](/inbox), [AI support agents](/agents), Agent Studio simulations, visual workflows, tickets, and multilingual help center.
-- **Developer first:** Every endpoint is backed by a strict OpenAPI contract, signed webhooks, an MCP server, and 12 typed SDKs documented in the [dimmi docs](/docs).
+Paste your own OpenAI, Anthropic, or other compatible key into your workspace settings and your provider bills you for tokens directly. dimmi Cloud then charges AI conversations at the same rate as the ones your team answers, which cuts the AI price by 50% to 83%. On your own server, we charge nothing at all.
 
 <ProductShot
   name="agent-studio-hero"
-  alt="dimmi Agent Studio displaying policy guidance chips, draft versus live comparison, and multi-turn simulation results"
+  alt="dimmi agent studio with guidance chips, a draft agent compared against the live one, and simulation results"
 />
 
-## Can you self-host the entire platform under MIT?
+## Why make it small enough to run yourself?
 
-Yes. The entire repository on GitHub ships under the MIT license with zero closed enterprise folder. Workflows, SAML SSO, business-hour SLAs, Operator, and AI agents run identically whether you host on your own server or sign up on dimmi Cloud.
+Plenty of open-source help desks ask you to keep several heavy services running before the first message arrives. We wrote dimmi as one compiled Go program beside Postgres, so a small team runs it on a server that costs about `$6` a month.
 
-We believe support software works best when your team owns its customer history, controls its AI spend, and never gets locked behind an enterprise tier just to add a second inbox or a custom SLA.
+- **One command to install:** the [self-hosting page](/self-host) walks through it, and it takes about 5 minutes.
+- **The whole product:** the same code runs the [shared inbox](/inbox), [AI agents](/agents), simulations, workflows, tickets, and a multilingual help center.
+- **Built to build on:** a documented REST API, signed webhooks, an MCP server, and typed SDKs, all covered in the [docs](/docs).
 
-## What ships next on this blog?
+## Is everything really open source?
 
-We will publish hands-on architecture notes, live pricing audits, and developer walkthroughs each week. Every article starts with verifiable numbers, working code, or live product captures rather than recycled marketing checklists. Product release notes stay in dimmi's own Changelog inside our help center so this feed stays focused on deep guides.
+Yes. The whole repository is on GitHub under MIT, with no enterprise folder held back. Workflows, SSO, SLAs, Operator, and the AI agents work the same on your server as they do on dimmi Cloud.
+
+We think support software should let you own your customer history, control what you spend on AI, and never send you to a sales call because you wanted a second inbox.
+
+## What's coming on this blog?
+
+Architecture notes, honest pricing comparisons, and walkthroughs, each built on numbers you can check or code you can run. Release notes stay in dimmi's changelog, so this feed can go deeper.
