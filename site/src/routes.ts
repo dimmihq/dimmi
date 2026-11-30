@@ -6,6 +6,29 @@
 import type { ComponentType } from "react";
 import { SDK_COUNT } from "./sdks";
 
+export type PageType = "marketing" | "vs" | "alternatives" | "blog" | "self-host" | "tool" | "docs" | "api-reference";
+
+export type PageRival = {
+  name: string;
+  checkedOn: string;
+  source: string;
+};
+
+export type PageMeta = {
+  type: PageType;
+  keyword: string;
+  answer: string;
+  author: string;
+  published: string;
+  updated: string;
+  status: "draft" | "published";
+  reviewedBy: string;
+  reviewedOn: string;
+  batch?: string;
+  rivals?: PageRival[];
+  proof?: string[];
+};
+
 export type Route = {
   path: string;
   title: string;
@@ -13,6 +36,7 @@ export type Route = {
   ogImage?: string;
   /** Loads the page's own chunk, so a visit downloads only the page it shows. */
   load: () => Promise<ComponentType>;
+  meta?: PageMeta;
 };
 
 export const DEFAULT_TITLE = "dimmi: Open-source Intercom alternative for customer support";
@@ -73,6 +97,27 @@ export const routes: Route[] = [
       "Unlimited free seats, 100 free conversations every month, and 50% to 80% off AI fees with your own model keys. Free to self-host under MIT.",
     ogImage: "/og/pricing.png",
     load: () => import("./pages/pricing").then((m) => m.PricingPage),
+  },
+  {
+    path: "/self-host",
+    title: "Self-hosted help desk and live chat, MIT licensed | dimmi",
+    description:
+      "Self-host dimmi on a $7 server. The same MIT code as dimmi Cloud, with the shared inbox, AI agents, help center, and workflows. You pay us $0.",
+    ogImage: "/og/self-host.png",
+    load: () => import("./pages/self-host").then((m) => m.SelfHostPage),
+    meta: {
+      type: "self-host",
+      keyword: "self-hosted help desk",
+      answer: "The self-hosted build runs the same MIT code as dimmi Cloud.",
+      author: "frantz-kati",
+      published: "2026-11-27",
+      updated: "2026-11-27",
+      status: "published",
+      reviewedBy: "frantz-kati",
+      reviewedOn: "2026-11-27",
+      batch: "wave-1",
+      proof: ["public/shots/inbox-light.webp"],
+    },
   },
   {
     path: "/operator",

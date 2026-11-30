@@ -17,6 +17,10 @@ missing=0
 for entry in "$DIST"/* "$DIST"/.well-known; do
   [[ -e "$entry" ]] || continue
   name="$(basename "$entry")"
+  # Internal build and CI metadata files are never routed publicly at the edge.
+  if [[ "$name" == "pages.json" || "$name" == "publish-gate.json" ]]; then
+    continue
+  fi
   if [[ "$name" == ".well-known" ]]; then
     # The app answers most of /.well-known, so the site's files there are
     # listed one by one.

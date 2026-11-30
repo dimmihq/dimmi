@@ -70,7 +70,27 @@ function extractRouteBlocks(source: string): string[] {
     return [];
   }
   const body = source.slice(arrayStart + 1, arrayEnd);
-  return body.match(/\{[^{}]*\}/g) ?? [];
+  // Split on the array's own objects by brace depth, so a route with a
+  // nested object (its page metadata) still comes back whole.
+  const blocks: string[] = [];
+  let depth = 0;
+  let from = -1;
+  for (let i = 0; i < body.length; i++) {
+    const ch = body[i];
+    if (ch === "{") {
+      if (depth === 0) {
+        from = i;
+      }
+      depth++;
+    } else if (ch === "}") {
+      depth--;
+      if (depth === 0 && from >= 0) {
+        blocks.push(body.slice(from, i + 1));
+        from = -1;
+      }
+    }
+  }
+  return blocks;
 }
 
 export function extractRoutes(filePath = ROUTES_FILE): RouteMeta[] {
