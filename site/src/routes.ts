@@ -351,6 +351,48 @@ export const routes: Route[] = [
     },
   },
   {
+    path: "/vs/zendesk",
+    title: "dimmi vs Zendesk: open-source Zendesk alternative",
+    description:
+      "dimmi vs Zendesk: free seats instead of $55 to $115 each, AI at $0.06 to $0.10 a conversation instead of $2 a resolution, and Operator included.",
+    ogImage: "/og/vs-zendesk.png",
+    load: () => import("./pages/vs/zendesk").then((m) => m.VsZendeskPage),
+    meta: {
+      type: "vs",
+      status: "published",
+      published: "2026-11-27",
+      updated: "2026-11-27",
+      author: "frantz-kati",
+      reviewedBy: "frantz-kati",
+      reviewedOn: "2026-11-27",
+      keyword: "zendesk alternative",
+      answer: "Zendesk charges $55 to $115 a seat, then $1.50 to $2 for each AI resolution.",
+      proof: ["/shots/vs-sla-light.webp", "/shots/workflow-canvas-light.webp"],
+      rivals: [{ name: "Zendesk", checkedOn: "2026-11-27", source: "https://www.zendesk.com/pricing/" }],
+    },
+  },
+  {
+    path: "/vs/help-scout",
+    title: "dimmi vs Help Scout: open-source Help Scout alternative",
+    description:
+      "dimmi vs Help Scout: unlimited users and inboxes instead of $25 to $75 a user, and AI at $0.06 to $0.10 a conversation instead of $0.75 a resolution.",
+    ogImage: "/og/vs-help-scout.png",
+    load: () => import("./pages/vs/help-scout").then((m) => m.VsHelpScoutPage),
+    meta: {
+      type: "vs",
+      status: "published",
+      published: "2026-11-27",
+      updated: "2026-11-27",
+      author: "frantz-kati",
+      reviewedBy: "frantz-kati",
+      reviewedOn: "2026-11-27",
+      keyword: "help scout alternative",
+      answer: "Help Scout charges $25 to $75 a user, plus $0.75 each time Envoy resolves a chat.",
+      proof: ["/shots/help-center-light.webp", "/shots/vs-inboxes-light.webp"],
+      rivals: [{ name: "Help Scout", checkedOn: "2026-11-27", source: "https://www.helpscout.com/pricing/" }],
+    },
+  },
+  {
     path: "/terms",
     title: "Terms of Service | dimmi",
     description:

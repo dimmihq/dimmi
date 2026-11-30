@@ -315,13 +315,21 @@ function Comparison() {
         ))}
         The AI answers {Math.round(SCENARIOS[0].aiShare * 100)}% of conversations and theirs resolves{" "}
         {Math.round(RESOLUTION_RATE * 100)}% of those. Crisp is on Plus from 1,000 conversations a month or past 10
-        seats.{" "}
+        seats. Side-by-side:{" "}
         <a href="/vs/intercom" className="underline underline-offset-4 hover:text-text-secondary">
-          dimmi vs Intercom
+          Intercom
         </a>
         ,{" "}
         <a href="/vs/chatwoot" className="underline underline-offset-4 hover:text-text-secondary">
-          dimmi vs Chatwoot
+          Chatwoot
+        </a>
+        ,{" "}
+        <a href="/vs/zendesk" className="underline underline-offset-4 hover:text-text-secondary">
+          Zendesk
+        </a>
+        ,{" "}
+        <a href="/vs/help-scout" className="underline underline-offset-4 hover:text-text-secondary">
+          Help Scout
         </a>
         ,{" "}
         <a href="/vs/crisp" className="underline underline-offset-4 hover:text-text-secondary">
@@ -333,7 +341,7 @@ function Comparison() {
         </a>
         , or{" "}
         <a href="/vs" className="underline underline-offset-4 hover:text-text-secondary">
-          see all comparisons
+          all comparisons
         </a>
         .
       </p>
