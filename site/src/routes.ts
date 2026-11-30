@@ -26,6 +26,7 @@ import { PrivacyPage } from "./pages/privacy";
 import { ProceduresPage } from "./pages/procedures";
 import { ReportsPage } from "./pages/reports";
 import { RoutinesPage } from "./pages/routines";
+import { SelfHostPage } from "./pages/self-host";
 import { TermsPage } from "./pages/terms";
 import { TicketsPage } from "./pages/tickets";
 import { VsChatwootPage } from "./pages/vs/chatwoot";
@@ -118,6 +119,26 @@ export const routes: Route[] = [
     description:
       "Unlimited free seats, 100 free conversations every month, and 50% to 83% off AI fees with your own model keys. Free to self-host under MIT.",
     page: PricingPage,
+  },
+  {
+    path: "/self-host",
+    title: "Self-hosted help desk and live chat, MIT licensed | dimmi",
+    description:
+      "Self-host dimmi on a $7 server. The same MIT code as dimmi Cloud, with the shared inbox, AI agents, help center, and workflows. You pay us $0.",
+    page: SelfHostPage,
+    meta: {
+      type: "self-host",
+      keyword: "self-hosted help desk",
+      answer: "The self-hosted build runs the same MIT code as dimmi Cloud.",
+      author: "frantz-kati",
+      published: "2026-11-27",
+      updated: "2026-11-27",
+      status: "published",
+      reviewedBy: "frantz-kati",
+      reviewedOn: "2026-11-27",
+      batch: "wave-1",
+      proof: ["public/shots/inbox-light.webp"],
+    },
   },
   {
     path: "/operator",
@@ -232,9 +253,9 @@ export const routes: Route[] = [
   },
   {
     path: "/vs",
-    title: "Compare dimmi against Intercom and Chatwoot | dimmi",
+    title: "Compare dimmi with Intercom, Zendesk, and more | dimmi",
     description:
-      "Honest side-by-side comparisons of dimmi vs Intercom and Chatwoot: verified pricing, real product screenshots, MIT self-hosting, and trade-offs.",
+      "Compare dimmi with Intercom, Zendesk, Chatwoot, and more: prices side by side, the features you'd pay extra for elsewhere, and free help moving over.",
     page: VsHubPage,
     meta: {
       type: "alternatives",
@@ -245,7 +266,7 @@ export const routes: Route[] = [
       reviewedBy: "frantz-kati",
       reviewedOn: "2026-11-27",
       keyword: "compare customer support platforms",
-      answer: "Every comparison below checks each vendor's live pricing page",
+      answer: "Each comparison puts the prices side by side, shows what you get for them",
       proof: ["/shots/vs-byo-key-light.webp", "/shots/vs-sso-light.webp"],
     },
   },
@@ -253,7 +274,7 @@ export const routes: Route[] = [
     path: "/vs/intercom",
     title: "dimmi vs Intercom: open-source Intercom alternative",
     description:
-      "dimmi vs Intercom: $29 seats ($19 promo) and $0.99 Fin outcomes vs free seats, BYO model keys, and MIT self-hosting. Bills at 1, 5, and 25 seats.",
+      "dimmi vs Intercom: free seats instead of $29 to $132 each, your own AI key instead of $0.99 per Fin outcome, and MIT code you can self-host for $0.",
     page: VsIntercomPage,
     meta: {
       type: "vs",
@@ -264,7 +285,7 @@ export const routes: Route[] = [
       reviewedBy: "frantz-kati",
       reviewedOn: "2026-11-27",
       keyword: "intercom alternative",
-      answer: "Pick Intercom if you need a mature platform with SOC 2",
+      answer: "dimmi puts every channel in one inbox, with an AI agent at $0.06 to $0.10 a conversation",
       proof: ["/shots/vs-byo-key-light.webp", "/shots/vs-reports-light.webp"],
       rivals: [{ name: "Intercom", checkedOn: "2026-11-27", source: "https://www.intercom.com/pricing" }],
     },
@@ -273,7 +294,7 @@ export const routes: Route[] = [
     path: "/vs/chatwoot",
     title: "dimmi vs Chatwoot: MIT self-hosted Chatwoot alternative",
     description:
-      "dimmi vs Chatwoot: pure MIT license with zero enterprise paywall, single Go binary vs Rails and Sidekiq, and BYO AI keys vs Captain AI credit caps.",
+      "dimmi vs Chatwoot: unlimited free seats, as many AI agents as you need with procedures you test first, and every feature free to run on your own server.",
     page: VsChatwootPage,
     meta: {
       type: "vs",
@@ -284,7 +305,7 @@ export const routes: Route[] = [
       reviewedBy: "frantz-kati",
       reviewedOn: "2026-11-27",
       keyword: "chatwoot alternative",
-      answer: "Pick Chatwoot if you need Telegram or LINE channels today",
+      answer: "dimmi gives every teammate a free seat and lets you build as many AI agents as you need.",
       proof: ["/shots/vs-sso-light.webp"],
       rivals: [{ name: "Chatwoot", checkedOn: "2026-11-27", source: "https://www.chatwoot.com/pricing" }],
     },
