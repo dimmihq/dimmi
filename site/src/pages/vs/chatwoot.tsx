@@ -161,6 +161,10 @@ export function VsChatwootPage() {
           },
         ],
       }}
+      selfHost={{
+        title: "Already running Chatwoot yourself?",
+        body: "dimmi fits on a smaller server, and SSO, roles, and AI come switched on without a licence key.",
+      }}
       move={{
         title: "Free help moving from Chatwoot, to our cloud or your server.",
         body: "Tell us how you run Chatwoot today and we'll plan the switch with you at no cost, from channels to help center.",
@@ -181,6 +185,7 @@ export function VsChatwootPage() {
         ],
       }}
       questions={QUESTIONS}
+      related={[{ href: "/vs/intercom", rival: "Intercom" }]}
       closing="Bring your whole team and every AI agent, without paying per seat."
     />
   );
