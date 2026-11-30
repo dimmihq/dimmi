@@ -118,9 +118,11 @@ jobs:
         if: failure() && env.PREVIOUS != ''
         run: deploy/k8s/scripts/rollback.sh production "$PREVIOUS"
       - name: Set up Node for IndexNow
+        continue-on-error: true
         uses: actions/setup-node@v5
         with:
           node-version: 24
+          package-manager-cache: false
       - name: Notify IndexNow
         continue-on-error: true
         run: |
