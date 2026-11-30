@@ -1,0 +1,341 @@
+package billing
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"time"
+
+	"github.com/dimmihq/dimmi/framework/database"
+	"github.com/dimmihq/dimmi/framework/ids"
+	"github.com/dimmihq/dimmi/framework/queue"
+
+	"github.com/dimmihq/dimmi/app/exceptions"
+	appmail "github.com/dimmihq/dimmi/app/mail"
+	"github.com/dimmihq/dimmi/app/models"
+)
+
+/*
+CardRequired reports whether the workspace's dashboard waits for a card.
+A workspace that never opened billing does not.
+*/
+func (b *Billing) CardRequired(ctx context.Context, workspaceID ids.UUID) (bool, error) {
+	var required bool
+
+	err := b.inWorkspace(ctx, workspaceID, func(ctx context.Context, q *models.Queries) error {
+		account, err := q.GetBillingAccount(ctx, workspaceID)
+		if errors.Is(err, database.ErrNotFound) {
+			return nil
+		}
+		if err != nil {
+			return fmt.Errorf("find billing account: %w", err)
+		}
+
+		required = account.CardRequiredAt != nil
+
+		return nil
+	})
+
+	return required, err
+}
+
+/*
+RequireCard returns nil when the workspace has a card. Without one it
+closes the dashboard until a card is added, tells the owners and
+admins, and returns [exceptions.ErrCardRequired].
+*/
+func (b *Billing) RequireCard(ctx context.Context, workspaceID ids.UUID) error {
+	var cards int
+
+	err := b.inWorkspace(ctx, workspaceID, func(ctx context.Context, q *models.Queries) error {
+		if _, err := b.ensure(ctx, q, workspaceID); err != nil {
+			return err
+		}
+
+		saved, err := q.ListBillingPaymentMethods(ctx, workspaceID)
+		cards = len(saved)
+
+		return err
+	})
+	if err != nil {
+		return fmt.Errorf("list cards: %w", err)
+	}
+
+	if cards > 0 {
+		return nil
+	}
+
+	if err := b.closeDashboard(ctx, workspaceID); err != nil {
+		return err
+	}
+
+	return exceptions.ErrCardRequired
+}
+
+/*
+freeNotices are the shares of the month's free conversations, in
+percent, a workspace without a card hears it has used, the largest
+first.
+*/
+func freeNotices() []int32 {
+	return []int32{100, 80, 50}
+}
+
+/*
+GateCards looks at every workspace without a card. One whose month so
+far comes to more than nothing has its dashboard closed; one on its way
+there hears how much of the month's free conversations it used. It
+returns how many dashboards it closed.
+*/
+func (b *Billing) GateCards(ctx context.Context) (int, error) {
+	var workspaces []ids.UUID
+
+	err := b.DB.Transaction(ctx, func(ctx context.Context, tx *database.Tx) error {
+		var err error
+		workspaces, err = models.New(tx).ListWorkspacesToInvoice(ctx)
+
+		return err
+	})
+	if err != nil {
+		return 0, fmt.Errorf("list workspaces to gate: %w", err)
+	}
+
+	closed := 0
+
+	for _, workspaceID := range workspaces {
+		shut, err := b.gateCard(ctx, workspaceID)
+		if err != nil {
+			return closed, fmt.Errorf("gate %s: %w", workspaceID, err)
+		}
+
+		if shut {
+			closed++
+		}
+	}
+
+	return closed, nil
+}
+
+/*
+gateCard closes the dashboard of a workspace without a card that owes
+money, or tells one that does not yet how much of the free
+conversations it used, and reports whether it closed the dashboard.
+*/
+func (b *Billing) gateCard(ctx context.Context, workspaceID ids.UUID) (bool, error) {
+	statement, ok, err := b.cardless(ctx, workspaceID)
+	if err != nil || !ok {
+		return false, err
+	}
+
+	if statement.Bill.Total > 0 {
+		return true, b.closeDashboard(ctx, workspaceID)
+	}
+
+	return false, b.noticeFree(ctx, workspaceID, statement)
+}
+
+/*
+cardless returns the month so far of a workspace that has no card and
+is not yet asked for one; ok is false for any other. A workspace that
+never opened billing is rated on the price book new workspaces start
+on.
+*/
+func (b *Billing) cardless(ctx context.Context, workspaceID ids.UUID) (Statement, bool, error) {
+	var (
+		out Statement
+		ok  bool
+	)
+
+	err := b.inWorkspace(ctx, workspaceID, func(ctx context.Context, q *models.Queries) error {
+		account, err := q.GetBillingAccount(ctx, workspaceID)
+		switch {
+		case errors.Is(err, database.ErrNotFound):
+			account = models.BillingAccount{WorkspaceID: workspaceID, PriceBook: b.PriceBook, Currency: string(USD)}
+		case err != nil:
+			return fmt.Errorf("find billing account: %w", err)
+		case account.CardRequiredAt != nil:
+			return nil
+		}
+
+		cards, err := q.ListBillingPaymentMethods(ctx, workspaceID)
+		if err != nil || len(cards) > 0 {
+			return err
+		}
+
+		period := MonthOf(b.Clock.Now())
+		period.End = b.Clock.Now()
+
+		out, err = b.statement(ctx, q, account, period)
+		ok = err == nil
+
+		return err
+	})
+
+	return out, ok, err
+}
+
+/*
+noticeFree tells the workspace's owners and admins that it
+used half, most or all of the month's free conversations, each once a
+month, and only the largest when it went past several at once.
+*/
+func (b *Billing) noticeFree(ctx context.Context, workspaceID ids.UUID, statement Statement) error {
+	used, free := statement.Usage.Conversations(), statement.Free
+	if free <= 0 {
+		return nil
+	}
+
+	var percent int32
+
+	for _, share := range freeNotices() {
+		if used*100 >= int64(share)*free {
+			percent = share
+
+			break
+		}
+	}
+
+	if percent == 0 {
+		return nil
+	}
+
+	var noted int64
+
+	err := b.inWorkspace(ctx, workspaceID, func(ctx context.Context, q *models.Queries) error {
+		if _, err := b.ensure(ctx, q, workspaceID); err != nil {
+			return err
+		}
+
+		var err error
+		noted, err = q.RecordBillingFreeNotice(ctx, models.RecordBillingFreeNoticeParams{
+			Month: database.Date(statement.Period.Start), Percent: percent, Now: b.Clock.Now(),
+			WorkspaceID: workspaceID,
+		})
+
+		return err
+	})
+	if err != nil {
+		return fmt.Errorf("record free notice: %w", err)
+	}
+
+	if noted == 0 {
+		return nil
+	}
+
+	return b.sendFreeUsed(ctx, workspaceID, min(used, free), free)
+}
+
+/*
+closeDashboard records that the workspace must add a card, and tells
+the owners and admins the first time it does.
+*/
+func (b *Billing) closeDashboard(ctx context.Context, workspaceID ids.UUID) error {
+	var closed int64
+
+	err := b.inWorkspace(ctx, workspaceID, func(ctx context.Context, q *models.Queries) error {
+		if _, err := b.ensure(ctx, q, workspaceID); err != nil {
+			return err
+		}
+
+		var err error
+		closed, err = q.RequireBillingCard(ctx, models.RequireBillingCardParams{
+			Now: new(b.Clock.Now()), WorkspaceID: workspaceID,
+		})
+
+		return err
+	})
+	if err != nil {
+		return fmt.Errorf("require card: %w", err)
+	}
+
+	if closed == 0 {
+		return nil
+	}
+
+	return b.sendCardRequired(ctx, workspaceID)
+}
+
+/*
+sendCardRequired tells the workspace's owners and admins that its
+dashboard waits for a card.
+*/
+func (b *Billing) sendCardRequired(ctx context.Context, workspaceID ids.UUID) error {
+	if b.Mail == nil {
+		return nil
+	}
+
+	readers, workspace, err := b.admins(ctx, workspaceID)
+	if err != nil {
+		return err
+	}
+
+	for _, r := range readers {
+		if err := r.pending.Queue(ctx, appmail.BillingCardRequiredMail{
+			Name: r.name, Workspace: workspace.Name, BillingURL: b.billingURL(workspace),
+		}); err != nil {
+			return fmt.Errorf("queue card required mail: %w", err)
+		}
+	}
+
+	return nil
+}
+
+/*
+sendFreeUsed tells the workspace's owners and admins how many of the
+month's free conversations it used, and why a card is needed.
+*/
+func (b *Billing) sendFreeUsed(ctx context.Context, workspaceID ids.UUID, used, free int64) error {
+	if b.Mail == nil {
+		return nil
+	}
+
+	readers, workspace, err := b.admins(ctx, workspaceID)
+	if err != nil {
+		return err
+	}
+
+	for _, r := range readers {
+		if err := r.pending.Queue(ctx, appmail.BillingFreeUsedMail{
+			Name: r.name, Workspace: workspace.Name, Used: used, Free: free, BillingURL: b.billingURL(workspace),
+		}); err != nil {
+			return fmt.Errorf("queue free conversations mail: %w", err)
+		}
+	}
+
+	return nil
+}
+
+/*
+GateCardsArgs closes the dashboard of each workspace that started owing
+money without a card.
+*/
+type GateCardsArgs struct{}
+
+/*
+Kind names the job.
+*/
+func (GateCardsArgs) Kind() string { return "gate_billing_cards" }
+
+/*
+Options run one sweep at a time; the next one picks up what a failed one
+missed.
+*/
+func (GateCardsArgs) Options() queue.Options {
+	return queue.Options{MaxAttempts: 1, Unique: queue.UniqueOpts{ByPeriod: time.Minute}}
+}
+
+/*
+GateCards is the job that sweeps for workspaces that need a card.
+*/
+type GateCards struct {
+	Billing *Billing
+}
+
+/*
+Handle sweeps every workspace.
+*/
+func (w *GateCards) Handle(ctx context.Context, _ *queue.Job[GateCardsArgs]) error {
+	_, err := w.Billing.GateCards(ctx)
+
+	return err
+}

@@ -33,7 +33,7 @@ export function Agent() {
         <SplitHead
           tag="Agents"
           title="Real sources, strict boundaries, and honest pricing."
-          body="Run one frontline support agent or split billing, technical docs, and brands into specialists. Bring your own model keys and save 50% to 83% on dimmi AI fees."
+          body="Run one frontline support agent or split billing, technical docs, and brands into specialists. Bring your own model keys and save 50% to 80% on dimmi AI fees."
           link={{ href: "/agents", label: "Explore agents" }}
         />
         <Panel className="flex justify-center px-4 pt-10 sm:pt-14">

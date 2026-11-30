@@ -37,6 +37,7 @@ package routes
 import (
 	"github.com/dimmihq/dimmi/app"
 	aijobs "github.com/dimmihq/dimmi/app/ai/jobs"
+	"github.com/dimmihq/dimmi/app/billing"
 	"github.com/dimmihq/dimmi/app/jobs"
 )
 
@@ -90,10 +91,11 @@ func scheduleRetention(a *app.App) {
 }
 
 /*
-scheduleWork runs the notification digests and the sweeps of imports and
-tickets.
+scheduleWork runs the monthly billing close, the notification digests
+and the sweeps of imports and tickets.
 */
 func scheduleWork(a *app.App) {
+	scheduleBilling(a)
 	scheduleNotifications(a)
 	scheduleImports(a)
 	scheduleTickets(a)
@@ -166,4 +168,17 @@ func scheduleReports(a *app.App) {
 	a.Schedule.Job(jobs.RefreshReportsArgs{}).EveryMinute()
 	a.Schedule.Job(jobs.SnapshotBacklogsArgs{}).Cron("5 * * * *")
 	a.Schedule.Job(jobs.SendReportDigestsArgs{}).Cron("*/5 * * * *")
+}
+
+/*
+scheduleBilling closes the month at 02:00 UTC on the 1st, once every
+workspace's last day is over, and every five minutes asks the workspaces
+that started owing money for a card. Only an install that bills has the
+jobs.
+*/
+func scheduleBilling(a *app.App) {
+	if a.Billing != nil {
+		a.Schedule.Job(billing.CloseMonthArgs{}).Cron("0 2 1 * *")
+		a.Schedule.Job(billing.GateCardsArgs{}).Cron("*/5 * * * *")
+	}
 }
