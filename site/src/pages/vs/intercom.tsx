@@ -55,8 +55,8 @@ const ROWS: VsRow[] = [
   },
   {
     label: "Feedback and changelog",
-    dimmi: { value: "Built in", note: "Voters hear back when you ship" },
-    rival: { value: "No voting boards", note: "Needs a separate tool" },
+    dimmi: { value: "Built in", note: "Customers vote, then hear when it ships" },
+    rival: { value: "Not offered", note: "Bolt on another product" },
   },
   {
     label: "Hosting",
@@ -80,7 +80,7 @@ const EXTRAS: VsExtra[] = [
   },
   {
     title: "Procedures the agent follows",
-    body: "Write your refund policy in plain English. The agent checks your rules and asks a teammate before anything it can't undo.",
+    body: "Write your refund policy in plain English. The agent follows it, and a person signs off on anything permanent.",
     shot: "procedure",
     alt: "A dimmi procedure for refunding a duplicate charge, written as plain steps",
   },
@@ -105,7 +105,7 @@ const QUESTIONS = [
   {
     question: "Is the migration really free?",
     answer:
-      "Yes, on dimmi Cloud and on your own server. The CLI is open source, and if you'd like a hand, ask in the chat on this page and we'll plan the move with you.",
+      "Yes, on dimmi Cloud and on your own server. The CLI is open source, and if you'd like a hand, message us from this page and our team will help you move.",
   },
   {
     question: "Will I lose my Intercom history?",
@@ -167,7 +167,7 @@ export function VsIntercomPage() {
           },
           {
             title: "Switch when you're ready",
-            body: "Keep Intercom running while your team settles in, then swap the chat on your site.",
+            body: "Run both side by side for a week or two, then swap the chat on your site.",
           },
         ],
       }}

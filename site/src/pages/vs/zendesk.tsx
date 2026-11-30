@@ -56,7 +56,7 @@ const QUESTIONS = [
   {
     question: "What does Zendesk's AI agent cost?",
     answer:
-      "Zendesk bills each automated resolution: $1.50 when you commit to a volume, $2 when you pay as you go. That's on top of $55 to $115 a seat. dimmi's AI agent costs $0.06 to $0.10 a conversation, and less with your own model key.",
+      "Zendesk bills each automated resolution: $1.50 when you commit to a volume, $2 when you pay as you go. That's on top of $55 to $115 a seat. On dimmi you pay $0.06 to $0.10 per AI conversation, or your provider's token cost when you plug in a key.",
   },
   {
     question: "Is Operator the same as Copilot?",
@@ -90,7 +90,7 @@ const QUESTIONS = [
   {
     question: "Will you help us leave Zendesk?",
     answer:
-      "Gladly, and for free. Open the chat on this page, tell the agent how your Zendesk is set up, and we'll plan the move with your team.",
+      "Gladly, and for free. Message us from this page, describe your Zendesk setup, and our team will map out the move.",
   },
 ];
 
