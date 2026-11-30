@@ -331,6 +331,14 @@ function Comparison() {
         <a href="/vs/help-scout" className="underline underline-offset-4 hover:text-text-secondary">
           Help Scout
         </a>
+        ,{" "}
+        <a href="/vs/crisp" className="underline underline-offset-4 hover:text-text-secondary">
+          dimmi vs Crisp
+        </a>
+        ,{" "}
+        <a href="/vs/tawk-to" className="underline underline-offset-4 hover:text-text-secondary">
+          dimmi vs Tawk.to
+        </a>
         , or{" "}
         <a href="/vs" className="underline underline-offset-4 hover:text-text-secondary">
           all comparisons
