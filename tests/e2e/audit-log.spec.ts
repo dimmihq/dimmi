@@ -107,7 +107,7 @@ it.describe("audit log and security activity", () => {
     await expect(log.getByRole("row").filter({ hasText: "Exported the audit log" })).toBeVisible();
   });
 
-  it("tells a member the log is for owners and admins", async ({ page, person, request }) => {
+  it("keeps the log from a member", async ({ page, person, request }) => {
     const teammate = teammateOf(person);
     await createAccount(request, person, `Closed ${suffixOf(person)}`);
     await createAccount(request, teammate);
@@ -115,7 +115,8 @@ it.describe("audit log and security activity", () => {
     await signIn(page, teammate);
 
     await page.goto("/d/settings/audit-log");
-    await expect(page.getByText("Only owners and admins can read the audit log.")).toBeVisible();
+    await expect(page.getByText("You don't have access to this page")).toBeVisible();
+    await expect(page.getByRole("link", { name: "Audit log" })).toHaveCount(0);
   });
 
   it("lists the person's own sign-ins on the security page", async ({ page, person, request }) => {

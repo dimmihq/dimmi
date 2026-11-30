@@ -108,7 +108,7 @@ const more = [
   {
     icon: Sliders,
     title: "Per-agent models & spend caps",
-    body: "Pick the right model and optional monthly budget cap for each agent, or plug in your own keys to save 50% to 83% on AI fees.",
+    body: "Pick the right model and optional monthly budget cap for each agent, or plug in your own keys to save 50% to 80% on AI fees.",
   },
   {
     icon: ShieldCheck,

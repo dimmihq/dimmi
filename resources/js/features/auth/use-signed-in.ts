@@ -10,7 +10,8 @@
 import { queryOptions, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
 
-import { isChallenge, type Me, meQuery, type SignInResult, type TwoFactorChallenge } from "@/lib/api/auth";
+import { isChallenge, type Me, type SignInResult, type TwoFactorChallenge } from "@/lib/api/auth";
+import { startSession } from "@/lib/session";
 
 /*
  * challengeQuery holds the challenge the last sign-in answered with, for
@@ -44,8 +45,8 @@ export function useSignedIn(redirect: string) {
       return;
     }
 
-    await queryClient.cancelQueries({ queryKey: meQuery.queryKey });
-    queryClient.setQueryData(meQuery.queryKey, result as Me);
+    await queryClient.cancelQueries();
+    startSession(queryClient, result as Me);
     router.history.push(redirect);
   };
 }
