@@ -112,28 +112,6 @@
       "autoPort": false
     },
     {
-      "name": "dimmi-billing",
-      "runtimeExecutable": "sh",
-      "runtimeArgs": ["/private/tmp/claude-501/-Users-bahdcoder--claude-spares-spare-9BJBWp/205345ec-4835-4fad-9a5d-e93c4ccda771/scratchpad/billing-preview.sh"],
-      "port": 8097,
-      "autoPort": false
-    },
-    {
-      "name": "outray-billing",
-      "runtimeExecutable": "outray",
-      "runtimeArgs": ["http", "8097", "--subdomain", "dimmi"],
-      "port": 8097,
-      "autoPort": false,
-      "url": "https://dimmi.outray.app"
-    },
-    {
-      "name": "dimmi-site-credits",
-      "runtimeExecutable": "pnpm",
-      "runtimeArgs": ["exec", "vite", "--config", "site/vite.config.ts", "--port", "5186"],
-      "port": 5186,
-      "autoPort": false
-    },
-    {
       "name": "dimmi-site",
       "runtimeExecutable": "pnpm",
       "runtimeArgs": [
