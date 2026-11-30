@@ -119,13 +119,12 @@ export const routes: Route[] = [
     path: "/self-host",
     title: "Self-hosted help desk and live chat, MIT licensed | dimmi",
     description:
-      "Run dimmi on your own Linux server in about 5 minutes. The same MIT code as dimmi Cloud: shared inbox, AI agents and help center. You pay us $0.",
+      "Self-host dimmi on a $7 server. The same MIT code as dimmi Cloud, with the inbox, AI agents, help center, and workflows. You pay us $0.",
     page: SelfHostPage,
     meta: {
       type: "self-host",
       keyword: "self-hosted help desk",
-      answer:
-        "dimmi self-hosts on one Linux server under the MIT license for $0 to dimmi, with the exact same features as dimmi Cloud.",
+      answer: "The self-hosted build runs the same MIT code as dimmi Cloud.",
       author: "frantz-kati",
       published: "2026-11-27",
       updated: "2026-11-27",

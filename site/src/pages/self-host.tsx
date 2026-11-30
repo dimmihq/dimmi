@@ -20,82 +20,46 @@ import { APP_URL, GITHUB_URL } from "../links";
 import { FREE_CONVERSATIONS } from "../pricing/prices";
 import { SERVERS } from "../pricing/servers";
 import { TerminalScene } from "../scenes/terminal-scene";
+import { SDK_COUNT } from "../sdks";
 import { FinalCta } from "../sections/final-cta";
 
 const INSTALL_COMMAND = `curl -fsSL https://github.com/dimmihq/dimmi/releases/latest/download/install.sh \\
   | bash -s -- --domain support.example.com --email ops@example.com`;
 
-const COMPOSE_SNIPPET = `# Pull the published image and compose stack
-git clone https://github.com/dimmihq/dimmi.git
-cd dimmi/deploy/selfhost
-cp .env.example .env
-
-# Run ghcr.io/dimmihq/dimmi with Postgres, Valkey, and Caddy
-docker compose -f compose.yaml up -d`;
-
-const UPGRADE_SNIPPET = `# Check status, back up Postgres, or pull the latest release
-dimmictl status
-dimmictl backup
-dimmictl upgrade`;
-
 const CLOUD_VS_SELF_HOST = [
-  {
-    area: "Codebase and features",
-    selfHosted: "Full MIT codebase: shared inbox, AI agents, procedures, workflows, tickets, SAML SSO, and audit logs.",
-    cloud: "Identical MIT codebase with every feature unlocked on day one.",
-  },
-  {
-    area: "License and monthly fee",
-    selfHosted: "$0 to dimmi forever. You pay only your VPS provider and your own model API bill.",
-    cloud: `${FREE_CONVERSATIONS} free conversations every month, unlimited seats, then pay per conversation.`,
-  },
-  {
-    area: "Hosting and data residency",
-    selfHosted: "Your own Linux server, Postgres database, and local or S3 object storage.",
-    cloud: "Managed European servers (Hetzner and AWS Frankfurt) with automatic backups.",
-  },
-  {
-    area: "Email, Slack, and channels",
-    selfHosted: "Bring your own SMTP/inbound domain, Meta app, and Slack app credentials.",
-    cloud: "Managed inbound/outbound email, one-click Slack and Meta OAuth ready out of the box.",
-  },
-  {
-    area: "AI model keys",
-    selfHosted: "Connect your own OpenAI, Anthropic, or compatible provider keys directly.",
-    cloud: "Use dimmi managed models or plug in your own API keys to drop AI fees to the human rate.",
-  },
-  {
-    area: "Upgrades and TLS",
-    selfHosted: "Caddy renews HTTPS automatically. Run dimmictl upgrade to pull a new release.",
-    cloud: "Zero-downtime releases, monitoring, and security patches handled by our team.",
-  },
+  { area: "Who runs the server", selfHosted: "You", cloud: "We do" },
+  { area: "What you pay dimmi", selfHosted: "$0", cloud: `${FREE_CONVERSATIONS} conversations free each month` },
+  { area: "Features", selfHosted: "Every one, SSO included", cloud: "Every one, SSO included" },
+  { area: "Email, Slack, and Meta", selfHosted: "Your own app credentials", cloud: "Ready to connect" },
+  { area: "AI models", selfHosted: "Your own API keys", cloud: "Ours, or your own keys" },
+  { area: "Upgrades", selfHosted: "dimmictl upgrade", cloud: "We ship them" },
+  { area: "Audit log history", selfHosted: "Kept forever", cloud: "Kept 365 days" },
 ] as const;
 
 const QUESTIONS = [
   {
     question: "What hardware do I need to self-host dimmi?",
     answer:
-      "A single Ubuntu or Debian Linux server with 2 vCPU, 4 GB of RAM, and 40 GB of disk is the minimum. Pick 4 vCPU and 8 GB of RAM if you want attachment malware scanning turned on.",
+      "Ubuntu or Debian with 1 vCPU, 1 GB of RAM, and 1 GB of swap runs a small team. Pick 2 vCPU and 4 GB if you want malware scanning on attachments. That's about $7 a month at Hetzner.",
   },
   {
     question: "How do upgrades and backups work?",
     answer:
-      "The installer includes dimmictl, a small CLI wrapper around the stack. Run dimmictl backup for a Postgres dump and dimmictl upgrade to pull the newest container tag with database migrations.",
+      "The installer adds dimmictl to your server. Run dimmictl backup for a Postgres dump, and dimmictl upgrade to pull the newest release and run its migrations.",
   },
   {
     question: "Is any feature held back from the self-hosted edition?",
-    answer:
-      "No. Self-hosting runs the exact same MIT code as dimmi Cloud. SAML SSO, audit logs, AI procedures, Operator, visual workflows, and all 12 SDKs are included with zero enterprise license key.",
+    answer: `No. Your server runs the same MIT code as dimmi Cloud, so SAML SSO, audit logs, procedures, Operator, workflows, and all ${SDK_COUNT} SDKs come with it. There's no license key to buy.`,
   },
   {
     question: "Can I run dimmi on Kubernetes?",
     answer:
-      "You can deploy the ghcr.io/dimmihq/dimmi image to Kubernetes alongside Postgres and Valkey, and the container exposes /up for probes. There is no public Helm chart today, so most teams start with install.sh or Docker Compose.",
+      "You can. Run the ghcr.io/dimmihq/dimmi image next to Postgres and Valkey, and point your probes at /up. We don't publish a Helm chart yet, so the installer or Docker Compose is the quicker start.",
   },
   {
     question: "How does AI work on a self-hosted server?",
     answer:
-      "Add your own OpenAI, Anthropic, or compatible API key under workspace settings. dimmi calls your model provider straight from your server and never meters or marks up your AI usage.",
+      "Add your OpenAI, Anthropic, or compatible API key in workspace settings. Your server calls the provider directly, and we never see or mark up that usage.",
   },
 ];
 
@@ -176,12 +140,11 @@ export function SelfHostPage() {
             </nav>
             <Tag className="self-center">Self-hosted · MIT</Tag>
             <h1 className="max-w-3xl text-[60px] leading-[1.04] font-medium tracking-[-0.035em] text-balance text-text-primary max-md:text-[46px] max-sm:text-[36px]">
-              Own your customer support stack on one Linux server.
+              Self-host dimmi on a $7 server and pay us nothing.
             </h1>
             <p className="max-w-2xl text-[18px] leading-7 text-pretty text-text-secondary">
-              dimmi self-hosts on one Linux server under the MIT license for $0 to dimmi, with the exact same features
-              as dimmi Cloud. Run the shared inbox, AI agents, help center, and workflows inside your own Postgres
-              database in about 5 minutes.
+              The self-hosted build runs the same MIT code as dimmi Cloud. One command sets up the inbox, AI agents,
+              help center, and workflows on your server in about 5 minutes.
             </p>
             <div className="mt-2 flex flex-wrap justify-center gap-3">
               <ButtonLink href="/docs/self-hosting/" trailingIcon={RiArrowRightLine}>
@@ -196,10 +159,6 @@ export function SelfHostPage() {
                 Star on GitHub
               </ButtonLink>
             </div>
-            <p className="font-mono text-[12px] leading-5 text-text-tertiary">
-              Published <time dateTime="2026-11-27">Nov 27, 2026</time> · Updated{" "}
-              <time dateTime="2026-11-27">Nov 27, 2026</time> · Checked by Frantz Kati
-            </p>
           </div>
           <div className="site-panel relative border-t border-separator-border px-5 py-10 sm:px-12">
             <div className="mx-auto flex max-w-4xl flex-col gap-8">
@@ -215,7 +174,7 @@ export function SelfHostPage() {
       <Section frameClassName="flex flex-col gap-12">
         <Intro
           title="What your server costs each month."
-          body="You pay your hosting provider directly and send dimmi $0. Every size runs the Go app binary, Postgres with pgvector, Valkey, and Caddy with automatic HTTPS."
+          body="You pay your host, and dimmi gets $0. Each size runs dimmi, Postgres, Valkey, and Caddy, which keeps your HTTPS certificate renewed."
         />
         <div className="grid grid-cols-1 gap-6 md:grid-cols-3 [&>*]:min-w-0">
           {SERVERS.map((server, idx) => (
@@ -268,37 +227,11 @@ export function SelfHostPage() {
 
       <Section frameClassName="flex flex-col gap-12">
         <Intro
-          title="Standard containers, zero mystery scripts."
-          body="Prefer running your own Docker Compose stack? Pull ghcr.io/dimmihq/dimmi straight from GitHub Container Registry using deploy/selfhost/compose.yaml."
-        />
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 [&>*]:min-w-0">
-          <div className="overflow-hidden rounded-xl border border-separator-border bg-background-full">
-            <div className="border-b border-separator-border px-4 py-2.5 font-mono text-[12px] tracking-[0.04em] text-text-tertiary uppercase">
-              deploy/selfhost/compose.yaml
-            </div>
-            <Code code={COMPOSE_SNIPPET} />
-          </div>
-          <div className="overflow-hidden rounded-xl border border-separator-border bg-background-full">
-            <div className="border-b border-separator-border px-4 py-2.5 font-mono text-[12px] tracking-[0.04em] text-text-tertiary uppercase">
-              Day-two ops with dimmictl
-            </div>
-            <Code code={UPGRADE_SNIPPET} />
-          </div>
-        </div>
-        <div className="flex flex-wrap items-center gap-6">
-          <MonoLink href="/docs/self-hosting/upgrade/">Upgrade guide</MonoLink>
-          <MonoLink href="/docs/self-hosting/backups/">Backup guide</MonoLink>
-          <MonoLink href="/docs/self-hosting/configuration/">Configuration reference</MonoLink>
-        </div>
-      </Section>
-
-      <Section frameClassName="flex flex-col gap-12">
-        <Intro
-          title="dimmi Cloud vs self-hosted."
-          body="We do not hold back SAML SSO, audit logs, AI procedures, or workflows for paid plans. Pick self-hosting when you want data ownership; pick Cloud when you want us to run the servers."
+          title="Should you self-host or use dimmi Cloud?"
+          body="Both run the same code with every feature. Self-host when you want the data on your own machine, and pick Cloud when you'd rather we ran it."
         />
         <div className="overflow-x-auto rounded-xl border border-separator-border">
-          <table className="w-full min-w-[640px] border-collapse text-left text-[15px] leading-6">
+          <table className="w-full min-w-[560px] table-fixed border-collapse text-left text-[15px] leading-6">
             <thead>
               <tr className="border-b border-separator-border bg-background-secondary-default/60">
                 <th className="px-5 py-3.5 font-mono text-[12px] font-medium tracking-[0.04em] text-text-tertiary uppercase">
@@ -318,7 +251,13 @@ export function SelfHostPage() {
                   <th scope="row" className="px-5 py-4 align-top font-medium text-text-primary">
                     {row.area}
                   </th>
-                  <td className="px-5 py-4 align-top text-text-secondary">{row.selfHosted}</td>
+                  <td className="px-5 py-4 align-top text-text-secondary">
+                    {row.selfHosted === "dimmictl upgrade" ? (
+                      <code className="font-mono text-[14px] text-text-primary">{row.selfHosted}</code>
+                    ) : (
+                      row.selfHosted
+                    )}
+                  </td>
                   <td className="px-5 py-4 align-top text-text-secondary">{row.cloud}</td>
                 </tr>
               ))}
@@ -335,7 +274,7 @@ export function SelfHostPage() {
       <Section frameClassName="flex flex-col gap-12">
         <Intro
           title="The exact workspace you get on day one."
-          body="No watered-down community shell. Your self-hosted server boots straight into the full shared inbox, AI agent studio, workflows, tickets, and help center."
+          body="Your server boots into the whole product: the shared inbox, agent studio, workflows, tickets, and help center, with nothing kept for a paid edition."
         />
         <Panel className="px-5 pt-10 sm:px-10">
           <ProductShot
@@ -348,9 +287,9 @@ export function SelfHostPage() {
           <div className="flex items-start gap-3">
             <RiShieldCheckLine className="mt-0.5 size-5 shrink-0 text-accent-600 dark:text-accent-400" aria-hidden />
             <div>
-              <p className="text-[15px] font-medium text-text-primary">MIT licensed from top to bottom.</p>
+              <p className="text-[15px] font-medium text-text-primary">Read every line before you run it.</p>
               <p className="text-[14px] leading-6 text-text-secondary">
-                Inspect the Go server, React dashboard, and deployment scripts on GitHub before you deploy.
+                The Go server, the React dashboard, and the installer are all MIT licensed and public on GitHub.
               </p>
             </div>
           </div>
