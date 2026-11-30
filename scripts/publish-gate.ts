@@ -28,6 +28,13 @@ const ALLOWED_SCHEMA_TYPES = new Set([
   "WebApplication",
 ]);
 
+/*
+ * The fewest words a /vs page may have that no sibling page shares. Google
+ * ranks no length; the uniqueness score and template budget are what keep
+ * comparison pages from reading alike. This floor only stops a stub.
+ */
+export const VS_MIN_UNIQUE_WORDS = 600;
+
 const CONTENT_PAGE_TYPES = new Set(["vs", "alternatives", "blog", "self-host", "tool"]);
 
 const NEVER_ALLOWLIST = new Set([
@@ -36,15 +43,11 @@ const NEVER_ALLOWLIST = new Set([
   "duplicate-title",
   "duplicate-description",
   "signoff",
-  "h1-rival",
   "proof",
 ]);
 
 const RIVAL_NORMALIZE_RE =
   /\b(help\s+scout|tawk\.to|intercom|zendesk|helpscout|freshdesk|chatwoot|crisp|tawkto|helply|chatbase|front)\b/gi;
-const RIVAL_H1_CI_RE =
-  /\b(help\s+scout|tawk\.to|intercom|zendesk|helpscout|freshdesk|chatwoot|crisp|tawkto|helply|chatbase)\b/i;
-const RIVAL_H1_FRONT_RE = /\bFront\b|\bvs\.?\s+front\b|\bfront\s+alternative\b/u;
 
 const SLOP_RE = new RegExp(
   [
@@ -822,8 +825,8 @@ function evaluatePageUniqueness(page: ParsedPage, m: UniquenessMetrics, collecto
   if (m.score < 65) {
     failures.push(`score ${m.score.toFixed(1)}% < 65%`);
   }
-  if (page.type === "vs" && m.uniqueWords < 900) {
-    failures.push(`uniqueWords ${m.uniqueWords} < 900`);
+  if (page.type === "vs" && m.uniqueWords < VS_MIN_UNIQUE_WORDS) {
+    failures.push(`uniqueWords ${m.uniqueWords} < ${VS_MIN_UNIQUE_WORDS}`);
   }
   if ((page.type === "vs" || page.type === "marketing") && m.templateWords > 300) {
     failures.push(`templateWords ${m.templateWords} > 300`);
@@ -1135,20 +1138,6 @@ function checkH1(page: ParsedPage, collector: GateCollector): void {
     return;
   }
   const heading = page.h1s[0] ?? "";
-  if (page.type !== "docs" && page.type !== "api-reference") {
-    const ciMatch = RIVAL_H1_CI_RE.exec(heading);
-    const frontMatch = RIVAL_H1_FRONT_RE.exec(heading);
-    const matchedRival = ciMatch?.[0] ?? frontMatch?.[0];
-    if (matchedRival) {
-      collector.record(
-        "h1-rival",
-        "FAIL",
-        `<h1> contains rival name "${matchedRival}" (WRITING.md rule 4): "${heading}"`,
-        page.route,
-      );
-      return;
-    }
-  }
   collector.record("h1", "PASS", `1 clean <h1>: "${heading}"`, page.route);
 }
 

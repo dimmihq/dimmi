@@ -201,11 +201,11 @@ export function pageSchemas(route: Route | undefined): Record<string, unknown>[]
     },
   ];
 
-  if (route.path === "/pricing") {
+  if (route.path === "/pricing" || route.path === "/self-host") {
     schemas.push(SOFTWARE_SCHEMA);
   }
 
-  if (route.meta && (route.path === "/vs" || route.path.startsWith("/vs/"))) {
+  if (route.meta) {
     const webPage: Record<string, unknown> = {
       "@context": "https://schema.org",
       "@type": "WebPage",
