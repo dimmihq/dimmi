@@ -41,6 +41,7 @@ import (
 	"github.com/dimmihq/dimmi/app/auth"
 	"github.com/dimmihq/dimmi/app/auth/factors"
 	"github.com/dimmihq/dimmi/app/auth/providers"
+	"github.com/dimmihq/dimmi/app/billing"
 	appbroadcasting "github.com/dimmihq/dimmi/app/broadcasting"
 	"github.com/dimmihq/dimmi/app/channels"
 	"github.com/dimmihq/dimmi/app/contracts"
@@ -78,8 +79,9 @@ ContactExporters what each adds to a customer's export.
 Retention is asked before any purge destroys data. Knowledge is what
 the agent retrieves from, Embeddings builds embedding drivers and
 Vectors is the workspace vector index behind semantic search.
-Entitlements answers what a workspace may have and BillingStatus
-whether it ever paid.
+Entitlements answers what a workspace may have, BillingStatus
+whether it ever paid and CardGate whether its dashboard waits for a
+card.
 EmailChannel is the email channel driver, which also receives inbound
 mail. EmailDomains is what the sending domain actions share.
 Frontend is the browser app's production build and Vite links it, or
@@ -122,6 +124,8 @@ type App struct {
 	Retention             contracts.RetentionGuard
 	Entitlements          contracts.Entitlements
 	BillingStatus         contracts.BillingStatus
+	CardGate              contracts.CardGate
+	Billing               *billing.Billing
 	Knowledge             contracts.Knowledge
 	LLM                   *managers.LLMManager
 	Embeddings            *managers.EmbeddingsManager

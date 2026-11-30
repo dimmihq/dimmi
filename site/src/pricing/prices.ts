@@ -14,41 +14,77 @@
  * each at a typical run.
  */
 
+import book from "../../../resources/billing/price-books/2026-12.json";
+
 export type Band = { upTo: number; ai: number; human: number };
 
-/* Prices in cents for the conversations up to each band's limit. */
-export const BANDS: Band[] = [
-  { upTo: 500, ai: 15, human: 7.5 },
-  { upTo: 1000, ai: 12, human: 6 },
-  { upTo: 2500, ai: 8, human: 2 },
-  { upTo: 5000, ai: 5, human: 1.5 },
-  { upTo: 10000, ai: 5, human: 1 },
-];
+/*
+ * The site shows the price book new workspaces are billed on, in USD or
+ * in naira, which has prices of its own rather than converted ones.
+ * Every price lives in that one file, which the billing code reads too.
+ */
+export type Currency = keyof typeof book.currencies;
+export const CURRENCIES: Currency[] = ["USD", "NGN"];
 
-export const FREE_CONVERSATIONS = 100;
-export const PUBLISHED_LIMIT = 10000;
-export const EMAIL_PER_THOUSAND = 0.5;
+const usd = book.currencies.USD;
+
+/* Prices in cents for the conversations up to each band's limit. */
+export const BANDS: Band[] = usd.bands.map((band) => ({ upTo: band.up_to, ai: band.ai, human: band.human }));
+
+export const FREE_CONVERSATIONS = usd.free_conversations;
+export const PUBLISHED_LIMIT = usd.published_limit;
+export const EMAIL_PER_THOUSAND = usd.email_per_thousand / usd.minor_unit;
 
 /* AI credits: model cost times the markup, with a free allowance in dollars. */
-export const CREDIT_MARKUP = 2;
-export const FREE_CREDITS = 2;
+export const CREDIT_MARKUP = usd.credit_markup;
+export const FREE_CREDITS = usd.free_credits / usd.minor_unit;
 /* Cents a typical run spends on dimmi's model, markup included. */
-export const TYPICAL_OPERATOR_RUN = 5;
+export const TYPICAL_OPERATOR_RUN = usd.typical_operator_run;
 
-/* Dollars for `count` conversations of one type, starting after `skip` free ones. */
-function graduated(count: number, skip: number, price: (band: Band) => number): number {
-  let cents = 0;
+/*
+ * A currency's prices. Band prices and the typical run are in the
+ * currency's minor unit, cents or kobo; the rest in whole units.
+ * perDollar converts a price quoted in dollars, such as a competitor's.
+ */
+export type PriceList = {
+  currency: Currency;
+  bands: Band[];
+  free: number;
+  publishedLimit: number;
+  emailPerThousand: number;
+  freeCredits: number;
+  typicalRun: number;
+  perDollar: number;
+};
+
+export function pricesIn(currency: Currency): PriceList {
+  const c = book.currencies[currency];
+  return {
+    currency,
+    bands: c.bands.map((band) => ({ upTo: band.up_to, ai: band.ai, human: band.human })),
+    free: c.free_conversations,
+    publishedLimit: c.published_limit,
+    emailPerThousand: c.email_per_thousand / c.minor_unit,
+    freeCredits: c.free_credits / c.minor_unit,
+    typicalRun: c.typical_operator_run,
+    perDollar: c.usd_rate / c.minor_unit,
+  };
+}
+
+/* Whole units for `count` conversations of one type, starting after `skip` free ones. */
+function graduated(bands: Band[], count: number, skip: number, price: (band: Band) => number): number {
+  let minor = 0;
   let from = 0;
-  for (const band of BANDS) {
+  for (const band of bands) {
     const inBand = Math.max(0, Math.min(count, band.upTo) - from);
     const free = Math.max(0, Math.min(skip, band.upTo) - from);
-    cents += Math.max(0, inBand - free) * price(band);
+    minor += Math.max(0, inBand - free) * price(band);
     from = band.upTo;
   }
   // Past the published bands, the last band's price holds.
-  const last = BANDS[BANDS.length - 1];
-  cents += Math.max(0, count - Math.max(from, skip)) * price(last);
-  return cents / 100;
+  const last = bands[bands.length - 1];
+  minor += Math.max(0, count - Math.max(from, skip)) * price(last);
+  return minor / 100;
 }
 
 export type Usage = {
@@ -69,7 +105,7 @@ export type Bill = {
   humanCost: number;
   /* What the free 100 saved. */
   waived: number;
-  /* AI credits Operator runs spent, in dollars, before the allowance. */
+  /* AI credits Operator runs spent, in whole units, before the allowance. */
   credits: number;
   /* What the free allowance covered. */
   freeCredits: number;
@@ -78,18 +114,22 @@ export type Bill = {
   custom: boolean;
 };
 
-export function bill(usage: Usage): Bill {
+/* The month's bill, in whole units of the currency: dollars or naira. */
+export function bill(usage: Usage, currency: Currency = "USD"): Bill {
+  const list = pricesIn(currency);
   const ai = Math.round(usage.conversations * usage.aiShare);
   const human = usage.conversations - ai;
   // The free 100 go to AI conversations first, then to human ones.
-  const freeAi = Math.min(ai, FREE_CONVERSATIONS);
-  const freeHuman = Math.min(human, FREE_CONVERSATIONS - freeAi);
+  const freeAi = Math.min(ai, list.free);
+  const freeHuman = Math.min(human, list.free - freeAi);
   const aiPrice = (band: Band) => (usage.ownModel ? band.human : band.ai);
-  const aiCost = graduated(ai, freeAi, aiPrice);
-  const humanCost = graduated(human, freeHuman, (band) => band.human);
-  const waived = graduated(ai, 0, aiPrice) + graduated(human, 0, (band) => band.human) - aiCost - humanCost;
-  const credits = creditCents(usage) / 100;
-  const freeCredits = Math.min(credits, FREE_CREDITS);
+  const aiCost = graduated(list.bands, ai, freeAi, aiPrice);
+  const humanCost = graduated(list.bands, human, freeHuman, (band) => band.human);
+  const waived =
+    graduated(list.bands, ai, 0, aiPrice) + graduated(list.bands, human, 0, (band) => band.human) - aiCost - humanCost;
+  // On the workspace's own key the provider bills the tokens, and dimmi charges nothing.
+  const credits = usage.ownModel ? 0 : (usage.operator * list.typicalRun) / 100;
+  const freeCredits = Math.min(credits, list.freeCredits);
   const creditsCost = credits - freeCredits;
   return {
     ai,
@@ -101,14 +141,8 @@ export function bill(usage: Usage): Bill {
     freeCredits,
     creditsCost,
     total: aiCost + humanCost + creditsCost,
-    custom: ai > PUBLISHED_LIMIT || human > PUBLISHED_LIMIT,
+    custom: ai > list.publishedLimit || human > list.publishedLimit,
   };
-}
-
-/* Cents of AI credits a month's Operator runs spend, at a typical run. */
-function creditCents(usage: Usage): number {
-  // On the workspace's own key the provider bills the tokens, and dimmi charges nothing.
-  return usage.ownModel ? 0 : usage.operator * TYPICAL_OPERATOR_RUN;
 }
 
 export function dollars(value: number): string {
@@ -125,4 +159,17 @@ export function dollars(value: number): string {
 
 export function cents(value: number): string {
   return `${value % 1 === 0 ? value : value.toFixed(1)}¢`;
+}
+
+/* An amount in whole units of the currency, as the site shows it. */
+export function money(value: number, currency: Currency): string {
+  if (currency === "USD") {
+    return dollars(value);
+  }
+  return `₦${Math.round(value).toLocaleString("en-US")}`;
+}
+
+/* A per-conversation or per-run price, given in the currency's minor unit. */
+export function unitPrice(minor: number, currency: Currency): string {
+  return currency === "USD" ? cents(minor) : money(minor / 100, currency);
 }

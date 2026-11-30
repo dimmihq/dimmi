@@ -30,6 +30,7 @@ import (
 
 	"github.com/dimmihq/dimmi/app/actions/audiences"
 	"github.com/dimmihq/dimmi/app/auth/authz"
+	"github.com/dimmihq/dimmi/app/contracts"
 	"github.com/dimmihq/dimmi/app/exceptions"
 	"github.com/dimmihq/dimmi/app/models"
 	"github.com/dimmihq/dimmi/config"
@@ -93,6 +94,7 @@ type Broadcasts struct {
 	Senders   map[string]Sender
 	Links     Links
 	Series    SeriesHook
+	Cards     contracts.CardGate
 }
 
 /*

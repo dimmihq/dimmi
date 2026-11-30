@@ -60,6 +60,7 @@ type Config struct {
 
 	Services     ServicesConfig     `koanf:"services"`
 	Integrations IntegrationsConfig `koanf:"integrations"`
+	Billing      BillingConfig      `koanf:"billing"`
 }
 
 /*

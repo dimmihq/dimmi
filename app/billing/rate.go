@@ -1,0 +1,270 @@
+package billing
+
+import (
+	"fmt"
+	"math"
+	"strconv"
+	"strings"
+)
+
+/*
+Usage is what a workspace used in a period, counted by the published
+rules. Conversations are units: AIManaged on dimmi's models, AIOwn on
+the workspace's own key (priced at the human rate), Human with no AI
+reply; the Extra counts are the further units every 10 AI replies add.
+CreditCostMicros is what Operator runs, routines and simulations cost on
+dimmi's models, in US dollar micros. Emails are broadcast and series
+sends.
+*/
+type Usage struct {
+	AIManaged        int64
+	AIOwn            int64
+	Human            int64
+	AIManagedExtra   int64
+	AIOwnExtra       int64
+	CreditRuns       int64
+	CreditCostMicros int64
+	Emails           int64
+}
+
+/*
+Conversations counts every conversation the usage holds, AI and human,
+the count the month's free conversations come off.
+*/
+func (u Usage) Conversations() int64 {
+	return u.AIManaged + u.AIOwn + u.Human
+}
+
+/*
+LineKind names what a bill line is for.
+*/
+type LineKind string
+
+/*
+The kinds of bill line.
+*/
+const (
+	LineConversationsAI    LineKind = "conversations_ai"
+	LineConversationsHuman LineKind = "conversations_human"
+	LineFreeConversations  LineKind = "free_conversations"
+	LineCredits            LineKind = "credits"
+	LineFreeCredits        LineKind = "free_credits"
+	LineEmail              LineKind = "email"
+	LineCarried            LineKind = "carried"
+)
+
+/*
+Line is one line of a bill: what it is, how many, at what rate, and the
+amount in the currency's minor unit. A free allowance is a line of its
+own with a negative amount, so the lines add up to the total.
+*/
+type Line struct {
+	Kind        LineKind
+	Description string
+	Quantity    int64
+	Rate        string
+	AmountMinor int64
+}
+
+/*
+Bill is a period's usage rated on prices: its lines and their total.
+*/
+type Bill struct {
+	Currency Currency
+	Lines    []Line
+	Total    int64
+}
+
+/*
+Rate prices the usage on the prices in the currency. Conversations are
+graduated like tax brackets, AI and human each up their own bands, and
+the free conversations go to AI first, then human. AI units on the
+workspace's own key follow the AI units on dimmi's models up the AI
+bands, at the human price.
+*/
+func Rate(currency Currency, prices Prices, usage Usage) Bill {
+	bill := Bill{Currency: currency}
+	bill.conversations(prices, usage)
+	bill.credits(prices, usage)
+	bill.email(prices, usage)
+
+	return bill
+}
+
+/*
+conversations adds the conversation lines: each band a run of units
+falls in, then the free conversations.
+*/
+func (b *Bill) conversations(prices Prices, usage Usage) {
+	managed := usage.AIManaged + usage.AIManagedExtra
+	own := usage.AIOwn + usage.AIOwnExtra
+	freeAI := min(managed+own, prices.FreeConversations)
+	freeHuman := min(usage.Human, prices.FreeConversations-freeAI)
+
+	b.ladder(prices, ladder{
+		from: 0, count: managed, free: freeAI, ai: true, kind: LineConversationsAI,
+		label: "AI conversations",
+	})
+	b.ladder(prices, ladder{
+		from: managed, count: own, free: freeAI, kind: LineConversationsAI,
+		label: "AI conversations on your own key",
+	})
+	b.ladder(prices, ladder{
+		from: 0, count: usage.Human, free: freeHuman, kind: LineConversationsHuman,
+		label: "Human conversations",
+	})
+
+	if free := freeAI + freeHuman; free > 0 {
+		b.add(Line{
+			Kind:        LineFreeConversations,
+			Description: fmt.Sprintf("First %d conversations, free every month", prices.FreeConversations),
+			Quantity:    free,
+			Rate:        "free",
+		})
+	}
+}
+
+/*
+ladder is a run of units up a ladder of bands: where it starts, how many,
+how many of the lowest positions are free, whether it is priced at the AI
+rate, and how its lines read.
+*/
+type ladder struct {
+	from, count, free int64
+	ai                bool
+	kind              LineKind
+	label             string
+}
+
+func (b *Bill) ladder(prices Prices, l ladder) {
+	for _, slice := range slices(prices, l.from, l.count, l.free) {
+		rate := slice.band.Human
+		if l.ai {
+			rate = slice.band.AI
+		}
+
+		b.add(Line{
+			Kind:        l.kind,
+			Description: l.label + ", " + slice.label,
+			Quantity:    slice.count,
+			Rate:        money(b.Currency, prices, rate),
+			AmountMinor: int64(math.Round(float64(slice.count) * rate)),
+		})
+	}
+}
+
+/*
+credits adds what Operator and simulation runs cost, times the markup, in
+the bill's currency, and the free allowance.
+*/
+func (b *Bill) credits(prices Prices, usage Usage) {
+	if usage.CreditCostMicros <= 0 {
+		return
+	}
+
+	credits := int64(math.Round(float64(usage.CreditCostMicros) * prices.CreditMarkup *
+		float64(prices.UsdRate) / 1e6))
+	b.add(Line{
+		Kind:        LineCredits,
+		Description: fmt.Sprintf("AI credits, %d Operator and simulation runs", usage.CreditRuns),
+		Quantity:    usage.CreditRuns,
+		AmountMinor: credits,
+	})
+
+	if free := min(credits, prices.FreeCredits); free > 0 {
+		allowance := money(b.Currency, prices, float64(prices.FreeCredits))
+		b.add(Line{
+			Kind:        LineFreeCredits,
+			Description: "First " + allowance + " of AI credits, free every month",
+			AmountMinor: -free,
+		})
+	}
+}
+
+/*
+email adds broadcast and series sends, priced per thousand.
+*/
+func (b *Bill) email(prices Prices, usage Usage) {
+	if usage.Emails <= 0 {
+		return
+	}
+
+	b.add(Line{
+		Kind:        LineEmail,
+		Description: "Broadcast and series emails",
+		Quantity:    usage.Emails,
+		Rate:        money(b.Currency, prices, float64(prices.EmailPerThousand)) + " per 1,000",
+		AmountMinor: int64(math.Round(float64(usage.Emails) * float64(prices.EmailPerThousand) / 1000)),
+	})
+}
+
+func (b *Bill) add(line Line) {
+	b.Lines = append(b.Lines, line)
+	b.Total += line.AmountMinor
+}
+
+/*
+slice is the part of a run of units that falls in one band.
+*/
+type slice struct {
+	band  Band
+	label string
+	count int64
+}
+
+/*
+slices splits the units at positions from+1 to from+count of a ladder
+across the bands, leaving out the first free positions. Past the last
+band, its price holds.
+*/
+func slices(prices Prices, from, count, free int64) []slice {
+	var out []slice
+
+	start := max(from, free)
+	end := from + count
+	lower := int64(0)
+
+	for i, band := range prices.Bands {
+		upper := band.UpTo
+		if i == len(prices.Bands)-1 {
+			upper = math.MaxInt64
+		}
+
+		first, last := max(start, lower)+1, min(end, upper)
+		if n := last - first + 1; n > 0 {
+			out = append(out, slice{band: band, label: thousands(first) + "–" + thousands(last), count: n})
+		}
+
+		lower = band.UpTo
+	}
+
+	return out
+}
+
+/*
+money writes an amount in the currency's minor unit for a reader, such
+as $0.15, 7.5¢ as $0.075, or ₦100.
+*/
+func money(currency Currency, prices Prices, minor float64) string {
+	major := minor / float64(prices.MinorUnit)
+	symbol := "$"
+	if currency == NGN {
+		symbol = "₦"
+	}
+
+	text := strconv.FormatFloat(major, 'f', -1, 64)
+	if whole, fraction, ok := strings.Cut(text, "."); ok && len(fraction) == 1 {
+		text = whole + "." + fraction + "0"
+	}
+
+	return symbol + text
+}
+
+func thousands(n int64) string {
+	text := strconv.FormatInt(n, 10)
+	for i := len(text) - 3; i > 0; i -= 3 {
+		text = text[:i] + "," + text[i:]
+	}
+
+	return text
+}

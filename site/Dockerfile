@@ -16,6 +16,7 @@ RUN corepack enable
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 RUN pnpm install --frozen-lockfile --ignore-scripts
 COPY resources/js resources/js
+COPY resources/billing resources/billing
 COPY tsconfig.json ./
 COPY tests/contracts/api_v1.openapi.json tests/contracts/
 COPY scripts/generate-sitemap.ts scripts/generate-llms.ts scripts/

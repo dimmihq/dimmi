@@ -144,7 +144,7 @@ func (q *Queries) LockConversation(ctx context.Context, arg LockConversationPara
 }
 
 const lockExpiredSnoozes = `-- name: LockExpiredSnoozes :many
-SELECT id, workspace_id, number, inbox_id, channel_connection_id, contact_id, subject, status, spam, assignee_member_id, assignee_team_id, ai_state, snoozed_until, external_thread_key, source, first_customer_message_at, last_customer_message_at, first_reply_at, last_reply_at, last_message_at, closed_at, message_count, deleted_at, created_at, updated_at, ai_reply_count, ai_cost_micros, ai_language, ai_handed_off_at, ai_handoff_reason, merged_into_id, is_test, previous_conversation_id, assignment_wait_reason, assignment_waiting_since, waiting_since, last_activity_at, last_message_id, search, priority, workflow_run_id, ai_mode, ai_memory, ai_agent_id, ai_transferred_from_ids FROM conversations
+SELECT id, workspace_id, number, inbox_id, channel_connection_id, contact_id, subject, status, spam, assignee_member_id, assignee_team_id, ai_state, snoozed_until, external_thread_key, source, first_customer_message_at, last_customer_message_at, first_reply_at, last_reply_at, last_message_at, closed_at, message_count, deleted_at, created_at, updated_at, ai_reply_count, ai_cost_micros, ai_language, ai_handed_off_at, ai_handoff_reason, merged_into_id, is_test, previous_conversation_id, assignment_wait_reason, assignment_waiting_since, waiting_since, last_activity_at, last_message_id, search, priority, workflow_run_id, ai_mode, ai_memory, ai_agent_id, ai_transferred_from_ids, company_id FROM conversations
 WHERE workspace_id = $1 AND status = 'snoozed' AND deleted_at IS NULL
   AND snoozed_until <= $2::timestamptz
 ORDER BY snoozed_until, id
@@ -216,6 +216,7 @@ func (q *Queries) LockExpiredSnoozes(ctx context.Context, arg LockExpiredSnoozes
 			&i.AiMemory,
 			&i.AiAgentID,
 			&i.AiTransferredFromIds,
+			&i.CompanyID,
 		); err != nil {
 			return nil, err
 		}
