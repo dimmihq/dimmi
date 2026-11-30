@@ -95,6 +95,7 @@ import { Route as DCustomersListsCompaniesIndexRouteImport } from './routes/d/cu
 import { Route as DRoutinesRoutineRunsRunRouteImport } from './routes/d/routines/$routine/runs/$run'
 import { Route as DRoutinesRoutineThreadsThreadRouteImport } from './routes/d/routines/$routine/threads/$thread'
 import { Route as DSeriesSeriesComposeStepRouteImport } from './routes/d/series/$series_.compose.$step'
+import { Route as DSettingsBillingInvoicesInvoiceRouteImport } from './routes/d/settings/billing.invoices.$invoice'
 import { Route as DSettingsEmailAddressesAddressRouteImport } from './routes/d/settings/email.addresses.$address'
 import { Route as DSettingsEmailDomainsDomainRouteImport } from './routes/d/settings/email.domains.$domain'
 import { Route as DSettingsIntegrationsFacebookChannelRouteImport } from './routes/d/settings/integrations.facebook_.$channel'
@@ -546,6 +547,12 @@ const DSeriesSeriesComposeStepRoute =
     path: '/series/$series/compose/$step',
     getParentRoute: () => DRouteRoute,
   } as any)
+const DSettingsBillingInvoicesInvoiceRoute =
+  DSettingsBillingInvoicesInvoiceRouteImport.update({
+    id: '/settings/billing/invoices/$invoice',
+    path: '/settings/billing/invoices/$invoice',
+    getParentRoute: () => DRouteRoute,
+  } as any)
 const DSettingsEmailAddressesAddressRoute =
   DSettingsEmailAddressesAddressRouteImport.update({
     id: '/settings/email/addresses/$address',
@@ -667,6 +674,7 @@ export interface FileRoutesByFullPath {
   '/d/routines/$routine/runs/$run': typeof DRoutinesRoutineRunsRunRoute
   '/d/routines/$routine/threads/$thread': typeof DRoutinesRoutineThreadsThreadRoute
   '/d/series/$series/compose/$step': typeof DSeriesSeriesComposeStepRoute
+  '/d/settings/billing/invoices/$invoice': typeof DSettingsBillingInvoicesInvoiceRoute
   '/d/settings/email/addresses/$address': typeof DSettingsEmailAddressesAddressRoute
   '/d/settings/email/domains/$domain': typeof DSettingsEmailDomainsDomainRoute
   '/d/settings/integrations/facebook/$channel': typeof DSettingsIntegrationsFacebookChannelRoute
@@ -752,6 +760,7 @@ export interface FileRoutesByTo {
   '/d/routines/$routine/runs/$run': typeof DRoutinesRoutineRunsRunRoute
   '/d/routines/$routine/threads/$thread': typeof DRoutinesRoutineThreadsThreadRoute
   '/d/series/$series/compose/$step': typeof DSeriesSeriesComposeStepRoute
+  '/d/settings/billing/invoices/$invoice': typeof DSettingsBillingInvoicesInvoiceRoute
   '/d/settings/email/addresses/$address': typeof DSettingsEmailAddressesAddressRoute
   '/d/settings/email/domains/$domain': typeof DSettingsEmailDomainsDomainRoute
   '/d/settings/integrations/facebook/$channel': typeof DSettingsIntegrationsFacebookChannelRoute
@@ -847,6 +856,7 @@ export interface FileRoutesById {
   '/d/routines/$routine/runs/$run': typeof DRoutinesRoutineRunsRunRoute
   '/d/routines/$routine/threads/$thread': typeof DRoutinesRoutineThreadsThreadRoute
   '/d/series/$series_/compose/$step': typeof DSeriesSeriesComposeStepRoute
+  '/d/settings/billing/invoices/$invoice': typeof DSettingsBillingInvoicesInvoiceRoute
   '/d/settings/email/addresses/$address': typeof DSettingsEmailAddressesAddressRoute
   '/d/settings/email/domains/$domain': typeof DSettingsEmailDomainsDomainRoute
   '/d/settings/integrations/facebook_/$channel': typeof DSettingsIntegrationsFacebookChannelRoute
@@ -942,6 +952,7 @@ export interface FileRouteTypes {
     | '/d/routines/$routine/runs/$run'
     | '/d/routines/$routine/threads/$thread'
     | '/d/series/$series/compose/$step'
+    | '/d/settings/billing/invoices/$invoice'
     | '/d/settings/email/addresses/$address'
     | '/d/settings/email/domains/$domain'
     | '/d/settings/integrations/facebook/$channel'
@@ -1027,6 +1038,7 @@ export interface FileRouteTypes {
     | '/d/routines/$routine/runs/$run'
     | '/d/routines/$routine/threads/$thread'
     | '/d/series/$series/compose/$step'
+    | '/d/settings/billing/invoices/$invoice'
     | '/d/settings/email/addresses/$address'
     | '/d/settings/email/domains/$domain'
     | '/d/settings/integrations/facebook/$channel'
@@ -1121,6 +1133,7 @@ export interface FileRouteTypes {
     | '/d/routines/$routine/runs/$run'
     | '/d/routines/$routine/threads/$thread'
     | '/d/series/$series_/compose/$step'
+    | '/d/settings/billing/invoices/$invoice'
     | '/d/settings/email/addresses/$address'
     | '/d/settings/email/domains/$domain'
     | '/d/settings/integrations/facebook_/$channel'
@@ -1743,6 +1756,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DSeriesSeriesComposeStepRouteImport
       parentRoute: typeof DRouteRoute
     }
+    '/d/settings/billing/invoices/$invoice': {
+      id: '/d/settings/billing/invoices/$invoice'
+      path: '/settings/billing/invoices/$invoice'
+      fullPath: '/d/settings/billing/invoices/$invoice'
+      preLoaderRoute: typeof DSettingsBillingInvoicesInvoiceRouteImport
+      parentRoute: typeof DRouteRoute
+    }
     '/d/settings/email/addresses/$address': {
       id: '/d/settings/email/addresses/$address'
       path: '/settings/email/addresses/$address'
@@ -1958,6 +1978,7 @@ interface DRouteRouteChildren {
   DRoutinesRoutineRunsRunRoute: typeof DRoutinesRoutineRunsRunRoute
   DRoutinesRoutineThreadsThreadRoute: typeof DRoutinesRoutineThreadsThreadRoute
   DSeriesSeriesComposeStepRoute: typeof DSeriesSeriesComposeStepRoute
+  DSettingsBillingInvoicesInvoiceRoute: typeof DSettingsBillingInvoicesInvoiceRoute
   DSettingsEmailAddressesAddressRoute: typeof DSettingsEmailAddressesAddressRoute
   DSettingsEmailDomainsDomainRoute: typeof DSettingsEmailDomainsDomainRoute
   DSettingsIntegrationsFacebookChannelRoute: typeof DSettingsIntegrationsFacebookChannelRoute
@@ -2013,6 +2034,7 @@ const DRouteRouteChildren: DRouteRouteChildren = {
   DRoutinesRoutineRunsRunRoute: DRoutinesRoutineRunsRunRoute,
   DRoutinesRoutineThreadsThreadRoute: DRoutinesRoutineThreadsThreadRoute,
   DSeriesSeriesComposeStepRoute: DSeriesSeriesComposeStepRoute,
+  DSettingsBillingInvoicesInvoiceRoute: DSettingsBillingInvoicesInvoiceRoute,
   DSettingsEmailAddressesAddressRoute: DSettingsEmailAddressesAddressRoute,
   DSettingsEmailDomainsDomainRoute: DSettingsEmailDomainsDomainRoute,
   DSettingsIntegrationsFacebookChannelRoute:

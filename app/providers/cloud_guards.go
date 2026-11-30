@@ -58,6 +58,10 @@ func checkCloudProduction(app *appconfig.Config, cfg *foundation.Config) error {
 		add("app.url", "must be a public https URL")
 	}
 
+	if paystack := app.Billing.Paystack; !paystack.Configured() || paystack.WebhookSecret == "" {
+		add("billing.paystack", "needs a secret key and a webhook secret, or workspaces are never charged")
+	}
+
 	return errors.Join(problems...)
 }
 

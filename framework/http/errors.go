@@ -328,6 +328,7 @@ func kindStatuses() map[fault.Kind]int {
 		fault.RateLimited:      http.StatusTooManyRequests,
 		fault.FailedDependency: http.StatusFailedDependency,
 		fault.Unavailable:      http.StatusServiceUnavailable,
+		fault.PaymentRequired:  http.StatusPaymentRequired,
 		fault.Internal:         http.StatusInternalServerError,
 	}
 }

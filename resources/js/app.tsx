@@ -16,6 +16,7 @@ import { createRoot } from "react-dom/client";
 import { LocaleRoot } from "./features/shell/locale-root";
 import { RouteError } from "./features/shell/route-error";
 import { syncTheme } from "./features/theme/theme-sync";
+import { ApiError } from "./lib/api/client";
 import { startReporting, startTracing } from "./lib/errors";
 import "./lib/i18n";
 import { workspaceAddress } from "./features/shell/workspace";
@@ -24,7 +25,16 @@ import { routeTree } from "./route-tree.gen";
 startReporting();
 syncTheme();
 
-const queryClient = new QueryClient({ defaultOptions: { queries: { refetchOnWindowFocus: false } } });
+// A workspace waiting for a card refuses every read until one is added,
+// so trying again only repeats the refusal.
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      refetchOnWindowFocus: false,
+      retry: (failures, error) => !(error instanceof ApiError && error.status === 402) && failures < 3,
+    },
+  },
+});
 const router = createRouter({
   routeTree,
   context: { queryClient },

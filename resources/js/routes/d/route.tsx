@@ -4,6 +4,7 @@ import { AccessRequired } from "@/features/auth/access-required";
 import { PageOutlet } from "@/features/layout/page-outlet";
 import { AppShell } from "@/features/shell/app-shell";
 import { NotAMember } from "@/features/shell/not-a-member";
+import { PageGuard } from "@/features/shell/page-guard";
 import { addressed, showSlug } from "@/features/shell/workspace";
 import { workspaceQuery } from "@/lib/api/workspace";
 import { currentUser } from "@/lib/session";
@@ -49,7 +50,9 @@ function SignedInApp() {
         <NotAMember slug={missing} />
       ) : (
         <AccessRequired>
-          <PageOutlet className="flex h-full min-w-0 flex-1" />
+          <PageGuard>
+            <PageOutlet className="flex h-full min-w-0 flex-1" />
+          </PageGuard>
         </AccessRequired>
       )}
     </AppShell>
