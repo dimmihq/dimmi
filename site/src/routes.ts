@@ -393,6 +393,48 @@ export const routes: Route[] = [
     },
   },
   {
+    path: "/vs/front",
+    title: "dimmi vs Front: open-source Front alternative",
+    description:
+      "dimmi vs Front: free seats instead of $25 to $105 each, every channel on every plan, WhatsApp with no 20% fee, and AI from $0.06 a conversation.",
+    ogImage: "/og/vs-front.png",
+    load: () => import("./pages/vs/front").then((m) => m.VsFrontPage),
+    meta: {
+      type: "vs",
+      status: "published",
+      published: "2026-11-27",
+      updated: "2026-11-27",
+      author: "frantz-kati",
+      reviewedBy: "frantz-kati",
+      reviewedOn: "2026-11-27",
+      keyword: "front alternative",
+      answer: "Front charges $25 to $105 a seat and keeps Starter to 10 seats and one channel type.",
+      proof: ["/shots/channel-email-thread-light.webp", "/shots/inbox-light.webp"],
+      rivals: [{ name: "Front", checkedOn: "2026-11-27", source: "https://front.com/pricing" }],
+    },
+  },
+  {
+    path: "/vs/freshdesk",
+    title: "dimmi vs Freshdesk: open-source Freshdesk alternative",
+    description:
+      "dimmi vs Freshdesk: free seats instead of $19 to $89 each, AI per conversation instead of $49 session packs, and MCP actions and audit logs included.",
+    ogImage: "/og/vs-freshdesk.png",
+    load: () => import("./pages/vs/freshdesk").then((m) => m.VsFreshdeskPage),
+    meta: {
+      type: "vs",
+      status: "published",
+      published: "2026-11-27",
+      updated: "2026-11-27",
+      author: "frantz-kati",
+      reviewedBy: "frantz-kati",
+      reviewedOn: "2026-11-27",
+      keyword: "freshdesk alternative",
+      answer: "Freshdesk charges $19 to $89 a seat, then $49 for every 100 AI sessions past the first 500.",
+      proof: ["/shots/procedure-hero-light.webp", "/shots/vs-sla-light.webp"],
+      rivals: [{ name: "Freshdesk", checkedOn: "2026-11-27", source: "https://www.freshworks.com/freshdesk/pricing/" }],
+    },
+  },
+  {
     path: "/terms",
     title: "Terms of Service | dimmi",
     description:

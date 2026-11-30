@@ -333,11 +333,19 @@ function Comparison() {
         </a>
         ,{" "}
         <a href="/vs/crisp" className="underline underline-offset-4 hover:text-text-secondary">
-          dimmi vs Crisp
+          Crisp
         </a>
         ,{" "}
         <a href="/vs/tawk-to" className="underline underline-offset-4 hover:text-text-secondary">
-          dimmi vs Tawk.to
+          tawk.to
+        </a>
+        ,{" "}
+        <a href="/vs/front" className="underline underline-offset-4 hover:text-text-secondary">
+          Front
+        </a>
+        ,{" "}
+        <a href="/vs/freshdesk" className="underline underline-offset-4 hover:text-text-secondary">
+          Freshdesk
         </a>
         , or{" "}
         <a href="/vs" className="underline underline-offset-4 hover:text-text-secondary">

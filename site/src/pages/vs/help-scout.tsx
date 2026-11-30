@@ -80,12 +80,12 @@ const QUESTIONS = [
   {
     question: "Can the AI do more than answer from our docs?",
     answer:
-      "It can. Link your API or an MCP server and the agent can look up an order or process a refund, asking a teammate to approve anything it can't undo.",
+      "It can. Hook up your API or an MCP server, and the agent will check an order's status or issue a refund, pausing for a teammate's okay before anything it can't reverse.",
   },
   {
     question: "Can you help us switch from Help Scout?",
     answer:
-      "We'd be glad to, at no cost. Message us in the chat on this page, mention Help Scout, and we'll plan the move with you.",
+      "We'd be glad to, at no cost. Write to us from this page, mention Help Scout, and we'll sort out the move together.",
   },
 ];
 
@@ -94,7 +94,7 @@ export function VsHelpScoutPage() {
     <VsPage
       rival="Help Scout"
       title="A friendly shared inbox, without paying for every user."
-      lede="Help Scout charges $25 to $75 a user, plus $0.75 each time Envoy resolves a chat. dimmi gives everyone a seat and prices AI at $0.06 to $0.10 a conversation."
+      lede="Help Scout charges $25 to $75 a user, plus $0.75 each time Envoy resolves a chat. With dimmi, every user is free, and each AI conversation costs $0.06 to $0.10."
       checks={["Unlimited users", "Unlimited inboxes", "AI for cents a chat"]}
       table={{
         title: "Help Scout and dimmi, side by side.",

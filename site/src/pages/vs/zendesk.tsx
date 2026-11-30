@@ -61,7 +61,7 @@ const QUESTIONS = [
   {
     question: "Is Operator the same as Copilot?",
     answer:
-      "They do similar jobs: summing up tickets and drafting replies. Operator can also answer questions about your workspace and propose changes you approve. It comes with every seat, where Copilot is $50 a seat on top.",
+      "They do similar jobs: summing up tickets and drafting replies. Operator can also answer questions about your workspace and propose changes you approve. Zendesk adds $50 per agent for Copilot; Operator ships with dimmi at no charge.",
   },
   {
     question: "Do customers have to talk to the AI?",
@@ -99,7 +99,7 @@ export function VsZendeskPage() {
     <VsPage
       rival="Zendesk"
       title="A Zendesk alternative where seats are free and AI costs cents."
-      lede="Zendesk charges $55 to $115 a seat, then $1.50 to $2 for each AI resolution. dimmi gives everyone a seat for free and prices AI at $0.06 to $0.10 a conversation."
+      lede="Zendesk charges $55 to $115 a seat, then $1.50 to $2 for each AI resolution. On dimmi seats cost nothing, and an AI conversation runs $0.06 to $0.10."
       checks={["Unlimited seats", "AI from 6 cents a chat", "Operator for every teammate"]}
       table={{
         title: "Zendesk and dimmi, feature for feature.",
@@ -143,17 +143,17 @@ export function VsZendeskPage() {
       }}
       move={{
         title: "Leave Zendesk with free help from our team.",
-        body: "Tell us how your Zendesk is set up and we'll plan the switch with you, from ticket fields to help center articles.",
+        body: "Describe your Zendesk setup, from ticket fields to help center articles, and our team maps out the switch.",
         ask: "I need help moving from Zendesk.",
         steps: [
           {
             title: "Tell us your setup",
             body: "Our agent asks about your plans, channels, and the triggers you rely on.",
           },
-          { title: "Plan it together", body: "We match your groups, views, and articles to their places in dimmi." },
+          { title: "Plan it together", body: "Your groups, views, and articles each get a matching home in dimmi." },
           {
             title: "Cut over in your time",
-            body: "Run both while your team gets used to dimmi, then move your channels.",
+            body: "Keep both open for a while, and switch channels over once agents feel at home.",
           },
         ],
       }}
@@ -163,7 +163,7 @@ export function VsZendeskPage() {
         { href: "/vs/help-scout", rival: "Help Scout" },
         { href: "/vs/chatwoot", rival: "Chatwoot" },
       ]}
-      closing="Give every teammate a seat and pay cents for AI."
+      closing="Seats for the whole team, and AI that costs cents."
     />
   );
 }

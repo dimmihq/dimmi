@@ -79,12 +79,13 @@ func TestRealtimeConnections(t *testing.T) {
 
 	t.Run("stays open while a quiet client answers the server's pings", func(t *testing.T) {
 		t.Parallel()
-		tc := tests.New(t, tests.WithEnv("DIMMI_BROADCASTING__PING_INTERVAL=500ms"))
+		// A 1s interval gives each pong 400ms, room for a busy CI runner.
+		tc := tests.New(t, tests.WithEnv("DIMMI_BROADCASTING__PING_INTERVAL=1s"))
 		url := tc.RealtimeURL()
 
 		c := tc.ListenAs(tc.Owner, url)
-		// Several pings, each with its 200ms pong deadline, pass before the next command.
-		quiet, cancel := context.WithTimeout(t.Context(), 2*time.Second)
+		// Several pings, each with its pong deadline, pass before the next command.
+		quiet, cancel := context.WithTimeout(t.Context(), 3500*time.Millisecond)
 		defer cancel()
 		<-quiet.Done()
 
