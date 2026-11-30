@@ -14,7 +14,7 @@ const pages = new Map<string, string>([
   ["dimmi vs Intercom", "/vs/intercom"],
   ["Pricing comparison", "/pricing#compare"],
   ["Cost calculator", "/pricing#calculator"],
-  ["Self-host", "/#self-host"],
+  ["Self-host", "/self-host"],
   ["dimmi Cloud", `${APP_URL}/signup`],
   ["Docs", "/docs"],
   ["API reference", "/docs/api-reference"],
