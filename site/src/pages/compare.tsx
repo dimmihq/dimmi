@@ -479,14 +479,14 @@ const matrixGroups: { title: string; rows: MatrixRow[] }[] = [
       },
       {
         feature: "AI support pricing",
-        dimmi: { status: "yes", label: "10¢ to 6¢ / chat" },
+        dimmi: { status: "yes", label: "15¢ to 5¢ / chat" },
         helply: { status: "no", label: "$1 / ticket" },
         chatbase: { status: "partial", label: "Credit tiers" },
         intercom: { status: "no", label: "$0.99 / res" },
       },
       {
         feature: "Bring your own model keys",
-        dimmi: { status: "yes", label: "Save 50% to 83%" },
+        dimmi: { status: "yes", label: "Save 50% to 80%" },
         helply: { status: "no", label: "No" },
         chatbase: { status: "no", label: "No" },
         intercom: { status: "no", label: "No" },

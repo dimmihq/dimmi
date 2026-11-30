@@ -31,5 +31,6 @@ func operatorCommands(a *app.App) []foundation.Command {
 		WorkspacePurgeCommand{App: a},
 		TokenCreateCommand{App: a},
 		AIToolLayerCommand{App: a},
+		BillingCloseMonthCommand{App: a},
 	}
 }

@@ -33,6 +33,8 @@ export function Range({
   freeUpTo?: number;
   format?: Intl.NumberFormatOptions;
 }) {
+  // A share can't pass 100%; volumes can be typed past the slider's end.
+  const limit = format?.unit === "percent" ? max : max * 10;
   const toSlider = (v: number) => (curve ? Math.round(Math.sqrt(v / max) * STEPS) : v);
   const fromSlider = (s: number) => {
     if (!curve) {
@@ -50,19 +52,33 @@ export function Range({
           <span className="text-[15px] leading-6 font-medium text-text-primary">{label}</span>
           {hint ? <span className="text-[14px] leading-5 text-text-secondary">{hint}</span> : null}
         </div>
-        <NumberField
-          aria-label={label}
-          value={value}
-          onChange={(v) => onChange(Number.isNaN(v) ? 0 : v)}
-          minValue={0}
-          maxValue={max * 10}
-          step={step}
-          formatOptions={format}
-          size="small"
-          hideSteppers
+        {/*
+         * The field only commits on Enter or blur, so the estimate also
+         * follows each keystroke; otherwise a typed value looks set while the
+         * bill still prices the old one.
+         */}
+        <div
           className="w-28 shrink-0"
-          fieldClassName="text-end tabular-nums"
-        />
+          onInput={(event) => {
+            const typed = Number((event.target as HTMLInputElement).value.replace(/[^\d.]/g, ""));
+            if (Number.isFinite(typed)) {
+              onChange(Math.min(typed, limit));
+            }
+          }}
+        >
+          <NumberField
+            aria-label={label}
+            value={value}
+            onChange={(v) => onChange(Number.isNaN(v) ? 0 : v)}
+            minValue={0}
+            maxValue={limit}
+            step={step}
+            formatOptions={format}
+            size="small"
+            hideSteppers
+            fieldClassName="text-end tabular-nums"
+          />
+        </div>
       </div>
       <Slider
         aria-label={label}

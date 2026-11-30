@@ -5519,6 +5519,494 @@
         ],
         "type": "object"
       },
+      "BillingAccount": {
+        "additionalProperties": false,
+        "properties": {
+          "address": {
+            "description": "The postal address invoices print, as lines of text. Empty prints none.",
+            "type": "string"
+          },
+          "billing_email": {
+            "description": "Where receipts and invoices go. Null sends them to the teammate who saved the card.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "card_required_at": {
+            "description": "When the workspace passed its free allowance without a saved card, as a UTC time. Null when no card is needed.",
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "cards": {
+            "description": "The saved cards, the default first.",
+            "items": {
+              "$ref": "#/components/schemas/BillingCard"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "country": {
+            "description": "The country invoices print, as a two-letter ISO code such as NG. Empty prints none.",
+            "type": "string"
+          },
+          "currency": {
+            "description": "The currency the workspace is billed in: USD or NGN.",
+            "type": "string"
+          },
+          "gateway": {
+            "description": "The payment gateway that keeps the cards and charges them, such as paystack.",
+            "type": "string"
+          },
+          "legal_name": {
+            "description": "The company name invoices print. Empty prints the workspace's name.",
+            "type": "string"
+          },
+          "object": {
+            "description": "The kind of record this is, the same for every record of its kind, such as article.",
+            "type": "string"
+          },
+          "price_book": {
+            "description": "The price book the workspace is billed on, such as 2026-12. It stays the same when prices change.",
+            "type": "string"
+          },
+          "status": {
+            "description": "Where billing stands: free, card_on_file, past_due or suspended.",
+            "type": "string"
+          },
+          "tax_id": {
+            "description": "The tax ID invoices print, such as a TIN or VAT number. Empty prints none.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "object",
+          "currency",
+          "price_book",
+          "gateway",
+          "status",
+          "billing_email",
+          "legal_name",
+          "address",
+          "country",
+          "tax_id",
+          "card_required_at",
+          "cards"
+        ],
+        "type": "object"
+      },
+      "BillingCard": {
+        "additionalProperties": false,
+        "properties": {
+          "bank": {
+            "description": "The bank that issued the card, when the gateway knows it.",
+            "type": "string"
+          },
+          "brand": {
+            "description": "The card's brand, such as visa or mastercard.",
+            "type": "string"
+          },
+          "created_at": {
+            "description": "When it was created, as an RFC 3339 time, such as 2026-01-31T09:00:00Z.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "currency": {
+            "description": "The currency the card was saved in: USD or NGN.",
+            "type": "string"
+          },
+          "exp_month": {
+            "description": "The month the card expires, from 01 to 12.",
+            "type": "string"
+          },
+          "exp_year": {
+            "description": "The year the card expires.",
+            "type": "string"
+          },
+          "id": {
+            "description": "The id of this record. Send it wherever an endpoint asks for this record; never use its name or title in its place.",
+            "type": "string"
+          },
+          "is_default": {
+            "description": "Whether invoices are charged to this card first.",
+            "type": "boolean"
+          },
+          "last4": {
+            "description": "The card number's last four digits.",
+            "type": "string"
+          },
+          "object": {
+            "description": "The kind of record this is, the same for every record of its kind, such as article.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "object",
+          "id",
+          "brand",
+          "last4",
+          "exp_month",
+          "exp_year",
+          "bank",
+          "currency",
+          "is_default",
+          "created_at"
+        ],
+        "type": "object"
+      },
+      "BillingCardCheckConfirmationBody": {
+        "additionalProperties": false,
+        "properties": {
+          "reference": {
+            "description": "Reference: text of at most 100 characters.",
+            "maxLength": 100,
+            "type": "string"
+          }
+        },
+        "required": [
+          "reference"
+        ],
+        "type": "object"
+      },
+      "BillingCardUpdateBody": {
+        "additionalProperties": false,
+        "properties": {
+          "is_default": {
+            "description": "Is default: true or false.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "is_default"
+        ],
+        "type": "object"
+      },
+      "BillingCheckout": {
+        "additionalProperties": false,
+        "properties": {
+          "client_token": {
+            "description": "The token the gateway's own script opens the checkout with over the page, such as a Paystack access code.",
+            "type": "string"
+          },
+          "gateway": {
+            "description": "The payment gateway the checkout is at, such as paystack.",
+            "type": "string"
+          },
+          "object": {
+            "description": "The kind of record this is, the same for every record of its kind, such as article.",
+            "type": "string"
+          },
+          "url": {
+            "description": "The hosted checkout page to send the teammate to.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "object",
+          "gateway",
+          "url",
+          "client_token"
+        ],
+        "type": "object"
+      },
+      "BillingInvoice": {
+        "additionalProperties": false,
+        "properties": {
+          "checkout_url": {
+            "description": "Where to finish paying when the card needed the customer, such as for a one-time code. Null otherwise.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "created_at": {
+            "description": "When it was created, as an RFC 3339 time, such as 2026-01-31T09:00:00Z.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "currency": {
+            "description": "The currency the invoice is in: USD or NGN.",
+            "type": "string"
+          },
+          "dispute_status": {
+            "description": "Where a dispute on the invoice's payment stands: none, open, won (the payment stands) or lost (it was returned).",
+            "type": "string"
+          },
+          "id": {
+            "description": "The id of this record. Send it wherever an endpoint asks for this record; never use its name or title in its place.",
+            "type": "string"
+          },
+          "lines": {
+            "description": "The invoice's lines, when one invoice is read.",
+            "items": {
+              "$ref": "#/components/schemas/BillingLine"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "next_attempt_at": {
+            "description": "When a past-due invoice is charged again, as a UTC time. Null when no retry is scheduled.",
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "number": {
+            "description": "The invoice number, such as DIM-000042.",
+            "type": "string"
+          },
+          "object": {
+            "description": "The kind of record this is, the same for every record of its kind, such as article.",
+            "type": "string"
+          },
+          "paid_at": {
+            "description": "When the invoice was paid, as a UTC time. Null until then.",
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "period_end": {
+            "description": "When the month the invoice covers ended.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "period_start": {
+            "description": "When the month the invoice covers began.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "refunded_at": {
+            "description": "When the latest refund on the invoice finished, as a UTC time. Null when none did.",
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "refunded_minor": {
+            "description": "How much of the invoice was refunded, in the currency's minor unit. 0 when nothing was.",
+            "format": "int64",
+            "type": "integer"
+          },
+          "status": {
+            "description": "Where the invoice stands: open, paid, carried (under the minimum and rolled into the next invoice), or past_due once every card failed.",
+            "type": "string"
+          },
+          "total_minor": {
+            "description": "What the invoice comes to, in the currency's minor unit.",
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "object",
+          "id",
+          "number",
+          "period_start",
+          "period_end",
+          "currency",
+          "status",
+          "total_minor",
+          "checkout_url",
+          "next_attempt_at",
+          "paid_at",
+          "refunded_minor",
+          "refunded_at",
+          "dispute_status",
+          "created_at"
+        ],
+        "type": "object"
+      },
+      "BillingLine": {
+        "additionalProperties": false,
+        "properties": {
+          "amount_minor": {
+            "description": "The line's amount in the currency's minor unit, cents or kobo. A free allowance is negative.",
+            "format": "int64",
+            "type": "integer"
+          },
+          "description": {
+            "description": "What the line is for, such as AI conversations, 101–500.",
+            "type": "string"
+          },
+          "kind": {
+            "description": "What the line counts: conversations_ai, conversations_human, free_conversations, credits, free_credits, email or carried.",
+            "type": "string"
+          },
+          "quantity": {
+            "description": "How many units the line prices.",
+            "format": "int64",
+            "type": "integer"
+          },
+          "rate": {
+            "description": "The price of one unit, written for a reader, such as $0.15 or ₦100.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "description",
+          "quantity",
+          "rate",
+          "amount_minor"
+        ],
+        "type": "object"
+      },
+      "BillingUpdateBody": {
+        "additionalProperties": false,
+        "properties": {
+          "address": {
+            "description": "Address: text of at most 500 characters.",
+            "maxLength": 500,
+            "type": "string"
+          },
+          "billing_email": {
+            "description": "Billing email: text of at most 320 characters.",
+            "maxLength": 320,
+            "type": "string"
+          },
+          "country": {
+            "description": "Country: text of at most 2 characters.",
+            "maxLength": 2,
+            "type": "string"
+          },
+          "currency": {
+            "description": "A three-letter currency code, such as USD.",
+            "enum": [
+              "USD",
+              "NGN"
+            ],
+            "type": "string"
+          },
+          "legal_name": {
+            "description": "Legal name: text of at most 200 characters.",
+            "maxLength": 200,
+            "type": "string"
+          },
+          "tax_id": {
+            "description": "Tax id: the id of the tax, as the tool that lists them shows it.",
+            "maxLength": 50,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "BillingUsage": {
+        "additionalProperties": false,
+        "properties": {
+          "counts": {
+            "$ref": "#/components/schemas/BillingUsageCounts"
+          },
+          "currency": {
+            "description": "The currency the bill is in: USD or NGN.",
+            "type": "string"
+          },
+          "free_conversations": {
+            "description": "How many conversations the workspace's price book gives free each month.",
+            "format": "int64",
+            "type": "integer"
+          },
+          "lines": {
+            "description": "The bill so far, line by line.",
+            "items": {
+              "$ref": "#/components/schemas/BillingLine"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "object": {
+            "description": "The kind of record this is, the same for every record of its kind, such as article.",
+            "type": "string"
+          },
+          "period_end": {
+            "description": "When the month ends, as a UTC time.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "period_start": {
+            "description": "When the month began, as a UTC time.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "price_book": {
+            "description": "The price book the bill is rated on.",
+            "type": "string"
+          },
+          "total_minor": {
+            "description": "What the month comes to so far, in the currency's minor unit.",
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "object",
+          "period_start",
+          "period_end",
+          "currency",
+          "price_book",
+          "counts",
+          "free_conversations",
+          "lines",
+          "total_minor"
+        ],
+        "type": "object"
+      },
+      "BillingUsageCounts": {
+        "additionalProperties": false,
+        "properties": {
+          "ai_conversations": {
+            "description": "Conversations the AI agent replied in on dimmi's models.",
+            "format": "int64",
+            "type": "integer"
+          },
+          "ai_on_own_key": {
+            "description": "Conversations the AI agent replied in on the workspace's own model key.",
+            "format": "int64",
+            "type": "integer"
+          },
+          "credit_runs": {
+            "description": "Operator, routine and simulation runs on dimmi's models.",
+            "format": "int64",
+            "type": "integer"
+          },
+          "emails": {
+            "description": "Broadcast and series emails sent.",
+            "format": "int64",
+            "type": "integer"
+          },
+          "extra_ai_units": {
+            "description": "Further units from long AI threads: one for every 10 AI replies.",
+            "format": "int64",
+            "type": "integer"
+          },
+          "human_conversations": {
+            "description": "Conversations only the team replied in.",
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "ai_conversations",
+          "ai_on_own_key",
+          "human_conversations",
+          "extra_ai_units",
+          "credit_runs",
+          "emails"
+        ],
+        "type": "object"
+      },
       "Branding": {
         "additionalProperties": false,
         "properties": {
@@ -32397,6 +32885,54 @@
         ],
         "type": "object"
       },
+      "ResourceBillingAccount": {
+        "additionalProperties": false,
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/BillingAccount"
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "type": "object"
+      },
+      "ResourceBillingCheckout": {
+        "additionalProperties": false,
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/BillingCheckout"
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "type": "object"
+      },
+      "ResourceBillingInvoice": {
+        "additionalProperties": false,
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/BillingInvoice"
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "type": "object"
+      },
+      "ResourceBillingUsage": {
+        "additionalProperties": false,
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/BillingUsage"
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "type": "object"
+      },
       "ResourceBroadcast": {
         "additionalProperties": false,
         "properties": {
@@ -33254,6 +33790,25 @@
         "properties": {
           "data": {
             "$ref": "#/components/schemas/KnowledgeUsage"
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "type": "object"
+      },
+      "ResourceListBillingInvoice": {
+        "additionalProperties": false,
+        "properties": {
+          "data": {
+            "description": "The items, as a list; empty when there are none.",
+            "items": {
+              "$ref": "#/components/schemas/BillingInvoice"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
           }
         },
         "required": [
@@ -54296,6 +54851,473 @@
           }
         },
         "summary": "Read sign-in options",
+        "x-internal": true
+      }
+    },
+    "/billing": {
+      "get": {
+        "description": "Reads the currency and price book the workspace is billed on, where its billing stands, and its saved cards. Returns the billing account with its cards, each by brand and last four digits.",
+        "operationId": "billing.show",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResourceBillingAccount"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseError"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Read the workspace's billing",
+        "x-abilities": [
+          "billing:read"
+        ],
+        "x-internal": true
+      },
+      "patch": {
+        "description": "Changes the currency the workspace is billed in, USD or NGN, and the details its invoices print. Takes an owner or an admin. Returns the billing account as it is now.",
+        "operationId": "billing.update",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BillingUpdateBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResourceBillingAccount"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseError"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Change the workspace's billing",
+        "x-abilities": [
+          "billing:write"
+        ],
+        "x-internal": true
+      }
+    },
+    "/billing/card-check-confirmations": {
+      "post": {
+        "description": "Finishes the card check the teammate came back from: saves the card when it succeeded and refunds the check. Returns the billing account with the saved card.",
+        "operationId": "billing.card-check-confirmations.store",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BillingCardCheckConfirmationBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResourceBillingAccount"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseError"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Finish saving a card",
+        "x-abilities": [
+          "billing:write"
+        ],
+        "x-internal": true
+      }
+    },
+    "/billing/card-checks": {
+      "post": {
+        "description": "Opens a hosted card checkout for a small card check, refunded once the card is verified. Send the teammate to the page it returns. Returns the checkout page's address.",
+        "operationId": "billing.card-checks.store",
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResourceBillingCheckout"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseError"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Start saving a card",
+        "x-abilities": [
+          "billing:write"
+        ],
+        "x-internal": true
+      }
+    },
+    "/billing/cards/{card}": {
+      "delete": {
+        "description": "Removes a saved card. The workspace keeps at least one; removing the default moves it to another card. Returns the billing account with the cards left.",
+        "operationId": "billing.cards.destroy",
+        "parameters": [
+          {
+            "description": "The saved card (bpm_...) to remove.",
+            "in": "path",
+            "name": "card",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResourceBillingAccount"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseError"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Remove a saved card",
+        "x-abilities": [
+          "billing:write"
+        ],
+        "x-internal": true
+      },
+      "patch": {
+        "description": "Makes a saved card the one invoices are charged to first. Takes an owner or an admin. Returns the billing account with its cards.",
+        "operationId": "billing.cards.update",
+        "parameters": [
+          {
+            "description": "The saved card (bpm_...) to charge first.",
+            "in": "path",
+            "name": "card",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BillingCardUpdateBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResourceBillingAccount"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseError"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Make a card the default",
+        "x-abilities": [
+          "billing:write"
+        ],
+        "x-internal": true
+      }
+    },
+    "/billing/invoices": {
+      "get": {
+        "description": "Lists the workspace's monthly invoices, newest first. Returns each invoice's number, month, total and whether it is paid.",
+        "operationId": "billing.invoices.index",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResourceListBillingInvoice"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseError"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "List invoices",
+        "x-abilities": [
+          "billing:read"
+        ],
+        "x-internal": true
+      }
+    },
+    "/billing/invoices/{invoice}": {
+      "get": {
+        "description": "Reads one invoice with its lines. Returns the invoice with every line.",
+        "operationId": "billing.invoices.show",
+        "parameters": [
+          {
+            "description": "The invoice (bivc_...) to read.",
+            "in": "path",
+            "name": "invoice",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResourceBillingInvoice"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseError"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Read an invoice",
+        "x-abilities": [
+          "billing:read"
+        ],
+        "x-internal": true
+      }
+    },
+    "/billing/invoices/{invoice}/payments": {
+      "post": {
+        "description": "Charges an unpaid invoice to the workspace's cards straight away, the default first. Returns the invoice as it stands after the charge.",
+        "operationId": "billing.invoices.payments.store",
+        "parameters": [
+          {
+            "description": "The invoice (bivc_...) to pay.",
+            "in": "path",
+            "name": "invoice",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResourceBillingInvoice"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseError"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Pay an invoice now",
+        "x-abilities": [
+          "billing:write"
+        ],
+        "x-internal": true
+      }
+    },
+    "/billing/invoices/{invoice}/pdf": {
+      "get": {
+        "description": "Downloads one invoice as a PDF, with the details it prints and every line. Returns the invoice as a PDF file.",
+        "operationId": "billing.invoices.pdf.show",
+        "parameters": [
+          {
+            "description": "The invoice (bivc_...) to download.",
+            "in": "path",
+            "name": "invoice",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "contentEncoding": "base64",
+                  "type": "string"
+                }
+              }
+            },
+            "description": "OK",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Content-Disposition": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Content-Type": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseError"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Download an invoice",
+        "x-abilities": [
+          "billing:read"
+        ],
+        "x-internal": true
+      }
+    },
+    "/billing/usage": {
+      "get": {
+        "description": "Reads what the workspace used so far this month and what it comes to, line by line, on its price book and in its currency. Returns the counts, the bill's lines and its total so far.",
+        "operationId": "billing.usage.show",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResourceBillingUsage"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseError"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Read this month's usage",
+        "x-abilities": [
+          "billing:read"
+        ],
         "x-internal": true
       }
     },

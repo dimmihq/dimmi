@@ -7,6 +7,9 @@
  * teammates as a per-seat add-on instead. `gated` names what that
  * cheapest plan leaves out, as the vendor's own page lists it; the
  * comparison still uses the cheapest plan, so it flatters them.
+ *
+ * Crisp prices a workspace, not a seat. Its plans cap seats and features,
+ * so a growing team moves up a plan; the comparison follows it there.
  */
 import type { Usage } from "./prices";
 
@@ -15,10 +18,17 @@ export const CHECKED_ON = "19 November 2026";
 /* The share of AI-answered conversations a competitor counts as resolved. */
 export const RESOLUTION_RATE = 0.6;
 
+/* A plan priced per workspace: its monthly price and the AI credits it includes, in dollars. */
+export type Workspace = { name: string; price: number; credits: number };
+
 export type Competitor = {
   name: string;
   /* Monthly price per seat for a team of this size. */
-  seat: (seats: number) => number;
+  seat?: (seats: number) => number;
+  /* For vendors that price a workspace: the plan a month of this size needs. */
+  workspace?: (conversations: number, seats: number) => Workspace;
+  /* What the info tip says about the plan a month of this size is priced on. */
+  note?: (conversations: number, seats: number) => string | undefined;
   /* What the AI agent charges for, and how much. */
   ai: { per: "resolution" | "conversation"; price: number; includedPerSeat?: number };
   basis: string;
@@ -29,9 +39,32 @@ export type Competitor = {
    * features it adds over the plan above, and any AI resolutions each
    * seat gets with it.
    */
-  full: { plan: string; seat: number; adds: string; includedPerSeat?: number };
+  full: {
+    plan: string;
+    seat: number;
+    adds: string;
+    includedPerSeat?: number;
+    /* Set when the plan is priced per workspace, not per seat. */
+    workspace?: (seats: number) => Workspace;
+  };
   source: string;
 };
+
+/* Crisp Plus: 20 seats, then $10 a seat. */
+function crispPlus(seats: number): Workspace {
+  return { name: "Plus", price: 295 + 10 * Math.max(0, seats - 20), credits: 75 };
+}
+
+/*
+ * Essentials holds 10 seats and has no ticketing system. A team past 10
+ * seats or 1,000 conversations a month runs on Plus.
+ */
+function crispPlan(conversations: number, seats: number): Workspace {
+  if (seats > 10 || conversations >= 1000) {
+    return crispPlus(seats);
+  }
+  return { name: "Essentials", price: 95, credits: 25 };
+}
 
 export const COMPETITORS: Competitor[] = [
   {
@@ -88,17 +121,48 @@ export const COMPETITORS: Competitor[] = [
     full: { plan: "Pro", seat: 55, adds: "custom reports, multiple SLA policies, or multilingual help desk" },
     source: "https://www.freshworks.com/freshdesk/pricing/",
   },
+  {
+    name: "Crisp",
+    workspace: crispPlan,
+    note: (conversations, seats) =>
+      crispPlan(conversations, seats).name === "Plus"
+        ? "Priced on Crisp Plus, $295 a workspace. From 1,000 conversations a month a team needs its ticketing system, unlimited automations and advanced analytics, and Essentials stops at 10 seats."
+        : undefined,
+    ai: { per: "conversation", price: 0.05 },
+    basis:
+      "Essentials, $95 a workspace for 10 seats with $25 of AI credits. Plus, $295 for 20 seats with $75, from 1,000 conversations a month or above 10 seats. Hugo from $0.05 a conversation after the credits.",
+    gated:
+      "Mini, $45, has no knowledge base or omnichannel AI. Essentials caps 10 seats and 50,000 customer profiles, with no ticketing (Plus, $295).",
+    full: {
+      plan: "Plus",
+      seat: 295,
+      adds: "ticketing system, unlimited automations, or advanced analytics",
+      workspace: crispPlus,
+    },
+    source: "https://crisp.chat/en/pricing/",
+  },
 ];
 
 export function competitorBill(c: Competitor, usage: Usage & { seats: number }): number {
   const seats = Math.max(1, usage.seats);
-  return seats * c.seat(seats) + aiCharge(c, usage, c.ai.includedPerSeat ?? 0);
+  if (c.workspace) {
+    return workspaceBill(c, usage, c.workspace(usage.conversations, seats));
+  }
+  return seats * (c.seat?.(seats) ?? 0) + aiCharge(c, usage, c.ai.includedPerSeat ?? 0);
 }
 
 /* The same month on the plan that has what dimmi includes. */
 export function fullBill(c: Competitor, usage: Usage & { seats: number }): number {
   const seats = Math.max(1, usage.seats);
+  if (c.full.workspace) {
+    return workspaceBill(c, usage, c.full.workspace(seats));
+  }
   return seats * c.full.seat + aiCharge(c, usage, c.full.includedPerSeat ?? c.ai.includedPerSeat ?? 0);
+}
+
+/* A workspace plan's price, plus AI usage past the credits it includes. */
+function workspaceBill(c: Competitor, usage: Usage & { seats: number }, plan: Workspace): number {
+  return plan.price + Math.max(0, aiCharge(c, usage, 0) - plan.credits);
 }
 
 function aiCharge(c: Competitor, usage: Usage & { seats: number }, includedPerSeat: number): number {
