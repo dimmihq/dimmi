@@ -6,13 +6,13 @@
  */
 import { cx } from "@/utils/cx";
 
-import { BANDS, cents, FREE_CONVERSATIONS } from "./prices";
-
-const TALLEST = Math.max(...BANDS.map((b) => b.ai));
+import { useCurrency } from "./use-currency";
 
 export function PriceSteps() {
-  let from = FREE_CONVERSATIONS + 1;
-  const steps = BANDS.map((band) => {
+  const { prices, unit } = useCurrency();
+  const tallest = Math.max(...prices.bands.map((b) => b.ai));
+  let from = prices.free + 1;
+  const steps = prices.bands.map((band) => {
     const step = { from, ...band };
     from = band.upTo + 1;
     return step;
@@ -29,14 +29,19 @@ export function PriceSteps() {
         </div>
         {steps.map((step) => (
           <div key={step.from} className="flex items-end justify-center gap-1 sm:gap-1.5">
-            <Bar value={step.ai} label={cents(step.ai)} className="bg-accent-500" />
-            <Bar value={step.human} label={cents(step.human)} className="bg-foreground-icon-tertiary/40" />
+            <Bar value={step.ai} tallest={tallest} label={unit(step.ai)} className="bg-accent-500" />
+            <Bar
+              value={step.human}
+              tallest={tallest}
+              label={unit(step.human)}
+              className="bg-foreground-icon-tertiary/40"
+            />
           </div>
         ))}
       </div>
       <div className="grid grid-cols-6 gap-1.5 text-center sm:gap-3">
         <span className="text-[12px] leading-4 text-text-secondary tabular-nums sm:text-[13px]">
-          First {FREE_CONVERSATIONS}
+          First {prices.free}
         </span>
         {steps.map((step) => (
           <span key={step.from} className="text-[12px] leading-4 text-text-secondary tabular-nums sm:text-[13px]">
@@ -53,11 +58,21 @@ export function PriceSteps() {
   );
 }
 
-function Bar({ value, label, className }: { value: number; label: string; className: string }) {
+function Bar({
+  value,
+  tallest,
+  label,
+  className,
+}: {
+  value: number;
+  tallest: number;
+  label: string;
+  className: string;
+}) {
   return (
     <div className="flex w-full max-w-9 flex-col items-center gap-1.5">
       <span className="text-[11px] leading-4 font-medium text-text-primary tabular-nums sm:text-[13px]">{label}</span>
-      <div className={cx("w-full rounded-t-md", className)} style={{ height: `${(value / TALLEST) * 180}px` }} />
+      <div className={cx("w-full rounded-t-md", className)} style={{ height: `${(value / tallest) * 180}px` }} />
     </div>
   );
 }

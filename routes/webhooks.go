@@ -34,4 +34,5 @@ func Webhooks(a *app.App) {
 	whatsappWebhookRoutes(a)
 	socialWebhookRoutes(a)
 	trackerWebhookRoutes(a)
+	billingWebhookRoutes(a)
 }
