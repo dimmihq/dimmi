@@ -1,397 +1,159 @@
 /*
- * dimmi vs Front comparison page (`/vs/front`).
- * Unique elements: 1-channel-type Starter limit hero visual, interactive
- * channel picker showing forced Front tier jumps, and real dimmi email +
- * shared inbox captures.
+ * dimmi vs Front (`/vs/front`). Front prices by the seat, keeps more than
+ * one channel for its $65 plan, and adds 20% to WhatsApp, so the page
+ * leads with free seats, every channel on every plan, and AI included.
  */
-import { useId, useState } from "react";
 
-import { cx } from "@/utils/cx";
+import { CompareBars } from "../../pricing/comparison";
+import { FREE_CONVERSATIONS } from "../../pricing/prices";
+import { VsPage, type VsRow } from "../../vs/vs-page";
 
-import { MonoLink, Section, SplitHead } from "../../components/container";
-import { Questions } from "../../components/product-page";
-import { ProductShot } from "../../components/product-shot";
-import { CHECKED_ON, CHECKED_ON_ISO, getRival } from "../../data/rivals";
-import { APP_URL, GITHUB_URL } from "../../links";
-import { bill, dollars, FREE_CONVERSATIONS } from "../../pricing/prices";
-import {
-  BillDuel,
-  CtaBand,
-  ProofBand,
-  rivalToneStyle,
-  SwitchTriggers,
-  TeamPicker,
-  VsHero,
-  VsMatrix,
-  type VsMatrixGroup,
-  WinCards,
-} from "../../vs";
-
-const front = getRival("front");
-
-const FRONT_MATRIX: VsMatrixGroup[] = [
+const ROWS: VsRow[] = [
   {
-    title: "Channels and tier limits",
-    rows: [
-      {
-        feature: "Email + web live chat on entry tier",
-        dimmi: { status: "yes", label: "Included ($0 seats)" },
-        rival: { status: "no", label: "Forces Pro ($65/seat)" },
-      },
-      {
-        feature: "WhatsApp channel fee",
-        dimmi: { status: "yes", label: "0% markup from dimmi" },
-        rival: { status: "no", label: "Meta + 20% admin fee" },
-      },
-      {
-        feature: "Automation rules limit",
-        dimmi: { status: "yes", label: "Unlimited workflows" },
-        rival: { status: "partial", label: "10 Starter / 20 Pro" },
-      },
-      {
-        feature: "Custom reports and multilingual docs",
-        dimmi: { status: "yes", label: "Every workspace" },
-        rival: { status: "partial", label: "Enterprise ($105/seat)" },
-      },
-    ],
+    label: "Seats",
+    dimmi: { value: "Unlimited, free", note: "Bring in sales, success, and support" },
+    rival: { value: "$25 to $105 a seat", note: "Starter stops at 10 seats" },
   },
   {
-    title: "AI, API, and ownership",
-    rows: [
-      {
-        feature: "AI agent pricing",
-        dimmi: { status: "yes", label: "From $0.10/chat or BYO key" },
-        rival: { status: "no", label: "From $0.39/chat Autopilot" },
-      },
-      {
-        feature: "Teammate AI copilot",
-        dimmi: { status: "yes", label: "Operator included" },
-        rival: { status: "partial", label: "$20/seat on Starter/Pro" },
-      },
-      {
-        feature: "Open-source self-hosting",
-        dimmi: { status: "yes", label: "100% MIT ($0)" },
-        rival: { status: "no", label: "Closed SaaS" },
-      },
-      {
-        feature: "API rate limit increases",
-        dimmi: { status: "yes", label: "Included / self-host" },
-        rival: { status: "partial", label: "$200 per 100 req/min" },
-      },
-    ],
+    label: "Channels",
+    dimmi: { value: "Every channel, every plan", note: "Email, chat, WhatsApp, Instagram, Slack" },
+    rival: { value: "One channel type on Starter", note: "Omnichannel from $65 a seat" },
   },
   {
-    title: "Email ops and compliance",
-    rows: [
-      {
-        feature: "Shared email client for sales and ops teams",
-        dimmi: { status: "partial", label: "Support-focused inbox" },
-        rival: { status: "yes", label: "Core strength" },
-      },
-      {
-        feature: "SOC 2 Type II certification",
-        requestTitle: "SOC 2 Type II report",
-        dimmi: { status: "no" },
-        rival: { status: "yes", label: "Certified" },
-      },
-      {
-        feature: "Deep Salesforce and HubSpot CRM sync",
-        dimmi: { status: "partial", label: "API and webhooks" },
-        rival: { status: "yes", label: "Built in" },
-      },
-    ],
+    label: "WhatsApp",
+    dimmi: { value: "No markup", note: "Meta bills you for messages directly" },
+    rival: { value: "Meta's cost plus 20%", note: "Professional and Enterprise only" },
+  },
+  {
+    label: "AI agent",
+    dimmi: { value: "$0.06 to $0.10 a conversation", note: "Gets cheaper as your volume climbs" },
+    rival: { value: "Autopilot, from $0.39", note: "A conversation, on top of seats" },
+  },
+  {
+    label: "AI for teammates",
+    dimmi: { value: "Operator, for everyone", note: "Drafts, summaries, and approved changes" },
+    rival: { value: "Copilot, $20 a seat", note: "Included only on Enterprise" },
+  },
+  {
+    label: "Automation",
+    dimmi: { value: "Visual workflows", note: "On the free plan as well" },
+    rival: { value: "10 or 20 rules", note: "Unlimited rules need Enterprise" },
+  },
+  {
+    label: "SSO and roles",
+    dimmi: { value: "Every workspace", note: "SAML, custom roles, and audit logs" },
+    rival: { value: "SSO from $65 a seat", note: "Custom roles need Enterprise" },
+  },
+  {
+    label: "Hosting",
+    dimmi: { value: "Our cloud or your server", note: "MIT code on GitHub" },
+    rival: { value: "Front's cloud", note: "Closed source" },
   },
 ];
 
-const FRONT_QUESTIONS = [
+const QUESTIONS = [
   {
-    question: "Why does adding live chat beside email double a Front bill?",
+    question: "Can our sales and success teams use dimmi too?",
     answer:
-      "Front Starter ($25/seat/mo annual, up to 10 seats) only allows a single channel type. The moment you run web live chat or WhatsApp beside shared email, every seat must upgrade to Front Professional at $65/seat/mo.",
+      "Yes, and they don't cost anything. Seats are free, so anyone who talks to customers can work from the same inbox. You pay for conversations, not for the people answering them.",
   },
   {
-    question: "Does dimmi charge a WhatsApp markup like Front?",
+    question: "Do we need a bigger plan for chat and email together?",
     answer:
-      "No. Front adds a 20% admin fee on top of Meta WhatsApp charges. On dimmi, you connect your Meta WhatsApp Business account directly and pay Meta's standard rates with 0% markup from dimmi.",
+      "Not with dimmi. Every plan takes email, chat, WhatsApp, Instagram, Facebook Messenger, and Slack. Front's Starter covers one channel type, and mixing them starts on Professional at $65 a seat.",
   },
   {
-    question: "When should a team choose Front instead of dimmi?",
+    question: "Why does the WhatsApp fee matter?",
     answer:
-      "Choose Front if your main workflow is internal email collaboration for logistics, account management, or sales teams, or if you need Front's native CRM integrations and SOC 2 compliance today.",
+      "Front passes on Meta's message charges and adds 20% on top. dimmi doesn't touch them: you add a card in Meta's WhatsApp Manager and Meta bills you directly.",
   },
   {
-    question: "How does Front Autopilot compare with dimmi's AI support agents?",
+    question: "How does Autopilot compare with dimmi's AI agent?",
     answer:
-      "Front Autopilot starts at $0.39 per conversation on top of seat fees and does not accept your own model keys. dimmi includes 100 free conversations monthly, charges from $0.10 per AI chat on Cloud, and lets you plug in your own OpenAI or Anthropic key.",
+      "Autopilot starts at $0.39 a conversation on top of seats. dimmi's agent costs $0.06 to $0.10 a conversation, follows the procedures you write, and can act in your systems with your approval.",
   },
   {
-    question: "What happens if our engineering team hits Front's API rate limits?",
-    answer:
-      "Front lists an API Rate Limit Increase add-on at $200/month per 100 requests per minute. dimmi includes its REST API, signed webhooks, 12 typed SDKs, and MCP server on every workspace, and self-hosted MIT deployments let you set your own throughput limits on your own server.",
+    question: "Do automations cost extra?",
+    answer: `No. Build routing, follow-ups, and SLA alerts on a visual canvas on any plan, including the free tier with ${FREE_CONVERSATIONS} conversations a month.`,
   },
   {
-    question: "Can we route multiple customer domains and signatures in dimmi?",
+    question: "What about teammates who only read threads?",
     answer:
-      "Yes. Verify each sending domain with DKIM and SPF, route addresses such as support@, billing@, and security@ into separate shared inboxes, and assign per-inbox or per-teammate signatures without paying for extra workspaces.",
+      "There's no separate guest or light seat to manage. Finance, legal, or an engineer chasing one bug gets a full seat at no charge, with a role that limits what they can see and change.",
+  },
+  {
+    question: "Will you help us move from Front?",
+    answer:
+      "Happily, and it's free. Drop a message in the chat on this page, say you're on Front, and we'll plan the switch with you.",
   },
 ];
-
-function ChannelLimitHeroVisual() {
-  const channels = [
-    { name: "Shared Email", starter: true },
-    { name: "Web Live Chat", starter: false },
-    { name: "WhatsApp", starter: false },
-    { name: "Slack", starter: false },
-    { name: "Instagram & Messenger", starter: false },
-  ];
-
-  return (
-    <div className="flex flex-col gap-4 rounded-2xl border border-border-button-default bg-background-full p-6 shadow-xs">
-      <div className="flex items-center justify-between border-b border-separator-border pb-3 font-mono text-[11px] text-text-tertiary uppercase">
-        <span>Channel gate on Front Starter ($25/seat)</span>
-        <span>Checked {CHECKED_ON}</span>
-      </div>
-
-      <ul className="flex flex-col gap-2">
-        {channels.map((ch) => (
-          <li
-            key={ch.name}
-            className="flex items-center justify-between rounded-xl border border-separator-border bg-background-secondary-default/35 px-4 py-2.5 text-[13px]"
-          >
-            <span className="font-medium text-text-primary">{ch.name}</span>
-            <span className="font-mono text-[11px] text-text-secondary">
-              {ch.starter ? "1 channel type on Starter" : "Requires Pro ($65/seat)"}
-            </span>
-          </li>
-        ))}
-      </ul>
-
-      <div className="flex items-center justify-between rounded-xl border border-accent-500/40 bg-accent-500/[0.05] px-4 py-3">
-        <span className="text-[13px] font-medium text-text-primary">dimmi: all 5 channels unlocked on every plan</span>
-        <span className="font-mono text-[15px] font-medium text-accent-700 dark:text-accent-300">$0/seat</span>
-      </div>
-    </div>
-  );
-}
-
-function FrontChannelPicker() {
-  const seatsId = useId();
-  const [seats, setSeats] = useState(6);
-  const [selected, setSelected] = useState<string[]>(["Email", "Web live chat"]);
-  const [customReports, setCustomReports] = useState(false);
-
-  const toggleChannel = (ch: string) => {
-    setSelected((prev) =>
-      prev.includes(ch) ? (prev.length > 1 ? prev.filter((x) => x !== ch) : prev) : [...prev, ch],
-    );
-  };
-
-  const tier = customReports ? "Enterprise" : selected.length > 1 || seats > 10 ? "Professional" : "Starter";
-  const seatRate = tier === "Enterprise" ? 105 : tier === "Professional" ? 65 : 25;
-  const frontMonthly = seats * seatRate + Math.round(2000 * 0.7 * 0.39);
-  const dimmiCloud = Math.round(bill({ conversations: 2000, aiShare: 0.7, operator: 0, ownModel: false }).total);
-  const dimmiByok = Math.round(bill({ conversations: 2000, aiShare: 0.7, operator: 0, ownModel: true }).total);
-
-  const channelOptions = ["Email", "Web live chat", "WhatsApp", "Instagram", "Slack"];
-
-  return (
-    <Section frameClassName="flex flex-col gap-10">
-      <SplitHead
-        tag="Channel picker"
-        title="Pick your channels and see which Front plan you are forced onto."
-        body="Adding a second channel type moves every teammate from Starter ($25/seat) to Professional ($65/seat). Models 2,000 monthly conversations with 70% AI Autopilot."
-      />
-
-      <div className="flex flex-col gap-6 rounded-2xl border border-border-button-default bg-background-full p-6 sm:p-8">
-        <div className="flex flex-col gap-2">
-          <div className="flex items-baseline justify-between">
-            <label htmlFor={seatsId} className="text-[14px] font-medium text-text-primary">
-              Teammates
-            </label>
-            <span className="font-mono text-[14px] font-medium text-text-primary tabular-nums">{seats} seats</span>
-          </div>
-          <input
-            id={seatsId}
-            type="range"
-            min={2}
-            max={25}
-            step={1}
-            value={seats}
-            onChange={(e) => setSeats(Number(e.target.value))}
-            className="w-full cursor-pointer accent-accent-600"
-          />
-        </div>
-
-        <div className="flex flex-wrap gap-2">
-          {channelOptions.map((ch) => {
-            const active = selected.includes(ch);
-            return (
-              <button
-                key={ch}
-                type="button"
-                aria-pressed={active}
-                onClick={() => toggleChannel(ch)}
-                className={cx(
-                  "cursor-pointer rounded-xl border px-4 py-2 text-[14px] font-medium transition-colors",
-                  active
-                    ? "border-accent-500/50 bg-accent-500/[0.08] text-text-primary"
-                    : "border-border-button-default text-text-secondary",
-                )}
-              >
-                {ch}
-              </button>
-            );
-          })}
-          <button
-            type="button"
-            aria-pressed={customReports}
-            onClick={() => setCustomReports((v) => !v)}
-            className={cx(
-              "cursor-pointer rounded-xl border px-4 py-2 text-[14px] font-medium transition-colors",
-              customReports
-                ? "border-accent-500/50 bg-accent-500/[0.08] text-text-primary"
-                : "border-border-button-default text-text-secondary",
-            )}
-          >
-            + Custom reports / multilingual docs
-          </button>
-        </div>
-
-        <div className="grid grid-cols-1 gap-4 border-t border-separator-border pt-5 md:grid-cols-3">
-          <div className="flex flex-col gap-1 rounded-xl border border-border-button-default bg-background-secondary-default/40 p-5">
-            <span className="font-mono text-[11px] text-text-tertiary uppercase">Required: Front {tier}</span>
-            <span className="font-mono text-[30px] font-medium text-text-primary tabular-nums">
-              {dollars(frontMonthly)}/mo
-            </span>
-            <span className="text-[12px] text-text-secondary">
-              {`${seats} x $${seatRate}/seat + Autopilot ($0.39/chat)`}
-            </span>
-          </div>
-
-          <div className="flex flex-col gap-1 rounded-xl border border-accent-500/35 bg-accent-500/[0.04] p-5">
-            <span className="font-mono text-[11px] text-accent-700 uppercase dark:text-accent-300">Managed Cloud</span>
-            <span className="font-mono text-[30px] font-medium text-text-primary tabular-nums">
-              {dollars(dimmiCloud)}/mo
-            </span>
-            <span className="text-[12px] text-text-secondary">All channels included, $0 seats, 0% WhatsApp fee</span>
-          </div>
-
-          <div className="flex flex-col gap-1 rounded-xl border border-accent-500/35 bg-accent-500/[0.04] p-5">
-            <span className="font-mono text-[11px] text-accent-700 uppercase dark:text-accent-300">
-              Own model provider
-            </span>
-            <span className="font-mono text-[30px] font-medium text-text-primary tabular-nums">
-              {dollars(dimmiByok)}/mo
-            </span>
-            <span className="text-[12px] text-text-secondary">Self-host the MIT binary for zero license cost</span>
-          </div>
-        </div>
-      </div>
-    </Section>
-  );
-}
 
 export function VsFrontPage() {
   return (
-    <div style={rivalToneStyle(front)}>
-      <VsHero
-        rival={front}
-        eyebrow="dimmi vs Front"
-        title="Every support channel unlocked from day one, with $0 seats."
-        verdict={
-          <p>
-            Pick Front if you need a mature shared email workspace across sales, dispatch, and account teams with native
-            CRM sync and SOC 2 compliance. Switch to dimmi when shared email, live chat, Slack, WhatsApp, and Instagram
-            belong inside one inbox with zero seat charges, direct model keys, and {FREE_CONVERSATIONS} free monthly
-            threads on MIT software.
-          </p>
-        }
-        authorId="frantz-kati"
-        reviewedById="frantz-kati"
-        published={CHECKED_ON_ISO}
-        updated={CHECKED_ON_ISO}
-        primaryCta={{ label: "Connect channels free", href: `${APP_URL}/signup` }}
-        secondaryCta={{ label: "Clone MIT codebase", href: GITHUB_URL, github: true }}
-        visual={<ChannelLimitHeroVisual />}
-      />
-
-      <WinCards
-        tag="Front trade-offs"
-        title="Where Front excels, and where dimmi unlocks multichannel support."
-        body="Audited from Front pricing tables late Nov 2026."
-        rivalName="Front"
-        rivalWins={front.rivalWins}
-        dimmiWins={front.dimmiWins}
-      />
-
-      <FrontChannelPicker />
-
-      <BillDuel
-        rival={front}
-        tag="Channel cost duel"
-        title="Compare Front Starter and Enterprise against dimmi."
-        body="Front Starter bills $25/seat annual for one channel type (up to 10 seats), Professional bills $65/seat for omnichannel, and Enterprise bills $105/seat for custom reports."
-        defaultSeats={6}
-        defaultConversations={2000}
-        defaultAiShare={0.7}
-      />
-
-      <ProofBand
-        tag="Email and live chat together"
-        title="Email threads and live chat side by side in one shared inbox."
-        body="No channel-type upgrade required. Answer customer emails with full DKIM/SPF domains right beside live web chat and Slack threads."
-        caption="Left: dimmi email conversation thread inside the inbox. Right: full dimmi shared inbox across channels."
-      >
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-          <ProductShot
-            name="channel-email-thread"
-            alt="dimmi email support thread showing customer message, internal notes, and rich reply composer"
-          />
-          <ProductShot
-            name="inbox"
-            alt="dimmi omnichannel shared inbox combining live chat, email, and customer details sidebar"
-          />
-        </div>
-        <div className="flex flex-wrap gap-6 pt-3">
-          <MonoLink href="/vs">Compare other tools</MonoLink>
-          <MonoLink href="/vs/freshdesk">Read Freshdesk breakdown</MonoLink>
-          <MonoLink href="/channels/email">Explore dimmi Email</MonoLink>
-          <MonoLink href="/pricing">View full pricing</MonoLink>
-        </div>
-      </ProofBand>
-
-      <SwitchTriggers
-        tag="Front triggers"
-        title="Why multichannel support teams move off Front."
-        body="Sourced directly from Front Starter, Pro, and Enterprise tiers."
-        rivalName="Front"
-        triggers={front.switchTriggers}
-      />
-
-      <VsMatrix
-        title="Channels, automation rules, and compliance side by side."
-        body="Includes where Front's email-ops focus and SOC 2 compliance remain stronger today."
-        rivalName="Front"
-        groups={FRONT_MATRIX}
-      />
-
-      <TeamPicker
-        rival={front}
-        tag="Front team fit"
-        title="Four real teams and which workspace fits each."
-        body="Includes the email-first B2B logistics team that should pick Front."
-        teams={front.teams}
-      />
-
-      <Questions items={FRONT_QUESTIONS} />
-
-      <CtaBand
-        title="Run email, chat, Slack, and WhatsApp without $65 seats."
-        links={[
-          { label: "Start omnichannel free", href: `${APP_URL}/signup`, variant: "primary", icon: "arrow" },
-          { label: "View source on GitHub", href: GITHUB_URL, variant: "secondary", icon: "github" },
-        ]}
-      />
-    </div>
+    <VsPage
+      rival="Front"
+      title="Shared inboxes for the whole company, with no seat bill."
+      lede="Front charges $25 to $105 a seat and keeps Starter to 10 seats and one channel type. dimmi gives everyone a seat and puts every channel in one inbox from day one."
+      checks={["Unlimited seats", "Every channel on every plan", "WhatsApp with no markup"]}
+      table={{
+        title: "Front and dimmi, plan for plan.",
+        body: "Front grows with your seat count and saves its channels, rules, and roles for higher tiers. dimmi includes them all.",
+        rows: ROWS,
+        source: "Front prices from front.com/pricing, checked November 30, 2026, per seat a month, billed yearly.",
+      }}
+      cost={{
+        title: "Price out a month on Front.",
+        body: "Pick your conversation volume. Front is shown on Starter at $25 a seat, Professional at $65 past 10 seats, with Autopilot from $0.39 a conversation.",
+        chart: <CompareBars only="Front" />,
+      }}
+      extras={{
+        title: "Built for the work behind the reply.",
+        body: "Front is great at shared email. dimmi adds AI that resolves requests and a help center your customers can use.",
+        items: [
+          {
+            title: "Requests handled end to end",
+            body: "Procedures walk the agent through a refund or plan change, and it checks with your team before acting.",
+            shot: "procedure",
+            alt: "A dimmi procedure for refunding a duplicate charge, with a step that calls the billing system",
+          },
+          {
+            title: "A help center on your domain",
+            body: "Publish articles your customers and the AI agent both read, so answers stay the same everywhere.",
+            shot: "help-center",
+            alt: "A dimmi help center on a custom domain with article collections and search",
+          },
+          {
+            title: "Operator in every seat",
+            body: "Teammates get catch-ups on long threads and drafted replies without anyone buying an add-on.",
+            shot: "inbox-operator",
+            alt: "Operator panel in the dimmi inbox summing up a long customer thread",
+          },
+        ],
+      }}
+      selfHost={{
+        title: "Need the data in your own account?",
+        body: "Run dimmi on a server you own. It's MIT licensed, every feature is on, and nobody bills you per seat.",
+      }}
+      move={{
+        title: "Moving off Front costs you nothing.",
+        body: "Tell us which inboxes and channels you run in Front and we'll plan the switch with your team, at no charge.",
+        ask: "I need help moving from Front.",
+        steps: [
+          { title: "Open the chat", body: "Our agent asks which teams share Front and which channels they handle." },
+          { title: "Sketch the setup", body: "We map your inboxes, rules, and templates to their dimmi versions." },
+          {
+            title: "Point your channels over",
+            body: "Switch one team at a time while the rest keep working in Front.",
+          },
+        ],
+      }}
+      questions={QUESTIONS}
+      related={[
+        { href: "/vs/intercom", rival: "Intercom" },
+        { href: "/vs/freshdesk", rival: "Freshdesk" },
+        { href: "/vs/chatwoot", rival: "Chatwoot" },
+      ]}
+      closing="Put every team in one inbox, without paying per seat."
+    />
   );
 }

@@ -185,7 +185,11 @@ export function VsChatwootPage() {
         ],
       }}
       questions={QUESTIONS}
-      related={[{ href: "/vs/intercom", rival: "Intercom" }]}
+      related={[
+        { href: "/vs/intercom", rival: "Intercom" },
+        { href: "/vs/front", rival: "Front" },
+        { href: "/vs/freshdesk", rival: "Freshdesk" },
+      ]}
       closing="Bring your whole team and every AI agent, without paying per seat."
     />
   );

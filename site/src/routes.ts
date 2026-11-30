@@ -314,7 +314,7 @@ export const routes: Route[] = [
     path: "/vs/front",
     title: "dimmi vs Front: open-source Front alternative",
     description:
-      "dimmi vs Front: 1-channel Starter ($25), $65 omnichannel seats, and 20% WhatsApp fees vs every channel unlocked, $0 seats, BYO keys, and MIT code.",
+      "dimmi vs Front: free seats instead of $25 to $105 each, every channel on every plan, WhatsApp with no 20% fee, and AI from $0.06 a conversation.",
     page: VsFrontPage,
     meta: {
       type: "vs",
@@ -325,7 +325,7 @@ export const routes: Route[] = [
       reviewedBy: "frantz-kati",
       reviewedOn: "2026-11-27",
       keyword: "front alternative",
-      answer: "Pick Front if you need a mature shared email workspace across sales",
+      answer: "Front charges $25 to $105 a seat and keeps Starter to 10 seats and one channel type.",
       proof: ["/shots/channel-email-thread-light.webp", "/shots/inbox-light.webp"],
       rivals: [{ name: "Front", checkedOn: "2026-11-27", source: "https://front.com/pricing" }],
     },
@@ -334,7 +334,7 @@ export const routes: Route[] = [
     path: "/vs/freshdesk",
     title: "dimmi vs Freshdesk: open-source Freshdesk alternative",
     description:
-      "dimmi vs Freshdesk: $19 to $89 seats and $49 per 100 expiring Freddy sessions vs $0 seats, multiple SLAs, audit logs, BYO AI keys, and MIT hosting.",
+      "dimmi vs Freshdesk: free seats instead of $19 to $89 each, AI per conversation instead of $49 session packs, and MCP actions and audit logs included.",
     page: VsFreshdeskPage,
     meta: {
       type: "vs",
@@ -345,7 +345,7 @@ export const routes: Route[] = [
       reviewedBy: "frantz-kati",
       reviewedOn: "2026-11-27",
       keyword: "freshdesk alternative",
-      answer: "Pick Freshdesk if you want a low $19/agent annual seat price",
+      answer: "Freshdesk charges $19 to $89 a seat, then $49 for every 100 AI sessions past the first 500.",
       proof: ["/shots/procedure-hero-light.webp", "/shots/vs-sla-light.webp"],
       rivals: [{ name: "Freshdesk", checkedOn: "2026-11-27", source: "https://www.freshworks.com/freshdesk/pricing/" }],
     },
