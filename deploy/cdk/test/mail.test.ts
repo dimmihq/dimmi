@@ -150,7 +150,10 @@ describe("mail stack", () => {
     expect(() =>
       template.hasResourceProperties("AWS::SES::ConfigurationSet", { Name: "dimmi-customer-staging" }),
     ).not.toThrow();
-    expect(() => template.resourceCountIs("AWS::SES::ConfigurationSetEventDestination", 2)).not.toThrow();
+    expect(() =>
+      template.hasResourceProperties("AWS::SES::ConfigurationSet", { Name: "dimmi-broadcast-staging" }),
+    ).not.toThrow();
+    expect(() => template.resourceCountIs("AWS::SES::ConfigurationSetEventDestination", 3)).not.toThrow();
 
     for (const set of resources(template, "AWS::SES::ConfigurationSet")) {
       expect(set.Properties.SuppressionOptions, "refuses bounced and complaining addresses").toEqual({

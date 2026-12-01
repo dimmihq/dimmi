@@ -5,7 +5,9 @@
 |
 | When a feature request moves, the people behind it hear once: who
 | voted for it and who posted it. The mail says where it stands, carries
-| the team's note, and links the update that shipped it.
+| the team's note, and links the update that shipped it. It says how to
+| stop these mails, in its footer and in the List-Unsubscribe headers
+| mail apps turn into a one-click button.
 |
 */
 
@@ -22,16 +24,26 @@ import (
 
 /*
 FeedbackStatusMail tells one person a request they backed moved.
+OneClick takes the mail app's one-click POST that stops these mails.
 */
 type FeedbackStatusMail struct {
-	Moved feedback.Moved `json:"moved"`
+	Moved    feedback.Moved `json:"moved"`
+	OneClick string         `json:"one_click,omitempty"`
 }
 
 /*
-Envelope tags the mail as a feature request update.
+Envelope tags the mail as a feature request update and says how to
+unsubscribe in one click.
 */
-func (FeedbackStatusMail) Envelope() mail.Envelope {
-	return mail.Envelope{Tags: map[string]string{"kind": "feedback_status"}}
+func (m FeedbackStatusMail) Envelope() mail.Envelope {
+	e := mail.Envelope{Tags: map[string]string{"kind": "feedback_status"}}
+	if m.OneClick != "" {
+		e.Headers = map[string]string{
+			"List-Unsubscribe":      "<" + m.OneClick + ">",
+			"List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
+		}
+	}
+	return e
 }
 
 /*

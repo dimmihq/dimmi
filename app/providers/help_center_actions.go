@@ -58,6 +58,7 @@ func bootHelpCenters(a *app.App) {
 	acts.ChangelogPublic = &changelog.Public{DB: a.DB, Clock: a.Clock, Key: a.DerivedKey("changelog.reactions")}
 	acts.Feedback = feedback.NewPosts(a.DB, a.Clock, a.Mail, acts.HelpCenterAddresses)
 	acts.Feedback.Events = a.Events
+	acts.Feedback.Key = a.DerivedKey("feedback.updates")
 	bootHelpCenterDomains(a)
 	bootKnowledge(a)
 }

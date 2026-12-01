@@ -124,7 +124,9 @@ type news struct {
 }
 
 /*
-tell queues one mail to each voter and the author of the request.
+tell queues one mail to each voter and the author of the request, and
+the customers of its linked conversations, leaving out the addresses
+suppressed for these mails. Each mail carries its own link to stop them.
 */
 func (p *Posts) tell(ctx context.Context, tx *database.Tx, n news) error {
 	q, post, s, message := models.New(tx), n.post, n.status, n.message
@@ -133,7 +135,7 @@ func (p *Posts) tell(ctx context.Context, tx *database.Tx, n news) error {
 		return fmt.Errorf("find feature request help center: %w", err)
 	}
 	people, err := q.ListFeedbackRecipients(ctx, models.ListFeedbackRecipientsParams{
-		WorkspaceID: post.WorkspaceID, PostID: post.ID,
+		WorkspaceID: post.WorkspaceID, PostID: post.ID, Now: p.Clock.Now(),
 	})
 	if err != nil {
 		return fmt.Errorf("list feature request recipients: %w", err)
@@ -156,7 +158,10 @@ func (p *Posts) tell(ctx context.Context, tx *database.Tx, n news) error {
 			continue
 		}
 		to := fmail.Address{Email: *person.Email, Name: deref(person.Name)}
-		if err := p.Mail.To(to).QueueTx(ctx, tx, appmail.FeedbackStatusMail{Moved: moved}); err != nil {
+		one := moved
+		one.Unsubscribe = p.UpdatesLink(h, person.ID, *person.Email)
+		m := appmail.FeedbackStatusMail{Moved: one, OneClick: one.Unsubscribe}
+		if err := p.Mail.To(to).QueueTx(ctx, tx, m); err != nil {
 			return fmt.Errorf("queue feature request mail: %w", err)
 		}
 	}

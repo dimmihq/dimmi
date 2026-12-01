@@ -188,9 +188,11 @@ func helpCenter(pages *routing.Router, a *app.App) {
 	get("/sso/sign-in", "hc.sso.sign-in", hc.EmailSignIn)
 	post("/sso/codes", "hc.sso.codes.store", hc.SendCode)
 	post("/sso/codes/check", "hc.sso.codes.check", hc.CheckCode)
-	changelogPages(get, post, cl)
+	changelogPages(get, post, pages, cl)
 	get("/help-images/{file}", "hc.help-images.show", images.Show)
-	portalPages(get, post, web.PortalController{HelpCenterController: hc, Requests: a.Actions.Tickets})
+	portal := web.PortalController{HelpCenterController: hc, Requests: a.Actions.Tickets}
+	portalPages(get, post, portal)
+	feedbackUpdateLinks(pages, portal)
 	get("/assets/{file}", "hc.assets", hc.Asset)
 	get("/theme-assets/*", "hc.theme-assets", hc.ThemeAsset)
 	siteFiles(get, hc)
@@ -231,6 +233,17 @@ func portalPages(get, post func(path, name string, h fhttp.HandlerFunc), portal 
 }
 
 /*
+feedbackUpdateLinks declares the link in feature request mails that
+stops them. A mail app's one-click unsubscribe posts with no cookie and
+no form token, so the link's own signature guards its form instead.
+*/
+func feedbackUpdateLinks(pages *routing.Router, portal web.PortalController) {
+	path := "/hc/{center}/feedback/updates/{contact}/{token}"
+	pages.Handle(fhttp.MethodGet, path, "hc.feedback.updates.show", fhttp.HandlerFunc(portal.FeedbackUpdates))
+	pages.Handle(fhttp.MethodPost, path, "hc.feedback.updates.destroy", fhttp.HandlerFunc(portal.StopFeedbackUpdates))
+}
+
+/*
 requestPages declares the reader's requests.
 */
 func requestPages(get, post func(path, name string, h fhttp.HandlerFunc), portal web.PortalController) {
@@ -268,9 +281,14 @@ func authPages() map[string]string {
 
 /*
 changelogPages declares the changelog's public pages: its list, label
-pages and feeds, each entry, and the forms and links readers use.
+pages and feeds, each entry, and the forms and links readers use. A
+mail app's one-click unsubscribe posts with no cookie and no form
+token, so subscriber links post straight to pages, guarded by the link's own
+signature.
 */
-func changelogPages(get, post func(path, name string, h fhttp.HandlerFunc), cl web.ChangelogController) {
+func changelogPages(get, post func(path, name string, h fhttp.HandlerFunc), pages *routing.Router,
+	cl web.ChangelogController,
+) {
 	get("/changelog", "hc.changelog.index", cl.Index)
 	get("/changelog/page/{page}", "hc.changelog.index.page", cl.Index)
 	get("/changelog/labels/{label}", "hc.changelog.labels.show", cl.Index)
@@ -280,8 +298,8 @@ func changelogPages(get, post func(path, name string, h fhttp.HandlerFunc), cl w
 	get("/changelog/{slug}", "hc.changelog.entries.show", cl.Entry)
 	post("/changelog/subscriptions", "hc.changelog.subscriptions.store", cl.Subscribe)
 	get("/changelog/subscribers/{subscriber}/{purpose}/{token}", "hc.changelog.subscribers.show", cl.SubscriberLink)
-	post("/changelog/subscribers/{subscriber}/{purpose}/{token}", "hc.changelog.subscribers.update",
-		cl.SubscriberAction)
+	pages.Handle(fhttp.MethodPost, "/hc/{center}/changelog/subscribers/{subscriber}/{purpose}/{token}",
+		"hc.changelog.subscribers.update", fhttp.HandlerFunc(cl.SubscriberAction))
 	post("/changelog/{slug}/reactions", "hc.changelog.entries.reactions.store", cl.React)
 }
 

@@ -73,6 +73,7 @@ export class MailStack extends Stack {
   readonly applicationUser: User;
   readonly systemConfigurationSetName: string;
   readonly customerConfigurationSetName: string;
+  readonly broadcastConfigurationSetName: string;
 
   constructor(scope: Construct, id: string, props: MailStackProps) {
     super(scope, id, props);
@@ -81,7 +82,13 @@ export class MailStack extends Stack {
     const name = (suffix: string) => `dimmi-${config.name}-${suffix}`;
     this.systemConfigurationSetName = `dimmi-system-${config.name}`;
     this.customerConfigurationSetName = `dimmi-customer-${config.name}`;
-    const setNames = [this.systemConfigurationSetName, this.customerConfigurationSetName];
+    this.broadcastConfigurationSetName = `dimmi-broadcast-${config.name}`;
+    const sets: [string, string][] = [
+      ["SystemConfigurationSet", this.systemConfigurationSetName],
+      ["CustomerConfigurationSet", this.customerConfigurationSetName],
+      ["BroadcastConfigurationSet", this.broadcastConfigurationSetName],
+    ];
+    const setNames = sets.map(([, setName]) => setName);
 
     const ruleSetName = name("inbound");
     this.inboundBucket = this.createInboundBucket(ruleSetName);
@@ -95,7 +102,7 @@ export class MailStack extends Stack {
       this.sendingIdentity("InboundIdentity", config.mail.inbound),
       this.sendingIdentity("SystemIdentity", config.mail.system),
     ];
-    this.configurationSets(setNames, eventsTopic);
+    this.configurationSets(sets, eventsTopic);
 
     this.applicationPolicy = this.policy(name("mail-application"), setNames, this.inboundBucket);
     this.applicationUser = new User(this, "ApplicationUser", {
@@ -117,6 +124,7 @@ export class MailStack extends Stack {
     new CfnOutput(this, "ReceiptRuleSetName", { value: ruleSetName });
     new CfnOutput(this, "SystemConfigurationSetName", { value: setNames[0] });
     new CfnOutput(this, "CustomerConfigurationSetName", { value: setNames[1] });
+    new CfnOutput(this, "BroadcastConfigurationSetName", { value: setNames[2] });
     new CfnOutput(this, "MailApplicationPolicyArn", { value: this.applicationPolicy.managedPolicyArn });
     new CfnOutput(this, "ApplicationUserName", { value: this.applicationUser.userName });
   }
@@ -264,9 +272,8 @@ export class MailStack extends Stack {
     });
   }
 
-  private configurationSets(names: string[], topic: Topic): void {
-    for (const [index, configurationSetName] of names.entries()) {
-      const id = index === 0 ? "SystemConfigurationSet" : "CustomerConfigurationSet";
+  private configurationSets(sets: [string, string][], topic: Topic): void {
+    for (const [id, configurationSetName] of sets) {
       // SES itself refuses to send again to an address that bounced for good
       // or complained, whatever the application asks for.
       const set = new ConfigurationSet(this, id, {

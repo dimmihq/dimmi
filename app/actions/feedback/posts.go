@@ -64,6 +64,8 @@ type Posts struct {
 	Addresses helpcenters.Addresses
 	Renderer  *markdown.Renderer
 	Events    *events.Dispatcher
+	// Key signs the links in its mails that stop feature request updates.
+	Key []byte
 }
 
 /*
