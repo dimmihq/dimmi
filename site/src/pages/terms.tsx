@@ -1,4 +1,4 @@
-import { LEGAL_CONTACTS, LEGAL_ENTITY, LEGAL_VERSION } from "../legal/constants";
+import { CLAUSE_ANCHORS, LEGAL_CONTACTS, LEGAL_ENTITY, LEGAL_VERSION } from "../legal/constants";
 import {
   Clause,
   LegalDocument,
@@ -368,8 +368,8 @@ export function TermsPage() {
           Messenger, Instagram, Slack, custom email domains, issue trackers, knowledge tools, and BYO AI provider keys.
           Customer's use of each Third-Party Platform is governed solely by Customer's separate agreement with that
           provider. Customer represents that it holds all required opt-in consents and complies with each platform's
-          policies, and acknowledges that Customer (not dimmi) is the legal sender and initiator of every outbound
-          message, email, and broadcast sent through its Workspace.
+          policies, and acknowledges that Customer (not dimmi) is the legal sender and initiator of every message,
+          email, and broadcast sent through its Workspace.
         </p>
         <p>
           Third-Party Platforms may modify, throttle, restrict, or terminate API access or suspend Customer's account at
@@ -517,8 +517,8 @@ export function TermsPage() {
               <strong className="font-medium text-text-primary">Conversation counting:</strong> Each Conversation counts
               once until it has remained quiet for 7 consecutive days. A Conversation counts at the AI rate if a dimmi
               agent replies at least once, and every 10 AI replies within the same Conversation count as one additional
-              Conversation. Outbound messages remain free until the End Customer replies. Bringing your own AI provider
-              API key prices AI Conversations at the human rate.
+              Conversation. Messages Customer sends first remain free until the End Customer replies. Bringing your own
+              AI provider API key prices AI Conversations at the human rate.
             </>,
             <>
               <strong className="font-medium text-text-primary">AI Credits:</strong> Operator threads, routines, and
@@ -529,7 +529,8 @@ export function TermsPage() {
             </>,
             <>
               <strong className="font-medium text-text-primary">Broadcast and series email:</strong> Charged at US$0.50
-              per 1,000 outbound broadcast or series emails sent.
+              per 1,000 broadcast or series emails sent to Customer's existing customers and users (see{" "}
+              <LegalLink href="#permitted-recipients">Permitted recipients</LegalLink>).
             </>,
             <>
               <strong className="font-medium text-text-primary">Minimum billing threshold and payment method:</strong>{" "}
@@ -571,7 +572,7 @@ export function TermsPage() {
               of the invoice or charge date, or the charge is deemed accepted.
             </>,
             <>
-              <strong id="refunds" className="scroll-mt-24 font-medium text-text-primary">
+              <strong id={CLAUSE_ANCHORS.refunds} className="scroll-mt-24 font-medium text-text-primary">
                 Refunds:
               </strong>{" "}
               We refund in full any charge made in error, any duplicate charge, and any charge for usage our records
