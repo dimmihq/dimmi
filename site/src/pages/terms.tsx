@@ -213,8 +213,8 @@ export function TermsPage() {
             <>
               <strong className="font-medium text-text-primary">"Account Data"</strong> means information we collect and
               control to create, secure, administer, and bill a Workspace, including Team Member names, business email
-              addresses, password hashes, authentication credentials, sign-in logs, audit records, and payment processor billing
-              details. Account Data is excluded from Customer Data and is governed by our{" "}
+              addresses, password hashes, authentication credentials, sign-in logs, audit records, and payment processor
+              billing details. Account Data is excluded from Customer Data and is governed by our{" "}
               <LegalLink href="/privacy">Privacy Policy</LegalLink>.
             </>,
             <>
@@ -492,8 +492,7 @@ export function TermsPage() {
           dimmi Cloud uses transparent usage-based pricing with unlimited free Team Member seats, free help centers, and
           free changelogs, as published on our <LegalLink href="/pricing">Pricing</LegalLink> page (or in an executed
           Order Form). We may also offer other pricing options, such as prepaid AI Credit or usage packs, committed
-          volume, or annual prepayment; their price and terms are shown at purchase and apply alongside this
-          section:
+          volume, or annual prepayment; their price and terms are shown at purchase and apply alongside this section:
         </p>
         <LegalTable
           caption="dimmi Cloud monthly conversation rates"
@@ -535,9 +534,9 @@ export function TermsPage() {
             <>
               <strong className="font-medium text-text-primary">Minimum billing threshold and payment method:</strong>{" "}
               No payment card is required to start; there is no expiring trial period. A valid payment method is
-              required at Conversation 101 in a calendar month, before sending your first email broadcast,
-              or once the month's free AI Credits are spent. A calendar month whose total charges are under US$10.00 is
-              not charged that month; its charges carry over and are billed with the next month that reaches US$10.00.
+              required at Conversation 101 in a calendar month, before sending your first email broadcast, or once the
+              month's free AI Credits are spent. A calendar month whose total charges are under US$10.00 is not charged
+              that month; its charges carry over and are billed with the next month that reaches US$10.00.
             </>,
             <>
               <strong className="font-medium text-text-primary">Spend caps:</strong> Workspaces can set monthly spend
@@ -546,12 +545,12 @@ export function TermsPage() {
               human inbox replies continue uninterrupted.
             </>,
             <>
-              <strong className="font-medium text-text-primary">Billing, currency, and payment processor:</strong>{" "}
-              Usage charges are billed monthly in arrears, and prepaid options are billed at purchase, in United States
+              <strong className="font-medium text-text-primary">Billing, currency, and payment processor:</strong> Usage
+              charges are billed monthly in arrears, and prepaid options are billed at purchase, in United States
               Dollars (USD). Payments are processed through{" "}
               <strong className="font-medium text-text-primary">Paystack Payments Limited</strong>, through another
-              payment processor or authorized reseller that we name at checkout (which may act as merchant of record
-              and issue the invoice under its own buyer terms), or by invoice under an executed Order Form. Customer
+              payment processor or authorized reseller that we name at checkout (which may act as merchant of record and
+              issue the invoice under its own buyer terms), or by invoice under an executed Order Form. Customer
               authorizes dimmi and its named payment processor to charge Customer's designated payment method for
               accrued usage charges and for prepaid options Customer buys.
             </>,
@@ -572,19 +571,21 @@ export function TermsPage() {
               of the invoice or charge date, or the charge is deemed accepted.
             </>,
             <>
-              <strong className="font-medium text-text-primary">Refunds:</strong> We refund in full any charge made in
-              error, any duplicate charge, and any charge for usage our records show did not happen. Unused paid AI
-              Credits and other prepaid purchases can be refunded within 14 days of purchase if they have not been
-              used, and unused prepaid amounts are refunded pro rata if Customer closes its Workspace. Charges for
-              usage already delivered are not refundable, except for a period in which the Service was materially
-              unavailable or failed to perform as described, in which case we refund or credit the affected charges.
-              We may also grant refunds or credits beyond this section at our discretion. Customer requests a refund
-              by writing to{" "}
+              <strong id="refunds" className="scroll-mt-24 font-medium text-text-primary">
+                Refunds:
+              </strong>{" "}
+              We refund in full any charge made in error, any duplicate charge, and any charge for usage our records
+              show did not happen. Unused paid AI Credits and other prepaid purchases can be refunded within 14 days of
+              purchase if they have not been used, and unused prepaid amounts are refunded pro rata if Customer closes
+              its Workspace. Charges for usage already delivered are not refundable, except for a period in which the
+              Service was materially unavailable or failed to perform as described, in which case we refund or credit
+              the affected charges. We may also grant refunds or credits beyond this section at our discretion. Customer
+              requests a refund by writing to{" "}
               <LegalLink href={`mailto:${LEGAL_CONTACTS.support}`}>{LEGAL_CONTACTS.support}</LegalLink> within 60 days
-              of the charge; approved refunds go back to the original payment method, normally within 10 business
-              days. Refunds required elsewhere in this Agreement (such as pro-rata refunds upon objection to a
-              materially adverse terms change or subprocessor addition, or warranty termination) and any refund right
-              Customer has under applicable consumer law or a payment processor's buyer terms also apply.
+              of the charge; approved refunds go back to the original payment method, normally within 10 business days.
+              Refunds required elsewhere in this Agreement (such as pro-rata refunds upon objection to a materially
+              adverse terms change or subprocessor addition, or warranty termination) and any refund right Customer has
+              under applicable consumer law or a payment processor's buyer terms also apply.
             </>,
             <>
               <strong className="font-medium text-text-primary">Price changes:</strong> We will provide at least 60
