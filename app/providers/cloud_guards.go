@@ -54,6 +54,10 @@ func checkCloudProduction(app *appconfig.Config, cfg *foundation.Config) error {
 		add("mail.default", "uses the log mailer, which sends nothing")
 	}
 
+	if cfg.Mail.Address == "" {
+		add("mail.address", "is empty, and every email's footer must carry the sender's postal address")
+	}
+
 	if !publicHTTPS(cfg.App.URL) {
 		add("app.url", "must be a public https URL")
 	}

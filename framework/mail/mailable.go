@@ -184,7 +184,8 @@ func (p *PendingMail) sendOn(ctx context.Context, name string, mailable Mailable
 
 /*
 localized returns the context the mail renders in: the mail's own
-locale when it has one, and the manager's translator when it has one.
+locale when it has one, the manager's translator when it has one, and
+the postal address its footer carries.
 */
 func (p *PendingMail) localized(ctx context.Context) context.Context {
 	if p.locale != "" {
@@ -193,6 +194,10 @@ func (p *PendingMail) localized(ctx context.Context) context.Context {
 
 	if p.manager.translator != nil {
 		ctx = i18n.WithTranslator(ctx, p.manager.translator)
+	}
+
+	if p.manager.address != "" {
+		ctx = context.WithValue(ctx, addressKey{}, p.manager.address)
 	}
 
 	return ctx

@@ -25,7 +25,7 @@ func TestCloudBootGuards(t *testing.T) {
 		))
 
 		require.ErrorIs(t, err, providers.ErrCloudMisconfigured)
-		keys := []string{"filesystems.default", "mail.default", "app.url", "billing.paystack"}
+		keys := []string{"filesystems.default", "mail.default", "mail.address", "app.url", "billing.paystack"}
 		for _, key := range keys {
 			assert.ErrorContains(t, err, key)
 		}
@@ -42,6 +42,7 @@ func TestCloudBootGuards(t *testing.T) {
 			"DIMMI_FILESYSTEMS__DISKS__S3__BUCKET=files",
 			"DIMMI_MAIL__MAILERS__SYSTEM__DRIVER=smtp",
 			"DIMMI_MAIL__MAILERS__SYSTEM__HOST=localhost",
+			"DIMMI_MAIL__ADDRESS=1 Example Street, Lagos",
 			"DIMMI_CHANNELS__EMAIL__INBOUND_DOMAIN=inbound.example.com",
 			"DIMMI_BILLING__PAYSTACK__SECRET_KEY=sk_test_guard",
 			"DIMMI_BILLING__PAYSTACK__WEBHOOK_SECRET=whsec_guard",

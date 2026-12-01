@@ -34,6 +34,25 @@ import (
 )
 
 /*
+localized returns the context the ask is written in: the customer's
+language when known, the workspace's otherwise, with the install's
+translator, since a job's context carries neither.
+*/
+func (r *Ratings) localized(ctx context.Context, contact *string, workspace string) context.Context {
+	locale := workspace
+	if contact != nil && *contact != "" {
+		locale = *contact
+	}
+
+	ctx = i18n.WithLocale(ctx, locale)
+	if r.Lang != nil {
+		ctx = i18n.WithTranslator(ctx, r.Lang)
+	}
+
+	return ctx
+}
+
+/*
 Mail emails the ask to the conversation's customer.
 */
 func (r *Ratings) Mail(ctx context.Context, args jobs.MailConversationRatingArgs) error {
@@ -102,11 +121,10 @@ func (r *Ratings) composeMail(ctx context.Context, q *models.Queries, args jobs.
 		return email.RatingEmail{}, "", fmt.Errorf("find rating workspace: %w", err)
 	}
 
+	ctx = r.localized(ctx, contact.Locale, w.Locale)
 	ask := ratingviews.Ask{Workspace: w.Name, Name: deref(contact.Name), Comment: r.Links.Page(row, 0)}
 	text := []string{i18n.T(ctx, "mail.conversation_rating.intro", i18n.Args{"workspace": w.Name}), ""}
-	faces, lines := r.faceLinks(row)
-	ask.Faces = faces
-	text = append(text, lines...)
+	ask.Faces, text = r.faceLinks(row, text)
 
 	var html bytes.Buffer
 	if err := ratingviews.RatingAsk(ask).Render(ctx, &html); err != nil {
@@ -125,11 +143,10 @@ func (r *Ratings) composeMail(ctx context.Context, q *models.Queries, args jobs.
 
 /*
 faceLinks returns the five faces of the ask with their links, and the
-same as plain text lines, worst first.
+same as plain text lines appended to lines, worst first.
 */
-func (r *Ratings) faceLinks(row models.ConversationRating) ([]ratingviews.Face, []string) {
+func (r *Ratings) faceLinks(row models.ConversationRating, lines []string) ([]ratingviews.Face, []string) {
 	var faces []ratingviews.Face
-	var lines []string
 
 	emojis, labels := Faces(), Labels()
 	for score := 1; score <= 5; score++ {

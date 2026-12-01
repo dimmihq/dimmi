@@ -69,7 +69,7 @@ func MemberNotification(title, body, workspace, url, manageURL, unsubscribeURL s
 				return templ_7745c5c3_Err
 			}
 			if body != "" {
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 3, "<blockquote style=\"margin:16px 0;padding:12px 16px;border-left:3px solid #d7d7dc;background:#ffffff;color:#3b3b42;\">")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 3, "<blockquote style=\"margin:16px 0;padding:12px 16px;border-left:3px solid #d7d7dc;background:#f7f7f8;color:#3b3b42;\">")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}

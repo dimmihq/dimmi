@@ -204,7 +204,8 @@ malware:
   scanners: {}  # DIMMI_MALWARE__SCANNERS__<NAME>__<OPTION>
 
 # Config lists the named mailers, the default one's name, and the From
-# address mailables use when they set none. AllowFakes, set in code and
+# address mailables use when they set none. Address is the sender's
+# postal address, which mail views put in their footer. AllowFakes, set in code and
 # only when the application runs its tests, lets Fake replace the
 # mailers. Translator, set in code, is put in the context mailables render
 # with, so their content can call i18n.T.
@@ -214,6 +215,7 @@ mail:
   from:
     name: ""  # DIMMI_MAIL__FROM__NAME
     email: ""  # DIMMI_MAIL__FROM__EMAIL
+  address: ""  # DIMMI_MAIL__ADDRESS
   mailers:
     system:
       allow_insecure: true  # DIMMI_MAIL__MAILERS__SYSTEM__ALLOW_INSECURE

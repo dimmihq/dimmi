@@ -182,6 +182,8 @@ func ratingToken(t *testing.T, d tests.Desk, score int) string {
 	require.Equal(t, defaultAddress(t, d).ForwardingAddress, last.Message.From.Email)
 	require.Contains(t, last.Message.Headers["Message-ID"], "crt_", "the email is filed under the ask")
 	require.Contains(t, last.Message.Headers["In-Reply-To"], "first-", "the email answers the customer's thread")
+	require.NotContains(t, last.Message.Subject, "mail.conversation_rating", "the subject is translated")
+	require.NotContains(t, last.Message.Text+last.Message.HTML, "mail.conversation_rating", "the body is translated")
 
 	var kind string
 	require.NoError(t, d.TC.Operator().QueryRow(t.Context(),

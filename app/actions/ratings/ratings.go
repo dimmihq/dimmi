@@ -27,6 +27,7 @@ import (
 	"github.com/dimmihq/dimmi/framework/database"
 	"github.com/dimmihq/dimmi/framework/events"
 	"github.com/dimmihq/dimmi/framework/fault"
+	"github.com/dimmihq/dimmi/framework/i18n"
 	"github.com/dimmihq/dimmi/framework/ids"
 	"github.com/dimmihq/dimmi/framework/queue"
 	"github.com/dimmihq/dimmi/framework/tenancy"
@@ -80,6 +81,7 @@ type Ratings struct {
 	Queue  *queue.Queue
 	Email  *email.SendRatingEmail
 	Links  Links
+	Lang   *i18n.Translator
 }
 
 /*

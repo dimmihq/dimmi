@@ -1,5 +1,5 @@
 {
-  "footer": "You received this email because of activity on your Dimmi account. If it was not you, you can ignore it.",
+  "footer": "You received this email because of activity on your dimmi account. If it was not you, you can ignore it.",
   "greeting": "Hi {{.name}},",
   "unknown_device": "an unknown device",
   "verify_email": {
@@ -9,32 +9,32 @@
     "expiry": "The link works for 24 hours."
   },
   "magic_link": {
-    "subject": "Your Dimmi sign-in link",
+    "subject": "Your dimmi sign-in link",
     "intro": "Open this link to sign in. It works once, within {{.minutes}} minutes.",
     "action": "Sign in",
     "code": "Or type this code on the sign-in page:",
     "requested": "The request came from {{.ip}} ({{.device}}). If it was not you, ignore this email: nobody can sign in without it."
   },
   "reset_password": {
-    "subject": "Reset your Dimmi password",
+    "subject": "Reset your dimmi password",
     "intro": "Someone asked to reset the password of your account. Choose a new one here.",
     "action": "Choose a new password",
     "expiry": "The link works for 60 minutes. If you did not ask for it, ignore this email: your password stays as it is."
   },
   "confirm_code": {
-    "subject": "Your Dimmi confirmation code",
+    "subject": "Your dimmi confirmation code",
     "intro": "Type this code to confirm it is you:",
     "expiry": "The code works for 10 minutes. If you did not ask for it, someone may be using your account: sign out of your other sessions."
   },
   "password_changed": {
-    "subject": "Your Dimmi password changed",
+    "subject": "Your dimmi password changed",
     "changed": "The password of your account was changed.",
     "reset": "The password of your account was reset, and every other session was signed out.",
     "removed": "Your email address was just proven, and the account had a password set before it was. That password may not be yours, so we removed it and signed out every other session. Set a new password in your security settings.",
     "action": "Review your security settings"
   },
   "new_sign_in": {
-    "subject": "New sign-in to your Dimmi account",
+    "subject": "New sign-in to your dimmi account",
     "intro": "Your account was just signed in from {{.device}} at {{.ip}}.",
     "unknown": "If this was you, there is nothing to do. If not, sign that session out and change your password.",
     "action": "Review your sessions"
@@ -65,14 +65,14 @@
     "action": "Set up two-factor authentication"
   },
   "suspicious_sign_in_attempts": {
-    "subject": "Someone is trying to sign in to your Dimmi account",
+    "subject": "Someone is trying to sign in to your dimmi account",
     "intro": "Many wrong passwords were tried for your account in the last hour, so we locked it for unknown devices for a while.",
     "advice": "Devices you signed in from before still get in. If you use a short or reused password, change it now.",
     "action": "Secure your account"
   },
   "identity_linked": {
-    "subject": "{{.provider}} account linked to your Dimmi account",
-    "intro": "A {{.provider}} account with your email address was linked to your Dimmi account. You can now sign in with {{.provider}}.",
+    "subject": "{{.provider}} account linked to your dimmi account",
+    "intro": "A {{.provider}} account with your email address was linked to your dimmi account. You can now sign in with {{.provider}}.",
     "unknown": "If this was not you, unlink it in your security settings and change your password.",
     "action": "Review your sign-in methods"
   },
@@ -153,19 +153,19 @@
     "expiry": "The link works for 24 hours. If you did not ask for it, ignore this email: nothing changes."
   },
   "email_change_requested": {
-    "subject": "Someone asked to change your Dimmi email address",
+    "subject": "Someone asked to change your dimmi email address",
     "intro": "A request was made to move your account to {{.email}}. Nothing changes until that address confirms it.",
     "advice": "If this was not you, secure your account now.",
     "action": "Secure your account"
   },
   "email_changed": {
-    "subject": "Your Dimmi email address changed",
+    "subject": "Your dimmi email address changed",
     "intro": "Your account now uses {{.email}}. This address no longer signs in to it.",
     "advice": "If this was not you, reset your password and contact your workspace owner.",
     "action": "Review your security settings"
   },
   "account_deleted": {
-    "subject": "Your Dimmi account was deleted",
+    "subject": "Your dimmi account was deleted",
     "intro": "Your account and its sign-in details are gone, and this cannot be undone.",
     "advice": "You can sign up again with this address at any time, as a new account."
   },

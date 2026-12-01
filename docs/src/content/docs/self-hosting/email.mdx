@@ -15,12 +15,15 @@ dimmi uses two mailers: `system` sends login links, invites, and alerts; `custom
 dimmictl set <<'EOF'
 DIMMI_MAIL__FROM__NAME=Acme Support
 DIMMI_MAIL__FROM__EMAIL=no-reply@mail.example.com
+DIMMI_MAIL__ADDRESS=Acme Inc., 1 Main Street, Springfield
 DIMMI_MAIL__MAILERS__SYSTEM__DRIVER=smtp
 DIMMI_MAIL__MAILERS__SYSTEM__HOST=smtp.example.net
 DIMMI_MAIL__MAILERS__SYSTEM__USERNAME=<smtp_username>
 DIMMI_MAIL__MAILERS__SYSTEM__PASSWORD=<smtp_password>
 EOF
 ```
+
+`DIMMI_MAIL__ADDRESS` is the postal address shown in the footer of dimmi's own emails. Anti-spam laws ask for one.
 
 Append driver options to `DIMMI_MAIL__MAILERS__SYSTEM__` or `DIMMI_MAIL__MAILERS__CUSTOMER__`:
 
