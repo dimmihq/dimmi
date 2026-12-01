@@ -49,7 +49,7 @@ templ Confirm(helpCenter, brand, link string) {
 	@layout(i18n.T(ctx, "mail.changelog_confirm.subject", i18n.Args{"help_center": helpCenter}), brand) {
 		<p>{ i18n.T(ctx, "mail.changelog_confirm.intro", i18n.Args{"help_center": helpCenter}) }</p>
 		<p style="margin:24px 0;">
-			<a href={ templ.SafeURL(link) } style={ "display:inline-block;padding:14px 24px;border-radius:8px;font-weight:700;font-size:17px;background:" + brand + ";color:#ffffff;text-decoration:none;" }>
+			<a href={ templ.SafeURL(link) } style={ "display:inline-block;padding:9px 18px;border-radius:8px;font-weight:500;font-size:16px;line-height:1.4;background:" + brand + ";color:#ffffff;text-decoration:none;" }>
 				{ i18n.T(ctx, "mail.changelog_confirm.action", nil) }
 			</a>
 		</p>
@@ -84,7 +84,7 @@ templ NewEntry(e Entry) {
 			@templ.Raw(e.BodyHTML)
 		</div>
 		<p style="margin:28px 0;">
-			<a href={ templ.SafeURL(e.URL) } style={ "display:inline-block;padding:14px 24px;border-radius:8px;font-weight:700;font-size:17px;background:" + e.Brand + ";color:#ffffff;text-decoration:none;" }>
+			<a href={ templ.SafeURL(e.URL) } style={ "display:inline-block;padding:9px 18px;border-radius:8px;font-weight:500;font-size:16px;line-height:1.4;background:" + e.Brand + ";color:#ffffff;text-decoration:none;" }>
 				{ i18n.T(ctx, "mail.changelog_entry.action", nil) }
 			</a>
 		</p>

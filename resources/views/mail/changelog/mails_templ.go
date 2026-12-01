@@ -158,9 +158,9 @@ func Confirm(helpCenter, brand, link string) templ.Component {
 				return templ_7745c5c3_Err
 			}
 			var templ_7745c5c3_Var8 string
-			templ_7745c5c3_Var8, templ_7745c5c3_Err = templruntime.SanitizeStyleAttributeValues("display:inline-block;padding:14px 24px;border-radius:8px;font-weight:700;font-size:17px;background:" + brand + ";color:#ffffff;text-decoration:none;")
+			templ_7745c5c3_Var8, templ_7745c5c3_Err = templruntime.SanitizeStyleAttributeValues("display:inline-block;padding:9px 18px;border-radius:8px;font-weight:500;font-size:16px;line-height:1.4;background:" + brand + ";color:#ffffff;text-decoration:none;")
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `mail/changelog/mails.templ`, Line: 52, Col: 193}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `mail/changelog/mails.templ`, Line: 52, Col: 208}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var8))
 			if templ_7745c5c3_Err != nil {
@@ -366,9 +366,9 @@ func NewEntry(e Entry) templ.Component {
 				return templ_7745c5c3_Err
 			}
 			var templ_7745c5c3_Var20 string
-			templ_7745c5c3_Var20, templ_7745c5c3_Err = templruntime.SanitizeStyleAttributeValues("display:inline-block;padding:14px 24px;border-radius:8px;font-weight:700;font-size:17px;background:" + e.Brand + ";color:#ffffff;text-decoration:none;")
+			templ_7745c5c3_Var20, templ_7745c5c3_Err = templruntime.SanitizeStyleAttributeValues("display:inline-block;padding:9px 18px;border-radius:8px;font-weight:500;font-size:16px;line-height:1.4;background:" + e.Brand + ";color:#ffffff;text-decoration:none;")
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `mail/changelog/mails.templ`, Line: 87, Col: 196}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `mail/changelog/mails.templ`, Line: 87, Col: 211}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var20))
 			if templ_7745c5c3_Err != nil {

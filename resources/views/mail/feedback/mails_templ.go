@@ -190,9 +190,9 @@ func StatusChanged(m Moved) templ.Component {
 			return templ_7745c5c3_Err
 		}
 		var templ_7745c5c3_Var11 string
-		templ_7745c5c3_Var11, templ_7745c5c3_Err = templruntime.SanitizeStyleAttributeValues("display:inline-block;padding:14px 24px;border-radius:8px;font-weight:700;font-size:17px;background:" + m.Brand + ";color:#ffffff;text-decoration:none;")
+		templ_7745c5c3_Var11, templ_7745c5c3_Err = templruntime.SanitizeStyleAttributeValues("display:inline-block;padding:9px 18px;border-radius:8px;font-weight:500;font-size:16px;line-height:1.4;background:" + m.Brand + ";color:#ffffff;text-decoration:none;")
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `mail/feedback/mails.templ`, Line: 51, Col: 198}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `mail/feedback/mails.templ`, Line: 51, Col: 213}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var11))
 		if templ_7745c5c3_Err != nil {
@@ -205,7 +205,7 @@ func StatusChanged(m Moved) templ.Component {
 		var templ_7745c5c3_Var12 string
 		templ_7745c5c3_Var12, templ_7745c5c3_Err = templ.JoinStringErrs(i18n.T(ctx, "mail.feedback_status.action", nil))
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `mail/feedback/mails.templ`, Line: 51, Col: 250}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `mail/feedback/mails.templ`, Line: 51, Col: 265}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var12))
 		if templ_7745c5c3_Err != nil {
