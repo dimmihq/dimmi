@@ -237,7 +237,8 @@
     "now": "It is now {{.status}}.",
     "update": "Read what shipped",
     "action": "See the request",
-    "why": "You get this because you asked for this or voted for it on {{.help_center}}."
+    "why": "You get this because you asked for this or voted for it on {{.help_center}}.",
+    "unsubscribe": "Unsubscribe from feature request updates"
   },
   "webhook_endpoint_added": {
     "subject": "A webhook endpoint was added: {{.host}}",

@@ -1,6 +1,7 @@
 package feedback_test
 
 import (
+	"context"
 	"net/url"
 	"strings"
 	"testing"
@@ -8,10 +9,13 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/dimmihq/dimmi/framework/database"
 	fhttp "github.com/dimmihq/dimmi/framework/http"
+	"github.com/dimmihq/dimmi/framework/tenancy"
 	"github.com/dimmihq/dimmi/framework/testkit"
 
 	appmail "github.com/dimmihq/dimmi/app/mail"
+	"github.com/dimmihq/dimmi/app/models"
 	"github.com/dimmihq/dimmi/tests"
 )
 
@@ -211,6 +215,52 @@ func TestFeedbackTeam(t *testing.T) {
 		assert.Contains(t, string(b.page("/feedback/1-zapier").AssertOK().Body), "/changelog/zapier")
 	})
 
+	t.Run("leaves out suppressed addresses and stops updates in one click", func(t *testing.T) {
+		t.Parallel()
+		b := newBoard(t, testkit.JSON{})
+		fake := b.d.TC.Mail()
+		ana := b.reader(t, "ana@example.org")
+		b.form(ana, "/feedback", url.Values{"title": {"Webhooks"}})
+		for _, email := range []string{"bob@example.org", "dan@example.org"} {
+			b.form(b.reader(t, email), "/feedback/1-webhooks/votes", nil)
+		}
+		suppress(t, b.d, "dan@example.org")
+		id := b.d.Owner.GetJSON("/api/v1/help-centers/" + b.id + "/feedback-posts").AssertOK().String("data.0.id")
+
+		b.d.Owner.PatchJSON("/api/v1/feedback-posts/"+id, testkit.JSON{"status": "planned", "notify": true}).AssertOK()
+
+		mails, sent := tests.Sent[appmail.FeedbackStatusMail](b.d.TC, fake)
+		require.Len(t, mails, 2)
+		var oneClick string
+		for i, m := range sent {
+			assert.Equal(t, "List-Unsubscribe=One-Click", m.Message.Headers["List-Unsubscribe-Post"])
+			assert.Equal(t, "<"+mails[i].OneClick+">", m.Message.Headers["List-Unsubscribe"])
+			assert.Equal(t, mails[i].OneClick, mails[i].Moved.Unsubscribe)
+			assert.NotEqual(t, "dan@example.org", m.Message.To[0].Email)
+			if m.Message.To[0].Email == "bob@example.org" {
+				oneClick = strings.TrimPrefix(mails[i].OneClick, b.d.TC.App.Application.Config.App.URL)
+			}
+		}
+		require.NotEmpty(t, oneClick)
+
+		page := b.d.TC.Client().WithHeader("Accept", "text/html").Send("GET", oneClick, nil).AssertOK()
+		assert.Contains(t, string(page.Body), "bob@example.org will stop getting emails")
+		mailApp := b.d.TC.Client().WithHeader("Content-Type", "application/x-www-form-urlencoded")
+		forged := oneClick[:strings.LastIndex(oneClick, "/")+1] + "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+		mailApp.Send("POST", forged, "List-Unsubscribe=One-Click").AssertNotFound()
+		mailApp.Send("POST", oneClick, "List-Unsubscribe=One-Click").AssertOK()
+		mailApp.Send("POST", oneClick, "List-Unsubscribe=One-Click").AssertOK()
+
+		bob := b.d.Owner.GetJSON("/api/v1/contacts?filter[email]=bob@example.org").AssertOK().String("data.0.id")
+		b.d.Owner.GetJSON("/api/v1/email-suppressions?filter[contact]="+bob).AssertOK().
+			AssertJSONPath("data.#", 1).AssertJSONPath("data.0.reason", "unsubscribed").
+			AssertJSONPath("data.0.scope", "feedback").AssertJSONPath("data.0.source", "one_click")
+		b.d.Owner.PatchJSON("/api/v1/feedback-posts/"+id, testkit.JSON{"status": "shipped", "notify": true}).AssertOK()
+		_, sent = tests.Sent[appmail.FeedbackStatusMail](b.d.TC, fake)
+		require.Len(t, sent, 3)
+		assert.Equal(t, "ana@example.org", sent[2].Message.To[0].Email)
+	})
+
 	t.Run("votes for a customer, with how much it matters, and counts each customer once", func(t *testing.T) {
 		t.Parallel()
 		b := newBoard(t, testkit.JSON{})
@@ -280,4 +330,20 @@ func TestFeedbackTeam(t *testing.T) {
 			AssertJSONPath("data.#", 1)
 		assert.Contains(t, string(b.page("/feedback?sort=top&q=popular").AssertOK().Body), "Popular one")
 	})
+}
+
+/*
+suppress stops every mail to the address, as a hard bounce does.
+*/
+func suppress(t *testing.T, d tests.Desk, email string) {
+	t.Helper()
+	ws := d.TC.Workspace.Workspace.ID
+	ctx := tenancy.With(t.Context(), ws.String())
+	err := d.TC.App.DB.Transaction(ctx, func(ctx context.Context, tx *database.Tx) error {
+		return models.New(tx).SuppressEmail(ctx, models.SuppressEmailParams{
+			WorkspaceID: ws, Email: email, Reason: "hard_bounce", Scope: "all", Source: "manual",
+			Details: []byte(`{}`), Now: d.TC.Clock.Now(),
+		})
+	})
+	require.NoError(t, err)
 }

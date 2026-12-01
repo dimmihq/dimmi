@@ -112,6 +112,9 @@ patches:
         path: /data/DIMMI_MAIL__MAILERS__CUSTOMER__CONFIGURATION_SET
         value: dimmi-customer-production
       - op: add
+        path: /data/DIMMI_CHANNELS__EMAIL__SENDING__SES__BROADCAST_CONFIGURATION_SET
+        value: dimmi-broadcast-production
+      - op: add
         path: /data/DIMMI_MAILBOX__DEFAULT
         value: ses
       - op: add

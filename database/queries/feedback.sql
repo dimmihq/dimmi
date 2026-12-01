@@ -179,13 +179,19 @@ UPDATE feedback_comments SET post_id = @target_id WHERE workspace_id = @workspac
 -- name: ListFeedbackRecipients :many
 -- ListFeedbackRecipients returns the addresses to tell about a post: its
 -- voters, its author and the customers of its linked conversations, once
--- each.
+-- each. An address suppressed for every mail or for feature request
+-- updates, such as one that unsubscribed from them, is left out.
 SELECT DISTINCT c.id, c.email, c.name FROM contacts c
 WHERE c.workspace_id = @workspace_id AND c.email IS NOT NULL AND (
     c.id IN (SELECT fv.contact_id FROM feedback_votes fv WHERE fv.workspace_id = @workspace_id AND fv.post_id = @post_id)
     OR c.id IN (SELECT fl.contact_id FROM feedback_post_conversations fl
         WHERE fl.workspace_id = @workspace_id AND fl.post_id = @post_id)
     OR c.id = (SELECT fp.author_contact_id FROM feedback_posts fp WHERE fp.workspace_id = @workspace_id AND fp.id = @post_id)
+) AND NOT EXISTS (
+    SELECT 1 FROM email_suppressions s
+    WHERE s.workspace_id = @workspace_id AND s.scope IN ('all', 'feedback')
+      AND (s.expires_at IS NULL OR s.expires_at > @now::timestamptz)
+      AND (s.email = c.email OR s.email_hash = dimmi_email_suppression_hash(c.workspace_id, c.email::text))
 );
 
 -- name: CreateFeedbackComment :one

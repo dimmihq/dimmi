@@ -75,18 +75,22 @@ EmailSESConfig configures sending through SES. EventsTopicARN and
 SystemTopicARN name the SNS topics whose bounce and complaint events are
 accepted, for the customer stream and the system stream. ConfigurationSet
 is the set customer mail is sent with, the mailer's own when empty; it
-must publish to the events topic for events to arrive. AccountID completes the
+must publish to the events topic for events to arrive.
+BroadcastConfigurationSet is the set broadcast and series email is sent
+with, ConfigurationSet when empty, so bulk mail keeps its own reputation
+and events apart from replies. AccountID completes the
 resource names a tenant holds; without it identities are not tied to
 tenants. PauseAll stops the customer stream on the whole install.
 */
 type EmailSESConfig struct {
-	EventsTopicARN     string `koanf:"events_topic_arn"`
-	SystemTopicARN     string `koanf:"system_events_topic_arn"`
-	ConfigurationSet   string `koanf:"configuration_set"`
-	TenantPerWorkspace bool   `koanf:"tenant_per_workspace"`
-	MailFromSubdomain  string `default:"bounce"         koanf:"mail_from_subdomain"`
-	AccountID          string `koanf:"account_id"`
-	PauseAll           bool   `koanf:"pause_all"`
+	EventsTopicARN            string `koanf:"events_topic_arn"`
+	SystemTopicARN            string `koanf:"system_events_topic_arn"`
+	ConfigurationSet          string `koanf:"configuration_set"`
+	BroadcastConfigurationSet string `koanf:"broadcast_configuration_set"`
+	TenantPerWorkspace        bool   `koanf:"tenant_per_workspace"`
+	MailFromSubdomain         string `default:"bounce"         koanf:"mail_from_subdomain"`
+	AccountID                 string `koanf:"account_id"`
+	PauseAll                  bool   `koanf:"pause_all"`
 }
 
 /*

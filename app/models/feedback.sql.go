@@ -581,12 +581,18 @@ WHERE c.workspace_id = $1 AND c.email IS NOT NULL AND (
     OR c.id IN (SELECT fl.contact_id FROM feedback_post_conversations fl
         WHERE fl.workspace_id = $1 AND fl.post_id = $2)
     OR c.id = (SELECT fp.author_contact_id FROM feedback_posts fp WHERE fp.workspace_id = $1 AND fp.id = $2)
+) AND NOT EXISTS (
+    SELECT 1 FROM email_suppressions s
+    WHERE s.workspace_id = $1 AND s.scope IN ('all', 'feedback')
+      AND (s.expires_at IS NULL OR s.expires_at > $3::timestamptz)
+      AND (s.email = c.email OR s.email_hash = dimmi_email_suppression_hash(c.workspace_id, c.email::text))
 )
 `
 
 type ListFeedbackRecipientsParams struct {
-	WorkspaceID ids.UUID `json:"workspace_id"`
-	PostID      ids.UUID `json:"post_id"`
+	WorkspaceID ids.UUID  `json:"workspace_id"`
+	PostID      ids.UUID  `json:"post_id"`
+	Now         time.Time `json:"now"`
 }
 
 type ListFeedbackRecipientsRow struct {
@@ -597,9 +603,10 @@ type ListFeedbackRecipientsRow struct {
 
 // ListFeedbackRecipients returns the addresses to tell about a post: its
 // voters, its author and the customers of its linked conversations, once
-// each.
+// each. An address suppressed for every mail or for feature request
+// updates, such as one that unsubscribed from them, is left out.
 func (q *Queries) ListFeedbackRecipients(ctx context.Context, arg ListFeedbackRecipientsParams) ([]ListFeedbackRecipientsRow, error) {
-	rows, err := q.db.Query(ctx, listFeedbackRecipients, arg.WorkspaceID, arg.PostID)
+	rows, err := q.db.Query(ctx, listFeedbackRecipients, arg.WorkspaceID, arg.PostID, arg.Now)
 	if err != nil {
 		return nil, err
 	}

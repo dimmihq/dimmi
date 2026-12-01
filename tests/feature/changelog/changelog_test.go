@@ -448,10 +448,11 @@ func TestChangelogSubscribers(t *testing.T) {
 		assert.Contains(t, mails[0].Entry.BodyHTML, `src="http`)
 
 		unsub := strings.TrimPrefix(mails[0].Entry.Unsubscribe, l.d.TC.App.Application.Config.App.URL)
-		l.formsAt(l.d.TC.Client(), unsub).Send("POST", unsub, nil).AssertOK()
+		oneClick := []byte("List-Unsubscribe=One-Click")
+		l.d.TC.Client().Send("POST", unsub, oneClick).AssertOK()
 		l.d.Owner.GetJSON("/api/v1/help-centers/"+l.id+"/changelog-subscribers?status=unsubscribed").AssertOK().
 			AssertJSONPath("data.0.email", "sam@example.org")
-		l.formsAt(l.d.TC.Client(), unsub).Send("POST", unsub, nil).AssertOK()
+		l.d.TC.Client().Send("POST", unsub, oneClick).AssertOK()
 	})
 
 	t.Run("publishes without mail when nobody asked to notify", func(t *testing.T) {

@@ -1,5 +1,6 @@
 {%- comment -%}
-  Where a subscriber's link lands. Nothing changes until the button is
+  Where a subscriber's link lands, and the link in a feature request
+  mail that stops those mails. Nothing changes until the button is
   pressed, so a mail scanner opening the link does nothing.
 {%- endcomment -%}
 <div class="mx-auto flex w-full max-w-[30rem] flex-col items-center px-5 pt-20 pb-24 text-center">
@@ -16,5 +17,9 @@
 <button type="submit" class="button-brand inline-flex h-10 cursor-pointer items-center rounded-xl px-5 text-body-medium outline-none transition focus-visible:ring-2 focus-visible:ring-border-focus-ring">{{ subscription.button }}</button>
 </form>
 {%- endif %}
+{%- if page.section == 'feedback' %}
+<a href="{{ help_center.feedback_url }}" class="mt-8 text-body-2-medium text-link hover:underline">{{ 'back_to_feature_requests' | t }}</a>
+{%- else %}
 <a href="{{ help_center.changelog_url }}" class="mt-8 text-body-2-medium text-link hover:underline">{{ 'back_to_changelog' | t }}</a>
+{%- endif %}
 </div>
