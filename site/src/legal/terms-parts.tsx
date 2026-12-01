@@ -1,5 +1,5 @@
 import { GITHUB_URL } from "../links";
-import { LEGAL_CONTACTS, LEGAL_ENTITY } from "./constants";
+import { CLAUSE_ANCHORS, LEGAL_CONTACTS, LEGAL_ENTITY } from "./constants";
 import { Clause, LegalLink, LegalList, PartHeader, SubHeading } from "./layout";
 
 export function TermsProductSchedule() {
@@ -96,6 +96,23 @@ export function TermsProductSchedule() {
               emails sent to recipients in Nigeria.
             </>,
             <>
+              <strong id={CLAUSE_ANCHORS.permittedRecipients} className="scroll-mt-24 font-medium text-text-primary">
+                Permitted recipients:
+              </strong>{" "}
+              Broadcasts and series are for talking to Customer's existing customers and users, not for reaching new
+              people. Customer may send them only to people already in its Workspace who have a direct, existing
+              relationship with Customer, namely: (a) people who signed up for, hold an account with, or are members of
+              Customer's own product or service (for example, the users of Customer's SaaS product, identified through
+              the web messenger, an SDK, or the API); (b) people who bought from, subscribed to, or are under contract
+              with Customer; and (c) people who contacted Customer first through a Channel, such as the web messenger,
+              email, WhatsApp, Messenger, or Instagram. Customer must not use dimmi Cloud for cold email, sales
+              prospecting, lead generation, or any message to a person with no existing relationship with Customer.
+              Contacts imported by file upload, the API, or a migration from another tool must meet the same test, and
+              Customer must be able to show where each contact came from and, where required, their consent. dimmi may
+              request that proof at any time and may block, remove, or refuse to send to contacts that do not meet this
+              test.
+            </>,
+            <>
               <strong className="font-medium text-text-primary">List hygiene and mandatory disclosures:</strong>{" "}
               Customer must not upload or email purchased, rented, scraped, or third-party-harvested contact lists.
               Every marketing broadcast and series email must contain an accurate sender identity, Customer's valid
@@ -121,9 +138,9 @@ export function TermsProductSchedule() {
             </>,
             <>
               <strong className="font-medium text-text-primary">External email infrastructure and scanning:</strong>{" "}
-              Outbound and inbound email transits Amazon Web Services (AWS SES, S3, and SNS in Frankfurt, Germany,
-              eu-central-1), which scans email in transit for spam, phishing, and malware. dimmi does not guarantee
-              inbox placement or delivery to any recipient mailbox.
+              Email sent and received through dimmi Cloud transits Amazon Web Services (AWS SES, S3, and SNS in
+              Frankfurt, Germany, eu-central-1), which scans email in transit for spam, phishing, and malware. dimmi
+              does not guarantee inbox placement or delivery to any recipient mailbox.
             </>,
           ]}
         />
@@ -281,7 +298,8 @@ export function TermsAupAndSelfHosting() {
       <Clause anchor="aup-messaging" number="III.2" title="Email, broadcasts, Meta, and Slack rules">
         <LegalList
           items={[
-            "Never send unsolicited bulk email (spam) or use purchased, rented, scraped, or third-party-shared mailing lists. Hold verifiable consent wherever required under CAN-SPAM, CASL, GDPR/ePrivacy, TCPA, and GAID Article 18(1)(a) (mandatory consent for direct marketing to Nigerian recipients).",
+            "Never send unsolicited email or messages (spam), cold outreach, sales prospecting, or lead generation. Send broadcasts and series only to people already in your Workspace who signed up for or use your own product or service, bought from you, or contacted you first (see Part II, Permitted recipients). Never use purchased, rented, scraped, or third-party-shared mailing lists.",
+            "Hold verifiable consent wherever required under CAN-SPAM, CASL, GDPR/ePrivacy, TCPA, and GAID Article 18(1)(a) (mandatory consent for direct marketing to Nigerian recipients).",
             "Include accurate sender identification, your valid physical postal address, and a functional unsubscribe link in every marketing broadcast and series, and stay below our sending-reputation thresholds (5% hard bounces and 0.1% spam complaints over 7 days once 100 emails are sent, and 0.3% complaints on a single broadcast).",
             "Hold valid opt-in consent for every WhatsApp, Messenger, and Instagram message, follow Meta's 24-hour window, template rules, and prohibited business categories, never transmit card numbers, government IDs, or health data over Meta channels, and never offer a general-purpose AI assistant over WhatsApp.",
             "Comply with Slack's Acceptable Use Policy and authorize Slack channel access properly.",

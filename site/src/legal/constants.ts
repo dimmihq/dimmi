@@ -535,3 +535,6 @@ export const COOKIES_AND_STORAGE: CookieEntry[] = [
     category: "Preference",
   },
 ];
+
+/** In-page anchors inside a clause, linked from outside (for example by payment providers). */
+export const CLAUSE_ANCHORS = { refunds: "refunds", permittedRecipients: "permitted-recipients" } as const;
