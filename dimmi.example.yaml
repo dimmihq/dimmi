@@ -205,10 +205,10 @@ malware:
 
 # Config lists the named mailers, the default one's name, and the From
 # address mailables use when they set none. Address is the sender's
-# postal address, which mail views put in their footer. AllowFakes, set in code and
-# only when the application runs its tests, lets Fake replace the
-# mailers. Translator, set in code, is put in the context mailables render
-# with, so their content can call i18n.T.
+# postal address, which mail views put in their footer. AllowFakes, set
+# in code and only when the application runs its tests, lets Fake replace
+# the mailers. Translator, set in code, is put in the context mailables
+# render with, so their content can call i18n.T.
 mail:
   default: system  # DIMMI_MAIL__DEFAULT
   # Address is one mailbox: an email address with an optional display name.
