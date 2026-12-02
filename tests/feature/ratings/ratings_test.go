@@ -10,6 +10,7 @@ import (
 	"github.com/dimmihq/dimmi/framework/testkit"
 
 	appevents "github.com/dimmihq/dimmi/app/events"
+	"github.com/dimmihq/dimmi/app/models"
 	"github.com/dimmihq/dimmi/tests"
 )
 
@@ -137,6 +138,23 @@ func TestEmailRatings(t *testing.T) {
 
 		d.Owner.GetJSON("/api/v1/conversations/"+id+"/ratings").AssertOK().
 			AssertJSONPath("data.0.channel", "email").AssertJSONPath("data.0.score", float64(5))
+	})
+
+	t.Run("wears the address's branded reply style", func(t *testing.T) {
+		t.Parallel()
+		d := emailDesk(t)
+		settings(d, testkit.JSON{"enabled": true})
+		address := models.PublicID(models.PrefixEmailAddress, defaultAddress(t, d).ID)
+		d.Owner.PatchJSON("/api/v1/email-addresses/"+address, testkit.JSON{"settings": testkit.JSON{
+			"template": "branded", "brand_color": "#FF5500", "footer_markdown": "**Acme** support",
+		}}).AssertOK()
+		id := emailChat(t, d, "cy@example.com")
+		d.Owner.PatchJSON("/api/v1/conversations/"+id, testkit.JSON{"status": "closed"}).AssertOK()
+
+		sent := ratingMail(d)
+		require.NotEmpty(t, sent)
+		assert.Contains(t, sent[len(sent)-1].Message.HTML, "border-top:2px solid #ff5500")
+		assert.Contains(t, sent[len(sent)-1].Message.HTML, "<strong>Acme</strong> support")
 	})
 
 	t.Run("refuses a link it did not sign and a rating past its week", func(t *testing.T) {

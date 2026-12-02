@@ -273,6 +273,11 @@ func (a *SendRatingEmail) draft(
 		}
 	}
 
+	// The ask wears the address's reply style, like every reply it sends.
+	if d.Style, err = replyStyle(address.Settings); err != nil {
+		return inbound.Draft{}, err
+	}
+
 	return d, nil
 }
 
