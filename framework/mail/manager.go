@@ -44,14 +44,16 @@ var ErrFakesNotAllowed = errors.New("mail: fakes are allowed only in tests")
 
 /*
 Config lists the named mailers, the default one's name, and the From
-address mailables use when they set none. AllowFakes, set in code and
-only when the application runs its tests, lets Fake replace the
-mailers. Translator, set in code, is put in the context mailables render
-with, so their content can call i18n.T.
+address mailables use when they set none. Address is the sender's
+postal address, which mail views put in their footer. AllowFakes, set
+in code and only when the application runs its tests, lets Fake replace
+the mailers. Translator, set in code, is put in the context mailables
+render with, so their content can call i18n.T.
 */
 type Config struct {
 	Default    string                    `default:"system" koanf:"default"`
 	From       Address                   `koanf:"from"`
+	Address    string                    `koanf:"address"`
 	Mailers    map[string]config.Section `koanf:"mailers"`
 	AllowFakes bool                      `koanf:"-"`
 	Translator *i18n.Translator          `koanf:"-"`
@@ -64,6 +66,7 @@ in a fake with Fake, which every holder of the manager then uses.
 type Manager struct {
 	mailers    *manager.Manager[Mailer]
 	from       Address
+	address    string
 	allowFakes bool
 	translator *i18n.Translator
 	fake       atomic.Pointer[Fake]
@@ -80,6 +83,7 @@ func NewManager(cfg Config) *Manager {
 	return &Manager{
 		mailers:    manager.New[Mailer]("mailer", cfg.Mailers, cfg.Default),
 		from:       cfg.From,
+		address:    cfg.Address,
 		allowFakes: cfg.AllowFakes,
 		translator: cfg.Translator,
 	}

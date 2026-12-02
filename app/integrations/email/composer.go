@@ -226,7 +226,6 @@ func quoteHTML(q Quote) string {
 wrapHTML sets the reply in the plain look of a personal email.
 */
 func wrapHTML(body string) string {
-	return `<!doctype html><html><body style="margin:0"><div style="font-family:-apple-system,` +
-		`BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;font-size:15px;line-height:1.5;` +
-		`max-width:640px">` + body + `</div></body></html>`
+	return `<!doctype html><html><body style="margin:0"><div style="font-family:` + mailFont +
+		`;font-size:15px;line-height:1.5;max-width:640px">` + body + `</div></body></html>`
 }

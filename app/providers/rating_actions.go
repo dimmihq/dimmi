@@ -35,7 +35,7 @@ jobs that ask.
 */
 func bootRatings(a *app.App) error {
 	r := &ratings.Ratings{
-		DB: a.DB, Clock: a.Clock, Events: a.Events, Queue: a.Queue,
+		DB: a.DB, Clock: a.Clock, Events: a.Events, Queue: a.Queue, Lang: a.Lang,
 		Links: ratings.Links{BaseURL: a.Application.Config.App.URL, Key: a.DerivedKey(ratingLinksPurpose)},
 		Email: &email.SendRatingEmail{
 			DB: a.DB, Clock: a.Clock, Mail: a.Mail, Config: a.Config.Channels.Email, Senders: a.EmailDomains,

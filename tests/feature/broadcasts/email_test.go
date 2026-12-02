@@ -229,7 +229,7 @@ func tokenOf(t *testing.T, recipient string) string {
 bounce is a delivery report saying the address does not exist.
 */
 func bounce(forwarding, recipient, original string) string {
-	host := "mx" + strings.ToLower(ids.New().String()[:8]) + ".test"
+	host := "mx" + strings.ToLower(ids.New().String()[24:]) + ".test"
 
 	return "From: Mail Delivery Subsystem <mailer-daemon@" + host + ">\r\nTo: " + forwarding + "\r\n" +
 		"Subject: Delivery Status Notification (Failure)\r\nMessage-ID: <bounce." + ids.New().String() +

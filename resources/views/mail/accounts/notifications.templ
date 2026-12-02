@@ -17,7 +17,7 @@ templ MemberNotification(title, body, workspace, url, manageURL, unsubscribeURL 
 	@layout(title) {
 		<p style="font-weight:600;">{ title }</p>
 		if body != "" {
-			<blockquote style="margin:16px 0;padding:12px 16px;border-left:3px solid #d7d7dc;background:#ffffff;color:#3b3b42;">{ body }</blockquote>
+			<blockquote style="margin:16px 0;padding:12px 16px;border-left:3px solid #d7d7dc;background:#f7f7f8;color:#3b3b42;">{ body }</blockquote>
 		}
 		@button(url, i18n.T(ctx, "mail.notification.action", nil))
 		@notificationFooter(workspace, manageURL, unsubscribeURL)

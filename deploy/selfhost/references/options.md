@@ -9,7 +9,7 @@ domain, such as `support.example.com`.
 Two mailers exist: `system` (sign-in links, invitations, notifications) and
 `customer` (replies and broadcasts). Set at least `system`; without
 `customer`, customer mail uses it too. Every mailer needs a `DRIVER`.
-Always set `DIMMI_MAIL__FROM__EMAIL` and `DIMMI_MAIL__FROM__NAME`.
+Always set `DIMMI_MAIL__FROM__EMAIL` and `DIMMI_MAIL__FROM__NAME`, and `DIMMI_MAIL__ADDRESS`, the postal address email footers show.
 
 Prefix for each key below: `DIMMI_MAIL__MAILERS__SYSTEM__` (or `__CUSTOMER__`).
 
@@ -28,6 +28,7 @@ Example, any SMTP relay:
 dimmictl set <<'EOF'
 DIMMI_MAIL__FROM__EMAIL=no-reply@mail.example.com
 DIMMI_MAIL__FROM__NAME=Acme Support
+DIMMI_MAIL__ADDRESS=Acme Inc., 1 Main Street, Springfield
 DIMMI_MAIL__MAILERS__SYSTEM__DRIVER=smtp
 DIMMI_MAIL__MAILERS__SYSTEM__HOST=smtp.example.net
 DIMMI_MAIL__MAILERS__SYSTEM__PORT=587

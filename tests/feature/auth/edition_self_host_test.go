@@ -97,7 +97,7 @@ func TestSelfHostEdition(t *testing.T) {
 		assert.Equal(t, "mail logged instead of sent", line["msg"])
 		assert.Equal(t, "WARN", line["level"])
 		assert.Equal(t, tc.Owner.Email, line["recipients"])
-		assert.Equal(t, "Reset your Dimmi password", line["subject"])
+		assert.Equal(t, "Reset your dimmi password", line["subject"])
 		assert.Contains(t, line["links"], "/reset-password#id=prs_")
 		assert.NotContains(t, line, "message")
 	})

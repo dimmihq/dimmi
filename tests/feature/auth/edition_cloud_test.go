@@ -68,7 +68,7 @@ func TestCloudEdition(t *testing.T) {
 		tc.Drain()
 
 		line := fallbackLine(t, logs)
-		assert.Equal(t, "Reset your Dimmi password", line["subject"])
+		assert.Equal(t, "Reset your dimmi password", line["subject"])
 		assert.NotContains(t, line, "links")
 		assert.NotContains(t, logs.String(), "reset-password#")
 	})

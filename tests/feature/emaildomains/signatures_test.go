@@ -103,7 +103,7 @@ func newSignatureCase(t *testing.T) signatureCase {
 	address := owner.PostJSON("/api/v1/email-addresses", map[string]any{
 		"address": "support@acme.test", "display_name": "Acme Support",
 	}).AssertCreated()
-	customer := "bob." + strings.ToLower(ids.New().String()[:8]) + "@customer.test"
+	customer := "bob." + strings.ToLower(ids.New().String()[24:]) + "@customer.test"
 	conv := conversationFrom(tc, address.String("data.forwarding_address"), customer)
 	tc.Mail()
 	member, asMember := teammate(tc)

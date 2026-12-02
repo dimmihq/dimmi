@@ -145,7 +145,7 @@ func TestRepliesFromOwnDomain(t *testing.T) {
 		shown.AssertJSONPath("data.sending_identity.uses_default_sender", false)
 		shown.AssertJSONPath("data.sending_blocked_reason", nil)
 
-		customer := "bob." + strings.ToLower(ids.New().String()[:8]) + "@customer.test"
+		customer := "bob." + strings.ToLower(ids.New().String()[24:]) + "@customer.test"
 		replyTo(tc, conversationFrom(tc, forwarding, customer), customer)
 
 		headers := mailbox(t, customer)
@@ -171,7 +171,7 @@ func TestRepliesFromOwnDomain(t *testing.T) {
 			AssertJSONPath("data.sending_state", "default_sender").
 			AssertJSONPath("data.sending_blocked_reason", "domain_degraded")
 
-		customer := "ann." + strings.ToLower(ids.New().String()[:8]) + "@customer.test"
+		customer := "ann." + strings.ToLower(ids.New().String()[24:]) + "@customer.test"
 		replyTo(tc, conversationFrom(tc, forwarding, customer), customer)
 
 		headers := mailbox(t, customer)
