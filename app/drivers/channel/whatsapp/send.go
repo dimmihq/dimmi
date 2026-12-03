@@ -8,6 +8,13 @@
 | Before a reply the customer's newest message is marked read, as a
 | person answering would.
 |
+| On Meta's account model one number can be shared by several Messaging
+| accounts, and a token that reaches more than one must name the account
+| a message is sent from and billed to, or Meta picks another. Every call
+| to the number's messages names the Messaging account the connection was
+| made with, as Meta asks:
+| https://developers.facebook.com/documentation/business-messaging/whatsapp/messages/send-messages
+|
 */
 
 package whatsapp
@@ -30,7 +37,8 @@ markReadBeforeReply marks the customer's newest message read before a
 reply, as a person answering would; it never holds the reply up.
 */
 func (d *Driver) markReadBeforeReply(ctx context.Context, s sending, messageID string) {
-	body := map[string]any{"messaging_product": "whatsapp", "status": "read", "message_id": messageID}
+	body := withAccount(map[string]any{"messaging_product": "whatsapp", "status": "read", "message_id": messageID},
+		s.account)
 	_ = s.graph.Post(ctx, s.phone+"/messages", body, nil)
 }
 
@@ -211,7 +219,9 @@ func (d *Driver) message(ctx context.Context, s sending, kind string, content an
 sendOne sends one message and returns its id, Meta's refusal unmapped.
 */
 func (d *Driver) sendOne(ctx context.Context, s sending, kind string, content any) (string, error) {
-	body := map[string]any{"messaging_product": "whatsapp", "recipient_type": "individual", "type": kind, kind: content}
+	body := withAccount(map[string]any{
+		"messaging_product": "whatsapp", "recipient_type": "individual", "type": kind, kind: content,
+	}, s.account)
 
 	if s.to.WaID != "" {
 		body["to"] = s.to.WaID
@@ -268,10 +278,22 @@ func (d *Driver) read(ctx context.Context, conn models.ChannelConnection, extras
 		return err
 	}
 
-	body := map[string]any{"messaging_product": "whatsapp", "status": "read"}
+	body := withAccount(map[string]any{"messaging_product": "whatsapp", "status": "read"}, facts.AccountID)
 	maps.Copy(body, extras)
 
 	return MapError(d.Graph(token).Post(ctx, facts.PhoneNumberID+"/messages", body, nil))
+}
+
+/*
+withAccount names the Messaging account a call to the number's messages
+is sent from, when the connection knows it.
+*/
+func withAccount(body map[string]any, account string) map[string]any {
+	if account != "" {
+		body["messaging_account_id"] = account
+	}
+
+	return body
 }
 
 /*

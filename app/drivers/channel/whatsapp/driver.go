@@ -189,11 +189,12 @@ sending is one reply on its way: the connection, its number, the token,
 who it goes to and the reply.
 */
 type sending struct {
-	conn  models.ChannelConnection
-	phone string
-	graph *Graph
-	to    Recipient
-	msg   contracts.OutboundMessage
+	conn    models.ChannelConnection
+	phone   string
+	account string
+	graph   *Graph
+	to      Recipient
+	msg     contracts.OutboundMessage
 }
 
 /*
@@ -281,7 +282,9 @@ func (d *Driver) prepare(ctx context.Context, conn models.ChannelConnection, msg
 		return sending{}, err
 	}
 
-	return sending{conn: conn, phone: facts.PhoneNumberID, graph: d.Graph(token), to: to, msg: msg}, nil
+	return sending{
+		conn: conn, phone: facts.PhoneNumberID, account: facts.AccountID, graph: d.Graph(token), to: to, msg: msg,
+	}, nil
 }
 
 /*

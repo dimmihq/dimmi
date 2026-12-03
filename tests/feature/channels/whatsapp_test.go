@@ -145,6 +145,11 @@ func (f *fakeGraph) serve(w fhttp.ResponseWriter, r *fhttp.Request) {
 			`"category":"UTILITY","components":[{"type":"BODY","text":"Hi {{1}}, order {{2}} shipped."}]},`+
 			`{"id":"T2","name":"promo","language":"en_US","status":"APPROVED","category":"MARKETING",`+
 			`"components":[{"type":"HEADER","format":"IMAGE"},{"type":"BODY","text":"Sale"}]}`+f.writtenJSON()+`]}`)
+	case path == waNumber+"/messages" && call.Body["messaging_account_id"] != waAccount:
+		// Meta's account model: a token reaching more than one Messaging account on the number must name one.
+		w.WriteHeader(fhttp.StatusBadRequest)
+		_, _ = io.WriteString(w, `{"error":{"code":10,"type":"OAuthException",`+
+			`"message":"(#10) Viewer cannot access the provided Paid Message Account 999"}}`)
 	case path == waNumber+"/messages" && call.Body["status"] != nil:
 		_, _ = io.WriteString(w, `{"success":true}`)
 	case path == waNumber+"/messages" && call.Body["type"] == "template" && f.refusing():
