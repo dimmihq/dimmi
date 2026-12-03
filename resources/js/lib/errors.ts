@@ -58,9 +58,9 @@ export function startTracing(router: unknown): void {
   }
 }
 
-/** Reports an error a page caught and showed instead of crashing. */
-export function reportError(error: unknown): void {
+/** Reports an error a page caught and showed instead of crashing, with what else explains it. */
+export function reportError(error: unknown, context?: Record<string, unknown>): void {
   if (reportable(error)) {
-    Sentry.captureException(error);
+    Sentry.captureException(error, context ? { extra: context } : undefined);
   }
 }
