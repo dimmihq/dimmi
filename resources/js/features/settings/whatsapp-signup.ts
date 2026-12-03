@@ -115,11 +115,26 @@ function loadSDK(appId: string, graphVersion: string): Promise<FacebookSDK> {
 }
 
 /*
+ * fromFacebook reports whether a message came from facebook.com or one of
+ * its subdomains over https, so a host that merely ends in the same
+ * letters, such as evilfacebook.com, is turned away.
+ */
+export function fromFacebook(origin: string): boolean {
+  try {
+    const url = new URL(origin);
+
+    return url.protocol === "https:" && (url.hostname === "facebook.com" || url.hostname.endsWith(".facebook.com"));
+  } catch {
+    return false;
+  }
+}
+
+/*
  * readMessage reads Meta's session info message, or null for any other
  * message.
  */
 function readMessage(event: MessageEvent): SignupMessage | null {
-  if (!event.origin.endsWith("facebook.com")) {
+  if (!fromFacebook(event.origin)) {
     return null;
   }
 
