@@ -107,6 +107,14 @@ func TestManagedDriver(t *testing.T) {
 			aimodels.KeepSupported(enums.AIProviderOpenAICompatible, []string{"my-local-model"}))
 	})
 
+	t.Run("gives savant the openai prompts on every provider", func(t *testing.T) {
+		t.Parallel()
+
+		for _, provider := range []enums.AIProvider{enums.AIProviderDimmi, enums.AIProviderSubQ, enums.AIProviderOpenAICompatible} {
+			assert.Equal(t, enums.AIModelFamilyOpenAI, aimodels.FamilyOf(provider, "subq-savant-1.4"), provider)
+		}
+	})
+
 	t.Run("offers terra only on a workspace's own openai key", func(t *testing.T) {
 		t.Parallel()
 

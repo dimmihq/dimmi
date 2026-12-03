@@ -143,13 +143,13 @@ func Engy() []Entry {
 }
 
 /*
-SubQ lists SubQ's Savant models. Savant reads the open-weight prompts
-and is served only by SubQ.
+SubQ lists SubQ's Savant models. Savant reads the OpenAI prompts and
+is served only by SubQ.
 */
 func SubQ() []Entry {
 	return []Entry{
 		{
-			ID: "subq-savant-1.4", DisplayName: "SubQ Savant 1.4", Family: enums.AIModelFamilyOpenWeight,
+			ID: "subq-savant-1.4", DisplayName: "SubQ Savant 1.4", Family: enums.AIModelFamilyOpenAI,
 			Host: enums.AIProviderSubQ, ContextTokens: 4_000_000, MaxOutputTokens: 128_000, Suggested: answerRole(),
 		},
 	}
