@@ -21,6 +21,16 @@ func TestWhatsAppFormat(t *testing.T) {
 		assert.Equal(t, "*bold* _italic_", wadriver.ToWhatsApp("__bold__ _italic_"))
 	})
 
+	t.Run("sends an editor's empty paragraphs as no gap and entities as their characters", func(t *testing.T) {
+		t.Parallel()
+		assert.Equal(t, "thank you for contacting us. can you tell us more?",
+			wadriver.ToWhatsApp("thank you for contacting us. can you tell us more?\n\n\n\n&nbsp;\n"))
+		assert.Equal(t, "first\n\nsecond & third", wadriver.ToWhatsApp("first\n\n&nbsp;\n\n\nsecond &amp; third"))
+		assert.Equal(t, "```\na\n\n\nb &amp; c\n```", wadriver.ToWhatsApp("```\na\n\n\nb &amp; c\n```"),
+			"code keeps its blank lines and entities")
+		assert.Equal(t, "use `&nbsp;` here", wadriver.ToWhatsApp("use `&nbsp;` here"), "inline code is left as written")
+	})
+
 	t.Run("makes headings bold and shows links with their address", func(t *testing.T) {
 		t.Parallel()
 		out := wadriver.ToWhatsApp("## Next steps\nRead [the guide](https://a.test/g) or https://b.test\n![chart](https://c.test/p.png)")

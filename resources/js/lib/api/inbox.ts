@@ -591,6 +591,15 @@ function afterFields(then: Then | undefined): Record<string, unknown> {
   return then.kind === "snooze" ? { ...fields, snooze: { option: then.option } } : fields;
 }
 
+/*
+ * tidyBody drops the blank lines the composer leaves at the end of a
+ * message: its editor keeps an empty paragraph as "&nbsp;", which would
+ * otherwise reach the customer as those letters.
+ */
+export function tidyBody(body: string): string {
+  return body.replace(/(?:\s|&nbsp;|\u00a0)+$/u, "");
+}
+
 export function reply(write: Write, id: string, body: string, then?: Then, files?: string[]): Promise<Message> {
   const after = afterFields(then);
   const attached = files && files.length > 0 ? { attachment_ids: files } : {};
@@ -598,7 +607,7 @@ export function reply(write: Write, id: string, body: string, then?: Then, files
   return request<Message>(
     "POST",
     `/conversations/${encodeURIComponent(id)}/replies`,
-    { body, client_message_id: crypto.randomUUID(), delay: true, ...after, ...attached },
+    { body: tidyBody(body), client_message_id: crypto.randomUUID(), delay: true, ...after, ...attached },
     writeOptions(write),
   );
 }
@@ -623,7 +632,7 @@ export function editNote(write: Write, id: string, message: string, body: string
   return request<Message>(
     "PATCH",
     `/conversations/${encodeURIComponent(id)}/messages/${encodeURIComponent(message)}`,
-    { body },
+    { body: tidyBody(body) },
     writeOptions(write),
   );
 }
@@ -676,7 +685,7 @@ export function addNote(write: Write, id: string, body: string): Promise<Message
   return request<Message>(
     "POST",
     `/conversations/${encodeURIComponent(id)}/notes`,
-    { body, client_message_id: crypto.randomUUID() },
+    { body: tidyBody(body), client_message_id: crypto.randomUUID() },
     writeOptions(write),
   );
 }
