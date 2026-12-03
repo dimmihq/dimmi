@@ -310,14 +310,16 @@ func metaImageHosts() []string {
 /*
 withMetaSDK adds the origins Meta's JavaScript SDK loads from and talks
 to, which WhatsApp's Embedded Signup runs on in the dashboard: the SDK
-script, and the facebook.com frames and endpoints it opens the signup
-and passes its result through.
+script and the app settings it fetches from connect.facebook.net, and
+the facebook.com frames, endpoints and reporting beacons it opens the
+signup and passes its result through.
 */
 func withMetaSDK(extra appmiddleware.Sources) appmiddleware.Sources {
-	facebook := "https://*.facebook.com"
-	extra.Scripts = append(extra.Scripts, "https://connect.facebook.net")
+	sdk, facebook := "https://connect.facebook.net", "https://*.facebook.com"
+	extra.Scripts = append(extra.Scripts, sdk)
 	extra.Frames = append(extra.Frames, facebook)
-	extra.Connect = append(extra.Connect, facebook)
+	extra.Connect = append(extra.Connect, sdk, facebook)
+	extra.Images = append(extra.Images, facebook)
 
 	return extra
 }

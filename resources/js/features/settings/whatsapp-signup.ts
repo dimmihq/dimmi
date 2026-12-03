@@ -42,13 +42,31 @@ export class SignupCancelled extends Error {
 
 /*
  * SignupFailed is a signup Meta reported as failed, or one that ended
- * without the account and number Meta's session info must name.
+ * without the account and number Meta's session info must name. It keeps
+ * every session message Meta sent, so the report shows what Meta said.
  */
-export class SignupFailed extends Error {}
+export class SignupFailed extends Error {
+  constructor(
+    message: string,
+    public readonly messages: unknown[] = [],
+  ) {
+    super(message);
+    this.name = "SignupFailed";
+  }
+}
+
+/*
+ * How long after Meta hands back the code its session info may still
+ * arrive: the SDK's callback and Meta's message are separate, and Meta
+ * does not say which comes first.
+ */
+const sessionWait = 15_000;
 
 interface SessionInfo {
   phone_number_id?: string;
+  /* messaging_account_ids is v5's name for the account; waba_id is v4's, which Meta may still send. */
   messaging_account_ids?: string[];
+  waba_id?: string;
   business_id?: string;
   is_on_biz_app?: boolean;
   error_message?: string;
@@ -85,6 +103,11 @@ let loading: Promise<FacebookSDK> | null = null;
  * loadSDK loads Meta's SDK once and initializes it for the app.
  */
 function loadSDK(appId: string, graphVersion: string): Promise<FacebookSDK> {
+  if (window.FB) {
+    window.FB.init({ appId, autoLogAppEvents: true, xfbml: true, version: graphVersion });
+
+    return Promise.resolve(window.FB);
+  }
   if (loading) {
     return loading;
   }
@@ -158,59 +181,74 @@ export async function runWhatsAppSignup(config: {
   config_id: string;
   graph_version: string;
 }): Promise<WhatsAppSignup> {
-  const sdk = await loadSDK(config.app_id, config.graph_version);
+  const seen: SignupMessage[] = [];
+  let arrived: (() => void) | null = null;
 
-  return new Promise<WhatsAppSignup>((resolve, reject) => {
-    let session: SignupMessage | null = null;
+  const listen = (event: MessageEvent) => {
+    const message = readMessage(event);
+    if (message) {
+      seen.push(message);
+      arrived?.();
+    }
+  };
+  window.addEventListener("message", listen);
 
-    const listen = (event: MessageEvent) => {
-      const message = readMessage(event);
-      if (message) {
-        session = message;
-      }
-    };
-    window.addEventListener("message", listen);
-
-    sdk.login(
-      (response) => {
-        window.removeEventListener("message", listen);
-        const code = response.authResponse?.code;
-        const info = session?.data;
-
-        if (session?.event === "ERROR") {
-          reject(new SignupFailed(info?.error_message || "Meta reported an error during signup."));
-          return;
-        }
-        if (!code) {
-          reject(new SignupCancelled());
-          return;
-        }
-
-        const account = info?.messaging_account_ids?.[0];
-        const finished = session?.event === "FINISH" || session?.event === "FINISH_WHATSAPP_BUSINESS_APP_ONBOARDING";
-        if (!finished || !account || !info?.phone_number_id) {
-          reject(
-            new SignupFailed(
-              "Meta did not say which WhatsApp account and number were shared. Connect again and finish every step.",
-            ),
-          );
-          return;
-        }
-
-        resolve({
-          code,
-          waba_id: account,
-          phone_number_id: info.phone_number_id,
-          business_id: info.business_id,
-          coexistence: info.is_on_biz_app === true,
-        });
-      },
-      {
+  try {
+    const sdk = await loadSDK(config.app_id, config.graph_version);
+    const code = await new Promise<string | undefined>((resolve) => {
+      sdk.login((response) => resolve(response.authResponse?.code ?? undefined), {
         config_id: config.config_id,
         response_type: "code",
         override_default_response_type: true,
         extras: { setup: {}, version: signupVersion },
-      },
-    );
-  });
+      });
+    });
+
+    const failed = seen.find((m) => m.event === "ERROR");
+    if (failed) {
+      throw new SignupFailed(failed.data?.error_message || "Meta reported an error during signup.", seen);
+    }
+    if (!code) {
+      throw new SignupCancelled();
+    }
+
+    const finish = await new Promise<SignupMessage | undefined>((resolve) => {
+      const done = () => {
+        const found = seen.find(finished);
+        if (found) {
+          window.clearTimeout(timer);
+          resolve(found);
+        }
+      };
+      const timer = window.setTimeout(() => resolve(seen.find(finished)), sessionWait);
+      arrived = done;
+      done();
+    });
+
+    const info = finish?.data;
+    const account = info?.messaging_account_ids?.[0] || info?.waba_id;
+    if (!info || !account || !info.phone_number_id) {
+      throw new SignupFailed(
+        "Meta's signup did not say which WhatsApp account and number were shared. Connect again and finish every step.",
+        seen,
+      );
+    }
+
+    return {
+      code,
+      waba_id: account,
+      phone_number_id: info.phone_number_id,
+      business_id: info.business_id,
+      coexistence: info.is_on_biz_app === true || finish?.event === "FINISH_WHATSAPP_BUSINESS_APP_ONBOARDING",
+    };
+  } finally {
+    window.removeEventListener("message", listen);
+  }
+}
+
+/*
+ * finished reports whether a session message says the signup finished.
+ */
+function finished(message: SignupMessage): boolean {
+  return message.event === "FINISH" || message.event === "FINISH_WHATSAPP_BUSINESS_APP_ONBOARDING";
 }

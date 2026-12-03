@@ -30,6 +30,7 @@ import {
   whatsappChannelsQuery,
   whatsappSignupConfigQuery,
 } from "@/lib/api/whatsapp";
+import { reportError } from "@/lib/errors";
 
 import { usePermission } from "../inboxes";
 import { Empty, Item, Logo, Section, SettingsPage } from "../layout";
@@ -37,7 +38,7 @@ import { rowLink } from "../row-link";
 import { failureText } from "../teams";
 import { useAccount } from "../use-account";
 import { qualityLook, whatsappGreen } from "../whatsapp-look";
-import { runWhatsAppSignup, SignupCancelled } from "../whatsapp-signup";
+import { runWhatsAppSignup, SignupCancelled, SignupFailed } from "../whatsapp-signup";
 
 export function WhatsAppSettings() {
   const workspace = useAccount().workspace.id;
@@ -134,6 +135,9 @@ export function ConnectWhatsApp({ workspace }: { workspace: string }) {
     onError: (error) => {
       if (error instanceof SignupCancelled) {
         return;
+      }
+      if (error instanceof SignupFailed) {
+        reportError(error, { meta_messages: error.messages });
       }
       toast.error("WhatsApp was not connected", { description: failureText(error) });
     },
