@@ -17,12 +17,16 @@ package httpclient
 
 import (
 	"bytes"
+	"compress/flate"
+	"compress/gzip"
 	"context"
 	"errors"
 	"io"
 	"log/slog"
 	"net/http"
 	"regexp"
+	"strconv"
+	"strings"
 
 	"github.com/dimmihq/dimmi/framework/log"
 )
@@ -94,22 +98,71 @@ func where(req *http.Request) []slog.Attr {
 }
 
 /*
-peek returns the start of the response's body, masked, and puts what it
-read back so the caller still reads the whole body.
+peekCompressed is how much of a compressed body is read to log the start
+of what it says. Error bodies are small; this bounds a large one.
+*/
+const peekCompressed = 64 << 10
+
+/*
+peek returns the start of the response's body, decompressed when the
+provider compressed it and masked, and puts what it read back untouched
+so the caller still reads the whole body as it came.
 */
 func peek(resp *http.Response) string {
 	if resp.Body == nil {
 		return ""
 	}
 
-	head, err := io.ReadAll(io.LimitReader(resp.Body, loggedBody))
+	encoding := strings.ToLower(strings.TrimSpace(resp.Header.Get("Content-Encoding")))
+	limit := int64(loggedBody)
+	if encoding != "" && encoding != "identity" {
+		limit = peekCompressed
+	}
+
+	head, err := io.ReadAll(io.LimitReader(resp.Body, limit))
 	resp.Body = readCloser{Reader: io.MultiReader(bytes.NewReader(head), resp.Body), Closer: resp.Body}
 
 	if err != nil && len(head) == 0 {
 		return ""
 	}
 
-	return mask(string(head))
+	text, ok := decode(encoding, head)
+	if !ok {
+		return "[" + encoding + " body, " + strconv.Itoa(len(head)) + " bytes]"
+	}
+
+	return mask(text)
+}
+
+/*
+decode returns the start of a body in the encoding it was sent in, or
+false when it is one this cannot read.
+*/
+func decode(encoding string, body []byte) (string, bool) {
+	var reader io.Reader
+
+	switch encoding {
+	case "", "identity":
+		reader = bytes.NewReader(body)
+	case "gzip", "x-gzip":
+		gz, err := gzip.NewReader(bytes.NewReader(body))
+		if err != nil {
+			return "", false
+		}
+		defer func() { _ = gz.Close() }()
+		reader = gz
+	case "deflate":
+		reader = flate.NewReader(bytes.NewReader(body))
+	default:
+		return "", false
+	}
+
+	out, err := io.ReadAll(io.LimitReader(reader, loggedBody))
+	if err != nil && len(out) == 0 {
+		return "", false
+	}
+
+	return string(out), true
 }
 
 /*

@@ -145,7 +145,15 @@ export function AssignPicker({
       group: "Teammates" as const,
       name: m.user.name,
       note: m.user.id === userId ? "(you)" : undefined,
-      icon: <Avatar size="xs" color={avatarColor(m.user.name)} initials={m.user.name.charAt(0).toUpperCase()} />,
+      icon: (
+        <Avatar
+          size="xs"
+          color={avatarColor(m.user.name)}
+          initials={m.user.name.charAt(0).toUpperCase()}
+          src={m.user.avatar_url ?? undefined}
+          email={m.user.email}
+        />
+      ),
       current: m.id === assignee,
       pick: pick(() => onMember(m.id)),
     })),

@@ -99,6 +99,7 @@ export function AssigneeAvatar({ assignee }: { assignee: Conversation["assignee"
       size="xs"
       color={avatarColor(assignee.name)}
       initials={assignee.name.charAt(0).toUpperCase()}
+      src={assignee.avatar_url ?? undefined}
       aria-label={`Assigned to ${assignee.name}`}
       role="img"
     />

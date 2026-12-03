@@ -42,6 +42,19 @@ func TestReportingHandler(t *testing.T) {
 		assert.ErrorContains(t, (*got)[0], "job send_mail failed on its last attempt")
 	})
 
+	t.Run("reports a job that gave up for good on an early attempt", func(t *testing.T) {
+		t.Parallel()
+		got, h := collect()
+		cause := errors.New("meta refused the message")
+
+		h.HandleError(t.Context(), &rivertype.JobRow{Kind: "send_channel_message", Attempt: 1, MaxAttempts: 5},
+			rivertype.JobCancel(cause))
+
+		require.Len(t, *got, 1)
+		require.ErrorIs(t, (*got)[0], cause)
+		assert.ErrorContains(t, (*got)[0], "job send_channel_message gave up")
+	})
+
 	t.Run("reports a panic on any attempt, with its stack", func(t *testing.T) {
 		t.Parallel()
 		got, h := collect()
