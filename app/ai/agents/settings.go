@@ -52,11 +52,16 @@ func Settings(ctx context.Context, q *models.Queries, workspaceID ids.UUID, d De
 /*
 Answering returns the agent as it answers: its own answer and fallback
 models, or the workspace's where it names none, and the workspace's
-classifier and spend cap, which every agent shares.
+classifier and spend cap, which every agent shares. An agent that picked
+a model on the workspace's connection without naming the connection
+keeps its model on that connection.
 */
 func Answering(agent models.AiAgent, s models.WorkspaceAiSetting) models.AiAgent {
 	if agent.AnswerKeyID == nil {
-		agent.AnswerKeyID, agent.AnswerModel = s.AnswerKeyID, s.AnswerModel
+		agent.AnswerKeyID = s.AnswerKeyID
+		if agent.AnswerModel == nil || *agent.AnswerModel == "" {
+			agent.AnswerModel = s.AnswerModel
+		}
 	}
 	if agent.FallbackKeyID == nil {
 		agent.FallbackKeyID, agent.FallbackModel = s.FallbackKeyID, s.FallbackModel

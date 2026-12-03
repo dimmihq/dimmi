@@ -51,6 +51,12 @@ export const providerInfo: Record<string, ProviderInfo> = {
     keyLabel: "API key",
     keyPlaceholder: "Your Baseten API key",
   },
+  subq: {
+    name: "SubQ",
+    blurb: "SubQ's Savant model, with a 4M-token window, on your own API key.",
+    keyLabel: "API key",
+    keyPlaceholder: "Your SubQ API key",
+  },
   openai_compatible: {
     name: "OpenAI-compatible",
     blurb: "Ollama, vLLM, LiteLLM or any server that speaks OpenAI.",

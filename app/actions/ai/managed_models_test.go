@@ -59,10 +59,12 @@ func TestManagedModels(t *testing.T) {
 		)
 	})
 
-	t.Run("offers every built-in model when every family has a key", func(t *testing.T) {
+	t.Run("offers every built-in model when every upstream has a key", func(t *testing.T) {
 		t.Parallel()
 
-		cfg := config.AIConfig{Managed: config.AIManagedConfig{Anthropic: held, OpenAI: held, OpenWeight: hosts}}
+		cfg := config.AIConfig{Managed: config.AIManagedConfig{
+			Anthropic: held, OpenAI: held, OpenWeight: hosts, SubQ: held,
+		}}
 
 		assert.Len(t, managedModels(cfg), len(aimodels.Managed()))
 	})

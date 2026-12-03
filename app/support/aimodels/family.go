@@ -34,7 +34,7 @@ func FamilyOf(provider enums.AIProvider, model string) enums.AIModelFamily {
 	switch provider {
 	case enums.AIProviderAnthropic:
 		return enums.AIModelFamilyAnthropic
-	case enums.AIProviderOpenAI, enums.AIProviderChatGPT:
+	case enums.AIProviderOpenAI, enums.AIProviderChatGPT, enums.AIProviderSubQ:
 		return enums.AIModelFamilyOpenAI
 	case enums.AIProviderDimmi:
 		return familyOfManaged(model)
@@ -58,13 +58,13 @@ func Find(models []Entry, id string) *Entry {
 
 /*
 familyOfManaged guesses a family from the id's prefix for models the
-catalog does not list.
+catalog does not list. SubQ's Savant reads the OpenAI prompts.
 */
 func familyOfManaged(model string) enums.AIModelFamily {
 	if strings.HasPrefix(model, "claude") {
 		return enums.AIModelFamilyAnthropic
 	}
-	if strings.HasPrefix(model, "gpt") || strings.HasPrefix(model, "o1") ||
+	if strings.HasPrefix(model, "gpt") || strings.HasPrefix(model, "subq") || strings.HasPrefix(model, "o1") ||
 		strings.HasPrefix(model, "o3") || strings.HasPrefix(model, "o4") {
 		return enums.AIModelFamilyOpenAI
 	}

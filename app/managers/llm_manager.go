@@ -214,25 +214,9 @@ func (m *LLMManager) ManagedAvailable() bool {
 }
 
 /*
-ManagedModels lists the built-in provider's models whose family has
-an upstream key configured.
+ManagedModels lists the built-in provider's models the install has an
+upstream key for.
 */
 func (m *LLMManager) ManagedModels() []aimodels.Entry {
-	return aimodels.ManagedFor(m.managedFamily)
-}
-
-/*
-managedFamily reports whether a family has an upstream key.
-*/
-func (m *LLMManager) managedFamily(family enums.AIModelFamily) bool {
-	cfg := m.config.Managed
-	switch family {
-	case enums.AIModelFamilyAnthropic:
-		return cfg.Anthropic.APIKey != ""
-	case enums.AIModelFamilyOpenAI:
-		return cfg.OpenAI.APIKey != ""
-	case enums.AIModelFamilyOpenWeight:
-		return cfg.OpenWeight.Configured()
-	}
-	return false
+	return aimodels.ManagedFor(aimodels.ServedBy(m.config.Managed))
 }

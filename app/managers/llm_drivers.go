@@ -7,7 +7,8 @@
 | its credentials into a driver: the key-driven providers read the
 | row's endpoint and config, the subscription source refreshes its own
 | bearer, and the built-in provider fronts whichever upstreams the
-| install configured, the open-weight models on two hosts in turn.
+| install configured, the open-weight models on several hosts in turn
+| and SubQ's Savant on SubQ alone.
 |
 */
 
@@ -29,6 +30,7 @@ import (
 	"github.com/dimmihq/dimmi/app/drivers/llm/managed"
 	"github.com/dimmihq/dimmi/app/drivers/llm/openai"
 	"github.com/dimmihq/dimmi/app/drivers/llm/openaicompat"
+	"github.com/dimmihq/dimmi/app/drivers/llm/subq"
 	"github.com/dimmihq/dimmi/app/drivers/llm/wafer"
 	"github.com/dimmihq/dimmi/app/enums"
 	"github.com/dimmihq/dimmi/app/models"
@@ -104,6 +106,14 @@ func (m *LLMManager) registerOpenWeight() {
 			BaseURL: str(key.BaseUrl), APIKey: creds.APIKey, HTTP: hc.StdClient(), Clock: m.clock,
 		}), nil
 	})
+
+	m.Extend(enums.AIProviderSubQ, func(
+		_ context.Context, m *LLMManager, key models.AiProviderKey, creds Credentials, hc *httpclient.Client,
+	) (contracts.LLM, error) {
+		return subq.New(subq.Options{
+			BaseURL: str(key.BaseUrl), APIKey: creds.APIKey, HTTP: hc.StdClient(), Clock: m.clock,
+		}), nil
+	})
 }
 
 /*
@@ -128,7 +138,14 @@ func (m *LLMManager) managedDriver(hc *httpclient.Client) (contracts.LLM, error)
 		families[enums.AIModelFamilyOpenWeight] = m.openWeightHosts(hc)
 	}
 
-	if len(families) == 0 {
+	hosts := make(map[enums.AIProvider]contracts.LLM)
+	if cfg.SubQ.APIKey != "" {
+		hosts[enums.AIProviderSubQ] = subq.New(subq.Options{
+			BaseURL: cfg.SubQ.BaseURL, APIKey: cfg.SubQ.APIKey, HTTP: hc.StdClient(), Clock: m.clock,
+		})
+	}
+
+	if len(families) == 0 && len(hosts) == 0 {
 		return nil, fmt.Errorf("managed provider not configured")
 	}
 
@@ -139,7 +156,7 @@ func (m *LLMManager) managedDriver(hc *httpclient.Client) (contracts.LLM, error)
 		})
 	}
 
-	return managed.New(families, offered), nil
+	return managed.New(families, offered).WithHosts(hosts), nil
 }
 
 /*

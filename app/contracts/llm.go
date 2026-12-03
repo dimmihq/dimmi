@@ -35,6 +35,7 @@ const (
 	LLMProviderEngy             LLMProvider = "engy"
 	LLMProviderBaseten          LLMProvider = "baseten"
 	LLMProviderWafer            LLMProvider = "wafer"
+	LLMProviderSubQ             LLMProvider = "subq"
 	LLMProviderOpenAICompatible LLMProvider = "openai_compatible"
 )
 

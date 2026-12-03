@@ -15,6 +15,11 @@ schemaTextsFromCatalogEntry returns the texts from CatalogEntry on.
 func schemaTextsFromCatalogEntry() map[string]map[string]string {
 	return map[string]map[string]string{
 		"CatalogEntry": {
+			"input_per_mtok": "The model's price for input tokens, in US dollars per million tokens, as a " +
+				"decimal string such as \"0.10\". Absent when the model has no per-token price.",
+			"output_per_mtok": "The model's price for output tokens, reasoning included, in US dollars " +
+				"per million tokens, as a decimal string such as \"0.50\". Absent when the model has no " +
+				"per-token price.",
 			"suggested": "The jobs this model is suggested for: any of answer, classifier and " +
 				"fallback.",
 		},
