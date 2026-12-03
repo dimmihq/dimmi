@@ -10,13 +10,16 @@
 | character Markdown escaped sent as itself, never with its backslash. A customer's
 | message is read back the other way, so the thread shows what they
 | meant. Code is left as it was, and an asterisk that is not around a
-| word, as in 2*3*4, stays literal.
+| word, as in 2*3*4, stays literal. An HTML entity Markdown allows, such
+| as the &nbsp; an editor writes for an empty paragraph, is sent as the
+| character it stands for, and blank lines in a row are sent as one.
 |
 */
 
 package whatsapp
 
 import (
+	"html"
 	"regexp"
 	"strings"
 )
@@ -59,11 +62,11 @@ ToWhatsApp turns Markdown into WhatsApp's markup.
 func ToWhatsApp(markdown string) string {
 	lines := strings.Split(strings.ReplaceAll(markdown, "\r\n", "\n"), "\n")
 	out := make([]string, 0, len(lines))
-	fenced := false
+	fenced, blank := false, false
 
 	for _, line := range lines {
 		if strings.HasPrefix(strings.TrimSpace(line), "```") {
-			fenced = !fenced
+			fenced, blank = !fenced, false
 			out = append(out, "```")
 
 			continue
@@ -75,7 +78,20 @@ func ToWhatsApp(markdown string) string {
 			continue
 		}
 
-		out = append(out, lineToWhatsApp(line))
+		converted := lineToWhatsApp(line)
+		if strings.TrimSpace(converted) == "" {
+			// A line of only spaces, such as an editor's empty paragraph, is blank, and a run of them one blank line.
+			if !blank {
+				out = append(out, "")
+			}
+
+			blank = true
+
+			continue
+		}
+
+		blank = false
+		out = append(out, converted)
 	}
 
 	return strings.TrimSpace(strings.Join(out, "\n"))
@@ -117,6 +133,8 @@ func lineToWhatsApp(line string) string {
 	if strings.HasPrefix(strings.TrimLeft(line, " "), "* ") {
 		line = strings.Replace(line, "* ", "- ", 1)
 	}
+
+	line = html.UnescapeString(line)
 
 	for i, m := range literals {
 		line = strings.Replace(line, literalMarker(i), m[1], 1)
