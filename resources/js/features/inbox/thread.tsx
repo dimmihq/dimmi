@@ -78,7 +78,7 @@ function Mark({ entry }: { entry: Said }) {
     return <RiLock2Line aria-hidden className="size-4 text-foreground-icon-tertiary" />;
   }
 
-  return <Avatar size="xs" color={avatarColor(entry.author)} initials={entry.author.charAt(0)} />;
+  return <Avatar size="xs" color={avatarColor(entry.author)} initials={entry.author.charAt(0)} src={entry.avatar} />;
 }
 
 function At({ entry }: { entry: Said }) {

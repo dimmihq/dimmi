@@ -305,6 +305,7 @@ func author(m models.Message, contact models.Contact, member *conversations.Memb
 
 		return Author{
 			Type: m.AuthorType, ID: new(models.PublicID(models.PrefixMember, member.Member.ID)), Name: member.User.Name,
+			AvatarURL: memberAvatar(member.User),
 		}
 	}
 

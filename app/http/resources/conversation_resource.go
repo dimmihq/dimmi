@@ -163,6 +163,7 @@ NewMemberSummary shapes the short form of the member.
 func NewMemberSummary(m conversations.Member) MemberSummary {
 	return MemberSummary{
 		ID: models.PublicID(models.PrefixMember, m.Member.ID), Object: "member", Name: m.User.Name,
+		AvatarURL: memberAvatar(m.User),
 	}
 }
 

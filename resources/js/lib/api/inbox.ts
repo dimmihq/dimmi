@@ -42,6 +42,8 @@ export interface Author {
   type: "contact" | "member" | "agent" | "system" | "integration";
   id: string | null;
   name: string;
+  /* A teammate's picture: the one they uploaded, or their Gravatar. */
+  avatar_url?: string | null;
 }
 
 export interface MessageSummary {
@@ -79,7 +81,7 @@ export interface Conversation {
   contact: ContactSummary;
   /* The company the conversation is about, one of the customer's. */
   company?: { id: string; object: "company"; name: string; domain: string | null } | null;
-  assignee: Named | null;
+  assignee: (Named & { avatar_url?: string | null }) | null;
   team: Named | null;
   last_message: MessageSummary | null;
   tags: Tag[];

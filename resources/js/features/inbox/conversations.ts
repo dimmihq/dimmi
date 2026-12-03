@@ -89,6 +89,8 @@ export type ThreadEntry =
       kind: "customer" | "teammate" | "dimmi" | "note";
       id: string;
       author: string;
+      /* The author's picture, when the author is a teammate with one. */
+      avatar?: string;
       at: string;
       iso?: string;
       seenAt?: string | null;
@@ -370,6 +372,7 @@ export function toEntry(message: Message): ThreadEntry {
   const said = {
     id: message.id,
     author: message.author.name,
+    ...(message.author.avatar_url ? { avatar: message.author.avatar_url } : {}),
     at,
     iso,
     text: message.body ?? "",
