@@ -97,6 +97,8 @@ func TestAppPage(t *testing.T) {
 		assert.Contains(t, policy,
 			"script-src 'self' 'nonce-"+nonce+"' https://connect.facebook.net; style-src 'self' 'unsafe-inline';",
 			"the one script from elsewhere is Meta's SDK, which WhatsApp's Embedded Signup runs on")
+		assert.Regexp(t, `connect-src [^;]*https://connect\.facebook\.net`, policy, "the SDK fetches its app settings")
+		assert.Regexp(t, `img-src [^;]*https://\*\.facebook\.com`, policy, "the SDK reports through image beacons")
 		assert.Contains(t, policy, "frame-ancestors 'none'")
 		assert.Equal(t, "no-cache", res.Header.Get("Cache-Control"))
 	})
@@ -237,7 +239,7 @@ func TestAppPage(t *testing.T) {
 
 		policy := ownPolicy(t, tc,
 			tc.Client().Send(fhttp.MethodGet, "/d/inbox", nil).AssertOK().Header.Get("Content-Security-Policy"))
-		assert.Contains(t, policy, "img-src 'self' data: blob: https://gravatar.com "+metaImages+";")
+		assert.Contains(t, policy, "img-src 'self' data: blob: https://gravatar.com "+metaImages+" https://*.facebook.com;")
 		login := tc.Client().Send(fhttp.MethodGet, "/login", nil).Header.Get("Content-Security-Policy")
 		assert.NotContains(t, login, "fbcdn")
 		assert.Contains(t, login, "https://gravatar.com")
