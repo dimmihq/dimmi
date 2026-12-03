@@ -34,10 +34,10 @@ import { Row, Section } from "./rows";
 
 const statusDot = { open: "green", snoozed: "yellow", closed: "indigo" } as const;
 
-function PersonName({ name }: { name: string }) {
+function PersonName({ name, src }: { name: string; src?: string | null }) {
   return (
     <span className="flex min-w-0 items-center gap-2">
-      <Avatar size="xs" color={avatarColor(name)} initials={name.charAt(0)} />
+      <Avatar size="xs" src={src ?? undefined} color={avatarColor(name)} initials={name.charAt(0)} />
       <span className="truncate">{name}</span>
     </span>
   );
@@ -76,7 +76,7 @@ export function CaseFields({
           trigger={{
             label: `Assignee: ${assignee?.name ?? "Unassigned"}`,
             className: quiet,
-            children: assignee ? <PersonName name={assignee.name} /> : "Unassigned",
+            children: assignee ? <PersonName name={assignee.name} src={assignee.avatar_url} /> : "Unassigned",
           }}
         />
       </Row>

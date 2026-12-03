@@ -31,6 +31,7 @@ import {
   operatorUsageQuery,
 } from "@/lib/api/operator";
 import { routinesQuery } from "@/lib/api/routines";
+import { type Member, membersQuery } from "@/lib/api/workspace";
 
 import { connectionOf, modelsFor, operatorModel } from "../format";
 import { ModelLogo } from "../logos";
@@ -45,6 +46,13 @@ const purposes: Record<OperatorPurpose, { label: string; icon: typeof RiChat3Lin
 /*
  * modelName names a model from the agent's catalog, or by its id.
  */
+/*
+ * teammate finds a member's user by member id.
+ */
+function teammate(members: Member[], id: string): Member["user"] | undefined {
+  return members.find((m) => m.id === id)?.user;
+}
+
 function modelName(view: AgentView | undefined, model: string): string {
   const entry = Object.values(view?.catalog ?? {})
     .flat()
@@ -162,7 +170,8 @@ function Daily({ usage }: { usage: OperatorUsage }) {
   );
 }
 
-function Splits({ usage, view }: { usage: OperatorUsage; view: AgentView | undefined }) {
+function Splits({ workspace, usage, view }: { workspace: string; usage: OperatorUsage; view: AgentView | undefined }) {
+  const { data: members = [] } = useQuery({ ...membersQuery(workspace), enabled: workspace !== "" });
   return (
     <>
       <Section title="Why it ran" description="What started Operator this month.">
@@ -182,7 +191,15 @@ function Splits({ usage, view }: { usage: OperatorUsage; view: AgentView | undef
           {usage.by_member.map((row) => (
             <Item
               key={row.member_id}
-              mark={<Avatar size="md" color={avatarColor(row.name)} initials={row.name.charAt(0).toUpperCase()} />}
+              mark={
+                <Avatar
+                  size="md"
+                  src={teammate(members, row.member_id)?.avatar_url ?? undefined}
+                  email={teammate(members, row.member_id)?.email}
+                  color={avatarColor(row.name)}
+                  initials={row.name.charAt(0).toUpperCase()}
+                />
+              }
               title={row.name}
               detail={row.runs_count === 1 ? "1 run" : `${row.runs_count.toLocaleString()} runs`}
             />
@@ -308,7 +325,7 @@ export function OperatorOverview({ workspace, view }: { workspace: string; view:
       {usage ? (
         <>
           <Daily usage={usage} />
-          <Splits usage={usage} view={view} />
+          <Splits workspace={workspace} usage={usage} view={view} />
         </>
       ) : null}
     </>

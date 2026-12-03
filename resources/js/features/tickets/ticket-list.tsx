@@ -24,12 +24,14 @@ import { avatarColor } from "@/features/shell/avatar-color";
 import { EmptyState, PageHeader, Panel, ScrollArea } from "@/features/shell/page";
 import { requestPage } from "@/lib/api/client";
 import { type Ticket, ticketParams, ticketsQuery, ticketTypesQuery } from "@/lib/api/tickets";
-import { membersQuery } from "@/lib/api/workspace";
+import { type Member, membersQuery } from "@/lib/api/workspace";
 import { cx } from "@/utils/cx";
 
 import { StatePill, TypeIcon } from "./state-pill";
 import { type Filters, TicketFilters } from "./ticket-filters";
 import { ticketViewCount, ticketViewFilter, ticketViewName } from "./views";
+
+type Teammate = Member["user"];
 
 const pageSize = 50;
 
@@ -71,7 +73,7 @@ export function TicketListPanel({ view, openId }: { view: string; openId: string
   const { data: first, isPending, isError } = useQuery(ticketsQuery(workspace, filter));
   const more = useMore(workspace, ticketParams(filter), first);
   const { data: members = [] } = useQuery({ ...membersQuery(workspace), enabled: workspace !== "" });
-  const names = useMemo(() => new Map(members.map((m) => [m.id, m.user.name])), [members]);
+  const names = useMemo(() => new Map(members.map((m) => [m.id, m.user])), [members]);
   const rows = [...(first?.items ?? []), ...more.items];
   useEffect(() => rememberView(view), [view]);
 
@@ -125,7 +127,7 @@ function ListBody({
   q: string;
   rows: Ticket[];
   openId: string | undefined;
-  names: Map<string, string>;
+  names: Map<string, Teammate>;
   more: ReturnType<typeof useMore>;
 }) {
   if (state === "loading") {
@@ -184,7 +186,7 @@ function TicketRow({
 }: {
   view: string;
   ticket: Ticket;
-  assignee: string | undefined;
+  assignee: Teammate | undefined;
   open: boolean;
 }) {
   const body = (
@@ -208,7 +210,14 @@ function TicketRow({
           </span>
         ) : null}
         {assignee ? (
-          <Avatar size="xs" color={avatarColor(assignee)} initials={assignee.charAt(0)} aria-label={assignee} />
+          <Avatar
+            size="xs"
+            src={assignee.avatar_url ?? undefined}
+            email={assignee.email}
+            color={avatarColor(assignee.name)}
+            initials={assignee.name.charAt(0)}
+            aria-label={assignee.name}
+          />
         ) : null}
       </span>
     </>

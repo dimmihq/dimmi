@@ -36,7 +36,7 @@ import {
 } from "@/lib/api/inboxes";
 import { type Team, teamsQuery } from "@/lib/api/teams";
 import { type TicketType, ticketTypesQuery } from "@/lib/api/tickets";
-import { membersQuery } from "@/lib/api/workspace";
+import { type Member, membersQuery } from "@/lib/api/workspace";
 
 import { Choice, Colour, Danger, Field, Toggle } from "../controls";
 import { assignmentModes, keyOf, poolLine, queueOrders, reopenLabel, reopenWindows, usePermission } from "../inboxes";
@@ -359,6 +359,7 @@ function AssignmentSection({
 function StatusSection({ inbox }: { inbox: Inbox }) {
   const workspace = useAccount().workspace.id;
   const { data: status } = useQuery(assignmentStatusQuery(workspace, inbox.id));
+  const { data: members = [] } = useQuery(membersQuery(workspace));
 
   if (!status) {
     return <Section title="Assignment status" loading rows={2} />;
@@ -375,7 +376,7 @@ function StatusSection({ inbox }: { inbox: Inbox }) {
       {status.members.map((m) => (
         <Item
           key={m.member.id}
-          mark={<Avatar size="md" color={avatarColor(m.member.name)} initials={m.member.name.charAt(0)} />}
+          mark={<PoolAvatar member={m.member} members={members} />}
           title={m.member.name}
           detail={poolLine(m.open_count, m.why_not)}
         >
@@ -558,4 +559,22 @@ export function InboxSettingsPage({ inbox }: { inbox: string }) {
   }
 
   return <InboxPage key={data.updated_at} inbox={data} canManage={canManage} />;
+}
+
+/*
+ * PoolAvatar shows a pool member's photo, found in the workspace's
+ * members by id.
+ */
+function PoolAvatar({ member, members }: { member: { id: string; name: string }; members: Member[] }) {
+  const user = members.find((m) => m.id === member.id)?.user;
+
+  return (
+    <Avatar
+      size="md"
+      src={user?.avatar_url ?? undefined}
+      email={user?.email}
+      color={avatarColor(member.name)}
+      initials={member.name.charAt(0)}
+    />
+  );
 }

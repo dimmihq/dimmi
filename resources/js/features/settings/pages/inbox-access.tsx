@@ -72,7 +72,13 @@ function AddPicker({
             <span className="ps-2 pb-0.5 text-caption-1-medium text-text-tertiary">Teammates</span>
             {members.map((m) => (
               <DropdownItem key={m.id} onSelect={() => pick(() => onMember(m.id))} className="gap-2 px-2 py-1.5">
-                <Avatar size="xs" color={avatarColor(m.user.name)} initials={m.user.name.charAt(0).toUpperCase()} />
+                <Avatar
+                  size="xs"
+                  src={m.user.avatar_url ?? undefined}
+                  email={m.user.email}
+                  color={avatarColor(m.user.name)}
+                  initials={m.user.name.charAt(0).toUpperCase()}
+                />
                 <span className="min-w-0 flex-1 truncate text-start text-body-2-medium">{m.user.name}</span>
               </DropdownItem>
             ))}
@@ -134,7 +140,13 @@ export function AccessSection({
             <Item
               key={m.id}
               mark={
-                <Avatar size="sm" color={avatarColor(m.user.name)} initials={m.user.name.charAt(0).toUpperCase()} />
+                <Avatar
+                  size="sm"
+                  src={m.user.avatar_url ?? undefined}
+                  email={m.user.email}
+                  color={avatarColor(m.user.name)}
+                  initials={m.user.name.charAt(0).toUpperCase()}
+                />
               }
               title={m.user.name}
               detail={m.user.email}
