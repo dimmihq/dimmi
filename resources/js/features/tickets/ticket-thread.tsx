@@ -302,7 +302,8 @@ export function Holders({ workspace, ticket, save }: { workspace: string; ticket
   const { data: members = [] } = useQuery({ ...membersQuery(workspace), enabled: workspace !== "" });
   const { data: teams = [] } = useQuery(teamsQuery(workspace));
   const [assigning, setAssigning] = useState(false);
-  const holder = members.find((m) => m.id === ticket.assignee_id)?.user.name ?? null;
+  const holderUser = members.find((m) => m.id === ticket.assignee_id)?.user;
+  const holder = holderUser?.name ?? null;
 
   return (
     <>
@@ -319,7 +320,13 @@ export function Holders({ workspace, ticket, save }: { workspace: string; ticket
             className: quiet,
             children: holder ? (
               <span className="flex min-w-0 items-center gap-2">
-                <Avatar size="xs" color={avatarColor(holder)} initials={holder.charAt(0)} />
+                <Avatar
+                  size="xs"
+                  src={holderUser?.avatar_url ?? undefined}
+                  email={holderUser?.email}
+                  color={avatarColor(holder)}
+                  initials={holder.charAt(0)}
+                />
                 <span className="truncate">{holder}</span>
               </span>
             ) : (
