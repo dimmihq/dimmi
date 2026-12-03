@@ -111,6 +111,32 @@ func TestErrors(t *testing.T) {
 		assert.EqualError(t, reported, "disk on fire")
 	})
 
+	t.Run("reports a failed dependency with its cause, keeping the fault's message", func(t *testing.T) {
+		t.Parallel()
+		var reported error
+		errs := http.Errors{Report: func(_ context.Context, err error) { reported = err }}
+		down := fault.New(fault.FailedDependency, "provider_down", "The provider could not be reached.")
+		cause := errors.New("get graph.facebook.com: status 400: Unsupported get request")
+
+		rec := render(t, errs, fmt.Errorf("%w: %w", down, cause))
+
+		assert.Equal(t, stdhttp.StatusFailedDependency, rec.Code)
+		assert.Contains(t, rec.Body.String(), "The provider could not be reached.")
+		assert.NotContains(t, rec.Body.String(), "Unsupported get request")
+		assert.ErrorIs(t, reported, cause)
+	})
+
+	t.Run("does not report an ordinary refusal", func(t *testing.T) {
+		t.Parallel()
+		var reported error
+		errs := http.Errors{Report: func(_ context.Context, err error) { reported = err }}
+		missing := fault.New(fault.Invalid, "number_missing", "No such number.")
+
+		render(t, errs, fmt.Errorf("%w: %w", missing, errors.New("meta said no")))
+
+		assert.NoError(t, reported)
+	})
+
 	t.Run("names response errors in logs", func(t *testing.T) {
 		t.Parallel()
 		err := http.StatusError(http.StatusNotFound)

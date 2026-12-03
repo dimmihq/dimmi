@@ -37,6 +37,7 @@ import (
 	"resty.dev/v3"
 
 	"github.com/dimmihq/dimmi/framework/httpclient/safedial"
+	"github.com/dimmihq/dimmi/framework/log"
 )
 
 /*
@@ -85,6 +86,9 @@ type Config struct {
 	MaxBody              int64         `default:"10485760" koanf:"max_body"`
 	MaxRedirects         int           `default:"3"        koanf:"max_redirects"`
 	AllowFakes           bool          `koanf:"-"`
+	// Logger receives the calls that failed; without one they go to the
+	// logger the request's context carries.
+	Logger log.Logger `koanf:"-"`
 }
 
 /*
@@ -124,9 +128,10 @@ func New(cfg Config) (*Client, error) {
 		TLSHandshakeTimeout:   10 * time.Second,
 		ExpectContinueTimeout: time.Second,
 	}}
-	c.std = &http.Client{Transport: c.transport, CheckRedirect: c.checkRedirect}
-	c.follow = newResty(&http.Client{Transport: c.transport, CheckRedirect: c.checkRedirect})
-	c.stay = newResty(&http.Client{Transport: c.transport, CheckRedirect: stayOnFirstResponse})
+	logged := observed{next: c.transport, logger: cfg.Logger}
+	c.std = &http.Client{Transport: logged, CheckRedirect: c.checkRedirect}
+	c.follow = newResty(&http.Client{Transport: logged, CheckRedirect: c.checkRedirect})
+	c.stay = newResty(&http.Client{Transport: logged, CheckRedirect: stayOnFirstResponse})
 
 	return c, nil
 }

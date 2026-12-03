@@ -102,6 +102,8 @@ func (w *WhatsApp) granted(ctx context.Context, token, accountID string) (string
 	for _, id := range accounts {
 		account, err := w.readAccount(ctx, w.graph(token), id)
 		if err != nil {
+			w.Log.WarnContext(ctx, "whatsapp account granted but not readable", log.String("account", id), log.Err(err))
+
 			continue
 		}
 
@@ -136,7 +138,8 @@ func (w *WhatsApp) register(ctx context.Context, graph *wadriver.Graph, phoneID,
 	}
 
 	if refused, ok := errors.AsType[*wadriver.GraphError](err); ok && refused.Status < 500 {
-		w.Log.WarnContext(ctx, "whatsapp number not registered", log.Int("code", refused.Code))
+		w.Log.WarnContext(ctx, "whatsapp number not registered", log.String("phone_number_id", phoneID),
+			log.Err(refused))
 
 		return nil
 	}
