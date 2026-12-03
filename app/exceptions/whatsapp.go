@@ -39,6 +39,11 @@ var (
 		"This token cannot see a WhatsApp account with this id.").OnField("waba_id")
 	ErrWhatsAppNumberNotFound = fault.New(fault.Invalid, "whatsapp_number_not_found",
 		"This number is not on the WhatsApp account.").OnField("phone_number_id")
+	ErrWhatsAppNumberNotRegistered = fault.New(fault.Invalid, "whatsapp_number_not_registered",
+		"Meta would not put this number on the WhatsApp Cloud API.").OnField("phone_number_id")
+	ErrWhatsAppSignupIncomplete = fault.New(fault.Invalid, "whatsapp_signup_incomplete",
+		"Meta's signup did not say which WhatsApp account and number were shared. Connect again and finish "+
+			"every step.")
 	ErrWhatsAppSignupExpired = fault.New(fault.Invalid, "whatsapp_signup_expired",
 		"The Meta signup expired. Connect again.").OnField("code")
 	ErrWhatsAppSignupUnavailable = fault.New(fault.Invalid, "whatsapp_signup_unavailable",

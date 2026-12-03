@@ -248,6 +248,7 @@ func (p RouteServiceProvider) pageSources(params []string) appmiddleware.Sources
 	}
 
 	extra.Images = append(extra.Images, metaImageHosts()...)
+	extra = withMetaSDK(extra)
 
 	if a := p.App; a.Billing != nil {
 		gateway := a.Billing.Gateway.BrowserOrigins()
@@ -304,6 +305,21 @@ stories a customer mentioned an account in, which Meta forbids keeping.
 */
 func metaImageHosts() []string {
 	return []string{"https://*.fbcdn.net", "https://*.cdninstagram.com", "https://lookaside.fbsbx.com"}
+}
+
+/*
+withMetaSDK adds the origins Meta's JavaScript SDK loads from and talks
+to, which WhatsApp's Embedded Signup runs on in the dashboard: the SDK
+script, and the facebook.com frames and endpoints it opens the signup
+and passes its result through.
+*/
+func withMetaSDK(extra appmiddleware.Sources) appmiddleware.Sources {
+	facebook := "https://*.facebook.com"
+	extra.Scripts = append(extra.Scripts, "https://connect.facebook.net")
+	extra.Frames = append(extra.Frames, facebook)
+	extra.Connect = append(extra.Connect, facebook)
+
+	return extra
 }
 
 /*

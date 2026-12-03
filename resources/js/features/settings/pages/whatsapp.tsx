@@ -36,8 +36,8 @@ import { Empty, Item, Logo, Section, SettingsPage } from "../layout";
 import { rowLink } from "../row-link";
 import { failureText } from "../teams";
 import { useAccount } from "../use-account";
-import { openSignup, SignupClosed } from "../whatsapp-connect";
 import { qualityLook, whatsappGreen } from "../whatsapp-look";
+import { runWhatsAppSignup, SignupCancelled } from "../whatsapp-signup";
 
 export function WhatsAppSettings() {
   const workspace = useAccount().workspace.id;
@@ -127,12 +127,12 @@ export function ConnectWhatsApp({ workspace }: { workspace: string }) {
       if (!config?.available) {
         throw new Error("unavailable");
       }
-      const result = await openSignup(config);
+      const result = await runWhatsAppSignup(config);
       return finishWhatsAppSignup(workspace, result);
     },
     onSuccess: connected,
     onError: (error) => {
-      if (error instanceof SignupClosed && !error.blocked) {
+      if (error instanceof SignupCancelled) {
         return;
       }
       toast.error("WhatsApp was not connected", { description: failureText(error) });

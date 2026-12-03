@@ -157,7 +157,7 @@ func (c *WhatsAppChannelController) Signup(ctx context.Context, in *requests.Sto
 	}
 
 	conn, err := c.WhatsApp.Signup(ctx, channels.WhatsAppSignupInput{
-		Membership: membership(ctx), Code: in.Body.Code, RedirectURI: in.Body.RedirectURI, AccountID: in.Body.WabaID,
+		Membership: membership(ctx), Code: in.Body.Code, AccountID: in.Body.WabaID,
 		PhoneNumberID: in.Body.PhoneNumberID, BusinessID: in.Body.BusinessID, Coexistence: in.Body.Coexistence,
 		InboxID: inbox,
 	})

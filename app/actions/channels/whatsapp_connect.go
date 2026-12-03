@@ -117,7 +117,6 @@ well.
 type WhatsAppSignupInput struct {
 	Membership    authz.Membership
 	Code          string
-	RedirectURI   string
 	AccountID     string
 	PhoneNumberID string
 	BusinessID    string
@@ -197,13 +196,18 @@ func (w *WhatsApp) Connect(ctx context.Context, in ConnectWhatsAppInput) (models
 }
 
 /*
-Signup connects the number Meta's popup handed back: the code becomes
-a token of the customer's business, and a number new to the Cloud API
-is registered with a PIN of its own. A number already on the Cloud API,
-shared with dimmi alongside another partner, is not registered again.
+Signup connects the number Meta's Embedded Signup shared, following
+Meta's steps for Tech Providers: the code becomes a token of the
+customer's business, the number is registered on the Cloud API with a
+PIN of its own, and the app is subscribed to the account's webhooks. A
+number onboarded from the WhatsApp Business app is not registered, as
+Meta's coexistence onboarding asks. The account and number are the ones
+the signup's session info named.
 
 Errors: as [WhatsApp.Connect], and [exceptions.ErrWhatsAppSignupExpired],
-[exceptions.ErrWhatsAppSignupUnavailable].
+[exceptions.ErrWhatsAppSignupUnavailable],
+[exceptions.ErrWhatsAppSignupIncomplete],
+[exceptions.ErrWhatsAppNumberNotRegistered].
 */
 func (w *WhatsApp) Signup(ctx context.Context, in WhatsAppSignupInput) (models.ChannelConnection, error) {
 	if !in.Membership.Can("channels:manage") {
@@ -214,20 +218,24 @@ func (w *WhatsApp) Signup(ctx context.Context, in WhatsAppSignupInput) (models.C
 		return models.ChannelConnection{}, exceptions.ErrWhatsAppSignupUnavailable
 	}
 
+	if strings.TrimSpace(in.AccountID) == "" || strings.TrimSpace(in.PhoneNumberID) == "" {
+		return models.ChannelConnection{}, exceptions.ErrWhatsAppSignupIncomplete
+	}
+
 	ctx = tenancy.With(ctx, in.Membership.Workspace.ID.String())
 
-	token, err := w.exchange(ctx, in.Code, in.RedirectURI)
+	token, err := w.exchange(ctx, in.Code)
 	if err != nil {
 		return models.ChannelConnection{}, err
 	}
 
-	if in.AccountID == "" || in.PhoneNumberID == "" {
-		if in.AccountID, in.PhoneNumberID, err = w.granted(ctx, token, in.AccountID); err != nil {
+	secrets := WhatsAppSecrets{AccessToken: token}
+	if !in.Coexistence {
+		secrets.PIN = randomPIN()
+		if err := w.register(ctx, w.graph(token), in.PhoneNumberID, secrets.PIN); err != nil {
 			return models.ChannelConnection{}, err
 		}
 	}
-
-	secrets := WhatsAppSecrets{AccessToken: token}
 
 	return w.attach(ctx, attachment{
 		m: in.Membership, token: token, accountID: in.AccountID, phoneID: in.PhoneNumberID, inbox: in.InboxID,

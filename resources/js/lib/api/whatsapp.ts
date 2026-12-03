@@ -176,15 +176,14 @@ export function connectWhatsApp(
 }
 
 /*
- * finishWhatsAppSignup connects the number Meta's popup handed back.
+ * finishWhatsAppSignup connects the number Meta's Embedded Signup shared.
  */
 export function finishWhatsAppSignup(
   workspace: string,
   body: {
     code: string;
-    redirect_uri?: string;
-    waba_id?: string;
-    phone_number_id?: string;
+    waba_id: string;
+    phone_number_id: string;
     business_id?: string;
     coexistence?: boolean;
     inbox_id?: string;

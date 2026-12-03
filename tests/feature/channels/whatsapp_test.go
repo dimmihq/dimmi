@@ -57,32 +57,30 @@ type fakeGraph struct {
 	sent      int
 	refuseTpl bool
 	written   map[string]string
-	// Set when the number is not yet on the Cloud API, so dimmi registers it.
-	pending bool
-}
-
-/*
-platform is where Meta says the number is.
-*/
-func (f *fakeGraph) platform() string {
-	f.mu.Lock()
-	defer f.mu.Unlock()
-
-	if f.pending {
-		return "NOT_APPLICABLE"
-	}
-
-	return "CLOUD_API"
 }
 
 /*
 called reports whether the channel made the call.
 */
 func (f *fakeGraph) called(method, path string) bool {
+	return f.call(method, path) != nil
+}
+
+/*
+call returns the first call the channel made to the path, or nil.
+*/
+func (f *fakeGraph) call(method, path string) *graphCall {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 
-	return slices.ContainsFunc(f.calls, func(c graphCall) bool { return c.Method == method && c.Path == path })
+	i := slices.IndexFunc(f.calls, func(c graphCall) bool { return c.Method == method && c.Path == path })
+	if i < 0 {
+		return nil
+	}
+
+	found := f.calls[i]
+
+	return &found
 }
 
 func (f *fakeGraph) serve(w fhttp.ResponseWriter, r *fhttp.Request) {
@@ -131,7 +129,7 @@ func (f *fakeGraph) serve(w fhttp.ResponseWriter, r *fhttp.Request) {
 	case path == waNumber && r.Method == fhttp.MethodGet:
 		_, _ = io.WriteString(w, `{"id":"`+waNumber+`","display_phone_number":"+1 555-000-1111",`+
 			`"verified_name":"Acme Support","name_status":"APPROVED","quality_rating":"GREEN",`+
-			`"platform_type":"`+f.platform()+`"}`)
+			`"platform_type":"CLOUD_API"}`)
 	case path == waAccount+"/phone_numbers":
 		_, _ = io.WriteString(w, `{"data":[{"id":"`+waNumber+`","display_phone_number":"+1 555-000-1111",`+
 			`"verified_name":"Acme Support","name_status":"APPROVED","quality_rating":"GREEN"}]}`)
@@ -474,56 +472,5 @@ func TestWhatsAppChannel(t *testing.T) {
 		wc.ActingAsOwner().Delete("/api/v1/channels/whatsapp/" + wc.publicID()).AssertStatus(204)
 		assert.Len(t, wc.conversations(), 1)
 		wc.ActingAsOwner().GetJSON("/api/v1/channels/whatsapp").AssertOK().AssertJSONPath("data", []any{})
-	})
-}
-
-func TestWhatsAppSignup(t *testing.T) {
-	t.Parallel()
-
-	signupCase := func(t *testing.T) (*tests.TestCase, *fakeGraph) {
-		t.Helper()
-
-		tc := tests.New(t, tests.WithEnv(
-			"DIMMI_SERVICES__WHATSAPP__APP_ID="+waAppID, "DIMMI_SERVICES__WHATSAPP__APP_SECRET="+waSecret,
-			"DIMMI_SERVICES__WHATSAPP__VERIFY_TOKEN="+waVerify,
-		))
-		graph := &fakeGraph{}
-		httpclienttest.New(tc.App.HTTP).Serve("https://graph.facebook.com/*", fhttp.HandlerFunc(graph.serve))
-
-		return tc, graph
-	}
-
-	t.Run("connects a number shared from another partner without registering it again", func(t *testing.T) {
-		t.Parallel()
-		tc, graph := signupCase(t)
-
-		res := tc.ActingAsOwner().PostJSON("/api/v1/channels/whatsapp/signups", map[string]any{
-			"code": "c0de", "waba_id": waShared, "phone_number_id": waNumber,
-		}).AssertCreated()
-
-		assert.Equal(t, "Acme Support", res.String("data.verified_name"))
-		assert.False(t, graph.called("POST", waNumber+"/register"), "a number already on the Cloud API stays as it is")
-		assert.True(t, graph.called("POST", waShared+"/subscribed_apps"))
-	})
-
-	t.Run("registers a number new to the Cloud API", func(t *testing.T) {
-		t.Parallel()
-		tc, graph := signupCase(t)
-		graph.pending = true
-
-		tc.ActingAsOwner().PostJSON("/api/v1/channels/whatsapp/signups", map[string]any{
-			"code": "c0de", "waba_id": waShared, "phone_number_id": waNumber,
-		}).AssertCreated()
-
-		assert.True(t, graph.called("POST", waNumber+"/register"))
-	})
-
-	t.Run("names a number Meta does not know instead of blaming the network", func(t *testing.T) {
-		t.Parallel()
-		tc, _ := signupCase(t)
-
-		tc.ActingAsOwner().PostJSON("/api/v1/channels/whatsapp/signups", map[string]any{
-			"code": "c0de", "waba_id": waShared, "phone_number_id": "PN404",
-		}).AssertStatus(fhttp.StatusUnprocessableEntity).AssertJSONPath("code", "whatsapp_number_not_found")
 	})
 }

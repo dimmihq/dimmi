@@ -94,7 +94,9 @@ func TestAppPage(t *testing.T) {
 		assert.Contains(t, body, `<link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,`)
 		assert.Contains(t, body, `<html lang="en" class="" data-accent="emerald">`)
 		assert.NotContains(t, policy, "localhost:5173")
-		assert.Contains(t, policy, "script-src 'self' 'nonce-"+nonce+"'; style-src 'self' 'unsafe-inline';")
+		assert.Contains(t, policy,
+			"script-src 'self' 'nonce-"+nonce+"' https://connect.facebook.net; style-src 'self' 'unsafe-inline';",
+			"the one script from elsewhere is Meta's SDK, which WhatsApp's Embedded Signup runs on")
 		assert.Contains(t, policy, "frame-ancestors 'none'")
 		assert.Equal(t, "no-cache", res.Header.Get("Cache-Control"))
 	})
