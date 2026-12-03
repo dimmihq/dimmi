@@ -45,8 +45,11 @@ func TestManagedDriver(t *testing.T) {
 		t.Parallel()
 		glm := fake.New(contracts.LLMProviderWafer)
 		savant := fake.New(contracts.LLMProviderSubQ).Script(fake.Step{Text: "from savant"})
-		families := map[enums.AIModelFamily]contracts.LLM{enums.AIModelFamilyOpenWeight: glm}
-		drv := managed.New(families, nil).WithHosts(map[enums.AIProvider]contracts.LLM{enums.AIProviderSubQ: savant})
+		families := make(map[enums.AIModelFamily]contracts.LLM)
+		families[enums.AIModelFamilyOpenWeight] = glm
+		hosts := make(map[enums.AIProvider]contracts.LLM)
+		hosts[enums.AIProviderSubQ] = savant
+		drv := managed.New(families, nil).WithHosts(hosts)
 
 		res, err := drv.Chat(t.Context(), request("subq-savant-1.4"))
 
@@ -59,7 +62,8 @@ func TestManagedDriver(t *testing.T) {
 	t.Run("refuses savant without a subq upstream", func(t *testing.T) {
 		t.Parallel()
 		glm := fake.New(contracts.LLMProviderWafer)
-		families := map[enums.AIModelFamily]contracts.LLM{enums.AIModelFamilyOpenWeight: glm}
+		families := make(map[enums.AIModelFamily]contracts.LLM)
+		families[enums.AIModelFamilyOpenWeight] = glm
 		drv := managed.New(families, nil)
 
 		_, err := drv.Chat(t.Context(), request("subq-savant-1.4"))
@@ -110,7 +114,10 @@ func TestManagedDriver(t *testing.T) {
 	t.Run("gives savant the openai prompts on every provider", func(t *testing.T) {
 		t.Parallel()
 
-		for _, provider := range []enums.AIProvider{enums.AIProviderDimmi, enums.AIProviderSubQ, enums.AIProviderOpenAICompatible} {
+		providers := []enums.AIProvider{
+			enums.AIProviderDimmi, enums.AIProviderSubQ, enums.AIProviderOpenAICompatible,
+		}
+		for _, provider := range providers {
 			assert.Equal(t, enums.AIModelFamilyOpenAI, aimodels.FamilyOf(provider, "subq-savant-1.4"), provider)
 		}
 	})

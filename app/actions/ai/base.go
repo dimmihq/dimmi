@@ -15,7 +15,6 @@ package ai
 import (
 	"context"
 	"fmt"
-	"sync"
 
 	"github.com/dimmihq/dimmi/framework/database"
 	"github.com/dimmihq/dimmi/framework/ids"
@@ -147,13 +146,13 @@ func keyUsed(ctx context.Context, q *models.Queries, workspaceID, keyID ids.UUID
 catalogEntry maps a catalog row for the API, with its price on the
 provider the workspace reaches it through.
 */
-func catalogEntry(provider enums.AIProvider, e aimodels.Entry) CatalogEntry {
+func catalogEntry(prices *aiprices.Table, provider enums.AIProvider, e aimodels.Entry) CatalogEntry {
 	out := CatalogEntry{
 		ID: e.ID, DisplayName: e.DisplayName, Family: e.Family,
 		Suggested: e.Suggested, ContextTokens: e.ContextTokens,
 	}
-	if table := shippedPrices(); table != nil {
-		if p := table.Find(string(provider), e.ID); p != nil {
+	if prices != nil {
+		if p := prices.Find(string(provider), e.ID); p != nil {
 			out.InputPerMtok, out.OutputPerMtok = p.InputPerMtok, p.OutputPerMtok
 		}
 	}
@@ -161,9 +160,10 @@ func catalogEntry(provider enums.AIProvider, e aimodels.Entry) CatalogEntry {
 }
 
 /*
-shippedPrices is the price table compiled into the binary, read once.
+shippedPrices reads the price table compiled into the binary, or nil
+when it cannot be read.
 */
-var shippedPrices = sync.OnceValue(func() *aiprices.Table {
+func shippedPrices() *aiprices.Table {
 	data, err := airesources.Files.ReadFile("prices.json")
 	if err != nil {
 		return nil
@@ -173,4 +173,4 @@ var shippedPrices = sync.OnceValue(func() *aiprices.Table {
 		return nil
 	}
 	return table
-})
+}

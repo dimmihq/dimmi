@@ -22,11 +22,10 @@ built-in model has an upstream to answer it.
 */
 func ServedBy(cfg config.AIManagedConfig) func(Entry) bool {
 	return func(e Entry) bool {
-		switch e.Host {
-		case enums.AIProviderSubQ:
+		if e.Host == enums.AIProviderSubQ {
 			return cfg.SubQ.APIKey != ""
-		case "":
-		default:
+		}
+		if e.Host != "" {
 			return false
 		}
 

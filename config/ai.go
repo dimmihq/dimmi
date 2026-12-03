@@ -56,8 +56,9 @@ type AIConfig struct {
 /*
 AIManagedConfig holds the built-in provider's upstream credentials:
 one key per model family, plus SubQ for its Savant models, all
-optional so an install can run any subset. On dimmi cloud these are dimmi's own keys; on self-host the
-operator's, and absent means the built-in provider is hidden.
+optional so an install can run any subset. On dimmi cloud these are
+dimmi's own keys; on self-host the operator's, and absent means the
+built-in provider is hidden.
 */
 type AIManagedConfig struct {
 	Anthropic  AIManagedUpstream   `koanf:"anthropic"`

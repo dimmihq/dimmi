@@ -199,11 +199,13 @@ provider lists only the models the install can serve.
 */
 func catalog(cfg config.AIConfig) map[string][]CatalogEntry {
 	out := map[string][]CatalogEntry{}
+	prices := shippedPrices()
+	dimmi, chatgpt := string(enums.AIProviderDimmi), string(enums.AIProviderChatGPT)
 	for _, e := range managedModels(cfg) {
-		out[string(enums.AIProviderDimmi)] = append(out[string(enums.AIProviderDimmi)], catalogEntry(enums.AIProviderDimmi, e))
+		out[dimmi] = append(out[dimmi], catalogEntry(prices, enums.AIProviderDimmi, e))
 	}
 	for _, e := range aimodels.ChatGPT() {
-		out[string(enums.AIProviderChatGPT)] = append(out[string(enums.AIProviderChatGPT)], catalogEntry(enums.AIProviderChatGPT, e))
+		out[chatgpt] = append(out[chatgpt], catalogEntry(prices, enums.AIProviderChatGPT, e))
 	}
 	return out
 }
