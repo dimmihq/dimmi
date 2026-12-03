@@ -29,6 +29,7 @@ import (
 	"encoding/json"
 	"errors"
 	"io/fs"
+	"log/slog"
 	"maps"
 	"net/http"
 	"strconv"
@@ -172,6 +173,7 @@ func (e Errors) Resolve(ctx context.Context, err error) *ResponseError {
 	}
 
 	if f, ok := errors.AsType[*fault.Error](err); ok {
+		e.note(ctx, f, err)
 		res := &ResponseError{Status: e.status(f), Message: f.Message(), Code: f.Code(), Meta: f.Meta()}
 
 		return blame(localize(ctx, res), f.Field())
@@ -194,6 +196,33 @@ never reaches the response.
 func (e Errors) RenderBug(w ResponseWriter, r *Request, err error) {
 	e.fail(r.Context(), err)
 	e.Render(w, r, StatusError(http.StatusInternalServerError))
+}
+
+/*
+note logs a fault that carries a cause behind it, such as a provider's
+refusal, which the response alone would hide. A fault saying something
+the request depended on failed or is unavailable is also handed to
+Report, since a person needs to look at it; any other is logged only.
+*/
+func (e Errors) note(ctx context.Context, f *fault.Error, err error) {
+	dependency := f.Kind() == fault.FailedDependency || f.Kind() == fault.Unavailable
+
+	if err.Error() == f.Error() && !dependency {
+		return
+	}
+
+	attrs := []log.Attr{log.String("code", f.Code()), log.String("kind", string(f.Kind())), log.Err(err)}
+	if !dependency {
+		log.From(ctx).LogAttrs(ctx, slog.LevelWarn, "request refused", attrs...)
+
+		return
+	}
+
+	log.From(ctx).LogAttrs(ctx, slog.LevelError, "request failed on a dependency", attrs...)
+
+	if e.Report != nil {
+		e.Report(ctx, err)
+	}
 }
 
 /*

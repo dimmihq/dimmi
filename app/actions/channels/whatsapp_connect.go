@@ -199,7 +199,8 @@ func (w *WhatsApp) Connect(ctx context.Context, in ConnectWhatsAppInput) (models
 /*
 Signup connects the number Meta's popup handed back: the code becomes
 a token of the customer's business, and a number new to the Cloud API
-is registered with a PIN of its own.
+is registered with a PIN of its own. A number already on the Cloud API,
+shared with dimmi alongside another partner, is not registered again.
 
 Errors: as [WhatsApp.Connect], and [exceptions.ErrWhatsAppSignupExpired],
 [exceptions.ErrWhatsAppSignupUnavailable].
@@ -227,12 +228,6 @@ func (w *WhatsApp) Signup(ctx context.Context, in WhatsAppSignupInput) (models.C
 	}
 
 	secrets := WhatsAppSecrets{AccessToken: token}
-	if !in.Coexistence {
-		secrets.PIN = randomPIN()
-		if err := w.register(ctx, w.graph(token), in.PhoneNumberID, secrets.PIN); err != nil {
-			return models.ChannelConnection{}, err
-		}
-	}
 
 	return w.attach(ctx, attachment{
 		m: in.Membership, token: token, accountID: in.AccountID, phoneID: in.PhoneNumberID, inbox: in.InboxID,
@@ -258,25 +253,28 @@ type attachment struct {
 }
 
 /*
-attach reads the number from Meta, registers it on the Cloud API when
-it is not there yet, keeps the connection with its sealed secrets,
-subscribes the app to the account and copies its templates.
+attach reads the account and the number from Meta, registers the number
+on the Cloud API when it is not there yet, keeps the connection with its
+sealed secrets, subscribes the app to the account and copies its
+templates. The number is read by its own id: on Meta's account model a
+number shared with dimmi sits in the customer's WhatsApp account, not
+in the Messaging account dimmi is given, so the account's own list of
+numbers may not hold it.
 */
 func (w *WhatsApp) attach(ctx context.Context, a attachment) (models.ChannelConnection, error) {
 	graph := w.graph(a.token)
 
-	account, err := w.readAccount(ctx, graph, a.accountID)
+	account, err := w.readAccountInfo(ctx, graph, a.accountID)
 	if err != nil {
 		return models.ChannelConnection{}, err
 	}
 
-	i := slices.IndexFunc(account.Numbers, func(n WhatsAppNumber) bool { return n.ID == a.phoneID })
-	if i < 0 {
-		return models.ChannelConnection{}, exceptions.ErrWhatsAppNumberNotFound
+	number, err := w.readNumber(ctx, graph, a.phoneID)
+	if err != nil {
+		return models.ChannelConnection{}, err
 	}
 
-	number := account.Numbers[i]
-	if number.PlatformType != "" && number.PlatformType != "CLOUD_API" && a.secrets.PIN == "" && !a.facts.Coexistence {
+	if number.PlatformType != "CLOUD_API" && a.secrets.PIN == "" && !a.facts.Coexistence {
 		a.secrets.PIN = randomPIN()
 		if err := w.register(ctx, graph, number.ID, a.secrets.PIN); err != nil {
 			return models.ChannelConnection{}, err
@@ -468,6 +466,37 @@ func (w *WhatsApp) debugToken(ctx context.Context, token string) (tokenInfo, err
 readAccount reads the WhatsApp account and its numbers.
 */
 func (w *WhatsApp) readAccount(ctx context.Context, graph *wadriver.Graph, accountID string) (WhatsAppAccount, error) {
+	account, err := w.readAccountInfo(ctx, graph, accountID)
+	if err != nil {
+		return account, err
+	}
+
+	var numbers struct {
+		Data []WhatsAppNumber `json:"data"`
+	}
+
+	err = graph.Get(ctx, account.ID+"/phone_numbers", url.Values{"fields": {numberFields}}, &numbers)
+	if err != nil {
+		return WhatsAppAccount{}, w.refusal(err, exceptions.ErrWhatsAppAccountNotFound)
+	}
+
+	account.Numbers = numbers.Data
+
+	return account, nil
+}
+
+/*
+numberFields are the fields read of a number.
+*/
+const numberFields = "id,display_phone_number,verified_name,name_status,quality_rating,messaging_limit_tier," +
+	"platform_type"
+
+/*
+readAccountInfo reads the account's name and the business that owns it,
+without its numbers.
+*/
+func (w *WhatsApp) readAccountInfo(ctx context.Context, graph *wadriver.Graph, accountID string,
+) (WhatsAppAccount, error) {
 	accountID = strings.TrimSpace(accountID)
 	if accountID == "" || strings.ContainsAny(accountID, "/?#") {
 		return WhatsAppAccount{}, exceptions.ErrWhatsAppAccountNotFound
@@ -483,26 +512,45 @@ func (w *WhatsApp) readAccount(ctx context.Context, graph *wadriver.Graph, accou
 	}
 
 	err := graph.Get(ctx, accountID, url.Values{"fields": {"id,name,owner_business_info"}}, &info)
-	if refused, ok := errors.AsType[*wadriver.GraphError](err); ok && refused.Status < 500 {
-		return WhatsAppAccount{}, exceptions.ErrWhatsAppAccountNotFound
-	}
-
 	if err != nil {
-		return WhatsAppAccount{}, w.unavailable(err)
-	}
-
-	var numbers struct {
-		Data []WhatsAppNumber `json:"data"`
-	}
-
-	fields := "id,display_phone_number,verified_name,name_status,quality_rating,messaging_limit_tier,platform_type"
-	if err := graph.Get(ctx, accountID+"/phone_numbers", url.Values{"fields": {fields}}, &numbers); err != nil {
-		return WhatsAppAccount{}, w.unavailable(err)
+		return WhatsAppAccount{}, w.refusal(err, exceptions.ErrWhatsAppAccountNotFound)
 	}
 
 	return WhatsAppAccount{
-		ID: info.ID, Name: info.Name, BusinessID: info.Owner.ID, Business: info.Owner.Name, Numbers: numbers.Data,
+		ID: cmp.Or(info.ID, accountID), Name: info.Name, BusinessID: info.Owner.ID, Business: info.Owner.Name,
 	}, nil
+}
+
+/*
+readNumber reads one number by its id.
+*/
+func (w *WhatsApp) readNumber(ctx context.Context, graph *wadriver.Graph, phoneID string) (WhatsAppNumber, error) {
+	phoneID = strings.TrimSpace(phoneID)
+	if phoneID == "" || strings.ContainsAny(phoneID, "/?#") {
+		return WhatsAppNumber{}, exceptions.ErrWhatsAppNumberNotFound
+	}
+
+	var number WhatsAppNumber
+	if err := graph.Get(ctx, phoneID, url.Values{"fields": {numberFields}}, &number); err != nil {
+		return WhatsAppNumber{}, w.refusal(err, exceptions.ErrWhatsAppNumberNotFound)
+	}
+
+	number.ID = cmp.Or(number.ID, phoneID)
+
+	return number, nil
+}
+
+/*
+refusal is the error for a Graph call that failed: the fault given when
+Meta refused it, unavailable when Meta did not answer, keeping Meta's
+own error behind it for the logs either way.
+*/
+func (w *WhatsApp) refusal(err, refused error) error {
+	if graphErr, ok := errors.AsType[*wadriver.GraphError](err); ok && graphErr.Status < 500 {
+		return fmt.Errorf("%w: %w", refused, err)
+	}
+
+	return w.unavailable(err)
 }
 
 /*

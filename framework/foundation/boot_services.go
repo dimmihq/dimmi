@@ -174,7 +174,10 @@ render in their recipients' locales with the translator.
 func (a *Application) bootIO(ctx context.Context) error {
 	var err error
 
-	a.HTTP, err = httpclient.New(a.Config.HTTPClient)
+	httpConfig := a.Config.HTTPClient
+	httpConfig.Logger = a.Log
+
+	a.HTTP, err = httpclient.New(httpConfig)
 	if err != nil {
 		return fmt.Errorf("build http client: %w", err)
 	}

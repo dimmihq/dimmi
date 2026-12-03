@@ -63,10 +63,30 @@ type GraphError struct {
 }
 
 /*
-Error returns Meta's code and words.
+Error returns everything Meta said about the refusal, so one log line is
+enough to look it up: the status, code and subcode, Meta's words, the
+words it would show a person, and the trace id Meta support asks for.
 */
 func (e *GraphError) Error() string {
-	return fmt.Sprintf("graph error %d: %s", e.Code, e.Message)
+	out := fmt.Sprintf("graph error %d", e.Code)
+	if e.Subcode != 0 {
+		out += fmt.Sprintf("/%d", e.Subcode)
+	}
+
+	if e.Status != 0 {
+		out += fmt.Sprintf(" (status %d)", e.Status)
+	}
+
+	out += ": " + e.Message
+	if e.UserMessage != "" {
+		out += " | " + strings.TrimSpace(e.UserTitle+" "+e.UserMessage)
+	}
+
+	if e.TraceID != "" {
+		out += " | fbtrace_id " + e.TraceID
+	}
+
+	return out
 }
 
 /*
