@@ -2,6 +2,7 @@ package httpclient_test
 
 import (
 	"bytes"
+	"compress/gzip"
 	"encoding/json"
 	"log/slog"
 	"net/http"
@@ -106,6 +107,28 @@ func TestObservedCalls(t *testing.T) {
 		got := out.all(t)
 		require.Len(t, got, 1)
 		assert.Equal(t, "ERROR", got[0]["level"])
+	})
+
+	t.Run("logs what a provider said when it compressed the body", func(t *testing.T) {
+		t.Parallel()
+		said := `{"error":{"message":"(#100) Invalid parameter","code":100}}`
+		server, client, out := observedServe(t, http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+			var packed bytes.Buffer
+			gz := gzip.NewWriter(&packed)
+			_, _ = gz.Write([]byte(said))
+			_ = gz.Close()
+			w.Header().Set("Content-Encoding", "gzip")
+			w.WriteHeader(http.StatusBadRequest)
+			_, _ = w.Write(packed.Bytes())
+		}))
+
+		resp, err := client.New().WithHeader("Accept-Encoding", "gzip").Get(t.Context(), server.URL+"/messages")
+		require.NoError(t, err)
+
+		got := out.all(t)
+		require.Len(t, got, 1)
+		assert.Equal(t, said, got[0]["body"])
+		assert.NotEmpty(t, resp.Body, "the caller still reads the body")
 	})
 
 	t.Run("masks secrets a provider echoes back", func(t *testing.T) {

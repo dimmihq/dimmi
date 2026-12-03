@@ -4,8 +4,8 @@
 |--------------------------------------------------------------------------
 |
 | River logs every failed attempt and retries it. A job that fails for good,
-| on its last attempt, needs a person, so it is reported; an attempt that
-| a retry may still fix is only logged. A panic is always a bug and is
+| on its last attempt or because it gave up with Cancel, needs a person,
+| so it is reported; an attempt that a retry may still fix is only logged. A panic is always a bug and is
 | reported on any attempt, with the stack River caught.
 |
 */
@@ -14,6 +14,7 @@ package queue
 
 import (
 	"context"
+	"errors"
 	"fmt"
 
 	"github.com/riverqueue/river"
@@ -29,12 +30,23 @@ type reportingHandler struct {
 }
 
 /*
-HandleError reports the job's error when no attempt is left.
+HandleError reports the job's error when no attempt is left: on its last
+attempt, or when the job gave up for good with Cancel.
 */
 func (h reportingHandler) HandleError(
 	ctx context.Context, job *rivertype.JobRow, err error,
 ) *river.ErrorHandlerResult {
-	if h.report != nil && job.Attempt >= job.MaxAttempts {
+	if h.report == nil {
+		return nil
+	}
+
+	if _, gaveUp := errors.AsType[*rivertype.JobCancelError](err); gaveUp {
+		h.report(ctx, fmt.Errorf("job %s gave up: %w", job.Kind, err))
+
+		return nil
+	}
+
+	if job.Attempt >= job.MaxAttempts {
 		h.report(ctx, fmt.Errorf("job %s failed on its last attempt: %w", job.Kind, err))
 	}
 

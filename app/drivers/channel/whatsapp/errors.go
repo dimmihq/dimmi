@@ -16,6 +16,7 @@ package whatsapp
 
 import (
 	"errors"
+	"fmt"
 	"time"
 
 	"github.com/dimmihq/dimmi/app/contracts"
@@ -46,6 +47,8 @@ const windowClosedMessage = "More than 24 hours passed since the customer's last
 /*
 MapError turns a failed Graph call into the channel contract's error.
 An error that is not Meta's refusal, such as a timeout, is transient.
+The words teammates read name Meta's error code, and Meta's whole
+refusal stays behind the error for the logs.
 */
 func MapError(err error) error {
 	refused, ok := errors.AsType[*GraphError](err)
@@ -58,8 +61,14 @@ func MapError(err error) error {
 	}
 
 	code, message, sentinel := classify(refused)
+	cause := error(refused)
+	if sentinel != nil {
+		cause = fmt.Errorf("%w: %w", sentinel, refused)
+	}
 
-	return &contracts.SendError{Code: code, Message: message, Err: sentinel}
+	message = fmt.Sprintf("%s (Meta error %d)", message, refused.Code)
+
+	return &contracts.SendError{Code: code, Message: message, Err: cause}
 }
 
 /*
