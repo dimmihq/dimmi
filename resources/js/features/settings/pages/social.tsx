@@ -146,7 +146,7 @@ function ConnectSocial({ workspace, platform }: { workspace: string; platform: S
       if (!config?.available) {
         throw new Error("unavailable");
       }
-      const result = await openSignup(config, true);
+      const result = await openSignup(config);
 
       return startSocialSignup(workspace, platform, { code: result.code, redirect_uri: result.redirect_uri });
     },

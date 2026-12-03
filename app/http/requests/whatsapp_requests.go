@@ -44,7 +44,10 @@ type StoreWhatsAppChannelRequest struct {
 
 /*
 StoreWhatsAppSignupRequest is the input of POST
-/channels/whatsapp/signups: what Meta's popup handed back.
+/channels/whatsapp/signups: what Meta's Embedded Signup handed back,
+the code and the account and number its session info named, which the
+signup needs. RedirectURI is no longer read: the signup runs on Meta's
+SDK, whose code is exchanged without one.
 */
 type StoreWhatsAppSignupRequest struct {
 	Body struct {

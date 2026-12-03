@@ -1,18 +1,14 @@
 /*
- * Connecting through Meta's sign-in, without Meta's JavaScript SDK: the
- * dashboard loads no third-party script, so the dialog opens in a popup
- * of its own and Meta returns its code to /d/whatsapp-return, which
- * hands it back here. Meta's pages cut the popup off from the window
- * that opened it, so the code comes back over a channel every dimmi
- * window on this browser hears, not through the popup itself; for the
- * same reason the popup cannot be watched for closing, and a sign-in
- * counts as abandoned when the person is back on this page without a
- * code. WhatsApp's popup also posts which account and number were
- * picked; when that message never arrives, the server reads them from
- * the token instead.
+ * Connecting Messenger and Instagram through Meta's business sign-in: the
+ * dialog opens in a popup of its own and Meta returns its code to
+ * /d/whatsapp-return, which hands it back here. Meta's pages cut the
+ * popup off from the window that opened it, so the code comes back over
+ * a channel every dimmi window on this browser hears, not through the
+ * popup itself; for the same reason the popup cannot be watched for
+ * closing, and a sign-in counts as abandoned when the person is back on
+ * this page without a code. WhatsApp runs Meta's Embedded Signup through
+ * Meta's SDK instead, in whatsapp-signup.ts.
  */
-
-const metaOrigins = ["https://www.facebook.com", "https://web.facebook.com", "https://business.facebook.com"];
 
 export const signupReturnPath = "/d/whatsapp-return";
 export const signupMessage = "dimmi:whatsapp-signup";
@@ -94,16 +90,12 @@ export function takeFinishedSignup(): SignupResult | null {
 const abandonedAfter = 4000;
 
 /*
- * SignupResult is what the popup handed back: the code, the address it
- * returned to, and the account and number Meta said were picked.
+ * SignupResult is what the popup handed back: the code and the address it
+ * returned to.
  */
 export interface SignupResult {
   code: string;
   redirect_uri: string;
-  waba_id?: string;
-  phone_number_id?: string;
-  business_id?: string;
-  coexistence?: boolean;
 }
 
 /*
@@ -119,15 +111,11 @@ export class SignupClosed extends Error {
  * openSignup opens Meta's signup dialog and resolves with what it handed
  * back, or rejects when the person closes it.
  */
-export function openSignup(
-  config: {
-    app_id: string;
-    config_id: string;
-    graph_version: string;
-  },
-  /* plain opens Meta's ordinary business sign-in, as Messenger and Instagram use, without WhatsApp's signup steps. */
-  plain = false,
-): Promise<SignupResult> {
+export function openSignup(config: {
+  app_id: string;
+  config_id: string;
+  graph_version: string;
+}): Promise<SignupResult> {
   const state = crypto.randomUUID();
   const redirect = `${window.location.origin}${signupReturnPath}`;
   const url = new URL(`https://www.facebook.com/${config.graph_version}/dialog/oauth`);
@@ -140,9 +128,6 @@ export function openSignup(
     state,
     display: "popup",
   });
-  if (!plain) {
-    query.set("extras", JSON.stringify({ setup: {}, sessionInfoVersion: "3", version: "v4" }));
-  }
   url.search = query.toString();
 
   writeJSON(startedKey, { state, page: window.location.pathname, redirect_uri: redirect } satisfies Started);
@@ -163,7 +148,6 @@ export function openSignup(
       return;
     }
 
-    const picked: Partial<SignupResult> = {};
     const channel = new BroadcastChannel(signupChannel);
     let settled = false;
     let leaving: number | undefined;
@@ -191,7 +175,7 @@ export function openSignup(
 
       finish(() => {
         if (data.code) {
-          resolve({ ...picked, code: data.code, redirect_uri: redirect });
+          resolve({ code: data.code, redirect_uri: redirect });
         } else {
           reject(new SignupClosed(false));
         }
@@ -199,11 +183,6 @@ export function openSignup(
     };
 
     const listen = (event: MessageEvent) => {
-      if (metaOrigins.includes(event.origin)) {
-        Object.assign(picked, readSession(event.data));
-        return;
-      }
-
       if (event.origin === window.location.origin) {
         returned(event.data);
       }
@@ -229,31 +208,4 @@ export function openSignup(
     window.addEventListener("blur", back);
     document.addEventListener("visibilitychange", back);
   });
-}
-
-/*
- * readSession reads Meta's message about what was picked, ignoring any
- * other message from Meta's windows.
- */
-function readSession(raw: unknown): Partial<SignupResult> {
-  let data = raw;
-  if (typeof raw === "string") {
-    try {
-      data = JSON.parse(raw);
-    } catch {
-      return {};
-    }
-  }
-
-  const message = data as { type?: string; event?: string; data?: Record<string, string> };
-  if (message?.type !== "WA_EMBEDDED_SIGNUP" || !message.data) {
-    return {};
-  }
-
-  return {
-    waba_id: message.data.waba_id,
-    phone_number_id: message.data.phone_number_id,
-    business_id: message.data.business_id,
-    coexistence: message.event === "FINISH_WHATSAPP_BUSINESS_APP_ONBOARDING",
-  };
 }
