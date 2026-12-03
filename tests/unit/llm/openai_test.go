@@ -15,6 +15,7 @@ import (
 	"github.com/dimmihq/dimmi/app/drivers/llm/engy"
 	"github.com/dimmihq/dimmi/app/drivers/llm/openai"
 	"github.com/dimmihq/dimmi/app/drivers/llm/openaicompat"
+	"github.com/dimmihq/dimmi/app/drivers/llm/subq"
 	fixtures "github.com/dimmihq/dimmi/tests/fixtures/llm"
 )
 
@@ -233,5 +234,33 @@ func TestOpenAIDriver(t *testing.T) {
 		assert.Equal(t, 327_680, drv.Capabilities("glm-5.3-flash").ContextTokens)
 		assert.Equal(t, "Bearer bt-key", fake.Sent()[0].Header.Get("Authorization"))
 		assert.Equal(t, "moonshotai/Kimi-K3.1-Pro", baseten.ModelID("moonshotai/Kimi-K3.1-Pro"))
+	})
+
+	t.Run("shapes savant calls for subq", func(t *testing.T) {
+		t.Parallel()
+		hc, fake := fakeHTTP(t)
+		fake.Stub("POST https://api.subq.ai/v1/chat/completions", sse("", chunk("ok", "stop"), "", "[DONE]"))
+		drv := subq.New(subq.Options{APIKey: "sq-key", HTTP: hc.StdClient()})
+
+		req := request("subq-savant-1.4")
+		temperature := 0.2
+		req.Temperature = &temperature
+		req.MaxOutputTokens = 300
+		req.Effort = contracts.EffortLow
+		stream, err := drv.Stream(t.Context(), req)
+		require.NoError(t, err)
+		drain(t, stream)
+
+		var sent map[string]any
+		require.NoError(t, json.Unmarshal(fake.Sent()[0].Body, &sent))
+		assert.Equal(t, "subq-savant-1.4", sent["model"])
+		assert.NotContains(t, sent, "temperature")
+		assert.NotContains(t, sent, "max_completion_tokens")
+		assert.InDelta(t, subq.MinOutputTokens, sent["max_tokens"], 0)
+		assert.Equal(t, "low", sent["reasoning_effort"])
+		assert.Equal(t, contracts.LLMProviderSubQ, drv.Provider())
+		assert.Equal(t, 4_000_000, drv.Capabilities("subq-savant-1.4").ContextTokens)
+		assert.True(t, drv.Capabilities("subq-savant-1.4").JSONSchema)
+		assert.Equal(t, "Bearer sq-key", fake.Sent()[0].Header.Get("Authorization"))
 	})
 }

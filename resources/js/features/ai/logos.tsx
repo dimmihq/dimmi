@@ -39,6 +39,24 @@ function DeepSeekMark({ className, style }: { className?: string; style?: CSSPro
   );
 }
 
+/*
+ * SubQMark is the Subquadratic mark, the maker of the SubQ models: the
+ * five squares of its brand lockup, in their own colours. The squares
+ * fill their box, so the view box pads them to sit at the size of the
+ * other marks.
+ */
+function SubQMark({ className }: { className?: string }) {
+  return (
+    <svg viewBox="-6 -6 60 60" aria-hidden className={className}>
+      <rect width="16" height="16" fill="#FEE235" />
+      <rect x="16" y="16" width="16" height="16" fill="#888888" />
+      <rect x="32" width="16" height="16" fill="#2F499E" />
+      <rect x="32" y="32" width="16" height="16" fill="#3F7D3C" />
+      <rect y="32" width="16" height="16" fill="#EA5324" />
+    </svg>
+  );
+}
+
 function DimmiMark({ className }: { className?: string }) {
   return <DimmiIconSmall title="" aria-hidden className={className} />;
 }
@@ -68,6 +86,7 @@ const bare: Record<LogoSize, string> = {
  */
 interface Look {
   mark: Mark | null;
+  /* color is the brand colour the mark keeps; "multi" is a mark drawn in several colours of its own. */
   color?: string;
   letter?: string;
 }
@@ -78,6 +97,7 @@ const providers: Record<string, Look> = {
   chatgpt: { mark: RiOpenaiFill, color: "#10A37F" },
   openai_compatible: { mark: RiPlug2Line },
   dimmi: { mark: DimmiMark },
+  subq: { mark: SubQMark, color: "multi" },
 };
 
 function modelLook(model: string): Look {
@@ -94,6 +114,9 @@ function modelLook(model: string): Look {
   if (id.startsWith("deepseek")) {
     return { mark: DeepSeekMark, color: "#4D6BFE" };
   }
+  if (id.startsWith("subq")) {
+    return { mark: SubQMark, color: "multi" };
+  }
 
   return { mark: RiSparkling2Line };
 }
@@ -105,10 +128,18 @@ function Logo({ look, size, tile }: { look: Look; size: LogoSize; tile: boolean 
   const s = tiles[size];
   const Mark = look.mark;
   const markClass = cx(tile ? s.mark : bare[size], "shrink-0", !look.color && "text-text-primary");
+  const tint = look.color && look.color !== "multi" ? { color: look.color } : undefined;
   const glyph = Mark ? (
-    <Mark className={markClass} style={look.color ? { color: look.color } : undefined} />
+    <Mark className={markClass} style={tint} />
   ) : (
-    <span className={cx(s.text, "text-text-secondary")}>{look.letter}</span>
+    <span
+      className={cx(
+        tile ? s.text : cx(bare[size], "inline-flex items-center justify-center text-caption-1-semibold"),
+        "text-text-secondary",
+      )}
+    >
+      {look.letter}
+    </span>
   );
 
   if (!tile) {
@@ -134,7 +165,7 @@ function Logo({ look, size, tile }: { look: Look; size: LogoSize; tile: boolean 
 
 /*
  * ProviderLogo is a provider's mark: Anthropic, OpenAI, a ChatGPT plan,
- * an OpenAI-compatible server, dimmi's own models, or a monogram for a
+ * an OpenAI-compatible server, dimmi's own models, SubQ, or a monogram for a
  * provider without a mark of its own, such as Engy.
  */
 export function ProviderLogo({
@@ -153,7 +184,8 @@ export function ProviderLogo({
 
 /*
  * ModelLogo is a model's maker's mark, read from its id: Claude for
- * claude-*, OpenAI for gpt-*, Z.ai for glm-*, DeepSeek for deepseek-*.
+ * claude-*, OpenAI for gpt-*, Z.ai for glm-*, DeepSeek for deepseek-*,
+ * and Subquadratic's mark for subq-*.
  */
 export function ModelLogo({ model, size = "sm", tile = false }: { model: string; size?: LogoSize; tile?: boolean }) {
   return <Logo look={modelLook(model)} size={size} tile={tile} />;

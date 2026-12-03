@@ -15,6 +15,7 @@ package ai
 import (
 	"context"
 	"fmt"
+	"sync"
 
 	"github.com/dimmihq/dimmi/framework/database"
 	"github.com/dimmihq/dimmi/framework/ids"
@@ -24,6 +25,8 @@ import (
 	"github.com/dimmihq/dimmi/app/exceptions"
 	"github.com/dimmihq/dimmi/app/models"
 	"github.com/dimmihq/dimmi/app/support/aimodels"
+	"github.com/dimmihq/dimmi/app/support/aiprices"
+	airesources "github.com/dimmihq/dimmi/resources/ai"
 )
 
 /*
@@ -99,6 +102,11 @@ type CatalogEntry struct {
 	Family        enums.AIModelFamily `json:"family"`
 	Suggested     []enums.AIModelRole `json:"suggested"`
 	ContextTokens int                 `json:"context_tokens"`
+	// InputPerMtok and OutputPerMtok are the model's prices in USD per
+	// million tokens, as decimal strings; empty when the model has none,
+	// such as a subscription's.
+	InputPerMtok  string `json:"input_per_mtok,omitempty"`
+	OutputPerMtok string `json:"output_per_mtok,omitempty"`
 }
 
 /*
@@ -136,11 +144,33 @@ func keyUsed(ctx context.Context, q *models.Queries, workspaceID, keyID ids.UUID
 }
 
 /*
-catalogEntry maps a catalog row for the API.
+catalogEntry maps a catalog row for the API, with its price on the
+provider the workspace reaches it through.
 */
-func catalogEntry(e aimodels.Entry) CatalogEntry {
-	return CatalogEntry{
+func catalogEntry(provider enums.AIProvider, e aimodels.Entry) CatalogEntry {
+	out := CatalogEntry{
 		ID: e.ID, DisplayName: e.DisplayName, Family: e.Family,
 		Suggested: e.Suggested, ContextTokens: e.ContextTokens,
 	}
+	if table := shippedPrices(); table != nil {
+		if p := table.Find(string(provider), e.ID); p != nil {
+			out.InputPerMtok, out.OutputPerMtok = p.InputPerMtok, p.OutputPerMtok
+		}
+	}
+	return out
 }
+
+/*
+shippedPrices is the price table compiled into the binary, read once.
+*/
+var shippedPrices = sync.OnceValue(func() *aiprices.Table {
+	data, err := airesources.Files.ReadFile("prices.json")
+	if err != nil {
+		return nil
+	}
+	table, err := aiprices.Parse(data)
+	if err != nil {
+		return nil
+	}
+	return table
+})

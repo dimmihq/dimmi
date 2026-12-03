@@ -41,6 +41,33 @@ func TestManagedDriver(t *testing.T) {
 		assert.Equal(t, contracts.LLMProviderEngy, contracts.UpstreamOf(fake.New(contracts.LLMProviderEngy), "glm-5.3"))
 	})
 
+	t.Run("routes savant only to subq", func(t *testing.T) {
+		t.Parallel()
+		glm := fake.New(contracts.LLMProviderWafer)
+		savant := fake.New(contracts.LLMProviderSubQ).Script(fake.Step{Text: "from savant"})
+		families := map[enums.AIModelFamily]contracts.LLM{enums.AIModelFamilyOpenWeight: glm}
+		drv := managed.New(families, nil).WithHosts(map[enums.AIProvider]contracts.LLM{enums.AIProviderSubQ: savant})
+
+		res, err := drv.Chat(t.Context(), request("subq-savant-1.4"))
+
+		require.NoError(t, err)
+		assert.Equal(t, "from savant", res.Text)
+		assert.Empty(t, glm.Sent())
+		assert.Equal(t, contracts.LLMProviderSubQ, contracts.UpstreamOf(drv, "subq-savant-1.4"))
+	})
+
+	t.Run("refuses savant without a subq upstream", func(t *testing.T) {
+		t.Parallel()
+		glm := fake.New(contracts.LLMProviderWafer)
+		families := map[enums.AIModelFamily]contracts.LLM{enums.AIModelFamilyOpenWeight: glm}
+		drv := managed.New(families, nil)
+
+		_, err := drv.Chat(t.Context(), request("subq-savant-1.4"))
+
+		assert.Equal(t, contracts.LLMErrorModelNotFound, llmError(t, err).Kind)
+		assert.Empty(t, glm.Sent())
+	})
+
 	t.Run("refuses a model whose family has no upstream", func(t *testing.T) {
 		t.Parallel()
 		glm := fake.New(contracts.LLMProviderEngy)
@@ -58,7 +85,9 @@ func TestManagedDriver(t *testing.T) {
 	t.Run("offers only the models of configured families", func(t *testing.T) {
 		t.Parallel()
 
-		offered := aimodels.ManagedFor(func(f enums.AIModelFamily) bool { return f == enums.AIModelFamilyOpenWeight })
+		offered := aimodels.ManagedFor(func(e aimodels.Entry) bool {
+			return e.Family == enums.AIModelFamilyOpenWeight && e.Host == ""
+		})
 
 		require.Len(t, offered, 2)
 		assert.Equal(t, "glm-5.3-flash", offered[0].ID)
@@ -76,5 +105,14 @@ func TestManagedDriver(t *testing.T) {
 		assert.Equal(t, []string{"gpt-6-luna", "gpt-6.1-terra"}, kept)
 		assert.Equal(t, []string{"my-local-model"},
 			aimodels.KeepSupported(enums.AIProviderOpenAICompatible, []string{"my-local-model"}))
+	})
+
+	t.Run("offers terra only on a workspace's own openai key", func(t *testing.T) {
+		t.Parallel()
+
+		assert.Nil(t, aimodels.Find(aimodels.Managed(), "gpt-6.1-terra"))
+		assert.NotNil(t, aimodels.Find(aimodels.Managed(), "gpt-6-luna"))
+		openai, _ := aimodels.Supported(enums.AIProviderOpenAI)
+		assert.NotNil(t, aimodels.Find(openai, "gpt-6.1-terra"))
 	})
 }

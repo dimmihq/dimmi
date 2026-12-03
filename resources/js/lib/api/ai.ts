@@ -31,6 +31,9 @@ export interface AiModelEntry {
   family: "anthropic" | "openai" | "openweight";
   suggested: string[];
   context_tokens: number;
+  /* USD per million tokens, as decimal strings; absent when the model has no per-token price. */
+  input_per_mtok?: string;
+  output_per_mtok?: string;
 }
 
 export interface AiProviderDescriptor {
@@ -216,14 +219,15 @@ export interface StoredAgentView extends Omit<AgentView, "agent"> {
  * in. An agent that has picked no model answers with the workspace's
  * shared one, so that is the model the page shows; without it a fresh
  * workspace, which answers on the built-in models with no setup, reads
- * as having no model chosen.
+ * as having no model chosen. A model picked without naming a connection
+ * is on the workspace's, as the server answers with it.
  */
 export function settingsPageView(view: StoredAgentView): AgentView {
   const { draft, ...stored } = view.agent;
   const agent = { ...stored, ...draft, monthly_spend_cap_micros: view.settings.monthly_spend_cap_micros };
-  if (!agent.answer_key_id && !agent.answer_model) {
+  if (!agent.answer_key_id) {
     agent.answer_key_id = view.settings.answer_key_id ?? null;
-    agent.answer_model = view.settings.answer_model ?? null;
+    agent.answer_model = agent.answer_model || (view.settings.answer_model ?? null);
   }
   if (!agent.fallback_key_id && !agent.fallback_model) {
     agent.fallback_key_id = view.settings.fallback_key_id ?? null;

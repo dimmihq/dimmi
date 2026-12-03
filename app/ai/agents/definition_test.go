@@ -90,4 +90,11 @@ func TestAnsweringFoldsInTheWorkspaceSettings(t *testing.T) {
 	assert.Equal(t, &capMicros, out.MonthlySpendCapMicros)
 	own := published()
 	assert.Equal(t, own.AnswerModel, agents.Answering(own, s).AnswerModel, "an agent's own model wins")
+
+	picked := "subq-savant-1.4"
+	keyless := published()
+	keyless.AnswerKeyID, keyless.AnswerModel = nil, &picked
+	out = agents.Answering(keyless, s)
+	assert.Equal(t, &key, out.AnswerKeyID, "a model picked without a connection is on the workspace's")
+	assert.Equal(t, &picked, out.AnswerModel)
 }

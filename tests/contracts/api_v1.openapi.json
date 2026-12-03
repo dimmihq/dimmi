@@ -7097,6 +7097,14 @@
             "description": "The id of this record. Send it wherever an endpoint asks for this record; never use its name or title in its place.",
             "type": "string"
           },
+          "input_per_mtok": {
+            "description": "The model's price for input tokens, in US dollars per million tokens, as a decimal string such as \"0.10\". Absent when the model has no per-token price.",
+            "type": "string"
+          },
+          "output_per_mtok": {
+            "description": "The model's price for output tokens, reasoning included, in US dollars per million tokens, as a decimal string such as \"0.50\". Absent when the model has no per-token price.",
+            "type": "string"
+          },
           "suggested": {
             "description": "The jobs this model is suggested for: any of answer, classifier and fallback.",
             "items": {

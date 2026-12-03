@@ -24,6 +24,8 @@ const (
 	waferKeyEnv        = "DIMMI_AI__MANAGED__OPENWEIGHT__WAFER__API_KEY=wf-managed"
 	basetenKeyEnv      = "DIMMI_AI__MANAGED__OPENWEIGHT__BASETEN__API_KEY=bt-managed"
 	engyKeyEnv         = "DIMMI_AI__MANAGED__OPENWEIGHT__ENGY__API_KEY=sk-engy-managed"
+	subqCompletions    = "POST https://api.subq.ai/v1/chat/completions"
+	subqKeyEnv         = "DIMMI_AI__MANAGED__SUBQ__API_KEY=sq-managed"
 )
 
 /*
@@ -43,6 +45,18 @@ answer, the hosts the requests reached and the error.
 func askBuiltIn(t *testing.T, stub func(*httpclienttest.Fake), env ...string) (string, []string, error) {
 	t.Helper()
 
+	return askBuiltInModel(t, "glm-5.3-flash", stub, env...)
+}
+
+/*
+askBuiltInModel sends one question to a model through the built-in
+connection of an install with the given environment.
+*/
+func askBuiltInModel(
+	t *testing.T, model string, stub func(*httpclienttest.Fake), env ...string,
+) (string, []string, error) {
+	t.Helper()
+
 	tc := tests.New(t, tests.WithEnv(env...))
 	fake := httpclienttest.New(tc.App.HTTP).PreventStrayRequests()
 	stub(fake)
@@ -53,7 +67,7 @@ func askBuiltIn(t *testing.T, stub func(*httpclienttest.Fake), env ...string) (s
 	require.NoError(t, err)
 
 	req := hello()
-	req.Model = "glm-5.3-flash"
+	req.Model = model
 	res, err := drv.Chat(t.Context(), req)
 
 	var hosts []string
@@ -188,5 +202,34 @@ func TestManagedOpenWeightHosts(t *testing.T) {
 		d := managedDesk(t, basetenKeyEnv)
 
 		d.Owner.GetJSON(agentPath(t, d)).AssertOK().AssertJSONPath("data.settings.answer_model", "glm-5.3-flash")
+	})
+
+	t.Run("sends savant to subq and never to an open-weight host", func(t *testing.T) {
+		t.Parallel()
+
+		text, hosts, err := askBuiltInModel(t, "subq-savant-1.4", func(f *httpclienttest.Fake) {
+			f.Stub(subqCompletions, jsonReply(fhttp.StatusOK, openWeightReply("from savant")))
+		}, waferKeyEnv, subqKeyEnv)
+
+		require.NoError(t, err)
+		assert.Equal(t, "from savant", text)
+		assert.Equal(t, []string{"api.subq.ai"}, hosts)
+	})
+
+	t.Run("offers savant only when subq has a key", func(t *testing.T) {
+		t.Parallel()
+
+		ids := func(env ...string) []string {
+			tc := tests.New(t, tests.WithEnv(env...))
+			var out []string
+			for _, e := range tc.App.LLM.ManagedModels() {
+				out = append(out, e.ID)
+			}
+			return out
+		}
+
+		assert.NotContains(t, ids(waferKeyEnv), "subq-savant-1.4")
+		assert.Contains(t, ids(waferKeyEnv, subqKeyEnv), "subq-savant-1.4")
+		assert.Equal(t, []string{"subq-savant-1.4"}, ids(subqKeyEnv))
 	})
 }

@@ -12,6 +12,7 @@ import { useState } from "react";
 
 import { RadioGroup } from "@/components/base/radio/radio";
 import { RadioCard } from "@/components/base/radio/radio-card";
+import { Select, SelectItem, SelectSection } from "@/components/base/select/select";
 import { Textarea } from "@/components/base/textarea/textarea";
 import { Field } from "@/features/settings/controls";
 import { Row, Section } from "@/features/settings/layout";
@@ -19,6 +20,7 @@ import { type AgentPlacement, type AgentView, agentsQuery, placementsQuery, type
 import { helpCentersQuery } from "@/lib/api/help-centers";
 import { sourcesQuery } from "@/lib/api/knowledge-sources";
 
+import { ModelOption, ModelValue } from "../ai/agent/model-section";
 import { modelsFor, usableKeys } from "../ai/format";
 import { MultiPick, Pick } from "../automation/pick";
 import type { ChipSources } from "../automation/procedure-writer/procedure-suggestions";
@@ -257,30 +259,52 @@ function Handover({ draft, workspace, sources }: { draft: AgentDraft; workspace:
   );
 }
 
+/* workspaceDefault is the choice that leaves the agent on the workspace's model. */
+const workspaceDefault = "default";
+
+/*
+ * Model picks the model the agent answers with, from every working
+ * connection, each listed under its connection with the rows every
+ * model picker uses; or the workspace's default.
+ */
 function Model({ draft, view }: { draft: AgentDraft; view: AgentView }) {
   const d = draft.draft;
-  const choices: [string, string][] = [["default", "Workspace default"]];
-  for (const key of usableKeys(view.keys)) {
-    for (const model of modelsFor(key, view.catalog)) {
-      choices.push([`${key.id}|${model.id}`, `${model.display_name} · ${key.name}`]);
-    }
-  }
-  const value = d.answer_key_id && d.answer_model ? `${d.answer_key_id}|${d.answer_model}` : "default";
+  // A model picked without a connection is on the workspace's, as the server answers with it.
+  const key = d.answer_key_id ?? view.settings.answer_key_id;
+  const value = key && d.answer_model ? `${key}|${d.answer_model}` : workspaceDefault;
 
   return (
     <Section title="Model">
       <Row label="Answers with" description="Falls back to the workspace's fallback model when it fails.">
-        <Pick
+        <Select
           key={`model-${draft.generation}`}
-          label="Answers with"
-          choices={choices}
-          value={value}
-          className={widePick}
-          onChange={(picked) => {
-            const [key, model] = picked === "default" ? [] : picked.split("|");
+          aria-label="Answers with"
+          size="sm"
+          selectedKey={value}
+          onSelectionChange={(picked) => {
+            const [key, model] = picked === workspaceDefault || !picked ? [] : String(picked).split("|");
             draft.change({ answer_key_id: key ?? null, answer_model: model ?? null });
           }}
-        />
+          className={widePick}
+          popoverClassName="w-88"
+          popoverPlacement="bottom end"
+          renderValue={({ selectedText }) =>
+            value === workspaceDefault ? selectedText : <ModelValue model={d.answer_model ?? ""} name={selectedText} />
+          }
+        >
+          <SelectItem id={workspaceDefault} textValue="Workspace default">
+            Workspace default
+          </SelectItem>
+          {usableKeys(view.keys).map((key) => (
+            <SelectSection key={key.id} title={key.name}>
+              {modelsFor(key, view.catalog).map((model) => (
+                <SelectItem key={model.id} id={`${key.id}|${model.id}`} textValue={model.display_name}>
+                  <ModelOption model={model} />
+                </SelectItem>
+              ))}
+            </SelectSection>
+          ))}
+        </Select>
       </Row>
     </Section>
   );

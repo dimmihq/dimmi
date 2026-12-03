@@ -137,6 +137,12 @@ describe("ai format", () => {
     ]);
     expect(modelDetail(sonnet)).toBe("200K context");
     expect(contextSize(1_000_000)).toBe("1M");
+    expect(modelDetail({ ...sonnet, context_tokens: 4_000_000, input_per_mtok: "0.10", output_per_mtok: "0.50" })).toBe(
+      "4M context · $0.10 in, $0.50 out per 1M",
+    );
+    expect(modelDetail({ ...sonnet, input_per_mtok: "0.135", output_per_mtok: "2" })).toBe(
+      "200K context · $0.135 in, $2.00 out per 1M",
+    );
   });
 
   it("lists what stands between the agent and its first answer", () => {

@@ -1,5 +1,5 @@
 {
-  "version": "2026-11-17",
+  "version": "2026-12-03",
   "currency": "USD",
   "sources": {
     "note": "Copied by hand from each provider's own pricing page or API, checked 2026-11-15, Wafer on 2026-11-17. Base rates: global routing, standard tier, prompts under the long-context thresholds. The dimmi rows repeat the upstream rate of the model they serve; for the open-weight models that is Wafer, the first host.",
@@ -7,6 +7,7 @@
     "openai": "https://developers.openai.com/api/docs/pricing (cache write is the 30-minute write; above 272K input tokens prices rise)",
     "openai_compatible": "https://api.deepinfra.com/models/list (DeepInfra; pricing in cents per token, cached input as a multiplier of input)",
     "engy": "https://api.engy.ai/v1/models and https://engy.ai/pricing",
+    "subq": "https://docs.subq.ai/using-the-api/models/ (checked 2026-12-03; reasoning tokens bill as output)",
     "wafer": "https://pass.wafer.ai/v1/models (pricing per model in cents per million tokens; reached as an OpenAI-compatible endpoint, so its rows carry Wafer's own model names)"
   },
   "models": [
@@ -90,15 +91,6 @@
     {
       "provider": "dimmi",
       "match": "exact",
-      "model": "gpt-6.1-terra",
-      "input_per_mtok": "1.00",
-      "cached_input_per_mtok": "0.05",
-      "cache_write_per_mtok": "1.25",
-      "output_per_mtok": "5.00"
-    },
-    {
-      "provider": "dimmi",
-      "match": "exact",
       "model": "gpt-6-luna",
       "input_per_mtok": "0.10",
       "cached_input_per_mtok": "0.01",
@@ -120,6 +112,25 @@
       "input_per_mtok": "0.05",
       "cached_input_per_mtok": "0.03",
       "output_per_mtok": "0.20"
+    },
+    {
+      "provider": "dimmi",
+      "match": "exact",
+      "model": "subq-savant-1.4",
+      "input_per_mtok": "0.10",
+      "cached_input_per_mtok": "0.01",
+      "output_per_mtok": "0.50"
+    },
+    {
+      "provider": "subq",
+      "match": "exact",
+      "model": "subq-savant-1.4",
+      "input_per_mtok": "0.10",
+      "cached_input_per_mtok": "0.01",
+      "output_per_mtok": "0.50",
+      "roles": [
+        "answer"
+      ]
     },
     {
       "provider": "dimmi",

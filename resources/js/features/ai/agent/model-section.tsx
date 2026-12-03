@@ -105,28 +105,46 @@ export function ModelSelect({
       popoverClassName="w-88"
       popoverPlacement="bottom end"
       renderValue={({ selectedText, isPlaceholder }) =>
-        isPlaceholder || !value ? (
-          placeholder
-        ) : (
-          <>
-            <ModelLogo model={value} size="xs" />
-            <span className="truncate">{selectedText}</span>
-          </>
-        )
+        isPlaceholder || !value ? placeholder : <ModelValue model={value} name={selectedText} />
       }
     >
       {models.map((model) => (
         <SelectItem key={model.id} id={model.id} textValue={model.display_name}>
-          <ModelLogo model={model.id} size="sm" />
-          <span className="flex min-w-0 flex-col">
-            <span className="truncate text-body-2-medium text-text-primary">{model.display_name}</span>
-            {modelDetail(model) ? (
-              <span className="truncate text-caption-1-regular text-text-tertiary">{modelDetail(model)}</span>
-            ) : null}
-          </span>
+          <ModelOption model={model} />
         </SelectItem>
       ))}
     </Select>
+  );
+}
+
+/*
+ * ModelOption is one model in a model picker: its maker's mark on the
+ * line of its name, and under both how much it reads at once and its
+ * price. Every model picker draws its rows with it.
+ */
+export function ModelOption({ model }: { model: AiModelEntry }) {
+  const detail = modelDetail(model);
+
+  return (
+    <span className="flex min-w-0 flex-1 flex-col">
+      <span className="flex min-w-0 items-center gap-2">
+        <ModelLogo model={model.id} size="sm" />
+        <span className="truncate text-body-2-medium text-text-primary">{model.display_name}</span>
+      </span>
+      {detail ? <span className="truncate ps-6 text-caption-1-regular text-text-tertiary">{detail}</span> : null}
+    </span>
+  );
+}
+
+/*
+ * ModelValue is the picked model as a closed model picker shows it.
+ */
+export function ModelValue({ model, name }: { model: string; name: string }) {
+  return (
+    <>
+      <ModelLogo model={model} size="xs" />
+      <span className="truncate">{name}</span>
+    </>
   );
 }
 
@@ -177,7 +195,7 @@ export function ModelSection({
           value={current?.id ?? null}
           disabled={!canWrite || !answerKey}
           placeholder={answerKey ? "Choose a model" : "Choose a connection first"}
-          onPick={(answer_model) => save({ answer_model })}
+          onPick={(answer_model) => save(answerKey ? { answer_key_id: answerKey.id, answer_model } : { answer_model })}
         />
       </Row>
     </Section>

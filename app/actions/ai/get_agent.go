@@ -126,26 +126,7 @@ managedConfigured reports whether the install offers the built-in
 provider.
 */
 func managedConfigured(cfg config.AIConfig) bool {
-	return aimodels.DefaultAnswer(managedFamily(cfg)) != ""
-}
-
-/*
-managedFamily reports, for the install's config, whether a model family
-has a built-in upstream to answer it.
-*/
-func managedFamily(cfg config.AIConfig) func(enums.AIModelFamily) bool {
-	m := cfg.Managed
-	return func(family enums.AIModelFamily) bool {
-		switch family {
-		case enums.AIModelFamilyAnthropic:
-			return m.Anthropic.APIKey != ""
-		case enums.AIModelFamilyOpenAI:
-			return m.OpenAI.APIKey != ""
-		case enums.AIModelFamilyOpenWeight:
-			return m.OpenWeight.Configured()
-		}
-		return false
-	}
+	return aimodels.DefaultAnswer(aimodels.ServedBy(cfg.Managed)) != ""
 }
 
 /*
@@ -154,17 +135,7 @@ whose family it holds an upstream key for. An install with only an
 Anthropic key offers no OpenAI or open-weight model.
 */
 func managedModels(cfg config.AIConfig) []aimodels.Entry {
-	served := managedFamily(cfg)
-
-	var out []aimodels.Entry
-
-	for _, e := range aimodels.Managed() {
-		if served(e.Family) {
-			out = append(out, e)
-		}
-	}
-
-	return out
+	return aimodels.ManagedFor(aimodels.ServedBy(cfg.Managed))
 }
 
 /*
@@ -212,6 +183,10 @@ func providers(cfg config.AIConfig) []ProviderDescriptor {
 			AuthType: "api_key", KeyRequired: true, Available: true, DocsURL: "https://www.baseten.co",
 		},
 		{
+			ID: enums.AIProviderSubQ, Name: "SubQ",
+			AuthType: "api_key", KeyRequired: true, Available: true, DocsURL: "https://console.subq.ai/api-keys",
+		},
+		{
 			ID: enums.AIProviderOpenAICompatible, Name: "OpenAI-compatible",
 			AuthType: "api_key", Available: true,
 		},
@@ -225,10 +200,10 @@ provider lists only the models the install can serve.
 func catalog(cfg config.AIConfig) map[string][]CatalogEntry {
 	out := map[string][]CatalogEntry{}
 	for _, e := range managedModels(cfg) {
-		out[string(enums.AIProviderDimmi)] = append(out[string(enums.AIProviderDimmi)], catalogEntry(e))
+		out[string(enums.AIProviderDimmi)] = append(out[string(enums.AIProviderDimmi)], catalogEntry(enums.AIProviderDimmi, e))
 	}
 	for _, e := range aimodels.ChatGPT() {
-		out[string(enums.AIProviderChatGPT)] = append(out[string(enums.AIProviderChatGPT)], catalogEntry(e))
+		out[string(enums.AIProviderChatGPT)] = append(out[string(enums.AIProviderChatGPT)], catalogEntry(enums.AIProviderChatGPT, e))
 	}
 	return out
 }

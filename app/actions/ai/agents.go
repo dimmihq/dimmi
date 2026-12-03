@@ -147,7 +147,7 @@ func provision(ctx context.Context, d seedDeps, tx *database.Tx,
 		return agent, nil, err
 	}
 
-	answer := aimodels.DefaultAnswer(managedFamily(d.config))
+	answer := aimodels.DefaultAnswer(aimodels.ServedBy(d.config.Managed))
 	if key == nil || settings.AnswerKeyID != nil || answer == "" {
 		return agent, key, nil
 	}

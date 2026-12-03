@@ -880,8 +880,8 @@ inbox:
 ai:
   enabled: true  # DIMMI_AI__ENABLED
   # AIManagedConfig holds the built-in provider's upstream credentials:
-  # one key per model family, all optional so an install can run any
-  # subset. On dimmi cloud these are dimmi's own keys; on self-host the
+  # one key per model family, plus SubQ for its Savant models, all
+  # optional so an install can run any subset. On dimmi cloud these are dimmi's own keys; on self-host the
   # operator's, and absent means the built-in provider is hidden.
   managed:
     # AIManagedUpstream is one upstream the built-in provider routes to: its
@@ -920,6 +920,11 @@ ai:
       api_key: ""  # DIMMI_AI__MANAGED__OPENWEIGHT__API_KEY (secret; or DIMMI_AI__MANAGED__OPENWEIGHT__API_KEY_FILE naming a file)
       base_url: ""  # DIMMI_AI__MANAGED__OPENWEIGHT__BASE_URL
       provider: ""  # DIMMI_AI__MANAGED__OPENWEIGHT__PROVIDER
+    # AIManagedUpstream is one upstream the built-in provider routes to: its
+    # key and, when it is not the host's public endpoint, its address.
+    subq:
+      api_key: ""  # DIMMI_AI__MANAGED__SUBQ__API_KEY (secret; or DIMMI_AI__MANAGED__SUBQ__API_KEY_FILE naming a file)
+      base_url: ""  # DIMMI_AI__MANAGED__SUBQ__BASE_URL
     # AIManagedEmbeddings is the built-in embedder every workspace gets
     # semantic search from, with its own key apart from the language
     # models'. Without a key the built-in embedder is absent. Model is the

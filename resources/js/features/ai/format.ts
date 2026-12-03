@@ -121,11 +121,42 @@ function bareModel(id: string, provider: string): AiModelEntry {
 }
 
 /*
- * modelDetail is how much a model can read at once, for the line
- * under its name.
+ * modelDetail is how much a model can read at once and what it costs,
+ * for the line under its name.
  */
 export function modelDetail(model: AiModelEntry): string {
-  return model.context_tokens > 0 ? `${contextSize(model.context_tokens)} context` : "";
+  const parts: string[] = [];
+  if (model.context_tokens > 0) {
+    parts.push(`${contextSize(model.context_tokens)} context`);
+  }
+  const price = modelPrice(model);
+  if (price) {
+    parts.push(price);
+  }
+
+  return parts.join(" · ");
+}
+
+/*
+ * modelPrice is a model's input and output price per million tokens,
+ * such as "$0.10 in, $0.50 out per 1M", or empty when it has none.
+ */
+export function modelPrice(model: AiModelEntry): string {
+  if (!model.input_per_mtok || !model.output_per_mtok) {
+    return "";
+  }
+
+  return `${dollars(model.input_per_mtok)} in, ${dollars(model.output_per_mtok)} out per 1M`;
+}
+
+/*
+ * dollars writes a price with two decimals, or three when it needs them.
+ */
+function dollars(amount: string): string {
+  const n = Number(amount);
+  const digits = Math.round(n * 100) === n * 100 ? 2 : 3;
+
+  return `$${n.toFixed(digits)}`;
 }
 
 export function contextSize(tokens: number): string {

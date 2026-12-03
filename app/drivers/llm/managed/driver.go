@@ -5,7 +5,8 @@
 |
 | The built-in provider fronts every family at once: one connection,
 | no key of the workspace's own, and a model id alone decides whether
-| a call lands on Anthropic, OpenAI or the open-weight host. The
+| a call lands on Anthropic, OpenAI, the open-weight host, or a host a
+| model names for itself, such as SubQ for Savant. The
 | workspace's provider sees exactly one provider name — "dimmi" —
 | while the drivers underneath stay ordinary. A model whose family the
 | install has no upstream for is refused, never sent to another
@@ -28,6 +29,7 @@ Driver multiplexes calls to one upstream driver per family.
 */
 type Driver struct {
 	families map[enums.AIModelFamily]contracts.LLM
+	hosts    map[enums.AIProvider]contracts.LLM
 	models   []contracts.LLMModel
 }
 
@@ -38,6 +40,15 @@ curated list the connection offers.
 */
 func New(families map[enums.AIModelFamily]contracts.LLM, models []contracts.LLMModel) *Driver {
 	return &Driver{families: families, models: models}
+}
+
+/*
+WithHosts adds the upstreams of models the catalog gives a host of
+their own; such a model goes only to its host, never to its family's.
+*/
+func (d *Driver) WithHosts(hosts map[enums.AIProvider]contracts.LLM) *Driver {
+	d.hosts = hosts
+	return d
 }
 
 /*
@@ -99,9 +110,20 @@ func (d *Driver) Capabilities(model string) contracts.LLMCapabilities {
 }
 
 /*
-forModel picks the driver for the model's family.
+forModel picks the driver for the model's own host, or else for its
+family.
 */
 func (d *Driver) forModel(model string) (contracts.LLM, error) {
+	if e := aimodels.Find(aimodels.Managed(), model); e != nil && e.Host != "" {
+		if drv, ok := d.hosts[e.Host]; ok {
+			return drv, nil
+		}
+		return nil, &contracts.LLMError{
+			Kind: contracts.LLMErrorModelNotFound, ProviderCode: "host_not_configured",
+			Message: "the built-in provider has no " + string(e.Host) + " upstream for " + model,
+		}
+	}
+
 	family := aimodels.FamilyOf(enums.AIProviderDimmi, model)
 	if drv, ok := d.families[family]; ok {
 		return drv, nil

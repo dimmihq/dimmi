@@ -72,7 +72,7 @@ provider.
 */
 func (d *Doctor) managedCheck() Check {
 	m := d.Config.Managed
-	if m.Anthropic.APIKey != "" || m.OpenAI.APIKey != "" || m.OpenWeight.Configured() {
+	if m.Anthropic.APIKey != "" || m.OpenAI.APIKey != "" || m.OpenWeight.Configured() || m.SubQ.APIKey != "" {
 		return Check{ID: "ai.managed", Status: CheckPass, Message: "the built-in provider has an upstream"}
 	}
 	return Check{
@@ -109,7 +109,11 @@ func (d *Doctor) pricesCheck() Check {
 		return Check{ID: "ai.prices", Status: CheckWarn, Message: "the price table is not loaded"}
 	}
 	for _, e := range append(append(aimodels.Managed(), aimodels.Anthropic()...), aimodels.OpenAI()...) {
-		if d.Prices.Find(providerForFamily(e.Family), e.ID) == nil {
+		provider := providerForFamily(e.Family)
+		if e.Host != "" {
+			provider = string(e.Host)
+		}
+		if d.Prices.Find(provider, e.ID) == nil {
 			return Check{
 				ID: "ai.prices", Status: CheckWarn,
 				Message: "model " + e.ID + " has no price; its answers record no cost",
