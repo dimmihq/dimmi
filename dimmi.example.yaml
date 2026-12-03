@@ -881,8 +881,9 @@ ai:
   enabled: true  # DIMMI_AI__ENABLED
   # AIManagedConfig holds the built-in provider's upstream credentials:
   # one key per model family, plus SubQ for its Savant models, all
-  # optional so an install can run any subset. On dimmi cloud these are dimmi's own keys; on self-host the
-  # operator's, and absent means the built-in provider is hidden.
+  # optional so an install can run any subset. On dimmi cloud these are
+  # dimmi's own keys; on self-host the operator's, and absent means the
+  # built-in provider is hidden.
   managed:
     # AIManagedUpstream is one upstream the built-in provider routes to: its
     # key and, when it is not the host's public endpoint, its address.
