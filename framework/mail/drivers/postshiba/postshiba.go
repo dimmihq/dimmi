@@ -25,6 +25,7 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
+	"maps"
 	"net/mail"
 	"strings"
 
@@ -163,9 +164,7 @@ func (m *Mailer) document(msg fmail.Message) ([]byte, error) {
 
 	if args != "" {
 		headers := make(map[string]string, len(msg.Headers)+1)
-		for name, value := range msg.Headers {
-			headers[name] = value
-		}
+		maps.Copy(headers, msg.Headers)
 
 		headers[uniqueArgsHeader] = args
 		msg.Headers = headers

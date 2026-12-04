@@ -147,7 +147,7 @@ type event struct {
 	Reason    string `json:"reason"`
 	Response  string `json:"response"`
 	Status    string `json:"status"`
-	SMTPID    string `json:"smtp-id"`
+	SMTPID    string `json:"smtp-id"` //nolint:tagliatelle // PostShiba names the field so
 	MessageID string `json:"sg_message_id"`
 	Test      bool   `json:"test"`
 }

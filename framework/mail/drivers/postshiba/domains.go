@@ -52,7 +52,9 @@ func NewDomains(client *httpclient.Client, endpoint, token, team string) *Domain
 CreateDomain adds the domain to the team's default tenant, or returns it
 when the team already has it.
 */
-func (d *Domains) CreateDomain(ctx context.Context, domain string, _ mail.CreateDomainOptions) (mail.ProviderDomain, error) {
+func (d *Domains) CreateDomain(
+	ctx context.Context, domain string, _ mail.CreateDomainOptions,
+) (mail.ProviderDomain, error) {
 	body := map[string]any{"sending_domain": map[string]string{"name": domain}}
 	resp, err := d.request().Post(ctx, d.endpoint+"/api/v1/teams/"+url.PathEscape(d.team)+"/sending_domains", body)
 

@@ -177,11 +177,11 @@ func (s *Source) Receive(ctx context.Context, d mailbox.Delivery) (*mailbox.Enve
 	)
 
 	if len(post.Envelope.RcptTo) > 0 {
-		_ = json.Unmarshal(post.Envelope.RcptTo, &rcpt) //nolint:errcheck // a missing list falls back to "to"
+		_ = json.Unmarshal(post.Envelope.RcptTo, &rcpt)
 	}
 
 	if len(post.Authentication) > 0 {
-		_ = json.Unmarshal(post.Authentication, &auth) //nolint:errcheck // unreadable results are no verdicts
+		_ = json.Unmarshal(post.Authentication, &auth)
 	}
 
 	return &mailbox.Envelope{
@@ -228,7 +228,9 @@ func (s *Source) fetchRaw(ctx context.Context, address, id string) ([]byte, erro
 	}
 
 	if message.Raw == nil || *message.Raw == "" {
-		return nil, &mailbox.MisconfiguredError{Source: s.Name(), Setting: "api_key (a Full access key of a team admin)"}
+		setting := "api_key (a Full access key of a team admin)"
+
+		return nil, &mailbox.MisconfiguredError{Source: s.Name(), Setting: setting}
 	}
 
 	if int64(len(*message.Raw)) > s.opts.MaxMessageBytes {

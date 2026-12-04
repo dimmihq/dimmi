@@ -3,6 +3,8 @@ package postshiba_test
 import (
 	"encoding/base64"
 	"encoding/json"
+	"errors"
+	"maps"
 	"net/http"
 	"strconv"
 	"strings"
@@ -36,9 +38,7 @@ func newMailer(t *testing.T, resp httpclient.Response, section config.Section) (
 	fake := httpclienttest.New(client).PreventStrayRequests().Stub(inject, resp)
 
 	base := config.Section{"username": "smtp_1", "password": "secret-1"}
-	for key, value := range section {
-		base[key] = value
-	}
+	maps.Copy(base, section)
 
 	mailer, err := postshiba.Factory(client, clock.System())("customer", base)
 	require.NoError(t, err)
@@ -185,9 +185,11 @@ func TestErrors(t *testing.T) {
 		resp httpclient.Response
 		want error
 	}{
-		"a 5xx refusal is permanent":        {refused("550 unverified domain"), mail.ErrPermanent},
-		"a 4xx refusal is temporary":        {refused("451 send limit reached"), mail.ErrTemporary},
-		"a 429 asks to slow down":           {httpclient.Response{Status: http.StatusTooManyRequests}, &mail.RateLimitedError{}},
+		"a 5xx refusal is permanent": {refused("550 unverified domain"), mail.ErrPermanent},
+		"a 4xx refusal is temporary": {refused("451 send limit reached"), mail.ErrTemporary},
+		"a 429 asks to slow down": {
+			httpclient.Response{Status: http.StatusTooManyRequests}, &mail.RateLimitedError{},
+		},
 		"a refused credential is temporary": {httpclient.Response{Status: http.StatusUnauthorized}, mail.ErrTemporary},
 		"a server error is temporary":       {httpclient.Response{Status: http.StatusBadGateway}, mail.ErrTemporary},
 	}
@@ -199,7 +201,8 @@ func TestErrors(t *testing.T) {
 
 			_, err := mailer.Send(t.Context(), drivertest.Message(drivertest.Address("Ana")))
 
-			if rate, ok := c.want.(*mail.RateLimitedError); ok {
+			if _, ok := errors.AsType[*mail.RateLimitedError](c.want); ok {
+				var rate *mail.RateLimitedError
 				require.ErrorAs(t, err, &rate)
 
 				return
@@ -282,7 +285,9 @@ func TestEvents(t *testing.T) {
 		require.Len(t, got, 1)
 		assert.Equal(t, mail.DeliveryEvent{
 			MessageID: "reply-1@example.com", Permanent: true,
-			Recipients: []mail.EventRecipient{{Address: "gone@example.com", Status: "5.1.1", Diagnostic: "550 5.1.1 no such user"}},
+			Recipients: []mail.EventRecipient{
+				{Address: "gone@example.com", Status: "5.1.1", Diagnostic: "550 5.1.1 no such user"},
+			},
 		}, got[0])
 	})
 
@@ -305,8 +310,11 @@ func TestEvents(t *testing.T) {
 
 	t.Run("a drop for a suppressed address is permanent, other drops are ignored", func(t *testing.T) {
 		t.Parallel()
-		suppressed := receive(t, `[{"event":"dropped","reason":"suppressed","email":"a@example.com","smtp-id":"<m@example.com>"}]`)
-		other := receive(t, `[{"event":"dropped","reason":"firewall","email":"a@example.com","smtp-id":"<m@example.com>"}]`)
+		dropped := func(reason string) string {
+			return `[{"event":"dropped","reason":"` + reason + `","email":"a@example.com","smtp-id":"<m@example.com>"}]`
+		}
+		suppressed := receive(t, dropped("suppressed"))
+		other := receive(t, dropped("firewall"))
 
 		require.Len(t, suppressed, 1)
 		assert.True(t, suppressed[0].Permanent)

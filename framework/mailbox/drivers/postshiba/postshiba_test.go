@@ -166,7 +166,8 @@ func TestDelivery(t *testing.T) {
 		t.Parallel()
 		f := newFixture(t)
 		d := drivertest.NewDelivery()
-		f.fake.Stub("GET "+api+wire.MessagePath(box, d.ID), httpclient.Response{Status: http.StatusOK, Body: []byte(`{"raw":null}`)})
+		withheld := httpclient.Response{Status: http.StatusOK, Body: []byte(`{"raw":null}`)}
+		f.fake.Stub("GET "+api+wire.MessagePath(box, d.ID), withheld)
 
 		_, err := f.source.Receive(t.Context(), signed(secret, now(), postBody(t, d)).Delivery())
 

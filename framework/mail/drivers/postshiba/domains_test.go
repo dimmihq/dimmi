@@ -41,16 +41,21 @@ func postshibaDomains() drivertest.DomainAPI {
 		ID:     domainID,
 		Status: "pending",
 		Records: []mail.DomainRecord{
-			{Purpose: mail.PurposeDKIM, Type: "CNAME", Host: "ps1._domainkey.example.com", Value: "HsVtYk.customers.postshiba.com"},
+			{
+				Purpose: mail.PurposeDKIM, Type: "CNAME", Host: "ps1._domainkey.example.com",
+				Value: "HsVtYk.customers.postshiba.com",
+			},
 			{Purpose: mail.PurposeReturnPath, Type: "CNAME", Host: "rp.example.com", Value: "rp.postshiba.com"},
 		},
 		Create: drivertest.DomainRoute{Pattern: "POST " + api + "/teams/T1/sending_domains", Answer: pending},
 		Read:   drivertest.DomainRoute{Pattern: "GET " + api + "/sending_domains/" + domainID, Answer: pending},
 		Delete: drivertest.DomainRoute{
-			Pattern: "DELETE " + api + "/sending_domains/" + domainID, Answer: httpclient.Response{Status: http.StatusNoContent},
+			Pattern: "DELETE " + api + "/sending_domains/" + domainID,
+			Answer:  httpclient.Response{Status: http.StatusNoContent},
 		},
 		Verify: []drivertest.DomainRoute{{
-			Pattern: "POST " + api + "/sending_domains/" + domainID + "/verify", Answer: answer(domainBody("verified", true)),
+			Pattern: "POST " + api + "/sending_domains/" + domainID + "/verify",
+			Answer:  answer(domainBody("verified", true)),
 		}},
 		NotFound: httpclient.Response{Status: http.StatusNotFound, Body: []byte(`{"error":"not_found"}`)},
 		Credential: func(req httpclienttest.SentRequest) bool {
@@ -121,7 +126,8 @@ func TestDomains(t *testing.T) {
 		t.Parallel()
 		manager, _ := start(t, map[string]httpclient.Response{
 			"POST " + api + "/teams/T1/sending_domains": {
-				Status: http.StatusUnprocessableEntity, Body: []byte(`{"errors":["Name cannot start with a reserved label"]}`),
+				Status: http.StatusUnprocessableEntity,
+				Body:   []byte(`{"errors":["Name cannot start with a reserved label"]}`),
 			},
 		})
 
