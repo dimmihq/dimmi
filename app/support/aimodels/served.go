@@ -22,11 +22,8 @@ built-in model has an upstream to answer it.
 */
 func ServedBy(cfg config.AIManagedConfig) func(Entry) bool {
 	return func(e Entry) bool {
-		if e.Host == enums.AIProviderSubQ {
-			return cfg.SubQ.APIKey != ""
-		}
 		if e.Host != "" {
-			return false
+			return hostKeyed(cfg, e.Host)
 		}
 
 		switch e.Family {
@@ -39,4 +36,18 @@ func ServedBy(cfg config.AIManagedConfig) func(Entry) bool {
 		}
 		return false
 	}
+}
+
+/*
+hostKeyed reports whether the install holds a key for a model's own
+host; a host it has no setting for serves nothing.
+*/
+func hostKeyed(cfg config.AIManagedConfig, host enums.AIProvider) bool {
+	if host == enums.AIProviderSubQ {
+		return cfg.SubQ.APIKey != ""
+	}
+	if host == enums.AIProviderThinkingMachines {
+		return cfg.ThinkingMachines.APIKey != ""
+	}
+	return false
 }

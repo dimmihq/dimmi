@@ -11,6 +11,7 @@ import (
 	"github.com/dimmihq/dimmi/app/drivers/llm/managed"
 	"github.com/dimmihq/dimmi/app/enums"
 	"github.com/dimmihq/dimmi/app/support/aimodels"
+	"github.com/dimmihq/dimmi/app/support/llmretry"
 )
 
 func TestManagedDriver(t *testing.T) {
@@ -57,6 +58,36 @@ func TestManagedDriver(t *testing.T) {
 		assert.Equal(t, "from savant", res.Text)
 		assert.Empty(t, glm.Sent())
 		assert.Equal(t, contracts.LLMProviderSubQ, contracts.UpstreamOf(drv, "subq-savant-1.4"))
+	})
+
+	t.Run("routes inkling only to thinking machines", func(t *testing.T) {
+		t.Parallel()
+		gpt := fake.New(contracts.LLMProviderOpenAI)
+		tml := fake.New(contracts.LLMProviderThinkingMachines).Script(fake.Step{Text: "from inkling"})
+		families := make(map[enums.AIModelFamily]contracts.LLM)
+		families[enums.AIModelFamilyOpenAI] = gpt
+		hosts := make(map[enums.AIProvider]contracts.LLM)
+		hosts[enums.AIProviderThinkingMachines] = tml
+		drv := managed.New(families, nil).WithHosts(hosts)
+
+		res, err := drv.Chat(t.Context(), request("inkling-2-small"))
+
+		require.NoError(t, err)
+		assert.Equal(t, "from inkling", res.Text)
+		assert.Empty(t, gpt.Sent())
+	})
+
+	t.Run("names the routed host through wrappers", func(t *testing.T) {
+		t.Parallel()
+		families := make(map[enums.AIModelFamily]contracts.LLM)
+		families[enums.AIModelFamilyOpenAI] = fake.New(contracts.LLMProviderOpenAI)
+		hosts := make(map[enums.AIProvider]contracts.LLM)
+		hosts[enums.AIProviderThinkingMachines] = fake.New(contracts.LLMProviderThinkingMachines)
+		wrapped := llmretry.Wrap(managed.New(families, nil).WithHosts(hosts), llmretry.Options{})
+
+		assert.Equal(t, contracts.LLMProviderThinkingMachines, contracts.UpstreamOf(wrapped, "inkling-2-mini"))
+		assert.Equal(t, contracts.LLMProviderOpenAI, contracts.UpstreamOf(wrapped, "gpt-6-luna"))
+		assert.Equal(t, contracts.LLMProviderDimmi, contracts.UpstreamOf(wrapped, "unknown-model"))
 	})
 
 	t.Run("refuses savant without a subq upstream", func(t *testing.T) {
@@ -119,6 +150,17 @@ func TestManagedDriver(t *testing.T) {
 		}
 		for _, provider := range providers {
 			assert.Equal(t, enums.AIModelFamilyOpenAI, aimodels.FamilyOf(provider, "subq-savant-1.4"), provider)
+		}
+	})
+
+	t.Run("gives inkling the openai prompts on every provider", func(t *testing.T) {
+		t.Parallel()
+
+		providers := []enums.AIProvider{
+			enums.AIProviderDimmi, enums.AIProviderThinkingMachines, enums.AIProviderOpenAICompatible,
+		}
+		for _, provider := range providers {
+			assert.Equal(t, enums.AIModelFamilyOpenAI, aimodels.FamilyOf(provider, "inkling-2-mini"), provider)
 		}
 	})
 

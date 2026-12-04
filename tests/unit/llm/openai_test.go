@@ -13,6 +13,7 @@ import (
 	"github.com/dimmihq/dimmi/app/contracts"
 	"github.com/dimmihq/dimmi/app/drivers/llm/baseten"
 	"github.com/dimmihq/dimmi/app/drivers/llm/engy"
+	"github.com/dimmihq/dimmi/app/drivers/llm/inkling"
 	"github.com/dimmihq/dimmi/app/drivers/llm/openai"
 	"github.com/dimmihq/dimmi/app/drivers/llm/openaicompat"
 	"github.com/dimmihq/dimmi/app/drivers/llm/subq"
@@ -262,5 +263,32 @@ func TestOpenAIDriver(t *testing.T) {
 		assert.Equal(t, 4_000_000, drv.Capabilities("subq-savant-1.4").ContextTokens)
 		assert.True(t, drv.Capabilities("subq-savant-1.4").JSONSchema)
 		assert.Equal(t, "Bearer sq-key", fake.Sent()[0].Header.Get("Authorization"))
+	})
+
+	t.Run("shapes inkling calls for tinker", func(t *testing.T) {
+		t.Parallel()
+		hc, fake := fakeHTTP(t)
+		fake.Stub("POST "+inkling.BaseURL+"/chat/completions", sse("", chunk("ok", "stop"), "", "[DONE]"))
+		drv := inkling.New(inkling.Options{APIKey: "tml-key", HTTP: hc.StdClient()})
+
+		req := request("inkling-2-small")
+		req.MaxOutputTokens = 300
+		req.Effort = contracts.EffortLow
+		req.Tools = []contracts.ToolSpec{{Name: "lookup", Schema: json.RawMessage(`{"type":"object"}`)}}
+		stream, err := drv.Stream(t.Context(), req)
+		require.NoError(t, err)
+		drain(t, stream)
+
+		var sent map[string]any
+		require.NoError(t, json.Unmarshal(fake.Sent()[0].Body, &sent))
+		assert.Equal(t, "thinkingmachines/Inkling-2-Small", sent["model"])
+		assert.NotContains(t, sent, "max_tokens")
+		assert.InDelta(t, inkling.MinOutputTokens, sent["max_completion_tokens"], 0)
+		assert.Equal(t, "low", sent["reasoning_effort"])
+		assert.Equal(t, contracts.LLMProviderThinkingMachines, drv.Provider())
+		assert.Equal(t, inkling.ContextTokens, drv.Capabilities("inkling-2-small").ContextTokens)
+		assert.False(t, drv.Capabilities("inkling-2-small").JSONSchema)
+		assert.Equal(t, "Bearer tml-key", fake.Sent()[0].Header.Get("Authorization"))
+		assert.Equal(t, "thinkingmachines/Inkling-2-Mini", inkling.TinkerID("inkling-2-mini"))
 	})
 }

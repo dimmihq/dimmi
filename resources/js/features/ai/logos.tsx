@@ -117,6 +117,9 @@ function modelLook(model: string): Look {
   if (id.startsWith("subq")) {
     return { mark: SubQMark, color: "multi" };
   }
+  if (id.startsWith("inkling")) {
+    return { mark: null, letter: "T" };
+  }
 
   return { mark: RiSparkling2Line };
 }
@@ -185,7 +188,8 @@ export function ProviderLogo({
 /*
  * ModelLogo is a model's maker's mark, read from its id: Claude for
  * claude-*, OpenAI for gpt-*, Z.ai for glm-*, DeepSeek for deepseek-*,
- * and Subquadratic's mark for subq-*.
+ * Subquadratic's mark for subq-*, and a Thinking Machines monogram for
+ * inkling-*.
  */
 export function ModelLogo({ model, size = "sm", tile = false }: { model: string; size?: LogoSize; tile?: boolean }) {
   return <Logo look={modelLook(model)} size={size} tile={tile} />;

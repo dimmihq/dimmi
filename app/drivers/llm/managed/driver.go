@@ -6,7 +6,8 @@
 | The built-in provider fronts every family at once: one connection,
 | no key of the workspace's own, and a model id alone decides whether
 | a call lands on Anthropic, OpenAI, the open-weight host, or a host a
-| model names for itself, such as SubQ for Savant. The
+| model names for itself, such as SubQ for Savant or Thinking Machines
+| for Inkling. The
 | workspace's provider sees exactly one provider name — "dimmi" —
 | while the drivers underneath stay ordinary. A model whose family the
 | install has no upstream for is refused, never sent to another

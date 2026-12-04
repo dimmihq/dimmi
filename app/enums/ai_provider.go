@@ -28,6 +28,7 @@ const (
 	AIProviderEngy             AIProvider = "engy"
 	AIProviderBaseten          AIProvider = "baseten"
 	AIProviderSubQ             AIProvider = "subq"
+	AIProviderThinkingMachines AIProvider = "thinkingmachines"
 	AIProviderOpenAICompatible AIProvider = "openai_compatible"
 )
 
@@ -37,6 +38,6 @@ AIProviders returns every provider, in display order.
 func AIProviders() []AIProvider {
 	return []AIProvider{
 		AIProviderDimmi, AIProviderAnthropic, AIProviderOpenAI, AIProviderChatGPT, AIProviderEngy, AIProviderBaseten,
-		AIProviderSubQ, AIProviderOpenAICompatible,
+		AIProviderSubQ, AIProviderThinkingMachines, AIProviderOpenAICompatible,
 	}
 }

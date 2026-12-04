@@ -187,6 +187,11 @@ func providers(cfg config.AIConfig) []ProviderDescriptor {
 			AuthType: "api_key", KeyRequired: true, Available: true, DocsURL: "https://console.subq.ai/api-keys",
 		},
 		{
+			ID: enums.AIProviderThinkingMachines, Name: "Thinking Machines",
+			AuthType: "api_key", KeyRequired: true, Available: true,
+			DocsURL: "https://tinker.thinkingmachines.ai",
+		},
+		{
 			ID: enums.AIProviderOpenAICompatible, Name: "OpenAI-compatible",
 			AuthType: "api_key", Available: true,
 		},

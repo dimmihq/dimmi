@@ -63,7 +63,7 @@ func TestManagedModels(t *testing.T) {
 		t.Parallel()
 
 		cfg := config.AIConfig{Managed: config.AIManagedConfig{
-			Anthropic: held, OpenAI: held, OpenWeight: hosts, SubQ: held,
+			Anthropic: held, OpenAI: held, OpenWeight: hosts, SubQ: held, ThinkingMachines: held,
 		}}
 
 		assert.Len(t, managedModels(cfg), len(aimodels.Managed()))
