@@ -163,8 +163,10 @@ func (m *Mailer) document(msg fmail.Message) ([]byte, error) {
 	}
 
 	if args != "" {
-		headers := make(map[string]string, len(msg.Headers)+1)
-		maps.Copy(headers, msg.Headers)
+		headers := maps.Clone(msg.Headers)
+		if headers == nil {
+			headers = map[string]string{}
+		}
 
 		headers[uniqueArgsHeader] = args
 		msg.Headers = headers
