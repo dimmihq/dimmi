@@ -35,6 +35,7 @@ import (
 	maillog "github.com/dimmihq/dimmi/framework/mail/drivers/log"
 	"github.com/dimmihq/dimmi/framework/mail/drivers/mailgun"
 	"github.com/dimmihq/dimmi/framework/mail/drivers/postmark"
+	"github.com/dimmihq/dimmi/framework/mail/drivers/postshiba"
 	"github.com/dimmihq/dimmi/framework/mail/drivers/resend"
 	"github.com/dimmihq/dimmi/framework/mail/drivers/sendgrid"
 	mailses "github.com/dimmihq/dimmi/framework/mail/drivers/ses"
@@ -43,6 +44,7 @@ import (
 	inboundcloudflare "github.com/dimmihq/dimmi/framework/mailbox/drivers/cloudflare"
 	inboundmailgun "github.com/dimmihq/dimmi/framework/mailbox/drivers/mailgun"
 	inboundpostmark "github.com/dimmihq/dimmi/framework/mailbox/drivers/postmark"
+	inboundpostshiba "github.com/dimmihq/dimmi/framework/mailbox/drivers/postshiba"
 	inboundresend "github.com/dimmihq/dimmi/framework/mailbox/drivers/resend"
 	inboundsendgrid "github.com/dimmihq/dimmi/framework/mailbox/drivers/sendgrid"
 	inboundses "github.com/dimmihq/dimmi/framework/mailbox/drivers/ses"
@@ -83,11 +85,13 @@ func (a *Application) registerDrivers(ctx context.Context) {
 	a.Mail.Extend("resend", resend.Factory(a.HTTP))
 	a.Mail.Extend("mailgun", mailgun.Factory(a.HTTP, a.Clock))
 	a.Mail.Extend("sendgrid", sendgrid.Factory(a.HTTP))
+	a.Mail.Extend("postshiba", postshiba.Factory(a.HTTP, a.Clock))
 
 	replays := mailbox.NewReplays(a.Cache)
 	a.Mailbox.Extend("ses", inboundses.Factory(a.HTTP, a.Storage))
 	a.Mailbox.Extend("postmark", inboundpostmark.Factory(a.Clock))
 	a.Mailbox.Extend("mailgun", inboundmailgun.Factory(a.Clock, replays))
+	a.Mailbox.Extend("postshiba", inboundpostshiba.Factory(a.HTTP, a.Clock, replays))
 	a.Mailbox.Extend("sendgrid", inboundsendgrid.Factory(a.Clock))
 	a.Mailbox.Extend("resend", inboundresend.Factory(a.HTTP, a.Clock, replays))
 	a.Mailbox.Extend("cloudflare", inboundcloudflare.Factory(a.Clock, replays))
