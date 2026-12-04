@@ -63,7 +63,7 @@ func (s *Issues) Receive(ctx context.Context, d Delivery) error {
 		return err
 	}
 
-	secret, err := s.secretFor(ctx, d.Provider, row)
+	secret, err := s.secretFor(ctx, tracker, row)
 	if err != nil {
 		return err
 	}
@@ -130,17 +130,17 @@ func (s *Issues) addressed(ctx context.Context, d Delivery) (*models.Integration
 }
 
 /*
-secretFor returns the secret the delivery must be signed with.
+secretFor returns the secret the delivery must be signed with: the
+app-wide secret the tracker holds, or the installation's own.
 */
-func (s *Issues) secretFor(ctx context.Context, provider string, row *models.IntegrationInstallation,
+func (s *Issues) secretFor(ctx context.Context, tracker trackers.Tracker, row *models.IntegrationInstallation,
 ) (string, error) {
-	switch provider {
-	case "linear":
-		return s.Services.Linear.WebhookSecret, nil
-	case "jira":
-		return s.Services.Jira.ClientSecret, nil
-	case "github":
-		return s.Services.Trackers.GitHubWebhookSecret, nil
+	if secret := tracker.Webhook().Secret; secret != "" {
+		return secret, nil
+	}
+
+	if row == nil {
+		return "", ErrUnsigned
 	}
 
 	secret, err := s.Tokens.SigningSecret(tenancy.With(ctx, row.WorkspaceID.String()), row.ID)

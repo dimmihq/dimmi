@@ -286,7 +286,8 @@ func checkScope(ctx context.Context, q *models.Queries, m authz.Membership, s op
 	inst, err := q.FindIntegrationInstallation(ctx, models.FindIntegrationInstallationParams{
 		WorkspaceID: m.Workspace.ID, ID: g.InstallationID,
 	})
-	if errors.Is(err, database.ErrNotFound) || (err == nil && (inst.Provider != "github" || inst.Status != "active")) {
+	notGitHub := err == nil && inst.Provider != string(enums.IntegrationProviderGitHub)
+	if errors.Is(err, database.ErrNotFound) || notGitHub || (err == nil && inst.Status != "active") {
 		return invalid("github_installation_invalid", "Pick a connected GitHub account.",
 			"scope.github.installation_id")
 	}

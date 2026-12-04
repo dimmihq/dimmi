@@ -73,7 +73,7 @@ func (s *Issues) asTool(ctx context.Context, ws, linkID ids.UUID,
 		return err
 	})
 
-	return s.Tickets.AsTool(ctx, ws, Label(provider), func(ctx context.Context, w *tickets.Writer) error {
+	return s.Tickets.AsTool(ctx, ws, s.label(provider), func(ctx context.Context, w *tickets.Writer) error {
 		link, err := w.Q.FindTicketIssue(ctx, models.FindTicketIssueParams{WorkspaceID: ws, ID: linkID})
 		if err != nil {
 			return nil //nolint:nilerr // a link removed meanwhile has nothing to update
@@ -100,7 +100,7 @@ func (s *Issues) follow(ctx context.Context, w *tickets.Writer, t models.Ticket,
 
 	var f *fault.Error
 	if errors.As(err, &f) && f.Kind() == fault.Invalid {
-		warning := clip(fmt.Sprintf("%s says %s, but the ticket could not move to %s: %s", Label(link.Provider),
+		warning := clip(fmt.Sprintf("%s says %s, but the ticket could not move to %s: %s", s.label(link.Provider),
 			link.Status, state.Name, f.Message()), 500)
 
 		return w.Q.WarnTicketIssue(ctx, models.WarnTicketIssueParams{

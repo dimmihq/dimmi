@@ -57,6 +57,32 @@ Incidents reports true.
 func (*PagerDuty) Incidents() bool { return true }
 
 /*
+Label names PagerDuty as people read it.
+*/
+func (*PagerDuty) Label() string { return "PagerDuty" }
+
+/*
+Hosts are where PagerDuty's links live.
+*/
+func (*PagerDuty) Hosts() []string { return []string{"pagerduty.com"} }
+
+/*
+Webhook is the installation's own address, signed with the secret of the
+endpoint the workspace created.
+*/
+func (*PagerDuty) Webhook() Webhook {
+	return Webhook{
+		Path: "/webhooks/pagerduty/{installation}", Name: "webhooks.pagerduty",
+		Installation: InstallationPath,
+	}
+}
+
+/*
+RequiresService reports true: a PagerDuty incident opens on a service.
+*/
+func (*PagerDuty) RequiresService() bool { return true }
+
+/*
 pdIncident is an incident as the API and webhooks carry it.
 */
 type pdIncident struct {

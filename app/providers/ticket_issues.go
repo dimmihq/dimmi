@@ -39,8 +39,9 @@ func bootTicketIssues(a *app.App) error {
 		Tokens:   a.Actions.Integrations.Tokens,
 		Registry: a.Actions.Integrations.Registry, Services: a.Config.Services, AppURL: a.Application.Config.App.URL,
 		Trackers: trackers.Set{
-			"linear": trackers.NewLinear(a.HTTP), "jira": trackers.NewJira(a.HTTP),
-			"github":      trackers.NewGitHub(a.HTTP),
+			"linear":      trackers.NewLinear(a.HTTP, a.Config.Services.Linear.WebhookSecret),
+			"jira":        trackers.NewJira(a.HTTP, a.Config.Services.Jira.ClientSecret),
+			"github":      trackers.NewGitHub(a.HTTP, a.Config.Services.Trackers.GitHubWebhookSecret),
 			"incident_io": trackers.NewIncidentIO(a.HTTP), "rootly": trackers.NewRootly(a.HTTP),
 			"pagerduty": trackers.NewPagerDuty(a.HTTP),
 		},

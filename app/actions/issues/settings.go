@@ -23,7 +23,6 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"strings"
 
 	"github.com/dimmihq/dimmi/framework/fault"
 	"github.com/dimmihq/dimmi/framework/ids"
@@ -150,22 +149,16 @@ func (s *Issues) view(ctx context.Context, row models.IntegrationInstallation) S
 }
 
 /*
-WebhookURL is where the tool delivers: the app-wide address of Linear
-and Jira, a GitHub address naming the installation, and each key-
-connected tool's own address.
+WebhookURL is where the tool delivers, as its tracker addresses the
+installation.
 */
 func (s *Issues) WebhookURL(row models.IntegrationInstallation) string {
-	base := s.AppURL + "/webhooks/"
-	id := models.PublicID(models.PrefixIntegrationInstallation, row.ID)
-
-	switch row.Provider {
-	case "linear", "jira":
-		return base + row.Provider
-	case "github":
-		return base + "github-issues?installation=" + id
+	t, ok := s.Trackers.Get(row.Provider)
+	if !ok {
+		return ""
 	}
 
-	return base + strings.ReplaceAll(row.Provider, "_", "-") + "/" + id
+	return t.Webhook().Address(s.AppURL, models.PublicID(models.PrefixIntegrationInstallation, row.ID))
 }
 
 /*

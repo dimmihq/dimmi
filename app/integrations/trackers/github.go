@@ -51,14 +51,18 @@ var githubRef = regexp.MustCompile(`([\w.-]+)/([\w.-]+)(?:#|/issues/)(\d+)`)
 GitHub is the GitHub Issues tracker.
 */
 type GitHub struct {
-	c client
+	c      client
+	secret string
 }
 
 /*
-NewGitHub returns the GitHub tracker calling through the client.
+NewGitHub returns the GitHub tracker calling through the client; secret
+signs the repository webhooks dimmi adds.
 */
-func NewGitHub(h *httpclient.Client) *GitHub {
-	return &GitHub{c: client{http: h, header: map[string]string{"X-GitHub-Api-Version": "2022-11-28"}}}
+func NewGitHub(h *httpclient.Client, secret string) *GitHub {
+	header := map[string]string{"X-GitHub-Api-Version": "2022-11-28"}
+
+	return &GitHub{c: client{http: h, header: header}, secret: secret}
 }
 
 /*
@@ -70,6 +74,27 @@ func (*GitHub) Provider() string { return "github" }
 Incidents reports false: GitHub holds issues.
 */
 func (*GitHub) Incidents() bool { return false }
+
+/*
+Label names GitHub as people read it.
+*/
+func (*GitHub) Label() string { return "GitHub" }
+
+/*
+Hosts are where GitHub's links live.
+*/
+func (*GitHub) Hosts() []string { return []string{"github.com"} }
+
+/*
+Webhook is the app-wide address naming the installation in its query, signed
+with the app's secret.
+*/
+func (g *GitHub) Webhook() Webhook {
+	return Webhook{
+		Path: "/webhooks/github-issues", Name: "webhooks.github-issues",
+		Installation: InstallationQuery, Secret: g.secret,
+	}
+}
 
 /*
 githubIssue is an issue as the REST API returns it.

@@ -36,13 +36,13 @@ func fakeTrackers(a *app.App, s *issues.Issues) {
 	}
 
 	for name := range s.Trackers {
-		incidents := s.Trackers[name].Incidents()
-		s.Trackers[name] = &cannedTool{provider: name, incidents: incidents}
+		wrapped := s.Trackers[name]
+		s.Trackers[name] = &cannedTool{Tracker: wrapped, provider: name, incidents: wrapped.Incidents()}
 
 		if p, ok := s.Registry.Provider(name); ok {
 			p.Check = func(context.Context, string) (oauth.Health, error) {
 				return oauth.Health{
-					Account: "demo-" + name, AccountName: "Acme " + issues.Label(name),
+					Account: "demo-" + name, AccountName: "Acme " + wrapped.Label(),
 					Scopes: s.Registry.BotScopes(name, nil),
 				}, nil
 			}
@@ -52,13 +52,21 @@ func fakeTrackers(a *app.App, s *issues.Issues) {
 }
 
 /*
-cannedTool answers like a tool from canned data.
+cannedTool answers like a tool from canned data; the tool it stands in
+for still names itself and its address.
 */
 type cannedTool struct {
+	trackers.Tracker
+
 	provider  string
 	incidents bool
 	made      int
 }
+
+/*
+Unwrap returns the tool it stands in for.
+*/
+func (c *cannedTool) Unwrap() trackers.Tracker { return c.Tracker }
 
 /*
 Provider names the tool.

@@ -50,14 +50,16 @@ var linearKey = regexp.MustCompile(`\b([A-Z][A-Z0-9]{0,9}-\d+)\b`)
 Linear is the Linear tracker.
 */
 type Linear struct {
-	c client
+	c      client
+	secret string
 }
 
 /*
-NewLinear returns the Linear tracker calling through the client.
+NewLinear returns the Linear tracker calling through the client; secret
+signs the Linear app's deliveries.
 */
-func NewLinear(h *httpclient.Client) *Linear {
-	return &Linear{c: client{http: h}}
+func NewLinear(h *httpclient.Client, secret string) *Linear {
+	return &Linear{c: client{http: h}, secret: secret}
 }
 
 /*
@@ -69,6 +71,38 @@ func (*Linear) Provider() string { return "linear" }
 Incidents reports false: Linear holds issues.
 */
 func (*Linear) Incidents() bool { return false }
+
+/*
+Label names Linear as people read it.
+*/
+func (*Linear) Label() string { return "Linear" }
+
+/*
+Hosts are where Linear's links live.
+*/
+func (*Linear) Hosts() []string { return []string{"linear.app"} }
+
+/*
+Webhook is the app-wide address, signed with the app's secret.
+*/
+func (l *Linear) Webhook() Webhook {
+	return Webhook{
+		Path: "/webhooks/linear", Name: "webhooks.linear",
+		Installation: InstallationNone, Secret: l.secret,
+	}
+}
+
+/*
+HiddenWarning says the Linear app lost access to the issue's team.
+*/
+func (*Linear) HiddenWarning(key, team string) string {
+	if team == "" {
+		team = "its team"
+	}
+
+	return "dimmi cannot see " + key + " any more: the Linear app has no access to " + team +
+		". Add the app to the team in Linear, or unlink the issue."
+}
 
 /*
 linearIssue is an issue as GraphQL returns it.

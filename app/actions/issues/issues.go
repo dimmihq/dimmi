@@ -21,6 +21,8 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"maps"
+	"slices"
 	"strings"
 
 	"github.com/dimmihq/dimmi/framework/cache"
@@ -75,22 +77,12 @@ type Issues struct {
 }
 
 /*
-Label returns the tool's name as people read it.
+label returns the tool's name as people read it, the provider's name
+when no tracker is registered for it.
 */
-func Label(provider string) string {
-	switch provider {
-	case "linear":
-		return "Linear"
-	case "jira":
-		return "Jira"
-	case "github":
-		return "GitHub"
-	case "incident_io":
-		return "incident.io"
-	case "rootly":
-		return "Rootly"
-	case "pagerduty":
-		return "PagerDuty"
+func (s *Issues) label(provider string) string {
+	if t, ok := s.Trackers.Get(provider); ok {
+		return t.Label()
 	}
 
 	return provider
@@ -203,19 +195,10 @@ func toolError(err error) error {
 providerOf guesses the tool a pasted URL belongs to, empty when it
 names none.
 */
-func providerOf(link string) string {
-	lower := strings.ToLower(link)
-
-	for _, p := range []struct{ host, provider string }{
-		{"linear.app", "linear"},
-		{"atlassian.net", "jira"},
-		{"github.com", "github"},
-		{"incident.io", "incident_io"},
-		{"rootly.com", "rootly"},
-		{"pagerduty.com", "pagerduty"},
-	} {
-		if strings.Contains(lower, p.host) {
-			return p.provider
+func (s *Issues) providerOf(link string) string {
+	for _, name := range slices.Sorted(maps.Keys(s.Trackers)) {
+		if trackers.Owns(s.Trackers[name], link) {
+			return name
 		}
 	}
 

@@ -16,6 +16,9 @@
 package routes
 
 import (
+	"maps"
+	"slices"
+
 	fhttp "github.com/dimmihq/dimmi/framework/http"
 	"github.com/dimmihq/dimmi/framework/routing"
 
@@ -87,17 +90,9 @@ func trackerWebhookRoutes(a *app.App) {
 
 	c := &webhooks.TrackerController{Issues: a.Actions.TicketIssues, IDs: a.IDs}
 
-	for _, r := range []struct {
-		path, name string
-		handler    fhttp.HandlerFunc
-	}{
-		{"/webhooks/linear", "webhooks.linear", c.Linear},
-		{"/webhooks/jira", "webhooks.jira", c.Jira},
-		{"/webhooks/github-issues", "webhooks.github-issues", c.GitHub},
-		{"/webhooks/incident-io/{installation}", "webhooks.incident-io", c.IncidentIO},
-		{"/webhooks/rootly/{installation}", "webhooks.rootly", c.Rootly},
-		{"/webhooks/pagerduty/{installation}", "webhooks.pagerduty", c.PagerDuty},
-	} {
-		a.Router.Handle(fhttp.MethodPost, r.path, r.name, r.handler)
+	for _, name := range slices.Sorted(maps.Keys(a.Actions.TicketIssues.Trackers)) {
+		t := a.Actions.TicketIssues.Trackers[name]
+		hook := t.Webhook()
+		a.Router.Handle(fhttp.MethodPost, hook.Path, hook.Name, c.Receive(t))
 	}
 }

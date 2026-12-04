@@ -42,14 +42,16 @@ var jiraKey = regexp.MustCompile(`\b([A-Z][A-Z0-9_]{0,9}-\d+)\b`)
 Jira is the Jira Cloud tracker.
 */
 type Jira struct {
-	c client
+	c      client
+	secret string
 }
 
 /*
-NewJira returns the Jira tracker calling through the client.
+NewJira returns the Jira tracker calling through the client; secret, the
+Jira app's client secret, signs its deliveries.
 */
-func NewJira(h *httpclient.Client) *Jira {
-	return &Jira{c: client{http: h}}
+func NewJira(h *httpclient.Client, secret string) *Jira {
+	return &Jira{c: client{http: h}, secret: secret}
 }
 
 /*
@@ -61,6 +63,26 @@ func (*Jira) Provider() string { return "jira" }
 Incidents reports false: Jira holds issues.
 */
 func (*Jira) Incidents() bool { return false }
+
+/*
+Label names Jira as people read it.
+*/
+func (*Jira) Label() string { return "Jira" }
+
+/*
+Hosts are where Jira's links live.
+*/
+func (*Jira) Hosts() []string { return []string{"atlassian.net"} }
+
+/*
+Webhook is the app-wide address, signed with the app's secret.
+*/
+func (j *Jira) Webhook() Webhook {
+	return Webhook{
+		Path: "/webhooks/jira", Name: "webhooks.jira",
+		Installation: InstallationNone, Secret: j.secret,
+	}
+}
 
 /*
 jiraIssue is an issue as the REST API returns it.
