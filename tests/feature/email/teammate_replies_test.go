@@ -34,6 +34,26 @@ func TestTeammatesAnsweringByEmail(t *testing.T) {
 		tc.Table("contacts").AssertMissing(map[string]any{"email": tc.Owner.Email})
 	})
 
+	t.Run("keeps the conversation's own customer as its customer when they are also a teammate", func(t *testing.T) {
+		t.Parallel()
+		tc, _ := emailCase(t)
+		address := defaultAddress(tc)
+		conversation := startConversation(tc, address, tc.Owner.Email)
+		first := messages(tc, conversation.ID)[0]
+
+		deliver(tc, email{
+			from: tc.Owner.Name + " <" + tc.Owner.Email + ">", to: address.ForwardingAddress,
+			subject: "Re: Refund for order 1042", id: "follow-up.owner@example.com", inReplyTo: *first.ChannelMessageID,
+			body: "Here is my shipping address.",
+		}.raw(), to(address.ForwardingAddress, "spf", "pass", "from", tc.Owner.Email))
+
+		msgs := messages(tc, conversation.ID)
+		require.Len(t, msgs, 2)
+		assert.Equal(t, "message", msgs[1].Type)
+		assert.Equal(t, "contact", msgs[1].AuthorType)
+		assert.Equal(t, conversation.ContactID, *msgs[1].AuthorID)
+	})
+
 	t.Run("keeps an unproven teammate address as a stranger's message", func(t *testing.T) {
 		t.Parallel()
 		tc, _ := emailCase(t)
