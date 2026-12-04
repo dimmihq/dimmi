@@ -1,6 +1,6 @@
 ---
 title: "Send and receive email"
-description: "Configure outbound and inbound email on your self-hosted dimmi with SMTP, Amazon SES, Postmark, Mailgun, SendGrid, Resend, or Cloudflare."
+description: "Configure outbound and inbound email on your self-hosted dimmi with SMTP, PostShiba, Amazon SES, Postmark, Mailgun, SendGrid, Resend, or Cloudflare."
 ---
 
 Until you configure a mail driver, dimmi prints emails to its logs instead of delivering them.
@@ -35,8 +35,9 @@ Append driver options to `DIMMI_MAIL__MAILERS__SYSTEM__`, `DIMMI_MAIL__MAILERS__
 | `mailgun` | `API_KEY`, `DOMAIN`, `ENDPOINT` (default `https://api.mailgun.net`; use `https://api.eu.mailgun.net` for EU), `DOMAIN_API_TOKEN` |
 | `sendgrid` | `API_KEY`, `DOMAIN_API_TOKEN` |
 | `resend` | `API_KEY`, `DOMAIN_API_TOKEN` |
+| `postshiba` | `USERNAME`, `PASSWORD` (a cluster's SMTP credential), `API_KEY` (a Full access key), `TEAM_ID`, `EVENTS_SECRET` |
 
-On the `customer` mailer, `DOMAIN_API_TOKEN` is an account key for the provider's domain API. With it, workspaces add their sending domains themselves and dimmi sets them up at the provider. SES sets domains up with the mailer's own AWS keys, and `TENANTS=true` with `ACCOUNT_ID` puts each workspace's domains in an SES tenant of their own.
+On the `customer` mailer, `DOMAIN_API_TOKEN` is an account key for the provider's domain API. With it, workspaces add their sending domains themselves and dimmi sets them up at the provider. PostShiba sets domains up with the mailer's `API_KEY` and `TEAM_ID`. SES sets them up with the mailer's own AWS keys, and `TENANTS=true` with `ACCOUNT_ID` puts each workspace's domains in an SES tenant of their own.
 
 `CONFIGURATION_SET` applies to every message the mailer sends. Give `customer` and `broadcast` different sets to keep bulk mail's reputation apart from replies.
 
@@ -67,6 +68,8 @@ Each mailer with events topics gets a webhook named after it. Subscribe the topi
 | Transient bounce | Stops for 72 hours | No |
 | Complaint | Stops for good | Yes, as a spam report |
 
+PostShiba posts bounces and spam reports to a delivery webhook. Add an endpoint in PostShiba pointing to `https://<app_domain>/webhooks/mail/customer/events`, then save its signing secret as `DIMMI_MAIL__MAILERS__CUSTOMER__EVENTS_SECRET`. A hard bounce, or a send PostShiba dropped because the address is on its suppression list, stops mail for good; a refused message stops it for 72 hours; a spam report counts as a complaint.
+
 A report that reaches dimmi both by mail and as an event counts once. On the other providers, dimmi counts the reports that arrive by mail.
 
 ## Inbound email
@@ -92,6 +95,7 @@ For another provider, swap `postmark` / `POSTMARK` for its driver name and set i
 | `mailgun` | `SIGNING_KEY` (HTTP webhook signing key) | Receiving route forwarding to `https://<app_domain>/webhooks/mailbox/mailgun/inbound/mime` |
 | `sendgrid` | `PUBLIC_KEY` (webhook verification key) | Inbound Parse posting signed raw MIME to `https://<app_domain>/webhooks/mailbox/sendgrid/inbound` |
 | `resend` | `WEBHOOK_SECRET`, `API_KEY` | Webhook for `email.received` pointing to `https://<app_domain>/webhooks/mailbox/resend/inbound` |
+| `postshiba` | `WEBHOOK_SECRET` (the address's signing secret), `API_KEY` (a Full access key, to read the raw message) | Catch-all receiving address (`*`) on your inbound domain, posting JSON to `https://<app_domain>/webhooks/mailbox/postshiba/inbound`. PostShiba refuses domains that start with `inbound.`, so pick another name such as `reply.example.com`. |
 | `cloudflare` | `SECRET` (random value you choose) | Cloudflare Worker with that secret + catch-all Email Routing rule. Print the Worker code with `/dimmi email:cloudflare-worker`. |
 
 Check your inbound pipeline anytime by running `/dimmi email:inbound-doctor` inside the `web` container. Once ready, workspaces can [forward their support addresses](/channels/support-email/) to your inbound domain.

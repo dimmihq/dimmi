@@ -2,7 +2,9 @@ import { QueryClient } from "@tanstack/react-query";
 
 import { type Broadcast, broadcastQuery, broadcastsQuery } from "@/lib/api/broadcasts";
 
-import { changesOf, checksOf, type DraftKey, draftOf, readyToSend } from "./draft";
+import type { EmailAddress } from "@/lib/api/email";
+
+import { changesOf, checksOf, type DraftKey, defaultSender, draftOf, readyToSend } from "./draft";
 import { apply } from "./live";
 import { reasonName } from "./looks";
 
@@ -59,6 +61,34 @@ describe("changesOf", () => {
     expect(changesOf(draftOf(broadcast()), new Set<DraftKey>(["schedule_kind"]))).toEqual({
       schedule: { kind: "now" },
     });
+  });
+});
+
+function address(id: string, isDefault: boolean, domainStatus: string): EmailAddress {
+  return {
+    id,
+    is_default: isDefault,
+    sending_identity: { domain_status: domainStatus },
+  } as unknown as EmailAddress;
+}
+
+describe("defaultSender", () => {
+  it("starts on a verified address over an unverified default", () => {
+    const chosen = defaultSender([address("fwd", true, "none"), address("own", false, "verified")]);
+
+    expect(chosen?.id).toBe("own");
+  });
+
+  it("prefers the default among verified addresses", () => {
+    const chosen = defaultSender([address("a", false, "verified"), address("b", true, "verified")]);
+
+    expect(chosen?.id).toBe("b");
+  });
+
+  it("falls back to the default when no address is verified", () => {
+    const chosen = defaultSender([address("a", false, "none"), address("b", true, "pending")]);
+
+    expect(chosen?.id).toBe("b");
   });
 });
 

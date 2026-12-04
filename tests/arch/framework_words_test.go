@@ -25,6 +25,10 @@ func TestFrameworkWords(t *testing.T) {
 	t.Run("framework holds no business words", func(t *testing.T) {
 		t.Parallel()
 
-		arch.Load(t, module).Expect("framework/...").NotToContainWords(businessWords()...)
+		// A provider's wire format uses the provider's own names; it lives
+		// alone in a wire package so nothing else can borrow them.
+		arch.Load(t, module).Expect("framework/...").
+			Except("framework/mailbox/drivers/postshiba/wire").
+			NotToContainWords(businessWords()...)
 	})
 }

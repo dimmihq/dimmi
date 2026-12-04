@@ -5,6 +5,7 @@
  * so the composer sends only the fields that changed.
  */
 import type { Broadcast, BroadcastChanges, BroadcastEstimate, Channel } from "@/lib/api/broadcasts";
+import type { EmailAddress } from "@/lib/api/email";
 
 export type StepId = "setup" | "write" | "delivery" | "review";
 
@@ -200,4 +201,16 @@ export function untitled(channel: Channel): boolean {
  */
 export function readyToSend(checks: Check[]): boolean {
   return checks.every((check) => check.done || check.step === "review");
+}
+
+/*
+ * defaultSender picks the address a new email draft starts on: one whose
+ * domain is verified, since a broadcast can only leave from such an
+ * address, preferring the workspace's default among them.
+ */
+export function defaultSender(addresses: EmailAddress[]): EmailAddress | undefined {
+  const verified = addresses.filter((address) => address.sending_identity.domain_status === "verified");
+  const pool = verified.length > 0 ? verified : addresses;
+
+  return pool.find((address) => address.is_default) ?? pool[0];
 }

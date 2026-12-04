@@ -92,7 +92,7 @@ patches:
         value: system
       - op: add
         path: /data/DIMMI_MAIL__FROM__EMAIL
-        value: no-reply@mail.staging.trydimmi.com
+        value: notifications@mail.staging.trydimmi.com
       - op: add
         path: /data/DIMMI_MAIL__ADDRESS
         value: "Hivy Technologies Limited, Unit B1, MIJL Residence and Villa, Ikate, Lagos State, Nigeria"
