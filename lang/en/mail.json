@@ -199,14 +199,14 @@
   },
   "notification": {
     "action": "Open in dimmi",
-    "why": "You get this because of your notification settings in {workspace}.",
+    "why": "You get this because of your notification settings in {{.workspace}}.",
     "manage": "Change notifications",
     "unsubscribe": "Unsubscribe from these emails"
   },
   "quiet_summary": {
-    "subject": "While your quiet hours were on in {workspace}",
-    "intro": "Your quiet hours held back {count} notifications. Here is what happened:",
-    "more": "And {count} more.",
+    "subject": "While your quiet hours were on in {{.workspace}}",
+    "intro": "Your quiet hours held back {{.count}} notifications. Here is what happened:",
+    "more": "And {{.count}} more.",
     "action": "Open notifications"
   },
   "visitor_code": {
