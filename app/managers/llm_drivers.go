@@ -8,7 +8,7 @@
 | row's endpoint and config, the subscription source refreshes its own
 | bearer, and the built-in provider fronts whichever upstreams the
 | install configured, the open-weight models on several hosts in turn
-| and SubQ's Savant on SubQ alone.
+| SubQ's Savant on SubQ alone and Inkling on Thinking Machines alone.
 |
 */
 
@@ -27,6 +27,7 @@ import (
 	"github.com/dimmihq/dimmi/app/drivers/llm/chatgpt"
 	"github.com/dimmihq/dimmi/app/drivers/llm/engy"
 	"github.com/dimmihq/dimmi/app/drivers/llm/failover"
+	"github.com/dimmihq/dimmi/app/drivers/llm/inkling"
 	"github.com/dimmihq/dimmi/app/drivers/llm/managed"
 	"github.com/dimmihq/dimmi/app/drivers/llm/openai"
 	"github.com/dimmihq/dimmi/app/drivers/llm/openaicompat"
@@ -114,6 +115,14 @@ func (m *LLMManager) registerOpenWeight() {
 			BaseURL: str(key.BaseUrl), APIKey: creds.APIKey, HTTP: hc.StdClient(), Clock: m.clock,
 		}), nil
 	})
+
+	m.Extend(enums.AIProviderThinkingMachines, func(
+		_ context.Context, m *LLMManager, key models.AiProviderKey, creds Credentials, hc *httpclient.Client,
+	) (contracts.LLM, error) {
+		return inkling.New(inkling.Options{
+			BaseURL: str(key.BaseUrl), APIKey: creds.APIKey, HTTP: hc.StdClient(), Clock: m.clock,
+		}), nil
+	})
 }
 
 /*
@@ -142,6 +151,12 @@ func (m *LLMManager) managedDriver(hc *httpclient.Client) (contracts.LLM, error)
 	if cfg.SubQ.APIKey != "" {
 		hosts[enums.AIProviderSubQ] = subq.New(subq.Options{
 			BaseURL: cfg.SubQ.BaseURL, APIKey: cfg.SubQ.APIKey, HTTP: hc.StdClient(), Clock: m.clock,
+		})
+	}
+	if cfg.ThinkingMachines.APIKey != "" {
+		hosts[enums.AIProviderThinkingMachines] = inkling.New(inkling.Options{
+			BaseURL: cfg.ThinkingMachines.BaseURL, APIKey: cfg.ThinkingMachines.APIKey,
+			HTTP: hc.StdClient(), Clock: m.clock,
 		})
 	}
 

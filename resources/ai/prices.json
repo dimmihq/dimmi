@@ -7,6 +7,7 @@
     "openai": "https://developers.openai.com/api/docs/pricing (cache write is the 30-minute write; above 272K input tokens prices rise)",
     "openai_compatible": "https://api.deepinfra.com/models/list (DeepInfra; pricing in cents per token, cached input as a multiplier of input)",
     "engy": "https://api.engy.ai/v1/models and https://engy.ai/pricing",
+    "thinkingmachines": "https://tinker-docs.thinkingmachines.ai/tinker/models/ (checked 2026-12-03; Tinker sampling rates, reasoning tokens bill as output)",
     "subq": "https://docs.subq.ai/using-the-api/models/ (checked 2026-12-03; reasoning tokens bill as output)",
     "wafer": "https://pass.wafer.ai/v1/models (pricing per model in cents per million tokens; reached as an OpenAI-compatible endpoint, so its rows carry Wafer's own model names)"
   },
@@ -120,6 +121,44 @@
       "input_per_mtok": "0.10",
       "cached_input_per_mtok": "0.01",
       "output_per_mtok": "0.50"
+    },
+    {
+      "provider": "dimmi",
+      "match": "exact",
+      "model": "inkling-2-small",
+      "input_per_mtok": "0.30",
+      "cached_input_per_mtok": "0.03",
+      "output_per_mtok": "1.00"
+    },
+    {
+      "provider": "dimmi",
+      "match": "exact",
+      "model": "inkling-2-mini",
+      "input_per_mtok": "0.15",
+      "cached_input_per_mtok": "0.015",
+      "output_per_mtok": "0.50"
+    },
+    {
+      "provider": "thinkingmachines",
+      "match": "exact",
+      "model": "inkling-2-small",
+      "input_per_mtok": "0.30",
+      "cached_input_per_mtok": "0.03",
+      "output_per_mtok": "1.00",
+      "roles": [
+        "answer"
+      ]
+    },
+    {
+      "provider": "thinkingmachines",
+      "match": "exact",
+      "model": "inkling-2-mini",
+      "input_per_mtok": "0.15",
+      "cached_input_per_mtok": "0.015",
+      "output_per_mtok": "0.50",
+      "roles": [
+        "answer"
+      ]
     },
     {
       "provider": "subq",

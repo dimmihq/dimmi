@@ -20,6 +20,7 @@ func everyUpstream() []string {
 		"DIMMI_AI__MANAGED__OPENAI__API_KEY=sk-openai-managed",
 		"DIMMI_AI__MANAGED__OPENWEIGHT__ENGY__API_KEY=sk-engy-managed",
 		"DIMMI_AI__MANAGED__SUBQ__API_KEY=sq-managed",
+		"DIMMI_AI__MANAGED__THINKINGMACHINES__API_KEY=tml-managed",
 	}
 }
 

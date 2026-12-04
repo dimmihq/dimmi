@@ -57,6 +57,12 @@ export const providerInfo: Record<string, ProviderInfo> = {
     keyLabel: "API key",
     keyPlaceholder: "Your SubQ API key",
   },
+  thinkingmachines: {
+    name: "Thinking Machines",
+    blurb: "Thinking Machines' Inkling models, with a 1M-token window, on your own Tinker API key.",
+    keyLabel: "API key",
+    keyPlaceholder: "Your Tinker API key",
+  },
   openai_compatible: {
     name: "OpenAI-compatible",
     blurb: "Ollama, vLLM, LiteLLM or any server that speaks OpenAI.",

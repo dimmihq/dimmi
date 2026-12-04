@@ -12,6 +12,7 @@ import (
 	"github.com/dimmihq/dimmi/framework/ids"
 
 	"github.com/dimmihq/dimmi/app/contracts"
+	"github.com/dimmihq/dimmi/app/drivers/llm/inkling"
 	"github.com/dimmihq/dimmi/app/enums"
 	"github.com/dimmihq/dimmi/app/models"
 	"github.com/dimmihq/dimmi/tests"
@@ -26,6 +27,7 @@ const (
 	engyKeyEnv         = "DIMMI_AI__MANAGED__OPENWEIGHT__ENGY__API_KEY=sk-engy-managed"
 	subqCompletions    = "POST https://api.subq.ai/v1/chat/completions"
 	subqKeyEnv         = "DIMMI_AI__MANAGED__SUBQ__API_KEY=sq-managed"
+	inklingKeyEnv      = "DIMMI_AI__MANAGED__THINKINGMACHINES__API_KEY=tml-managed"
 )
 
 /*
@@ -231,5 +233,19 @@ func TestManagedOpenWeightHosts(t *testing.T) {
 		assert.NotContains(t, ids(waferKeyEnv), "subq-savant-1.4")
 		assert.Contains(t, ids(waferKeyEnv, subqKeyEnv), "subq-savant-1.4")
 		assert.Equal(t, []string{"subq-savant-1.4"}, ids(subqKeyEnv))
+		assert.Equal(t, []string{"inkling-2-small", "inkling-2-mini"}, ids(inklingKeyEnv))
+	})
+
+	t.Run("sends inkling to thinking machines under its tinker id", func(t *testing.T) {
+		t.Parallel()
+
+		text, hosts, err := askBuiltInModel(t, "inkling-2-mini", func(f *httpclienttest.Fake) {
+			f.Stub("POST "+inkling.BaseURL+"/chat/completions",
+				jsonReply(fhttp.StatusOK, openWeightReply("from inkling")))
+		}, waferKeyEnv, inklingKeyEnv)
+
+		require.NoError(t, err)
+		assert.Equal(t, "from inkling", text)
+		assert.Equal(t, []string{"tinker.thinkingmachines.dev"}, hosts)
 	})
 }

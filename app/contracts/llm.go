@@ -36,6 +36,7 @@ const (
 	LLMProviderBaseten          LLMProvider = "baseten"
 	LLMProviderWafer            LLMProvider = "wafer"
 	LLMProviderSubQ             LLMProvider = "subq"
+	LLMProviderThinkingMachines LLMProvider = "thinkingmachines"
 	LLMProviderOpenAICompatible LLMProvider = "openai_compatible"
 )
 
@@ -91,12 +92,21 @@ type LLMRouter interface {
 /*
 UpstreamOf names the provider a model's calls on the connection reach:
 the routed host for a router, else the connection's own provider.
+Retry, tracing and budget wrappers are looked through, so a routed
+connection still names its host once wrapped.
 */
 func UpstreamOf(l LLM, model string) LLMProvider {
-	if r, ok := l.(LLMRouter); ok {
-		if up := r.Upstream(model); up != "" {
-			return up
+	for inner := l; inner != nil; {
+		if r, ok := inner.(LLMRouter); ok {
+			if up := r.Upstream(model); up != "" {
+				return up
+			}
 		}
+		w, ok := inner.(interface{ Unwrap() LLM })
+		if !ok {
+			break
+		}
+		inner = w.Unwrap()
 	}
 	return l.Provider()
 }

@@ -44,7 +44,7 @@ spanning every family so a workspace needs no key at all.
 */
 func Managed() []Entry {
 	var out []Entry
-	for _, e := range slices.Concat(Anthropic(), OpenAI(), SubQ(), Engy()) {
+	for _, e := range slices.Concat(Anthropic(), OpenAI(), SubQ(), Inkling(), Engy()) {
 		if !e.OwnKeyOnly {
 			out = append(out, e)
 		}
@@ -156,6 +156,27 @@ func SubQ() []Entry {
 }
 
 /*
+Inkling lists Thinking Machines' Inkling models. Inkling reads the
+OpenAI prompts and is served only by Thinking Machines.
+*/
+func Inkling() []Entry {
+	return []Entry{
+		inklingModel("inkling-2-small", "Inkling 2 Small"),
+		inklingModel("inkling-2-mini", "Inkling 2 Mini"),
+	}
+}
+
+/*
+inklingModel is one Inkling model, with the window Tinker samples it with.
+*/
+func inklingModel(id, name string) Entry {
+	return Entry{
+		ID: id, DisplayName: name, Family: enums.AIModelFamilyOpenAI, Host: enums.AIProviderThinkingMachines,
+		ContextTokens: 1_000_000, MaxOutputTokens: 128_000, Suggested: answerRole(),
+	}
+}
+
+/*
 ChatGPT lists the supported models a ChatGPT plan offers, with the
 window a plan allows.
 */
@@ -181,6 +202,8 @@ func Supported(provider enums.AIProvider) ([]Entry, bool) {
 		return Engy(), true
 	case enums.AIProviderSubQ:
 		return SubQ(), true
+	case enums.AIProviderThinkingMachines:
+		return Inkling(), true
 	case enums.AIProviderChatGPT:
 		return ChatGPT(), true
 	case enums.AIProviderDimmi:

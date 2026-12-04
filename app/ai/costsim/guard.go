@@ -236,6 +236,11 @@ func Guard(llm contracts.LLM, b *Budget, provider string) *Guarded {
 }
 
 /*
+Unwrap returns the driver beneath the budget.
+*/
+func (g *Guarded) Unwrap() contracts.LLM { return g.LLM }
+
+/*
 Chat runs a call the budget admits.
 */
 func (g *Guarded) Chat(ctx context.Context, req contracts.ChatRequest) (*contracts.ChatResponse, error) {

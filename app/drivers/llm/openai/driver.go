@@ -373,13 +373,14 @@ func MapFinish(reason string) contracts.StopReason {
 reasoningEffort is the effort to send for the request. Chat Completions
 refuses function tools alongside any reasoning on OpenAI's reasoning
 models, so a request with tools turns their reasoning off. Open-weight
-GLM models and SubQ's Savant always reason and default to their slowest
-level, so they get the effort the caller wanted, tools or not; other
-models get none.
+GLM models, SubQ's Savant and Thinking Machines' Inkling always reason
+and default to their slowest level, so they get the effort the caller
+wanted, tools or not; other models get none.
 */
 func reasoningEffort(req contracts.ChatRequest) shared.ReasoningEffort {
 	switch {
-	case strings.HasPrefix(req.Model, "glm-"), strings.HasPrefix(req.Model, "subq-"):
+	case strings.HasPrefix(req.Model, "glm-"), strings.HasPrefix(req.Model, "subq-"),
+		strings.HasPrefix(req.Model, "thinkingmachines/"):
 		return shared.ReasoningEffort(req.Effort)
 	case !reasons(req.Model):
 		return ""
