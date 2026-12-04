@@ -65,6 +65,27 @@ Incidents reports true.
 func (*IncidentIO) Incidents() bool { return true }
 
 /*
+Label names incident.io as people read it.
+*/
+func (*IncidentIO) Label() string { return "incident.io" }
+
+/*
+Hosts are where incident.io's links live.
+*/
+func (*IncidentIO) Hosts() []string { return []string{"incident.io"} }
+
+/*
+Webhook is the installation's own address, signed with the secret of the
+endpoint the workspace created.
+*/
+func (*IncidentIO) Webhook() Webhook {
+	return Webhook{
+		Path: "/webhooks/incident-io/{installation}", Name: "webhooks.incident-io",
+		Installation: InstallationPath,
+	}
+}
+
+/*
 SharedImpact reports true: the incident keeps one impact.
 */
 func (*IncidentIO) SharedImpact() bool { return true }

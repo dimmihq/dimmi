@@ -135,7 +135,7 @@ func (*Issues) create(ctx context.Context, tl tool, c creating) (trackers.Issue,
 	team, project, service, severity := first(in.Team, set.Team), first(in.Project, set.Project),
 		first(in.Service, set.Service), first(in.Severity, set.Severity)
 
-	if !tl.tracker.Incidents() && team == "" || tl.row.Provider == "pagerduty" && service == "" {
+	if !tl.tracker.Incidents() && team == "" || trackers.RequiresService(tl.tracker) && service == "" {
 		return trackers.Issue{}, ErrCreateInvalid
 	}
 
@@ -167,7 +167,7 @@ func (s *Issues) pick(ctx context.Context, m authz.Membership, in LinkInput) (to
 		return s.toolFor(ctx, m.Workspace.ID, *in.InstallationID)
 	}
 
-	provider := providerOf(in.Ref)
+	provider := s.providerOf(in.Ref)
 
 	var found *ids.UUID
 

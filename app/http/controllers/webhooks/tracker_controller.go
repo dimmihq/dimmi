@@ -3,9 +3,8 @@
 | Engineering Tool Controller
 |--------------------------------------------------------------------------
 |
-| POST /webhooks/linear, /webhooks/jira and /webhooks/github-issues are
-| where the apps dimmi registered deliver; /webhooks/incident-io,
-| /webhooks/rootly and /webhooks/pagerduty end in the installation whose
+| Each tracker names its own delivery address: an app-wide one for the
+| apps dimmi registered, or one ending in the installation whose
 | endpoint the workspace created, since each signs with its own secret.
 | A body larger than any delivery is refused before anything reads it;
 | a bad signature is 401 and an address naming nothing 404. Everything
@@ -42,46 +41,24 @@ type TrackerController struct {
 }
 
 /*
-Linear receives the Linear app's deliveries.
+Receive returns the handler for the tracker's deliveries, reading the
+installation where its address names it.
 */
-func (c *TrackerController) Linear(w fhttp.ResponseWriter, r *fhttp.Request) {
-	c.serve(w, r, "linear", "")
-}
+func (c *TrackerController) Receive(t trackers.Tracker) fhttp.HandlerFunc {
+	provider, hook := t.Provider(), t.Webhook()
 
-/*
-Jira receives the Jira app's deliveries.
-*/
-func (c *TrackerController) Jira(w fhttp.ResponseWriter, r *fhttp.Request) {
-	c.serve(w, r, "jira", "")
-}
+	return func(w fhttp.ResponseWriter, r *fhttp.Request) {
+		var installation string
 
-/*
-GitHub receives a repository webhook's deliveries; the address names
-the installation that added it.
-*/
-func (c *TrackerController) GitHub(w fhttp.ResponseWriter, r *fhttp.Request) {
-	c.serve(w, r, "github", r.URL.Query().Get("installation"))
-}
+		switch hook.Installation {
+		case trackers.InstallationQuery:
+			installation = r.URL.Query().Get("installation")
+		case trackers.InstallationPath:
+			installation = r.PathValue("installation")
+		}
 
-/*
-IncidentIO receives an incident.io endpoint's deliveries.
-*/
-func (c *TrackerController) IncidentIO(w fhttp.ResponseWriter, r *fhttp.Request) {
-	c.serve(w, r, "incident_io", r.PathValue("installation"))
-}
-
-/*
-Rootly receives a Rootly endpoint's deliveries.
-*/
-func (c *TrackerController) Rootly(w fhttp.ResponseWriter, r *fhttp.Request) {
-	c.serve(w, r, "rootly", r.PathValue("installation"))
-}
-
-/*
-PagerDuty receives a PagerDuty subscription's deliveries.
-*/
-func (c *TrackerController) PagerDuty(w fhttp.ResponseWriter, r *fhttp.Request) {
-	c.serve(w, r, "pagerduty", r.PathValue("installation"))
+		c.serve(w, r, provider, installation)
+	}
 }
 
 /*

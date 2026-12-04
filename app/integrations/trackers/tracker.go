@@ -160,6 +160,22 @@ type Tracker interface {
 	Provider() string
 
 	/*
+		Label returns the tool's name as people read it.
+	*/
+	Label() string
+
+	/*
+		Hosts returns the hosts the tool's URLs live on, to tell which tool a
+		pasted link belongs to.
+	*/
+	Hosts() []string
+
+	/*
+		Webhook returns where the tool delivers and how deliveries are signed.
+	*/
+	Webhook() Webhook
+
+	/*
 		Incidents reports whether the tool holds incidents, not issues.
 	*/
 	Incidents() bool

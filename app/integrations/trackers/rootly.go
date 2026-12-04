@@ -60,6 +60,27 @@ Incidents reports true.
 func (*Rootly) Incidents() bool { return true }
 
 /*
+Label names Rootly as people read it.
+*/
+func (*Rootly) Label() string { return "Rootly" }
+
+/*
+Hosts are where Rootly's links live.
+*/
+func (*Rootly) Hosts() []string { return []string{"rootly.com"} }
+
+/*
+Webhook is the installation's own address, signed with the secret of the
+endpoint the workspace created.
+*/
+func (*Rootly) Webhook() Webhook {
+	return Webhook{
+		Path: "/webhooks/rootly/{installation}", Name: "webhooks.rootly",
+		Installation: InstallationPath,
+	}
+}
+
+/*
 SharedImpact reports true: the incident keeps one impact.
 */
 func (*Rootly) SharedImpact() bool { return true }

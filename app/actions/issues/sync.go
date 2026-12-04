@@ -105,14 +105,14 @@ func (s *Issues) Check(ctx context.Context, ws, id ids.UUID) error {
 
 	tl, err := s.toolFor(ctx, ws, *link.InstallationID)
 	if err != nil {
-		return s.fail(ctx, link, "The connection to "+Label(link.Provider)+" is not working. Reconnect it.")
+		return s.fail(ctx, link, "The connection to "+s.label(link.Provider)+" is not working. Reconnect it.")
 	}
 
 	is, err := tl.tracker.Read(ctx, tl.call, first(link.ExternalID, link.Key))
 
 	switch {
 	case errors.Is(err, trackers.ErrNotFound), errors.Is(err, trackers.ErrHidden):
-		return s.warn(ctx, link, hiddenWarning(link))
+		return s.warn(ctx, link, s.hiddenWarning(link))
 	case err != nil:
 		return s.fail(ctx, link, clip(err.Error(), 2000))
 	}
@@ -123,18 +123,17 @@ func (s *Issues) Check(ctx context.Context, ws, id ids.UUID) error {
 }
 
 /*
-hiddenWarning says why an issue can no longer be read.
+hiddenWarning says why an issue can no longer be read, in the tool's
+words.
 */
-func hiddenWarning(link models.TicketIssue) string {
-	if link.Provider == "linear" {
-		team := first(link.TeamName, "its team")
-
-		return clip("dimmi cannot see "+link.Key+" any more: the Linear app has no access to "+team+
-			". Add the app to the team in Linear, or unlink the issue.", 500)
+func (s *Issues) hiddenWarning(link models.TicketIssue) string {
+	t, ok := s.Trackers.Get(link.Provider)
+	if !ok {
+		return clip(link.Provider+" no longer shows "+link.Key+" to dimmi. It may have been deleted or moved "+
+			"where the connection cannot see it.", 500)
 	}
 
-	return clip(Label(link.Provider)+" no longer shows "+link.Key+" to dimmi. It may have been deleted or moved "+
-		"where the connection cannot see it.", 500)
+	return clip(trackers.HiddenWarning(t, link.Key, link.TeamName), 500)
 }
 
 /*

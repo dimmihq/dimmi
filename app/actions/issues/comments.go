@@ -41,7 +41,7 @@ func (s *Issues) commentOn(ctx context.Context, ws, linkID ids.UUID, e trackers.
 			return nil //nolint:nilerr // a ticket gone takes no notes
 		}
 
-		note := clip(noteText(e, Label(link.Provider)+" "+link.Key, body), 20000)
+		note := clip(noteText(e, s.label(link.Provider)+" "+link.Key, body), 20000)
 
 		_, err = w.Note(ctx, t, note)
 
