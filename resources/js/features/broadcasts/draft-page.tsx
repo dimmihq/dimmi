@@ -22,7 +22,7 @@ import { formatNumber } from "@/lib/i18n/format";
 
 import { BroadcastComposer, Stepper } from "./broadcast-composer";
 import { Pick } from "./controls";
-import { checksOf, type Draft, readyToSend, type StepId, steps, testable } from "./draft";
+import { checksOf, type Draft, defaultSender, readyToSend, type StepId, steps, testable } from "./draft";
 import { channelLook, reachNoun, roomName } from "./looks";
 import { Frame } from "./page-frame";
 import { useCustomerRooms, useEmailAddresses, useNames } from "./sources";
@@ -30,8 +30,8 @@ import { useBroadcastActions } from "./use-actions";
 import { useDraft } from "./use-draft";
 
 /*
- * useDefaultAddress starts an email draft on the workspace's default
- * address, once, when it has none.
+ * useDefaultAddress starts an email draft on an address it can send
+ * from, once, when it has none.
  */
 function useDefaultAddress(workspace: string, broadcast: Broadcast, draft: Draft, change: (c: Partial<Draft>) => void) {
   const email = broadcast.channel === "email";
@@ -43,7 +43,7 @@ function useDefaultAddress(workspace: string, broadcast: Broadcast, draft: Draft
       return;
     }
     done.current = true;
-    const chosen = addresses.find((address) => address.is_default) ?? addresses[0];
+    const chosen = defaultSender(addresses);
     if (chosen) {
       change({ email_address_id: chosen.id });
     }
