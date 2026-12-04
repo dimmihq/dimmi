@@ -119,7 +119,7 @@ place, since dimmi confirms the subscription itself when it arrives:
 
 ```bash
 aws sns subscribe --region $REGION --topic-arn $TOPIC --protocol https \
-  --notification-endpoint https://$APP/webhooks/ses/inbound
+  --notification-endpoint https://$APP/webhooks/mailbox/ses/inbound
 aws sns list-subscriptions-by-topic --region $REGION --topic-arn $TOPIC   # not PendingConfirmation
 ```
 
@@ -148,7 +148,7 @@ Subscribe dimmi to this topic too, after step 5:
 
 ```bash
 aws sns subscribe --region $REGION --topic-arn $EVENTS --protocol https \
-  --notification-endpoint https://$APP/webhooks/ses/events
+  --notification-endpoint https://$APP/webhooks/mail/customer/events
 ```
 
 ## 4. An IAM user for dimmi
@@ -200,8 +200,8 @@ DIMMI_FILESYSTEMS__DISKS__SES_INBOUND__BUCKET=$BUCKET
 DIMMI_FILESYSTEMS__DISKS__SES_INBOUND__REGION=$REGION
 DIMMI_FILESYSTEMS__DISKS__SES_INBOUND__ACCESS_KEY_ID=AKIA...
 DIMMI_FILESYSTEMS__DISKS__SES_INBOUND__SECRET_ACCESS_KEY=...
-DIMMI_CHANNELS__EMAIL__SENDING__SES__CONFIGURATION_SET=dimmi-customer
-DIMMI_CHANNELS__EMAIL__SENDING__SES__EVENTS_TOPIC_ARN=$EVENTS
+DIMMI_MAIL__MAILERS__CUSTOMER__CONFIGURATION_SET=dimmi-customer
+DIMMI_MAIL__MAILERS__CUSTOMER__EVENTS_TOPIC_ARNS=$EVENTS
 EOF
 ```
 

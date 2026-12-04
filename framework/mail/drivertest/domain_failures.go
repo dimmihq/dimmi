@@ -42,7 +42,7 @@ func (c domainContract) operations() map[string]operation {
 	return map[string]operation{
 		"create": {
 			call: func(ctx context.Context, m mail.DomainManager) error {
-				_, err := m.CreateDomain(ctx, "example.com")
+				_, err := m.CreateDomain(ctx, "example.com", mail.CreateDomainOptions{})
 
 				return err
 			},

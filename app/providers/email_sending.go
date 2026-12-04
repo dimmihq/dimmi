@@ -4,23 +4,20 @@
 |--------------------------------------------------------------------------
 |
 | Sending domains are set up with whoever sends the install's customer
-| mail. SES sets them up through its identities, in the region and
-| account of the customer-stream mailer; a provider with a domain API
-| through that API, once the operator gave it a token; any other driver
-| is set up by hand and listed in configuration. Due checks are queued
-| every minute.
+| mail, asked of the customer mailer itself: a mailer with a domain API
+| sets them up through it, a relay that signs each message gets a key of
+| ours per domain, and any other provider is set up by hand and listed
+| in configuration. Due checks are queued every minute.
 |
 */
 
 package providers
 
 import (
-	"context"
 	"errors"
-	"sync"
+	"fmt"
 
 	"github.com/dimmihq/dimmi/framework/mail"
-	maildomains "github.com/dimmihq/dimmi/framework/mail/domains"
 	"github.com/dimmihq/dimmi/framework/queue"
 
 	"github.com/dimmihq/dimmi/app"
@@ -29,7 +26,6 @@ import (
 	appbroadcasting "github.com/dimmihq/dimmi/app/broadcasting"
 	"github.com/dimmihq/dimmi/app/jobs"
 	appmail "github.com/dimmihq/dimmi/app/mail"
-	"github.com/dimmihq/dimmi/config"
 )
 
 /*
@@ -38,12 +34,18 @@ and broadcasts their changes.
 */
 func bootEmailSending(a *app.App) error {
 	cfg := a.Config.Channels.Email
-	domains := &email.Domains{
-		DB: a.DB, Clock: a.Clock, Events: a.Events, Keys: a.Keys, DNS: a.DNS, Driver: customerTransport(a),
-		Mailer: customerSection(a), Config: cfg, Edition: a.Config.App.Edition,
+
+	sender, err := a.Mail.Mailer(cfg.Mailer)
+	if err != nil {
+		return fmt.Errorf("customer mailer: %w", err)
 	}
 
-	domains.Provider, domains.Region = domainProvider(a, domains.Driver, cfg.Sending)
+	domains := &email.Domains{
+		DB: a.DB, Clock: a.Clock, Events: a.Events, Keys: a.Keys, DNS: a.DNS, Driver: customerTransport(a),
+		Mailer: customerSection(a), Sender: sender, Provider: domainProvider(sender), Relay: signsMessages(sender),
+		Delivers: delivers(sender), Config: cfg, Edition: a.Config.App.Edition,
+	}
+
 	a.EmailDomains = domains
 	a.Actions.SendEmailMessage.Senders = domains
 
@@ -67,60 +69,35 @@ func bootEmailSending(a *app.App) error {
 }
 
 /*
-domainProvider returns the provider side of domains for the driver, and
-the SES region return paths point at. A provider without a domain API,
-or without a token for it, has none.
+domainProvider returns the provider side of domains for the mailer: nil
+when it has no domain API, or its configuration gives none, and domains
+are set up by hand.
 */
-func domainProvider(a *app.App, driver string, cfg config.EmailSendingConfig) (email.DomainProvider, string) {
-	if driver == "ses" {
-		section := customerSection(a)
-		region := section.String("region")
-
-		return &email.SESDomains{
-			DB: a.DB, Clock: a.Clock, Connect: sesConnector(a), TenantPerWorkspace: cfg.SES.TenantPerWorkspace,
-			Account: cfg.SES.AccountID, Region: region,
-		}, region
-	}
-
-	opts := map[string]config.EmailProviderConfig{
-		"postmark": cfg.Postmark, "resend": cfg.Resend, "mailgun": cfg.Mailgun, "sendgrid": cfg.SendGrid,
-	}[driver]
-
-	manager, err := maildomains.For(a.HTTP, driver, mail.DomainOptions{
-		Token: opts.DomainAPIToken, Endpoint: opts.Endpoint,
-	})
+func domainProvider(mailer mail.Mailer) *email.ProviderDomains {
+	manager, err := mail.DomainsOf(mailer)
 	if err != nil {
-		return nil, ""
+		return nil
 	}
 
-	return &email.APIDomains{Manager: manager}, ""
+	return &email.ProviderDomains{Manager: manager}
 }
 
 /*
-sesConnector builds the SES identities API once, on first use, from the
-customer-stream mailer's AWS account.
+signsMessages reports whether the mailer signs each message with the key
+the message carries.
 */
-func sesConnector(a *app.App) func(ctx context.Context) (email.SESIdentities, error) {
-	var (
-		mu         sync.Mutex
-		identities email.SESIdentities
-	)
+func signsMessages(mailer mail.Mailer) bool {
+	signer, ok := mailer.(mail.MessageSigner)
 
-	return func(ctx context.Context) (email.SESIdentities, error) {
-		mu.Lock()
-		defer mu.Unlock()
+	return ok && signer.SignsMessages()
+}
 
-		if identities != nil {
-			return identities, nil
-		}
+/*
+delivers reports whether the mailer sends mail at all, rather than only
+writing it down.
+*/
+func delivers(mailer mail.Mailer) bool {
+	discarder, ok := mailer.(mail.Discarder)
 
-		built, err := maildomains.Identities(context.WithoutCancel(ctx), a.HTTP, customerSection(a))
-		if err != nil {
-			return nil, err
-		}
-
-		identities = built
-
-		return identities, nil
-	}
+	return !ok || !discarder.DiscardsMail()
 }

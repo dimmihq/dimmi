@@ -114,8 +114,20 @@ patches:
       - op: add
         path: /data/DIMMI_MAIL__MAILERS__CUSTOMER__CONFIGURATION_SET
         value: dimmi-customer-production
+      # Every workspace's domains join a tenant of their own. The account id
+      # that names them, and the events topic the customer mailer accepts
+      # (DIMMI_MAIL__MAILERS__CUSTOMER__EVENTS_TOPIC_ARNS), live in dimmi-secrets.
       - op: add
-        path: /data/DIMMI_CHANNELS__EMAIL__SENDING__SES__BROADCAST_CONFIGURATION_SET
+        path: /data/DIMMI_MAIL__MAILERS__CUSTOMER__TENANTS
+        value: "true"
+      - op: add
+        path: /data/DIMMI_MAIL__MAILERS__BROADCAST__DRIVER
+        value: ses
+      - op: add
+        path: /data/DIMMI_MAIL__MAILERS__BROADCAST__REGION
+        value: eu-central-1
+      - op: add
+        path: /data/DIMMI_MAIL__MAILERS__BROADCAST__CONFIGURATION_SET
         value: dimmi-broadcast-production
       - op: add
         path: /data/DIMMI_MAILBOX__DEFAULT

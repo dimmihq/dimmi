@@ -17,7 +17,6 @@
 package email
 
 import (
-	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -51,7 +50,8 @@ var (
 )
 
 /*
-SendBroadcastEmail sends broadcast emails from a connected address.
+SendBroadcastEmail sends broadcast emails from a connected address,
+through the named Mailer, whose driver Transport records.
 */
 type SendBroadcastEmail struct {
 	DB        *database.DB
@@ -61,6 +61,7 @@ type SendBroadcastEmail struct {
 	Senders   *Domains
 	Stamps    inbound.Stamps
 	Transport string
+	Mailer    string
 
 	Reputation *Reputation
 }
@@ -204,8 +205,6 @@ func (a *SendBroadcastEmail) prepare(ctx context.Context, q *models.Queries, in 
 	message.Headers["List-Unsubscribe-Post"] = "List-Unsubscribe=One-Click"
 	message.Headers["Precedence"] = "bulk"
 	message.Tags = map[string]string{"stream": "customer", "kind": string(enums.OutboundEmailKindBroadcast)}
-	ses := a.Config.Sending.SES
-	message.ConfigurationSet = cmp.Or(ses.BroadcastConfigurationSet, ses.ConfigurationSet)
 
 	if previous.ID != ids.Nil() {
 		return previous, message, q.StartOutboundEmailAttempt(ctx, models.StartOutboundEmailAttemptParams{
@@ -235,7 +234,7 @@ func (a *SendBroadcastEmail) deliver(ctx context.Context, row models.OutboundEma
 ) (BroadcastSent, error) {
 	sent := BroadcastSent{MessageIDHeader: row.MessageIDHeader, OutboundEmailID: row.ID}
 
-	mailer, err := a.Mail.Mailer(a.Config.Mailer)
+	mailer, err := a.Mail.Mailer(a.Mailer)
 	if err != nil {
 		return sent, &contracts.SendError{
 			Code: "no_sender_available", Message: err.Error(), Err: contracts.ErrPermanent,

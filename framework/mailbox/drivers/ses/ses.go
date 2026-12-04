@@ -263,3 +263,11 @@ func verdict(status string) mailbox.Verdict {
 		return ""
 	}
 }
+
+/*
+MXHosts returns the host suffix of the mail servers SES receives
+on, which the inbound domain's MX points at.
+*/
+func (s *Source) MXHosts() []string {
+	return []string{"amazonaws.com"}
+}

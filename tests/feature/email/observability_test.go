@@ -12,6 +12,11 @@ import (
 	"github.com/dimmihq/dimmi/tests"
 )
 
+/*
+postmarkPath is the webhook of the postmark source.
+*/
+const postmarkPath = "/webhooks/mailbox/postmark/inbound"
+
 func TestInboundMetrics(t *testing.T) {
 	t.Parallel()
 
@@ -28,8 +33,8 @@ func TestInboundMetrics(t *testing.T) {
 		raw, address := inboundRaw(tc)
 		client := tc.Client().WithHeader("Authorization", basicAuth("secret"))
 
-		client.Send("POST", "/webhooks/postmark/inbound", postmarkPost(t, raw, address)).AssertOK()
-		client.Send("POST", "/webhooks/postmark/inbound", postmarkPost(t, raw, "ghost@"+inboundDomain)).AssertOK()
+		client.Send("POST", postmarkPath, postmarkPost(t, raw, address)).AssertOK()
+		client.Send("POST", postmarkPath, postmarkPost(t, raw, "ghost@"+inboundDomain)).AssertOK()
 		tc.Drain()
 
 		body := string(testkit.NewClient(t, tc.App.Telemetry.MetricsHandler()).Send("GET", "/", nil).AssertOK().Body)
@@ -83,10 +88,10 @@ func TestInboundLogs(t *testing.T) {
 		raw, address := inboundRaw(tc)
 		client := tc.Client().WithHeader("Authorization", basicAuth("secret"))
 
-		client.Send("POST", "/webhooks/postmark/inbound", postmarkPost(t, raw, address)).AssertOK()
-		client.Send("POST", "/webhooks/postmark/inbound", []byte(`{"MessageID":"x","OriginalRecipient":"`+address+`"}`))
+		client.Send("POST", postmarkPath, postmarkPost(t, raw, address)).AssertOK()
+		client.Send("POST", postmarkPath, []byte(`{"MessageID":"x","OriginalRecipient":"`+address+`"}`))
 		tc.Client().WithHeader("Authorization", basicAuth("wrong")).
-			Send("POST", "/webhooks/postmark/inbound", postmarkPost(t, raw, address))
+			Send("POST", postmarkPath, postmarkPost(t, raw, address))
 		tc.Drain()
 
 		written := logs.String()

@@ -10,9 +10,10 @@
 | customer stream, kept apart from the install's own account mail.
 |
 | The cloud receives on its own inbound domain; a self-hosted install
-| sets one only once it has a provider receiving for it. The test source
-| takes raw messages over HTTP for end-to-end runs and is refused
-| without its shared secret.
+| sets one only once it has a provider receiving for it. Each enabled
+| inbound driver names a mailbox source in the mailbox configuration.
+| The test source takes raw messages over HTTP for end-to-end runs and
+| is refused without its shared secret.
 |
 */
 
@@ -26,27 +27,10 @@ import (
 )
 
 /*
-Inbound sources an install may enable.
+InboundSourceTest is the inbound source of end-to-end runs, which takes
+raw messages over HTTP and has no mailbox source of its own.
 */
-const (
-	InboundSourceSES        = "ses"
-	InboundSourcePostmark   = "postmark"
-	InboundSourceMailgun    = "mailgun"
-	InboundSourceSendGrid   = "sendgrid"
-	InboundSourceResend     = "resend"
-	InboundSourceCloudflare = "cloudflare"
-	InboundSourceTest       = "test"
-)
-
-/*
-InboundSources returns every source an install may enable.
-*/
-func InboundSources() []string {
-	return []string{
-		InboundSourceSES, InboundSourcePostmark, InboundSourceMailgun, InboundSourceSendGrid, InboundSourceResend,
-		InboundSourceCloudflare, InboundSourceTest,
-	}
-}
+const InboundSourceTest = "test"
 
 /*
 cloudInboundDomain is the domain the cloud receives mail on.
@@ -74,11 +58,14 @@ install receives no mail. DefaultSenderDomain is the domain replies come
 from while a workspace has no verified domain of its own; it defaults to
 the inbound domain. Mailer names the mailer of the customer stream; a
 name the mail configuration lacks falls back to its default mailer.
+BroadcastMailer names the mailer broadcasts and series send through; a
+name the mail configuration lacks falls back to the customer stream's.
 */
 type EmailConfig struct {
 	InboundDomain       string              `koanf:"inbound_domain"`
 	DefaultSenderDomain string              `koanf:"default_sender_domain"`
 	Mailer              string              `default:"customer"        koanf:"mailer"`
+	BroadcastMailer     string              `default:"broadcast"       koanf:"broadcast_mailer"`
 	Inbound             EmailInboundConfig  `koanf:"inbound"`
 	Outbound            EmailOutboundConfig `koanf:"outbound"`
 	Sending             EmailSendingConfig  `koanf:"sending"`
@@ -87,7 +74,8 @@ type EmailConfig struct {
 /*
 EmailInboundConfig configures received mail.
 
-Drivers lists the enabled inbound sources; TestSecret is the bearer
+Drivers lists the enabled inbound sources, each the name of a mailbox
+source or the test source; TestSecret is the bearer
 secret the test source requires. MaxMessageBytes is the largest message
 parsed whole, MaxAttachments and MaxAttachmentBytes bound the files kept
 from one message. RawDisk names the disk raw messages are kept on, the
@@ -137,16 +125,12 @@ func (c EmailConfig) SourceEnabled(source string) bool {
 
 /*
 settle fills the defaults that depend on the edition: the cloud
-receives on its own domain through SES.
+receives on its own domain.
 */
 func (c *ChannelsConfig) settle(edition Edition) {
 	email := &c.Email
 	if edition == EditionCloud && email.InboundDomain == "" {
 		email.InboundDomain = cloudInboundDomain
-	}
-
-	if edition == EditionCloud && len(email.Inbound.Drivers) == 0 {
-		email.Inbound.Drivers = []string{InboundSourceSES}
 	}
 
 	email.Sending.settle(edition)
@@ -162,16 +146,12 @@ check reports the first channel setting that cannot work.
 */
 func (c *ChannelsConfig) check() error {
 	email := c.Email
-	unknown := slices.ContainsFunc(email.Inbound.Drivers, func(s string) bool {
-		return !slices.Contains(InboundSources(), s)
-	})
 
 	problems := []struct {
 		found bool
 		key   string
 	}{
 		{email.InboundDomain != "" && !hostname(email.InboundDomain), "channels.email.inbound_domain"},
-		{unknown, "channels.email.inbound.drivers"},
 		{
 			email.SourceEnabled(InboundSourceTest) && email.Inbound.TestSecret == "",
 			"channels.email.inbound.test_secret",

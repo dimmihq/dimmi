@@ -35,7 +35,7 @@ func published(spec dns.Spec) *fdns.Fake {
 	zone := fdns.NewFake()
 	txt := map[string][]string{}
 
-	for _, record := range dns.Expected(spec) {
+	for _, record := range expected(spec) {
 		switch record.Type {
 		case dns.TypeCNAME:
 			zone.Set(record.Host, fdns.Records{CNAME: record.Value}).Set(record.Value, target())
@@ -64,11 +64,11 @@ func target() fdns.Records {
 mxOf keeps the return path's mail server when its text is set too.
 */
 func mxOf(spec dns.Spec, host string) []fdns.MX {
-	if host != spec.MailFrom {
+	if spec.Relay || host != bounceHost {
 		return nil
 	}
 
-	return []fdns.MX{{Host: "feedback-smtp." + spec.Region + ".amazonses.com", Pref: 10}}
+	return []fdns.MX{{Host: "feedback-smtp.eu-west-1.amazonses.com", Pref: 10}}
 }
 
 /*
@@ -79,7 +79,7 @@ func check(t *testing.T, spec dns.Spec, others []string, resolvers ...fdns.Resol
 
 	checker := dns.Checker{Resolvers: resolvers}
 
-	return checker.Check(t.Context(), spec, dns.Expected(spec), others)
+	return checker.Check(t.Context(), spec, expected(spec), others)
 }
 
 /*
@@ -108,9 +108,9 @@ func TestChecker(t *testing.T) {
 
 	t.Run("verifies every record both resolvers see", func(t *testing.T) {
 		t.Parallel()
-		zone := published(sesSpec())
+		zone := published(providerSpec())
 
-		got := check(t, sesSpec(), nil, zone, zone)
+		got := check(t, providerSpec(), nil, zone, zone)
 
 		for _, record := range got.Records {
 			assert.Equal(t, dns.StatusVerified, record.Status, record.Host)
@@ -124,7 +124,7 @@ func TestChecker(t *testing.T) {
 	t.Run("calls a record one resolver lacks propagating", func(t *testing.T) {
 		t.Parallel()
 
-		got := check(t, sesSpec(), nil, published(sesSpec()), fdns.NewFake())
+		got := check(t, providerSpec(), nil, published(providerSpec()), fdns.NewFake())
 
 		assert.Equal(t, dns.StatusPropagating, statusOf(got, dns.PurposeOwnership).Status)
 		assert.False(t, got.Passing(dns.PurposeOwnership))
@@ -135,7 +135,7 @@ func TestChecker(t *testing.T) {
 		t.Parallel()
 		zone := fdns.NewFake().Set("_dimmi-verification.acme.test", fdns.Records{TXT: []string{"dimmi-verification=x"}})
 
-		got := check(t, sesSpec(), nil, zone)
+		got := check(t, providerSpec(), nil, zone)
 
 		ownership := statusOf(got, dns.PurposeOwnership)
 		assert.Equal(t, dns.StatusMismatch, ownership.Status)
@@ -146,11 +146,11 @@ func TestChecker(t *testing.T) {
 	t.Run("says nothing about a domain no resolver could read", func(t *testing.T) {
 		t.Parallel()
 
-		got := check(t, sesSpec(), nil, broken{}, broken{})
+		got := check(t, providerSpec(), nil, broken{}, broken{})
 
 		assert.True(t, got.Unreachable())
 		assert.Equal(t, dns.StatusError, statusOf(got, dns.PurposeDKIM).Status)
-		assert.Equal(t, dns.StatusError, check(t, sesSpec(), nil).Records[0].Status)
+		assert.Equal(t, dns.StatusError, check(t, providerSpec(), nil).Records[0].Status)
 	})
 
 	t.Run("ignores quotes, case and spacing hosts add to text", func(t *testing.T) {
@@ -159,18 +159,9 @@ func TestChecker(t *testing.T) {
 			TXT: []string{`"Dimmi-Verification=TOK"`, "google-site-verification=x"},
 		})
 
-		got := check(t, sesSpec(), nil, zone)
+		got := check(t, providerSpec(), nil, zone)
 
 		assert.Equal(t, dns.StatusVerified, statusOf(got, dns.PurposeOwnership).Status)
-	})
-
-	t.Run("keeps guidance as guidance whatever is found", func(t *testing.T) {
-		t.Parallel()
-		spec := dns.Spec{Domain: "acme.test", OwnershipToken: "tok", Driver: dns.DriverPostmark}
-
-		got := check(t, spec, nil, published(spec))
-
-		assert.Equal(t, dns.StatusInfo, statusOf(got, dns.PurposeReturnPath).Status)
 	})
 
 	t.Run("accepts any one spf record holding the relay include", func(t *testing.T) {
@@ -188,7 +179,7 @@ func TestChecker(t *testing.T) {
 		t.Parallel()
 		zone := fdns.NewFake().Set("t1._domainkey.acme.test", fdns.Records{TXT: []string{"v=DKIM1"}})
 
-		got := check(t, sesSpec(), nil, zone)
+		got := check(t, providerSpec(), nil, zone)
 
 		assert.Equal(t, dns.StatusMissing, statusOf(got, dns.PurposeDKIM).Status)
 	})
@@ -205,7 +196,7 @@ func TestMistakes(t *testing.T) {
 			Set("t1.dkim.amazonses.com", target()).
 			Set("bounce.acme.test.acme.test", fdns.Records{MX: []fdns.MX{{Host: "x", Pref: 1}}})
 
-		got := check(t, sesSpec(), nil, zone)
+		got := check(t, providerSpec(), nil, zone)
 
 		doubled := slices.DeleteFunc(slices.Clone(got.Warnings), func(w dns.Warning) bool {
 			return w.Code != dns.WarningDoubledDomain
@@ -220,7 +211,7 @@ func TestMistakes(t *testing.T) {
 			Addrs: []netip.Addr{netip.MustParseAddr("104.16.1.1")},
 		})
 
-		assert.Contains(t, codes(check(t, sesSpec(), nil, zone)), dns.WarningCloudflareProxied)
+		assert.Contains(t, codes(check(t, providerSpec(), nil, zone)), dns.WarningCloudflareProxied)
 	})
 
 	t.Run("finds text where an alias belongs and an alias where text belongs", func(t *testing.T) {
@@ -230,7 +221,7 @@ func TestMistakes(t *testing.T) {
 			Set("dimmi202611._domainkey.acme.test", fdns.Records{CNAME: "elsewhere.test"}).
 			Set("elsewhere.test", target())
 
-		assert.Contains(t, codes(check(t, sesSpec(), nil, zone)), dns.WarningWrongRecordType)
+		assert.Contains(t, codes(check(t, providerSpec(), nil, zone)), dns.WarningWrongRecordType)
 		assert.Contains(t, codes(check(t, relaySpec(), nil, zone)), dns.WarningWrongRecordType)
 	})
 
@@ -239,7 +230,7 @@ func TestMistakes(t *testing.T) {
 		zone := fdns.NewFake().Set("_dimmi-verification.acme.test", fdns.Records{CNAME: "other.test"}).
 			Set("other.test", target())
 
-		assert.Contains(t, codes(check(t, sesSpec(), nil, zone)), dns.WarningCNAMEWithOthers)
+		assert.Contains(t, codes(check(t, providerSpec(), nil, zone)), dns.WarningCNAMEWithOthers)
 	})
 
 	t.Run("finds the token of another workspace", func(t *testing.T) {
@@ -248,15 +239,15 @@ func TestMistakes(t *testing.T) {
 			TXT: []string{"dimmi-verification=theirs"},
 		})
 
-		assert.Contains(t, codes(check(t, sesSpec(), []string{"theirs"}, zone)), dns.WarningOtherToken)
-		assert.NotContains(t, codes(check(t, sesSpec(), nil, zone)), dns.WarningOtherToken)
+		assert.Contains(t, codes(check(t, providerSpec(), []string{"theirs"}, zone)), dns.WarningOtherToken)
+		assert.NotContains(t, codes(check(t, providerSpec(), nil, zone)), dns.WarningOtherToken)
 	})
 
 	t.Run("offers another return path name when one has its own mail server", func(t *testing.T) {
 		t.Parallel()
 		zone := fdns.NewFake().Set("bounce.acme.test", fdns.Records{MX: []fdns.MX{{Host: "mx.acme.test", Pref: 5}}})
 
-		got := check(t, sesSpec(), nil, zone)
+		got := check(t, providerSpec(), nil, zone)
 
 		index := slices.IndexFunc(got.Warnings, func(w dns.Warning) bool { return w.Code == dns.WarningMXConflict })
 		require.GreaterOrEqual(t, index, 0)
@@ -272,7 +263,7 @@ func TestMistakes(t *testing.T) {
 		index := slices.IndexFunc(got.Warnings, func(w dns.Warning) bool { return w.Code == dns.WarningDuplicateSPF })
 		require.GreaterOrEqual(t, index, 0)
 		assert.Equal(t, "v=spf1 mx include:spf.relay.test ~all", got.Warnings[index].Value)
-		assert.Contains(t, codes(check(t, sesSpec(), nil, zone)), dns.WarningDuplicateSPF)
+		assert.Contains(t, codes(check(t, providerSpec(), nil, zone)), dns.WarningDuplicateSPF)
 	})
 
 	t.Run("asks for the relay include in the spf record", func(t *testing.T) {
@@ -281,7 +272,7 @@ func TestMistakes(t *testing.T) {
 
 		assert.Contains(t, codes(check(t, relaySpec(), nil, withSPF)), dns.WarningSPFMissingInclude)
 		assert.Contains(t, codes(check(t, relaySpec(), nil, fdns.NewFake())), dns.WarningSPFMissingInclude)
-		assert.NotContains(t, codes(check(t, sesSpec(), nil, fdns.NewFake())), dns.WarningSPFMissingInclude)
+		assert.NotContains(t, codes(check(t, providerSpec(), nil, fdns.NewFake())), dns.WarningSPFMissingInclude)
 	})
 
 	t.Run("counts spf lookups through includes", func(t *testing.T) {
@@ -302,17 +293,17 @@ func TestMistakes(t *testing.T) {
 		other := fdns.NewFake().Set("_dmarc.acme.test", fdns.Records{TXT: []string{"something else"}})
 		reject := fdns.NewFake().Set("_dmarc.acme.test", fdns.Records{TXT: []string{"v=DMARC1; p=reject"}})
 
-		assert.Contains(t, codes(check(t, sesSpec(), nil, none)), dns.WarningDMARCMissing)
-		assert.Contains(t, codes(check(t, sesSpec(), nil, other)), dns.WarningDMARCMissing)
-		assert.Contains(t, codes(check(t, sesSpec(), nil, two)), dns.WarningDMARCMultiple)
-		assert.Contains(t, codes(check(t, sesSpec(), nil, reject)), dns.WarningDMARCReject)
-		assert.NotContains(t, codes(check(t, sesSpec(), nil, broken{})), dns.WarningDMARCMissing)
+		assert.Contains(t, codes(check(t, providerSpec(), nil, none)), dns.WarningDMARCMissing)
+		assert.Contains(t, codes(check(t, providerSpec(), nil, other)), dns.WarningDMARCMissing)
+		assert.Contains(t, codes(check(t, providerSpec(), nil, two)), dns.WarningDMARCMultiple)
+		assert.Contains(t, codes(check(t, providerSpec(), nil, reject)), dns.WarningDMARCReject)
+		assert.NotContains(t, codes(check(t, providerSpec(), nil, broken{})), dns.WarningDMARCMissing)
 	})
 
 	t.Run("finds nothing without a resolver to ask", func(t *testing.T) {
 		t.Parallel()
 
-		assert.Empty(t, check(t, sesSpec(), nil).Warnings)
+		assert.Empty(t, check(t, providerSpec(), nil).Warnings)
 	})
 
 	t.Run("lists a code for every mistake", func(t *testing.T) {

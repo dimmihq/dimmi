@@ -5,7 +5,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/dimmihq/dimmi/framework/aws/sns/snstest"
@@ -37,13 +36,21 @@ type snsSigner struct {
 }
 
 /*
-sesCase boots the application accepting SES events from the test
-topic, with pause rates on, and returns what signs for that topic.
+sesCase boots the application with the customer stream on SES, its
+mailer accepting events from the test topic, with pause rates on and
+mail kept in the outbox, and returns what signs for that topic.
 */
 func sesCase(t *testing.T) (*tests.TestCase, snsSigner) {
 	t.Helper()
 
-	tc, _ := emailCase(t, tests.WithEnv("DIMMI_CHANNELS__EMAIL__SENDING__SES__EVENTS_TOPIC_ARN="+eventsTopic))
+	tc, _ := emailCase(t, tests.WithEnv(
+		"DIMMI_MAIL__MAILERS__CUSTOMER__DRIVER=ses",
+		"DIMMI_MAIL__MAILERS__CUSTOMER__REGION=us-east-2",
+		"DIMMI_MAIL__MAILERS__CUSTOMER__ACCESS_KEY_ID=AKID",
+		"DIMMI_MAIL__MAILERS__CUSTOMER__SECRET_ACCESS_KEY=secret",
+		"DIMMI_MAIL__MAILERS__CUSTOMER__EVENTS_TOPIC_ARNS="+eventsTopic,
+	))
+	tc.Mail()
 	judged(tc)
 
 	signer := snstest.New(t)
@@ -54,12 +61,17 @@ func sesCase(t *testing.T) (*tests.TestCase, snsSigner) {
 }
 
 /*
+eventsPath is the customer mailer's events webhook.
+*/
+const eventsPath = "/webhooks/mail/customer/events"
+
+/*
 post posts the body to the events webhook and runs what it queues.
 */
 func (s snsSigner) post(body []byte) *testkit.Response {
 	s.tc.T.Helper()
 
-	res := s.tc.Client().Send("POST", "/webhooks/ses/events", body)
+	res := s.tc.Client().Send("POST", eventsPath, body)
 	s.tc.Drain()
 
 	return res
@@ -221,7 +233,7 @@ func TestSESEvents(t *testing.T) {
 		sns.post([]byte(tampered)).AssertStatus(401)
 		sns.notify("arn:aws:sns:us-east-2:999999999999:someone-else", sesBounce(providerID, "Permanent", customer)).
 			AssertStatus(401)
-		tc.Client().Send("POST", "/webhooks/ses/events", message).AssertStatus(401)
+		tc.Client().Send("POST", eventsPath, message).AssertStatus(401)
 
 		tc.Table("email_suppressions").AssertCount(0)
 		tc.Table("outbound_emails").AssertHas(map[string]any{"provider_message_id": providerID, "status": "sent"})
@@ -269,37 +281,10 @@ func TestSESEvents(t *testing.T) {
 		sns.http.AssertSent(t, func(r httpclienttest.SentRequest) bool { return r.URL.String() == snsSubscribe })
 	})
 
-	t.Run("answers not found on an install that named no events topic", func(t *testing.T) {
+	t.Run("has no events webhook for a mailer that named no events topic", func(t *testing.T) {
 		t.Parallel()
 		tc, _ := emailCase(t)
 
-		tc.Client().Send("POST", "/webhooks/ses/events", []byte(`{}`)).AssertNotFound()
-	})
-}
-
-func TestSESConfigurationSet(t *testing.T) {
-	t.Parallel()
-
-	t.Run("customer mail carries the configured set, and the mailer's own when none is", func(t *testing.T) {
-		t.Parallel()
-		tc, _ := emailCase(t, tests.WithEnv("DIMMI_CHANNELS__EMAIL__SENDING__SES__CONFIGURATION_SET=dimmi-events"))
-		outbox := tc.Mail()
-		customer := unique("set")
-
-		_, err := send(tc, memberReply(tc, startConversation(tc, defaultAddress(tc), customer), customer))
-		require.NoError(t, err)
-
-		sent := outbox.Sent()
-		require.NotEmpty(t, sent)
-		assert.Equal(t, "dimmi-events", sent[len(sent)-1].Message.ConfigurationSet)
-
-		plain, _ := emailCase(t)
-		box := plain.Mail()
-		_, err = send(plain, memberReply(plain, startConversation(plain, defaultAddress(plain), customer), customer))
-		require.NoError(t, err)
-
-		sent = box.Sent()
-		require.NotEmpty(t, sent)
-		assert.Empty(t, sent[len(sent)-1].Message.ConfigurationSet)
+		tc.Client().Send("POST", eventsPath, []byte(`{}`)).AssertNotFound()
 	})
 }

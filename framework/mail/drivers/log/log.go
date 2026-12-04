@@ -185,3 +185,11 @@ func links(msg mail.Message) []string {
 
 	return found
 }
+
+/*
+DiscardsMail reports that the mailer delivers nothing: it only writes
+mail to the log.
+*/
+func (m *Mailer) DiscardsMail() bool {
+	return true
+}

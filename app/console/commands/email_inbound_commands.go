@@ -120,37 +120,38 @@ func (c EmailCloudflareWorkerCommand) Handle(
 }
 
 /*
-EmailResendBackfillCommand feeds through the mail Resend received.
+EmailInboundBackfillCommand feeds through the mail the enabled sources
+kept.
 */
-type EmailResendBackfillCommand struct {
+type EmailInboundBackfillCommand struct {
 	App *app.App
 }
 
 /*
-Name returns email:resend-backfill.
+Name returns email:inbound-backfill.
 */
-func (c EmailResendBackfillCommand) Name() string {
-	return "email:resend-backfill"
+func (c EmailInboundBackfillCommand) Name() string {
+	return "email:inbound-backfill"
 }
 
 /*
 Description says what the command does.
 */
-func (c EmailResendBackfillCommand) Description() string {
-	return "Feed through the mail Resend received since a date"
+func (c EmailInboundBackfillCommand) Description() string {
+	return "Feed through the mail the receiving providers kept since a date"
 }
 
 /*
 Flags declares the date to start from.
 */
-func (c EmailResendBackfillCommand) Flags(flags *console.Flags) {
+func (c EmailInboundBackfillCommand) Flags(flags *console.Flags) {
 	flags.String("since", "", "the date to start from, as 2026-11-01")
 }
 
 /*
-Handle walks Resend's mail and says how many it handed over.
+Handle walks the kept mail and says how many it handed over.
 */
-func (c EmailResendBackfillCommand) Handle(
+func (c EmailInboundBackfillCommand) Handle(
 	ctx context.Context, _ *foundation.Application, in *console.Input, out *console.Output,
 ) error {
 	since, err := time.Parse(time.DateOnly, strings.TrimSpace(in.String("since")))
@@ -158,7 +159,7 @@ func (c EmailResendBackfillCommand) Handle(
 		return fmt.Errorf("--since must be a date such as 2026-11-01: %w", err)
 	}
 
-	count, err := c.App.Actions.BackfillResend.Handle(ctx, since)
+	count, err := c.App.Actions.BackfillInbound.Handle(ctx, since)
 	if err != nil {
 		return err
 	}

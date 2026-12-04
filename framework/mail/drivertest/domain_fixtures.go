@@ -62,7 +62,7 @@ func PostmarkDomains() DomainAPI {
 	unverified := answer(domain(true, false, false))
 
 	return DomainAPI{
-		ID: "36736",
+		ID: "36736", Status: "pending",
 		Records: []mail.DomainRecord{
 			{Purpose: mail.PurposeDKIM, Type: "TXT", Host: host, Value: dkimKey},
 			{Purpose: mail.PurposeReturnPath, Type: "CNAME", Host: bounce, Value: "pm.mtasv.net"},
@@ -106,7 +106,7 @@ func ResendDomains() DomainAPI {
 	unverified := answer(domain("not_started"))
 
 	return DomainAPI{
-		ID: id,
+		ID: id, Status: "not_started",
 		Records: []mail.DomainRecord{
 			{Purpose: mail.PurposeDKIM, Type: "TXT", Host: "resend._domainkey.example.com", Value: dkimKey},
 			{Purpose: mail.PurposeMX, Type: "MX", Host: "send.example.com", Value: bounce, Priority: 10},
@@ -152,7 +152,7 @@ func MailgunDomains() DomainAPI {
 	updated := answer(`{"message":"Domain tracking settings have been updated"}`)
 
 	return DomainAPI{
-		ID: name,
+		ID: name, Status: "unverified",
 		Records: []mail.DomainRecord{
 			{Purpose: mail.PurposeSPF, Type: "TXT", Host: name, Value: spf},
 			{Purpose: mail.PurposeDKIM, Type: "TXT", Host: "k1._domainkey.example.com", Value: dkimKey},
@@ -200,7 +200,7 @@ func SendGridDomains() DomainAPI {
 		`"dkim1":{"valid":true,"reason":null},"dkim2":{"valid":true,"reason":null}}}`
 
 	return DomainAPI{
-		ID: "45373692",
+		ID: "45373692", Status: "pending",
 		Records: []mail.DomainRecord{
 			{Purpose: mail.PurposeReturnPath, Type: "CNAME", Host: "em123.example.com", Value: mailC},
 			{Purpose: mail.PurposeDKIM, Type: "CNAME", Host: "s1._domainkey.example.com", Value: dkim1},

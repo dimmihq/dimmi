@@ -4,10 +4,10 @@
 |--------------------------------------------------------------------------
 |
 | How mail leaves for customers: which domains the operator set up at the
-| instance's provider, how a domain is checked, what the sending provider
-| needs to report back, and the limits and pauses that protect the
-| install's reputation. Every webhook secret stays out of logs and out of
-| config:show.
+| instance's provider, how a domain is checked, and the limits and pauses
+| that protect the install's reputation. What a provider needs, its
+| domain API, its events webhook, its configuration set, lives in its
+| mailer's own section under mail.mailers.
 |
 | Limits are off on a self-hosted install until its operator sets them, and
 | the cloud gets its own reputation defaults, because a bad sender there
@@ -57,53 +57,12 @@ type EmailSendingConfig struct {
 	RelaySPFInclude         string              `koanf:"relay_spf_include"`
 	MaxAttachmentBytes      int64               `default:"20971520"        koanf:"max_attachment_bytes"`
 	AttachmentLinkTTL       time.Duration       `default:"168h"            koanf:"attachment_link_ttl"`
-	SES                     EmailSESConfig      `koanf:"ses"`
-	Postmark                EmailProviderConfig `koanf:"postmark"`
-	Resend                  EmailProviderConfig `koanf:"resend"`
-	Mailgun                 EmailProviderConfig `koanf:"mailgun"`
-	SendGrid                EmailProviderConfig `koanf:"sendgrid"`
 	Limits                  EmailLimitsConfig   `koanf:"limits"`
 	Reputation              EmailReputation     `koanf:"reputation"`
 	DomainConnect           DomainConnectConfig `koanf:"domain_connect"`
 	RoundTrip               RoundTripConfig     `koanf:"round_trip"`
 	WidgetOfflineEnabled    bool                `default:"true"            koanf:"widget_offline_enabled"`
 	OpsForwardTo            string              `koanf:"ops_forward_to"`
-}
-
-/*
-EmailSESConfig configures sending through SES. EventsTopicARN and
-SystemTopicARN name the SNS topics whose bounce and complaint events are
-accepted, for the customer stream and the system stream. ConfigurationSet
-is the set customer mail is sent with, the mailer's own when empty; it
-must publish to the events topic for events to arrive.
-BroadcastConfigurationSet is the set broadcast and series email is sent
-with, ConfigurationSet when empty, so bulk mail keeps its own reputation
-and events apart from replies. AccountID completes the
-resource names a tenant holds; without it identities are not tied to
-tenants. PauseAll stops the customer stream on the whole install.
-*/
-type EmailSESConfig struct {
-	EventsTopicARN            string `koanf:"events_topic_arn"`
-	SystemTopicARN            string `koanf:"system_events_topic_arn"`
-	ConfigurationSet          string `koanf:"configuration_set"`
-	BroadcastConfigurationSet string `koanf:"broadcast_configuration_set"`
-	TenantPerWorkspace        bool   `koanf:"tenant_per_workspace"`
-	MailFromSubdomain         string `default:"bounce"         koanf:"mail_from_subdomain"`
-	AccountID                 string `koanf:"account_id"`
-	PauseAll                  bool   `koanf:"pause_all"`
-}
-
-/*
-EmailProviderConfig configures one mail provider's event webhook and domain
-API. WebhookSecret is what proves its events: a basic auth password, a signing
-secret or a public key, by provider. Endpoint replaces its API base, for a
-region of its own. MessageStream names Postmark's customer stream.
-*/
-type EmailProviderConfig struct {
-	WebhookSecret  string `koanf:"webhook_secret"   secret:"true"`
-	DomainAPIToken string `koanf:"domain_api_token" secret:"true"`
-	Endpoint       string `koanf:"endpoint"`
-	MessageStream  string `koanf:"message_stream"`
 }
 
 /*
@@ -122,7 +81,6 @@ func (c *EmailSendingConfig) settle(edition Edition) {
 		return
 	}
 
-	c.SES.TenantPerWorkspace = true
 	if len(c.Resolvers) == 0 {
 		c.Resolvers = []string{"1.1.1.1:53", "8.8.8.8:53"}
 	}

@@ -68,12 +68,29 @@ const (
 /*
 ProviderDomain is a sending domain as the provider sees it. ID is what
 the other DomainManager methods take. Verified means the provider will
-send as this domain. Records are the DNS records it asks for.
+send as this domain. Status is the provider's own word for its state,
+such as pending or failed. Restartable says the provider gave up looking
+for the records and a DomainRestarter may ask it to look again. Records
+are the DNS records it asks for.
 */
 type ProviderDomain struct {
-	ID       string
-	Verified bool
-	Records  []DomainRecord
+	ID          string
+	Verified    bool
+	Status      string
+	Restartable bool
+	Records     []DomainRecord
+}
+
+/*
+CreateDomainOptions shape a new domain. ReturnPath is the subdomain
+label the provider bounces through, for a provider that lets it be
+chosen; empty uses the driver's default. Tenant groups the domain with
+the others of one customer, for a provider that keeps tenants; empty
+leaves it ungrouped.
+*/
+type CreateDomainOptions struct {
+	ReturnPath string
+	Tenant     string
 }
 
 /*
@@ -108,9 +125,10 @@ safe for concurrent use.
 type DomainManager interface {
 	/*
 		CreateDomain registers the domain with tracking off and returns the
-		records to publish.
+		records to publish. A domain the provider already holds is returned
+		as it is.
 	*/
-	CreateDomain(ctx context.Context, domain string) (ProviderDomain, error)
+	CreateDomain(ctx context.Context, domain string, opts CreateDomainOptions) (ProviderDomain, error)
 
 	/*
 		GetDomain returns the state the provider last recorded, without

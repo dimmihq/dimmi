@@ -56,8 +56,8 @@ func bootBroadcasts(a *app.App) error {
 				DB: a.DB, Limiter: a.Limiter, Clock: a.Clock, Limits: cfg.Sending.Limits, Config: a.Config.Broadcasts,
 			}, Mailer: &email.SendBroadcastEmail{
 				DB: a.DB, Clock: a.Clock, Mail: a.Mail, Config: cfg, Senders: a.EmailDomains,
-				Stamps: inbound.NewStamps(a.DerivedKey(stampsKeyPurpose)), Transport: customerTransport(a),
-				Reputation: a.EmailReputation,
+				Stamps: inbound.NewStamps(a.DerivedKey(stampsKeyPurpose)), Transport: broadcastTransport(a),
+				Mailer: broadcastMailer(a), Reputation: a.EmailReputation,
 			}},
 			broadcasts.ChannelChat: messenger,
 			broadcasts.ChannelPost: messenger,

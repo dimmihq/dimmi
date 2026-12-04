@@ -1,7 +1,6 @@
 package emaildomains_test
 
 import (
-	"context"
 	"strings"
 	"testing"
 	"time"
@@ -13,7 +12,8 @@ import (
 	"github.com/dimmihq/dimmi/framework/dns"
 	fhttp "github.com/dimmihq/dimmi/framework/http"
 	"github.com/dimmihq/dimmi/framework/httpclient/httpclienttest"
-	maildomains "github.com/dimmihq/dimmi/framework/mail/domains"
+	"github.com/dimmihq/dimmi/framework/mail"
+	mailses "github.com/dimmihq/dimmi/framework/mail/drivers/ses"
 	"github.com/dimmihq/dimmi/framework/testkit"
 
 	"github.com/dimmihq/dimmi/app/actions/email"
@@ -302,15 +302,14 @@ func TestSESDomains(t *testing.T) {
 		tc, zone := domainCase(t, relayEnv(t))
 		owner, created := verifiedRelayDomain(tc, zone)
 		stubSES(tc, identity{dkim: "PENDING", mailFrom: "PENDING"})
-		tc.App.EmailDomains.Driver, tc.App.EmailDomains.Region = "ses", "eu-west-1"
-		tc.App.EmailDomains.Provider = &email.SESDomains{
-			DB: tc.App.DB, Clock: tc.App.Clock, Region: "eu-west-1",
-			Connect: func(ctx context.Context) (email.SESIdentities, error) {
-				return maildomains.Identities(ctx, tc.App.HTTP, config.Section{
-					"region": "eu-west-1", "access_key_id": "AKID", "secret_access_key": "secret",
-				})
-			},
-		}
+		mailer, err := mailses.Factory(t.Context(), tc.App.HTTP, tc.App.Clock)("customer", config.Section{
+			"driver": "ses", "region": "eu-west-1", "access_key_id": "AKID", "secret_access_key": "secret",
+		})
+		require.NoError(t, err)
+		manager, err := mail.DomainsOf(mailer)
+		require.NoError(t, err)
+		tc.App.EmailDomains.Driver, tc.App.EmailDomains.Relay = "ses", false
+		tc.App.EmailDomains.Provider = &email.ProviderDomains{Manager: manager}
 
 		check(tc, tc.Workspace.Workspace.ID, created.Data.ID)
 

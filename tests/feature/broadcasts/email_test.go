@@ -45,12 +45,9 @@ func TestEmailBroadcasts(t *testing.T) {
 		_, _ = mailFor(t, bob)
 	})
 
-	t.Run("sends with the broadcast configuration set, apart from replies", func(t *testing.T) {
+	t.Run("sends through the broadcast mailer, apart from replies", func(t *testing.T) {
 		t.Parallel()
-		d := newDesk(t,
-			"DIMMI_CHANNELS__EMAIL__SENDING__SES__CONFIGURATION_SET=dimmi-customer",
-			"DIMMI_CHANNELS__EMAIL__SENDING__SES__BROADCAST_CONFIGURATION_SET=dimmi-broadcast",
-		)
+		d := newDesk(t, "DIMMI_MAIL__MAILERS__BROADCAST__DRIVER=log")
 		outbox := d.tc.Mail()
 		d.contact(unique("ada"), "Ada Okafor", "pro")
 
@@ -58,7 +55,20 @@ func TestEmailBroadcasts(t *testing.T) {
 
 		sent := outbox.Sent()
 		require.Len(t, sent, 1)
-		assert.Equal(t, "dimmi-broadcast", sent[0].Message.ConfigurationSet)
+		assert.Equal(t, "broadcast", sent[0].Mailer)
+	})
+
+	t.Run("sends through the customer mailer when no broadcast mailer is set", func(t *testing.T) {
+		t.Parallel()
+		d := newDesk(t)
+		outbox := d.tc.Mail()
+		d.contact(unique("ada"), "Ada Okafor", "pro")
+
+		d.send(d.emailBroadcast("Set update", nil))
+
+		sent := outbox.Sent()
+		require.Len(t, sent, 1)
+		assert.Equal(t, d.tc.App.Config.Channels.Email.Mailer, sent[0].Mailer)
 	})
 
 	t.Run("opens a conversation that starts with the broadcast when someone replies", func(t *testing.T) {

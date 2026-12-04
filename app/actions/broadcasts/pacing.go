@@ -7,9 +7,9 @@
 | mailbox providers trust a sender that grows slowly, so an address sends
 | a few hundred broadcast emails its first day and twice as many each day
 | after, until it no longer needs holding back. And the install's mail
-| provider grants a quota, such as an SES account's sends per second and
-| per day: every broadcast of every workspace shares one slice of it,
-| leaving the rest for replies. A held-back email is not a failure; it
+| provider grants a quota of sends per second and per day: every
+| broadcast of every workspace shares one slice of it, leaving the rest
+| for replies. A held-back email is not a failure; it
 | waits in the queue for its turn and the report says why.
 |
 */

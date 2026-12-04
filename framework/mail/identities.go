@@ -25,13 +25,15 @@ var ErrIdentityNotFound = fmt.Errorf("mail: identity not found: %w", ErrPermanen
 
 /*
 Identity is a sending domain as the provider sees it. Tokens are the
-signing tokens whose aliases point into SigningHostedZone. DKIMStatus and
+signing tokens whose aliases point into SigningHostedZone. MailFromDomain
+is the return path it bounces through, when one is set. DKIMStatus and
 MailFromStatus are what the provider last found, in its own words, such
 as SUCCESS or PENDING.
 */
 type Identity struct {
 	Tokens            []string
 	SigningHostedZone string
+	MailFromDomain    string
 	DKIMStatus        string
 	MailFromStatus    string
 	Verified          bool

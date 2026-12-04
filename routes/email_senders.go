@@ -58,16 +58,11 @@ domains.
 func emailDomainController(a *app.App) *v1.EmailDomainController {
 	d := a.EmailDomains
 
-	var returns email.ReturnPathSetter
-	if setter, ok := d.Provider.(email.ReturnPathSetter); ok {
-		returns = setter
-	}
-
 	return &v1.EmailDomainController{
 		Create: &email.CreateEmailDomain{Domains: d}, List: &email.ListEmailDomains{DB: a.DB},
 		Show:   &email.ShowEmailDomain{DB: a.DB},
 		Check:  &email.RequestEmailDomainCheck{DB: a.DB, Queue: a.Queue, Limiter: a.Limiter, Clock: a.Clock},
-		Change: &email.UpdateEmailDomain{Domains: d, Returns: returns},
+		Change: &email.UpdateEmailDomain{Domains: d},
 		Remove: &email.DeleteEmailDomain{Domains: d},
 		Rotate: &email.RotateEmailDomainKey{Domains: d},
 		Setups: &email.DNSSetups{Domains: d, HTTP: a.HTTP, Cache: a.Cache, Base: a.Application.Config.App.URL},

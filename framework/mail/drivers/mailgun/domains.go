@@ -60,7 +60,9 @@ func NewDomains(client *httpclient.Client, opts mail.DomainOptions) *Domains {
 CreateDomain posts the domain and then turns its tracking off. When that
 fails, the domain comes back with ErrDomainTrackingLeftOn.
 */
-func (d *Domains) CreateDomain(ctx context.Context, domain string) (mail.ProviderDomain, error) {
+func (d *Domains) CreateDomain(
+	ctx context.Context, domain string, _ mail.CreateDomainOptions,
+) (mail.ProviderDomain, error) {
 	form := url.Values{"name": {domain}}.Encode()
 	resp, err := d.request().WithHeader("Content-Type", formEncoded).Post(ctx, d.endpoint+"/v4/domains", form)
 
@@ -180,7 +182,9 @@ func (a domainAnswer) domain() mail.ProviderDomain {
 		})
 	}
 
-	return mail.ProviderDomain{ID: a.Domain.Name, Verified: a.Domain.State == stateActive, Records: records}
+	return mail.ProviderDomain{
+		ID: a.Domain.Name, Verified: a.Domain.State == stateActive, Status: a.Domain.State, Records: records,
+	}
 }
 
 /*

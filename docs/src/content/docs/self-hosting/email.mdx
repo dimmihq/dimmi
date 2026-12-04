@@ -9,7 +9,7 @@ Setting up Amazon SES (which also requires an S3 bucket, SNS topic, and IAM user
 
 ## Outbound email
 
-dimmi uses two mailers: `system` sends login links, invites, and alerts; `customer` sends support replies and broadcasts (and falls back to `system` if left unset).
+dimmi uses three mailers: `system` sends login links, invites, and alerts; `customer` sends support replies (and falls back to `system` if left unset); `broadcast` sends broadcasts and series (and falls back to `customer`).
 
 ```bash
 dimmictl set <<'EOF'
@@ -25,16 +25,20 @@ EOF
 
 `DIMMI_MAIL__ADDRESS` is the postal address shown in the footer of dimmi's own emails. Anti-spam laws ask for one.
 
-Append driver options to `DIMMI_MAIL__MAILERS__SYSTEM__` or `DIMMI_MAIL__MAILERS__CUSTOMER__`:
+Append driver options to `DIMMI_MAIL__MAILERS__SYSTEM__`, `DIMMI_MAIL__MAILERS__CUSTOMER__` or `DIMMI_MAIL__MAILERS__BROADCAST__`:
 
 | `DRIVER` | Required and optional keys |
 | --- | --- |
 | `smtp` | `HOST`, `PORT` (default `587`), `USERNAME`, `PASSWORD`, `TLS` (`true` for port `465`) |
-| `ses` | `REGION` (default `us-east-1`), `ACCESS_KEY_ID`, `SECRET_ACCESS_KEY`, `CONFIGURATION_SET` |
-| `postmark` | `TOKEN`, `MESSAGE_STREAM` (default `outbound`) |
-| `mailgun` | `API_KEY`, `DOMAIN`, `ENDPOINT` (default `https://api.mailgun.net`; use `https://api.eu.mailgun.net` for EU) |
-| `sendgrid` | `API_KEY` |
-| `resend` | `API_KEY` |
+| `ses` | `REGION` (default `us-east-1`), `ACCESS_KEY_ID`, `SECRET_ACCESS_KEY`, `CONFIGURATION_SET`, `EVENTS_TOPIC_ARNS`, `MAIL_FROM_SUBDOMAIN` (default `bounce`), `TENANTS`, `ACCOUNT_ID` |
+| `postmark` | `TOKEN`, `MESSAGE_STREAM` (default `outbound`), `DOMAIN_API_TOKEN` |
+| `mailgun` | `API_KEY`, `DOMAIN`, `ENDPOINT` (default `https://api.mailgun.net`; use `https://api.eu.mailgun.net` for EU), `DOMAIN_API_TOKEN` |
+| `sendgrid` | `API_KEY`, `DOMAIN_API_TOKEN` |
+| `resend` | `API_KEY`, `DOMAIN_API_TOKEN` |
+
+On the `customer` mailer, `DOMAIN_API_TOKEN` is an account key for the provider's domain API. With it, workspaces add their sending domains themselves and dimmi sets them up at the provider. SES sets domains up with the mailer's own AWS keys, and `TENANTS=true` with `ACCOUNT_ID` puts each workspace's domains in an SES tenant of their own.
+
+`CONFIGURATION_SET` applies to every message the mailer sends. Give `customer` and `broadcast` different sets to keep bulk mail's reputation apart from replies.
 
 Verify your sending domain at your mail provider, then diagnose any missing records with:
 
@@ -46,16 +50,16 @@ docker compose -f /opt/dimmi/compose.yaml exec web /dimmi email:doctor mail.exam
 
 dimmi reads the bounce and spam reports that mailbox providers mail back to your inbound domain. Each one stops mail to that address, and the lasting ones count toward the [bulk email pause](/channels/sending-domain/#when-bulk-email-pauses).
 
-Amazon SES reports bounces and complaints as events of its own instead. To count them, give your customer mail a configuration set that publishes `Bounce` and `Complaint` events to an SNS topic, then name both:
+Amazon SES reports bounces and complaints as events of its own instead. To count them, give your customer mail a configuration set that publishes `Bounce` and `Complaint` events to an SNS topic, then name both on the mailer:
 
 ```bash
 dimmictl set <<'EOF'
-DIMMI_CHANNELS__EMAIL__SENDING__SES__CONFIGURATION_SET=dimmi-customer
-DIMMI_CHANNELS__EMAIL__SENDING__SES__EVENTS_TOPIC_ARN=arn:aws:sns:us-east-1:<account>:dimmi-events
+DIMMI_MAIL__MAILERS__CUSTOMER__CONFIGURATION_SET=dimmi-customer
+DIMMI_MAIL__MAILERS__CUSTOMER__EVENTS_TOPIC_ARNS=arn:aws:sns:us-east-1:<account>:dimmi-events
 EOF
 ```
 
-Subscribe the topic to `https://<app_domain>/webhooks/ses/events` after saving those settings. dimmi confirms the subscription itself and refuses posts from any other topic. The [SES guide](https://github.com/dimmihq/dimmi/blob/main/deploy/selfhost/references/aws-ses.md) has the commands.
+Each mailer with events topics gets a webhook named after it. Subscribe the topic to `https://<app_domain>/webhooks/mail/customer/events` after saving those settings. dimmi confirms the subscription itself and refuses posts from any other topic. The [SES guide](https://github.com/dimmihq/dimmi/blob/main/deploy/selfhost/references/aws-ses.md) has the commands.
 
 | SES event | Mail to the address | Counts toward the pause |
 | --- | --- | --- |
@@ -80,14 +84,14 @@ DIMMI_MAILBOX__SOURCES__POSTMARK__PASSWORD=<webhook_password>
 EOF
 ```
 
-For another provider, swap `postmark` / `POSTMARK` for its driver name and set its options below (`<app_domain>` is your dimmi hostname):
+For another provider, swap `postmark` / `POSTMARK` for its driver name and set its options below (`<app_domain>` is your dimmi hostname). Each enabled source gets a webhook at `/webhooks/mailbox/<source>/inbound`:
 
 | Driver | Environment options | Provider setup |
 | --- | --- | --- |
-| `postmark` | `USERNAME`, `PASSWORD` (random values you choose) | Inbound stream with raw email enabled, webhook URL `https://<webhook_username>:<webhook_password>@<app_domain>/webhooks/postmark/inbound` |
-| `mailgun` | `SIGNING_KEY` (HTTP webhook signing key) | Receiving route forwarding to `https://<app_domain>/webhooks/mailgun/inbound/mime` |
-| `sendgrid` | `PUBLIC_KEY` (webhook verification key) | Inbound Parse posting signed raw MIME to `https://<app_domain>/webhooks/sendgrid/inbound` |
-| `resend` | `WEBHOOK_SECRET`, `API_KEY` | Webhook for `email.received` pointing to `https://<app_domain>/webhooks/resend/inbound` |
+| `postmark` | `USERNAME`, `PASSWORD` (random values you choose) | Inbound stream with raw email enabled, webhook URL `https://<webhook_username>:<webhook_password>@<app_domain>/webhooks/mailbox/postmark/inbound` |
+| `mailgun` | `SIGNING_KEY` (HTTP webhook signing key) | Receiving route forwarding to `https://<app_domain>/webhooks/mailbox/mailgun/inbound/mime` |
+| `sendgrid` | `PUBLIC_KEY` (webhook verification key) | Inbound Parse posting signed raw MIME to `https://<app_domain>/webhooks/mailbox/sendgrid/inbound` |
+| `resend` | `WEBHOOK_SECRET`, `API_KEY` | Webhook for `email.received` pointing to `https://<app_domain>/webhooks/mailbox/resend/inbound` |
 | `cloudflare` | `SECRET` (random value you choose) | Cloudflare Worker with that secret + catch-all Email Routing rule. Print the Worker code with `/dimmi email:cloudflare-worker`. |
 
 Check your inbound pipeline anytime by running `/dimmi email:inbound-doctor` inside the `web` container. Once ready, workspaces can [forward their support addresses](/channels/support-email/) to your inbound domain.

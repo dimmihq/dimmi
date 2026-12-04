@@ -47,13 +47,14 @@ type Sender interface {
 /*
 Channel is the email channel driver, registered with the inbox's
 channel manager so replies on email conversations go out through it.
-Transport is the driver of the
-customer stream's mailer, which decides whether deliveries are
-reported.
+Transport is the driver of the customer stream's mailer, and
+ReportsDeliveries says that mailer's provider reports what became of
+sent mail on a webhook.
 */
 type Channel struct {
-	Sender    Sender
-	Transport string
+	Sender            Sender
+	Transport         string
+	ReportsDeliveries bool
 }
 
 /*
@@ -70,7 +71,7 @@ func (c *Channel) Capabilities(models.ChannelConnection) contracts.ChannelCapabi
 	return contracts.ChannelCapabilities{
 		Transport: contracts.TransportPush, StartConversation: contracts.StartAlways,
 		Formatting: contracts.FormatHTML, Subject: true, Attachments: true, ParticipantsCC: true,
-		DeliveryReceipts: c.reportsDeliveries(), RetryWindow: retryWindow,
+		DeliveryReceipts: c.ReportsDeliveries, RetryWindow: retryWindow,
 	}
 }
 
@@ -81,17 +82,4 @@ func (c *Channel) Send(
 	ctx context.Context, conn models.ChannelConnection, msg contracts.OutboundMessage,
 ) (contracts.SendResult, error) {
 	return c.Sender.Send(ctx, conn, msg)
-}
-
-/*
-reportsDeliveries reports whether the transport tells when mail was
-delivered.
-*/
-func (c *Channel) reportsDeliveries() bool {
-	switch c.Transport {
-	case "ses", "postmark", "resend", "mailgun", "sendgrid":
-		return true
-	}
-
-	return false
 }

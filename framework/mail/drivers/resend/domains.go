@@ -49,7 +49,9 @@ func NewDomains(client *httpclient.Client, opts mail.DomainOptions) *Domains {
 /*
 CreateDomain posts the domain with tracking off.
 */
-func (d *Domains) CreateDomain(ctx context.Context, domain string) (mail.ProviderDomain, error) {
+func (d *Domains) CreateDomain(
+	ctx context.Context, domain string, _ mail.CreateDomainOptions,
+) (mail.ProviderDomain, error) {
 	resp, err := d.request().Post(ctx, d.endpoint+"/domains", map[string]any{
 		"name": domain, "open_tracking": false, "click_tracking": false,
 	})
@@ -156,7 +158,7 @@ func (a domainAnswer) domain() mail.ProviderDomain {
 		})
 	}
 
-	return mail.ProviderDomain{ID: a.ID, Verified: a.Status == statusVerified, Records: records}
+	return mail.ProviderDomain{ID: a.ID, Verified: a.Status == statusVerified, Status: a.Status, Records: records}
 }
 
 /*

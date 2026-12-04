@@ -5,19 +5,20 @@
 |
 | Where the domain's DNS host knows our Domain Connect template, the
 | customer can have the host add every record in one approval instead of
-| copying them. Our template carries SES records, so only an install that
-| sends through SES offers it, and only once the operator turned it on
-| with the signing key. What the host finds is cached for an hour, and
+| copying them. A template carries one provider's records, so it is
+| offered only when the install's provider has one and the domain fits
+| it, and only once the operator turned it on with the signing key. What the host finds is cached for an hour, and
 | every failure simply hides the button: copying the records by hand
 | always works. The host sends the customer back to the domain's page,
-| which then checks the records. Nothing trusts the host's result; the next check reads
-| the records like any others.
+| which then checks the records. Nothing trusts the host's result; the
+| next check reads the records like any others.
 |
 */
 
 package email
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -33,7 +34,6 @@ import (
 
 	"github.com/dimmihq/dimmi/app/auth/authz"
 	"github.com/dimmihq/dimmi/app/exceptions"
-	"github.com/dimmihq/dimmi/app/integrations/email/dns"
 	"github.com/dimmihq/dimmi/app/models"
 )
 
@@ -64,23 +64,37 @@ type DNSSetup struct {
 }
 
 /*
-offered reports whether the install offers automatic setup at all.
+offered returns the template the domain can be set up with, and its
+variables, the ownership token added; false when the install offers no
+automatic setup for it.
 */
-func (s *DNSSetups) offered(row models.EmailDomain) bool {
+func (s *DNSSetups) offered(row models.EmailDomain) (domainconnect.Template, map[string]string, bool) {
 	connect := s.Config.Sending.DomainConnect
+	if !connect.Enabled || connect.PrivateKey == "" || s.Provider == nil || row.Driver != s.Driver {
+		return domainconnect.Template{}, nil, false
+	}
 
-	return connect.Enabled && connect.PrivateKey != "" && row.Driver == dns.DriverSES && len(row.DkimTokens) == 3
+	service, variables, ok := s.Provider.Template(row)
+	if !ok {
+		return domainconnect.Template{}, nil, false
+	}
+
+	variables["token"] = row.OwnershipToken
+
+	return domainconnect.Template{ProviderID: connect.ProviderID, ServiceID: cmp.Or(connect.ServiceID, service)},
+		variables, true
 }
 
 /*
 Offer returns the host that can set the domain up, if any.
 */
 func (s *DNSSetups) Offer(ctx context.Context, row models.EmailDomain) (DNSSetup, bool) {
-	if !s.offered(row) {
+	template, _, offered := s.offered(row)
+	if !offered {
 		return DNSSetup{}, false
 	}
 
-	host, ok := s.discover(ctx, zoneRoot(row.Domain))
+	host, ok := s.discover(ctx, zoneRoot(row.Domain), template)
 
 	return DNSSetup{HostName: host.Name}, ok
 }
@@ -88,8 +102,10 @@ func (s *DNSSetups) Offer(ctx context.Context, row models.EmailDomain) (DNSSetup
 /*
 discover asks the domain's host, through the cache.
 */
-func (s *DNSSetups) discover(ctx context.Context, root string) (domainconnect.Host, bool) {
-	key := "email:domain_connect:" + root
+func (s *DNSSetups) discover(
+	ctx context.Context, root string, template domainconnect.Template,
+) (domainconnect.Host, bool) {
+	key := "email:domain_connect:" + template.ServiceID + ":" + root
 
 	if cached, err := s.Cache.Get(ctx, key); err == nil {
 		var host domainconnect.Host
@@ -99,22 +115,13 @@ func (s *DNSSetups) discover(ctx context.Context, root string) (domainconnect.Ho
 	}
 
 	finder := domainconnect.Finder{Resolver: s.resolvers()[0], Client: s.HTTP}
-	host, _ := finder.Discover(ctx, root, s.template())
+	host, _ := finder.Discover(ctx, root, template)
 
 	if encoded, err := json.Marshal(host); err == nil {
 		_ = s.Cache.Set(ctx, key, encoded, setupCacheTTL)
 	}
 
 	return host, host.SyncUX != ""
-}
-
-/*
-template names our published template.
-*/
-func (s *DNSSetups) template() domainconnect.Template {
-	connect := s.Config.Sending.DomainConnect
-
-	return domainconnect.Template{ProviderID: connect.ProviderID, ServiceID: connect.ServiceID}
 }
 
 /*
@@ -138,14 +145,19 @@ func (s *DNSSetups) Start(ctx context.Context, m authz.Membership, id ids.UUID) 
 		return DNSSetup{}, err
 	}
 
-	root := zoneRoot(row.Domain)
-	host, ok := s.discover(ctx, root)
-
-	if !s.offered(row) || !ok {
+	template, variables, offered := s.offered(row)
+	if !offered {
 		return DNSSetup{}, exceptions.ErrDNSSetupUnavailable
 	}
 
-	link, err := domainconnect.ApplyURL(host, s.template(), s.apply(row, root))
+	root := zoneRoot(row.Domain)
+
+	host, ok := s.discover(ctx, root, template)
+	if !ok {
+		return DNSSetup{}, exceptions.ErrDNSSetupUnavailable
+	}
+
+	link, err := domainconnect.ApplyURL(host, template, s.apply(row, root, variables))
 	if err != nil {
 		return DNSSetup{}, fmt.Errorf("sign dns setup: %w", err)
 	}
@@ -163,22 +175,13 @@ func (s *DNSSetups) Start(ctx context.Context, m authz.Membership, id ids.UUID) 
 }
 
 /*
-apply fills the template's variables with the domain's own values.
+apply fills the template's variables for the domain.
 */
-func (s *DNSSetups) apply(row models.EmailDomain, root string) domainconnect.Apply {
+func (s *DNSSetups) apply(row models.EmailDomain, root string, variables map[string]string) domainconnect.Apply {
 	subdomain := strings.TrimSuffix(strings.TrimSuffix(row.Domain, root), ".")
-	mailFrom := s.Config.Sending.SES.MailFromSubdomain
-
-	if row.MailFromDomain != nil {
-		mailFrom = strings.TrimSuffix(*row.MailFromDomain, "."+row.Domain)
-	}
 
 	return domainconnect.Apply{
-		Domain: root, Subdomain: subdomain,
-		Variables: map[string]string{
-			"dkim1": row.DkimTokens[0], "dkim2": row.DkimTokens[1], "dkim3": row.DkimTokens[2],
-			"mailfrom": mailFrom, "token": row.OwnershipToken, "region": s.Region,
-		},
+		Domain: root, Subdomain: subdomain, Variables: variables,
 		RedirectURI: strings.TrimSuffix(s.Base, "/") + "/d/settings/email/domains/" +
 			models.PublicID(models.PrefixEmailDomain, row.ID) + "?dns_setup=applied",
 		PrivateKey: s.Config.Sending.DomainConnect.PrivateKey,

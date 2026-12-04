@@ -3,11 +3,14 @@
 | Domain Providers
 |--------------------------------------------------------------------------
 |
-| The two kinds of provider that can set a domain up over an API. SES
-| gives three signing aliases and a return path, and on the cloud ties
-| the domain to the workspace's own tenant, so one workspace's reputation
-| never reaches another's identities. A provider with a domain API hands
-| back its own records and says when it signs for the domain.
+| A provider that sets domains up over an API does so through the
+| customer mailer's domain manager: it hands back its own records and
+| says when it signs for the domain. What else it can do, look for the
+| records again after giving up, move the return path or fill a Domain
+| Connect template, it offers through optional interfaces, and the
+| actions ask for those rather than for a provider by name. Each domain
+| is created in the workspace's own tenant, which a provider that keeps
+| tenants uses so one workspace's reputation never reaches another's.
 |
 */
 
@@ -18,180 +21,90 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/dimmihq/dimmi/framework/clock"
-	"github.com/dimmihq/dimmi/framework/database"
 	"github.com/dimmihq/dimmi/framework/ids"
 	"github.com/dimmihq/dimmi/framework/mail"
 
+	"github.com/dimmihq/dimmi/app/integrations/email/dns"
 	"github.com/dimmihq/dimmi/app/models"
 )
 
 /*
-SES statuses the checks read.
+ProviderDomains sets domains up through a provider's domain manager.
 */
-const (
-	sesSuccess = "SUCCESS"
-	sesFailed  = "FAILED"
-)
-
-/*
-SESIdentities is the part of SES a domain needs.
-*/
-type SESIdentities = mail.IdentityManager
-
-/*
-SESDomains sets domains up at SES. Connect returns the identities API,
-built on first use since loading AWS credentials needs a context. With
-TenantPerWorkspace each workspace's identities belong to its own tenant;
-Account and Region make an identity's resource name for that.
-*/
-type SESDomains struct {
-	DB                 *database.DB
-	Clock              clock.Clock
-	Connect            func(ctx context.Context) (SESIdentities, error)
-	TenantPerWorkspace bool
-	Account            string
-	Region             string
-}
-
-/*
-Provision creates the identity, points its return path at the subdomain
-and ties it to the workspace's tenant.
-*/
-func (s *SESDomains) Provision(ctx context.Context, ws ids.UUID, domain, mailFrom string) (Provisioned, error) {
-	identities, err := s.Connect(ctx)
-	if err != nil {
-		return Provisioned{}, err
-	}
-
-	identity, err := identities.Create(ctx, domain)
-	if err != nil {
-		return Provisioned{}, err
-	}
-
-	returnPath := mailFrom + "." + domain
-	if err := identities.SetMailFrom(ctx, domain, returnPath); err != nil {
-		return Provisioned{}, err
-	}
-
-	if s.TenantPerWorkspace && s.Account != "" {
-		if err := s.associate(ctx, identities, ws, domain); err != nil {
-			return Provisioned{}, err
-		}
-	}
-
-	return Provisioned{Tokens: identity.Tokens, Zone: identity.SigningHostedZone, MailFrom: returnPath}, nil
-}
-
-/*
-associate ties the identity to the workspace's tenant, naming the tenant
-in the workspace's sending profile the first time.
-*/
-func (s *SESDomains) associate(ctx context.Context, identities SESIdentities, ws ids.UUID, domain string) error {
-	var profile models.EmailSendingProfile
-
-	err := s.DB.Transaction(inWorkspace(ctx, ws), func(ctx context.Context, tx *database.Tx) error {
-		var err error
-
-		profile, err = models.New(tx).EnsureEmailSendingProfile(ctx, models.EnsureEmailSendingProfileParams{
-			WorkspaceID: ws, SesTenantName: new("ws-" + ws.String()), Now: s.Clock.Now(),
-		})
-
-		return err
-	})
-	if err != nil {
-		return fmt.Errorf("ensure email sending profile: %w", err)
-	}
-
-	arn := fmt.Sprintf("arn:aws:ses:%s:%s:identity/%s", s.Region, s.Account, domain)
-
-	return identities.AssociateTenant(ctx, *profile.SesTenantName, arn)
-}
-
-/*
-Inspect reads the identity's state. An identity SES no longer has was
-removed by hand; it signs nothing and is set up again on the next add.
-*/
-func (s *SESDomains) Inspect(ctx context.Context, row models.EmailDomain) (Inspection, error) {
-	identities, err := s.Connect(ctx)
-	if err != nil {
-		return Inspection{}, err
-	}
-
-	identity, err := identities.Get(ctx, row.Domain)
-	if errors.Is(err, mail.ErrIdentityNotFound) {
-		return Inspection{Status: "NOT_FOUND"}, nil
-	}
-
-	if err != nil {
-		return Inspection{}, err
-	}
-
-	return Inspection{
-		Signs:       identity.DKIMStatus == sesSuccess,
-		Status:      identity.DKIMStatus + "/" + identity.MailFromStatus,
-		Restartable: identity.DKIMStatus == sesFailed,
-	}, nil
-}
-
-/*
-Restart makes SES look for the signing records again.
-*/
-func (s *SESDomains) Restart(ctx context.Context, row models.EmailDomain) error {
-	identities, err := s.Connect(ctx)
-	if err != nil {
-		return err
-	}
-
-	return identities.RestartDKIM(ctx, row.Domain)
-}
-
-/*
-Remove leaves the identity in place: SES keeps one per domain for the
-whole account, and another workspace may still be verifying the same
-domain with it.
-*/
-func (s *SESDomains) Remove(context.Context, models.EmailDomain) error {
-	return nil
-}
-
-/*
-SetMailFrom points the domain's return path at the name.
-*/
-func (s *SESDomains) SetMailFrom(ctx context.Context, domain, mailFrom string) error {
-	identities, err := s.Connect(ctx)
-	if err != nil {
-		return err
-	}
-
-	return identities.SetMailFrom(ctx, domain, mailFrom)
-}
-
-/*
-APIDomains sets domains up through a provider's domain API.
-*/
-type APIDomains struct {
+type ProviderDomains struct {
 	Manager mail.DomainManager
 }
 
 /*
-Provision creates the domain at the provider. A domain whose tracking
+Provisioned is what a provider returns for a new domain: its own id, the
+records it asks for, and the return path when the provider lets it be
+moved later.
+*/
+type Provisioned struct {
+	ProviderID string
+	MailFrom   string
+	Records    []mail.DomainRecord
+}
+
+/*
+Inspection is what a provider says about a domain: whether it signs for
+it, its own words for the state, and its records. Restartable says the
+provider gave up looking for the records and may be asked again.
+*/
+type Inspection struct {
+	Signs       bool
+	Status      string
+	Records     []mail.DomainRecord
+	Restartable bool
+}
+
+/*
+tenantOf names the workspace's tenant at a provider that keeps them.
+*/
+func tenantOf(ws ids.UUID) string {
+	return "ws-" + ws.String()
+}
+
+/*
+Provision creates the domain at the provider, its return path on the
+subdomain when the provider lets it be chosen. A domain whose tracking
 could not be turned off is still kept, since its id must not be lost.
 */
-func (p *APIDomains) Provision(ctx context.Context, _ ids.UUID, domain, _ string) (Provisioned, error) {
-	created, err := p.Manager.CreateDomain(ctx, domain)
+func (p *ProviderDomains) Provision(ctx context.Context, ws ids.UUID, domain, subdomain string) (Provisioned, error) {
+	created, err := p.Manager.CreateDomain(ctx, domain, mail.CreateDomainOptions{
+		ReturnPath: subdomain, Tenant: tenantOf(ws),
+	})
 	if err != nil && !errors.Is(err, mail.ErrDomainTrackingLeftOn) {
 		return Provisioned{}, err
 	}
 
-	return Provisioned{ProviderID: created.ID, Records: created.Records}, nil
+	out := Provisioned{ProviderID: created.ID, Records: created.Records}
+	if p.MovesReturnPath() {
+		out.MailFrom = returnPathOf(created.Records)
+	}
+
+	return out, nil
+}
+
+/*
+returnPathOf returns the host a domain's bounces go to, read from its
+records.
+*/
+func returnPathOf(records []mail.DomainRecord) string {
+	for _, record := range records {
+		if record.Purpose == mail.PurposeMX || record.Purpose == mail.PurposeReturnPath {
+			return record.Host
+		}
+	}
+
+	return ""
 }
 
 /*
 Inspect asks the provider to look at DNS now. A domain the provider
 lost signs nothing.
 */
-func (p *APIDomains) Inspect(ctx context.Context, row models.EmailDomain) (Inspection, error) {
+func (p *ProviderDomains) Inspect(ctx context.Context, row models.EmailDomain) (Inspection, error) {
 	if row.ProviderDomainID == nil {
 		return Inspection{}, nil
 	}
@@ -205,25 +118,31 @@ func (p *APIDomains) Inspect(ctx context.Context, row models.EmailDomain) (Inspe
 		return Inspection{}, err
 	}
 
-	status := "pending"
-	if got.Verified {
-		status = "verified"
+	status := got.Status
+	if status == "" {
+		status = map[bool]string{true: "verified", false: "pending"}[got.Verified]
 	}
 
-	return Inspection{Signs: got.Verified, Status: status, Records: got.Records}, nil
+	return Inspection{Signs: got.Verified, Status: status, Records: got.Records, Restartable: got.Restartable}, nil
 }
 
 /*
-Restart does nothing: such a provider looks again on every Inspect.
+Restart asks the provider to look for the records again, when it can be
+asked; the others look again on every Inspect.
 */
-func (p *APIDomains) Restart(context.Context, models.EmailDomain) error {
-	return nil
+func (p *ProviderDomains) Restart(ctx context.Context, row models.EmailDomain) error {
+	restarter, ok := p.Manager.(mail.DomainRestarter)
+	if !ok || row.ProviderDomainID == nil {
+		return nil
+	}
+
+	return restarter.RestartDomain(ctx, *row.ProviderDomainID)
 }
 
 /*
 Remove deletes the domain at the provider.
 */
-func (p *APIDomains) Remove(ctx context.Context, row models.EmailDomain) error {
+func (p *ProviderDomains) Remove(ctx context.Context, row models.EmailDomain) error {
 	if row.ProviderDomainID == nil {
 		return nil
 	}
@@ -234,4 +153,77 @@ func (p *APIDomains) Remove(ctx context.Context, row models.EmailDomain) error {
 	}
 
 	return nil
+}
+
+/*
+MovesReturnPath reports whether the provider can move a domain's return
+path after it exists.
+*/
+func (p *ProviderDomains) MovesReturnPath() bool {
+	_, ok := p.Manager.(mail.ReturnPathMover)
+
+	return ok
+}
+
+/*
+MoveReturnPath points the row's return path at the host and returns the
+domain's records as the provider now asks for them.
+*/
+func (p *ProviderDomains) MoveReturnPath(
+	ctx context.Context, row models.EmailDomain, host string,
+) ([]mail.DomainRecord, error) {
+	mover, ok := p.Manager.(mail.ReturnPathMover)
+	if !ok || row.ProviderDomainID == nil {
+		return nil, nil
+	}
+
+	moved, err := mover.MoveReturnPath(ctx, *row.ProviderDomainID, host)
+	if err != nil {
+		return nil, err
+	}
+
+	return moved.Records, nil
+}
+
+/*
+Template returns the provider's Domain Connect template for the row's
+stored records, and false when the provider has none or the domain does
+not fit it.
+*/
+func (p *ProviderDomains) Template(row models.EmailDomain) (string, map[string]string, bool) {
+	connector, ok := p.Manager.(mail.DomainConnector)
+	if !ok || row.ProviderDomainID == nil {
+		return "", nil, false
+	}
+
+	domain := mail.ProviderDomain{ID: *row.ProviderDomainID}
+	for _, record := range Records(row) {
+		domain.Records = append(domain.Records, mail.DomainRecord{
+			Purpose: providerPurpose(record), Type: record.Type, Host: record.Host, Value: record.Value,
+			Priority: record.Priority, Valid: record.Status == dns.StatusVerified,
+		})
+	}
+
+	return connector.Template(domain)
+}
+
+/*
+providerPurpose turns a stored record's purpose back into the purpose a
+provider gave it.
+*/
+func providerPurpose(record dns.Record) string {
+	switch record.Purpose {
+	case dns.PurposeDKIM:
+		return mail.PurposeDKIM
+	case dns.PurposeReturnPath:
+		if record.Type == dns.TypeMX {
+			return mail.PurposeMX
+		}
+
+		return mail.PurposeReturnPath
+	case dns.PurposeSPF, dns.PurposeReturnPathSPF:
+		return mail.PurposeSPF
+	}
+
+	return mail.PurposeOther
 }

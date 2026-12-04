@@ -165,6 +165,14 @@ func clientOptions(opts Options) []gomail.Option {
 }
 
 /*
+SignsMessages reports that the relay signs each message with the key it
+carries, so the application keeps a key per sending domain.
+*/
+func (m *Mailer) SignsMessages() bool {
+	return true
+}
+
+/*
 sign signs the built message with the message's own key, else the
 configured one, else leaves it as it is.
 */

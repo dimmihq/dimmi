@@ -268,7 +268,7 @@ type Actions struct {
 	ReceiveInboundEmail  *email.ReceiveInboundEmail
 	InboundHealth        *email.InboundHealth
 	InboundDoctor        *email.InboundDoctor
-	BackfillResend       *email.BackfillResend
+	BackfillInbound      *email.BackfillInbound
 	InboundBudget        *mailbox.Budget
 	InboundMetrics       *email.InboundMetrics
 	ProcessInboundEmail  *email.ProcessInboundEmail

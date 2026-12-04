@@ -14,6 +14,7 @@ package resend
 import (
 	"context"
 	"encoding/base64"
+	"fmt"
 	"maps"
 	"slices"
 
@@ -27,10 +28,12 @@ import (
 
 /*
 Options configure a resend mailer: the API key and the API base URL.
+DomainAPIToken, when set, lets the mailer set up sending domains.
 */
 type Options struct {
-	APIKey   string `koanf:"api_key"`
-	Endpoint string `default:"https://api.resend.com" koanf:"endpoint"`
+	APIKey         string `koanf:"api_key"`
+	Endpoint       string `default:"https://api.resend.com" koanf:"endpoint"`
+	DomainAPIToken string `koanf:"domain_api_token" secret:"true"`
 }
 
 /*
@@ -138,4 +141,29 @@ func attachments(in []mail.Attachment) []map[string]string {
 	}
 
 	return out
+}
+
+/*
+Missing returns the sending credential when it is empty.
+*/
+func (m *Mailer) Missing() []string {
+	if m.opts.APIKey == "" {
+		return []string{"api_key"}
+	}
+
+	return nil
+}
+
+/*
+Domains returns the manager of the mailer's sending domains, built with
+its domain_api_token, the Resend API key with full access,
+and its endpoint. It returns mail.ErrDomainsUnsupported when no token
+is set.
+*/
+func (m *Mailer) Domains() (mail.DomainManager, error) {
+	if m.opts.DomainAPIToken == "" {
+		return nil, fmt.Errorf("resend: no domain_api_token: %w", mail.ErrDomainsUnsupported)
+	}
+
+	return NewDomains(m.client, mail.DomainOptions{Token: m.opts.DomainAPIToken, Endpoint: m.opts.Endpoint}), nil
 }

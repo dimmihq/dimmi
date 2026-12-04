@@ -190,7 +190,8 @@ takes over and the old record may go after a week.
 
 Rules:
   - The caller needs email:rotate_dkim.
-  - Only domains we sign for have a key to rotate; SES rotates its own.
+  - Only domains we sign for have a key to rotate; a provider rotates its
+    own.
   - A rotation already waiting for its record is answered as it is.
 
 Errors: [exceptions.ErrForbidden], [exceptions.ErrNotFound],
@@ -215,7 +216,7 @@ func (a *RotateEmailDomainKey) Handle(
 		return models.EmailDomain{}, err
 	}
 
-	if row.Driver != dns.DriverSMTP {
+	if row.DkimSelector == nil {
 		return models.EmailDomain{}, exceptions.ErrDKIMRotationUnsupported
 	}
 

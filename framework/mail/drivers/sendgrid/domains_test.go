@@ -35,7 +35,7 @@ func TestDomains(t *testing.T) {
 			fake.Stub(route.Pattern, route.Answer)
 		}
 
-		_, err = newDomains(client).CreateDomain(t.Context(), "example.com")
+		_, err = newDomains(client).CreateDomain(t.Context(), "example.com", mail.CreateDomainOptions{})
 		require.NoError(t, err)
 
 		fake.AssertSent(t, func(req httpclienttest.SentRequest) bool {
@@ -68,5 +68,35 @@ func TestDomains(t *testing.T) {
 
 		require.NoError(t, err)
 		assert.Equal(t, api.Records, domain.Records)
+	})
+}
+
+func TestMailerDomains(t *testing.T) {
+	t.Parallel()
+
+	client, err := httpclient.New(httpclient.Config{})
+	require.NoError(t, err)
+
+	t.Run("sets domains up with the domain api token", func(t *testing.T) {
+		t.Parallel()
+
+		manager, err := mail.DomainsOf(sendgrid.New(client, sendgrid.Options{DomainAPIToken: "account"}))
+
+		require.NoError(t, err)
+		assert.IsType(t, &sendgrid.Domains{}, manager)
+	})
+
+	t.Run("has no domains without the token", func(t *testing.T) {
+		t.Parallel()
+
+		_, err := mail.DomainsOf(sendgrid.New(client, sendgrid.Options{}))
+
+		require.ErrorIs(t, err, mail.ErrDomainsUnsupported)
+	})
+
+	t.Run("names a missing sending credential", func(t *testing.T) {
+		t.Parallel()
+
+		assert.Equal(t, []string{"api_key"}, sendgrid.New(client, sendgrid.Options{}).Missing())
 	})
 }

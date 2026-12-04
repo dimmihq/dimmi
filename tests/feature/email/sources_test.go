@@ -105,7 +105,7 @@ func TestPostmarkSource(t *testing.T) {
 	t.Parallel()
 
 	options := map[string]string{"USERNAME": "hook", "PASSWORD": "secret"}
-	path := "/webhooks/postmark/inbound"
+	path := "/webhooks/mailbox/postmark/inbound"
 
 	t.Run("turns a post into a conversation", func(t *testing.T) {
 		t.Parallel()
@@ -177,7 +177,7 @@ func TestMailgunSource(t *testing.T) {
 	t.Parallel()
 
 	options := map[string]string{"SIGNING_KEY": mailgunKey}
-	path := "/webhooks/mailgun/inbound/mime"
+	path := "/webhooks/mailbox/mailgun/inbound/mime"
 
 	t.Run("turns a post into a conversation", func(t *testing.T) {
 		t.Parallel()
@@ -229,7 +229,7 @@ func TestSendGridSource(t *testing.T) {
 
 	signer := sendgridtest.NewSigner(t)
 	options := map[string]string{"PUBLIC_KEY": signer.PublicKey()}
-	path := "/webhooks/sendgrid/inbound"
+	path := "/webhooks/mailbox/sendgrid/inbound"
 
 	post := func(t *testing.T, tc *tests.TestCase, raw []byte, address string) *testkit.Response {
 		t.Helper()
@@ -267,7 +267,7 @@ func TestResendSource(t *testing.T) {
 
 	secret := webhooks.NewSecret()
 	options := map[string]string{"WEBHOOK_SECRET": secret.Encode(), "API_KEY": "re_test", "BASE_URL": resendAPI}
-	path := "/webhooks/resend/inbound"
+	path := "/webhooks/mailbox/resend/inbound"
 
 	post := func(t *testing.T, tc *tests.TestCase, address string) *testkit.Response {
 		t.Helper()
@@ -318,7 +318,7 @@ func TestCloudflareSource(t *testing.T) {
 	t.Parallel()
 
 	options := map[string]string{"SECRET": cloudflareSecret}
-	path := "/webhooks/cloudflare/inbound"
+	path := "/webhooks/mailbox/cloudflare/inbound"
 
 	post := func(tc *tests.TestCase, raw []byte, address, secret string, at int64) *testkit.Response {
 		timestamp := strconv.FormatInt(at, 10)
@@ -381,16 +381,16 @@ func TestCloudflareSource(t *testing.T) {
 func TestSourceRoutes(t *testing.T) {
 	t.Parallel()
 
-	t.Run("answers not found for a source the install did not enable", func(t *testing.T) {
+	t.Run("has no route for a source the install did not enable", func(t *testing.T) {
 		t.Parallel()
 		tc, _ := emailCase(t)
 
 		for _, path := range []string{
-			"/webhooks/ses/inbound", "/webhooks/postmark/inbound", "/webhooks/mailgun/inbound/mime",
-			"/webhooks/sendgrid/inbound", "/webhooks/resend/inbound", "/webhooks/cloudflare/inbound",
+			"/webhooks/mailbox/ses/inbound", "/webhooks/mailbox/postmark/inbound",
+			"/webhooks/mailbox/mailgun/inbound/mime", "/webhooks/mailbox/sendgrid/inbound",
+			"/webhooks/mailbox/resend/inbound", "/webhooks/mailbox/cloudflare/inbound",
 		} {
-			tc.Client().Send("POST", path, []byte("{}")).AssertNotFound().
-				AssertJSONPath("code", "inbound_driver_disabled")
+			tc.Client().Send("POST", path, []byte("{}")).AssertNotFound()
 		}
 	})
 
@@ -404,7 +404,7 @@ func TestSourceRoutes(t *testing.T) {
 			"DIMMI_MAILBOX__SOURCES__SES__DISK=local",
 		))
 
-		tc.Client().Send("POST", "/webhooks/ses/inbound", []byte(`{"Type":"Notification"}`)).
+		tc.Client().Send("POST", "/webhooks/mailbox/ses/inbound", []byte(`{"Type":"Notification"}`)).
 			AssertStatus(fhttp.StatusUnauthorized)
 	})
 

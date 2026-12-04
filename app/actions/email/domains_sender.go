@@ -25,7 +25,6 @@ import (
 	"github.com/dimmihq/dimmi/framework/ids"
 	"github.com/dimmihq/dimmi/framework/mail"
 
-	"github.com/dimmihq/dimmi/app/integrations/email/dns"
 	"github.com/dimmihq/dimmi/app/models"
 )
 
@@ -155,7 +154,7 @@ func (d *Domains) ResolveSender(
 	}
 
 	sender := states.For(address.Address, address.ForwardingAddress)
-	if sender.State != SendingOwnDomain || d.Driver != dns.DriverSMTP {
+	if sender.State != SendingOwnDomain || !d.Relay {
 		return sender, nil
 	}
 
@@ -182,7 +181,7 @@ withKey adds the domain's signing key to the sender. A domain set up for
 another driver has none, and is returned without one.
 */
 func (d *Domains) withKey(ctx context.Context, row models.EmailDomain, sender Sender) (Sender, error) {
-	if row.Driver != dns.DriverSMTP || row.DkimSelector == nil {
+	if row.DkimSelector == nil {
 		return sender, nil
 	}
 

@@ -108,5 +108,5 @@ Every `/dimmi` command accepts `--help` and `--no-interaction` (`-n`, which acce
 | `email:doctor <domain>` | Checks DNS and provider config for an outbound sending domain. |
 | `email:inbound-doctor` | Diagnoses inbound mail delivery issues. |
 | `email:cloudflare-worker` | Outputs the Cloudflare Email Routing Worker script. |
-| `email:resend-backfill --since <YYYY-MM-DD>` | Replays inbound emails received by Resend since a date. |
+| `email:inbound-backfill --since <YYYY-MM-DD>` | Replays inbound emails the enabled sources kept since a date (Resend keeps them). |
 | `ai:doctor` | Reports anything blocking the dimmi agent from answering and exits non-zero on failure. |

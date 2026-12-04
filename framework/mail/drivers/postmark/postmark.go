@@ -16,6 +16,7 @@ package postmark
 import (
 	"context"
 	"encoding/base64"
+	"fmt"
 	"strings"
 
 	"github.com/dimmihq/dimmi/framework/config"
@@ -29,11 +30,13 @@ import (
 /*
 Options configure a postmark mailer: the server token, the message
 stream, and the API base URL.
+DomainAPIToken, when set, lets the mailer set up sending domains.
 */
 type Options struct {
-	Token         string `koanf:"token"`
-	MessageStream string `default:"outbound" koanf:"message_stream"`
-	Endpoint      string `default:"https://api.postmarkapp.com" koanf:"endpoint"`
+	Token          string `koanf:"token"`
+	MessageStream  string `default:"outbound" koanf:"message_stream"`
+	Endpoint       string `default:"https://api.postmarkapp.com" koanf:"endpoint"`
+	DomainAPIToken string `koanf:"domain_api_token" secret:"true"`
 }
 
 /*
@@ -148,4 +151,29 @@ func attachments(in []mail.Attachment) []map[string]string {
 	}
 
 	return out
+}
+
+/*
+Missing returns the sending credential when it is empty.
+*/
+func (m *Mailer) Missing() []string {
+	if m.opts.Token == "" {
+		return []string{"token"}
+	}
+
+	return nil
+}
+
+/*
+Domains returns the manager of the mailer's sending domains, built with
+its domain_api_token, the Postmark account token,
+and its endpoint. It returns mail.ErrDomainsUnsupported when no token
+is set.
+*/
+func (m *Mailer) Domains() (mail.DomainManager, error) {
+	if m.opts.DomainAPIToken == "" {
+		return nil, fmt.Errorf("postmark: no domain_api_token: %w", mail.ErrDomainsUnsupported)
+	}
+
+	return NewDomains(m.client, mail.DomainOptions{Token: m.opts.DomainAPIToken, Endpoint: m.opts.Endpoint}), nil
 }
