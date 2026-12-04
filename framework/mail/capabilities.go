@@ -87,6 +87,44 @@ type DomainConnector interface {
 }
 
 /*
+DomainGuide is a mailer whose domains are set up by hand in the
+provider's dashboard. GuideRecords returns the records such a domain
+usually needs, with the provider's usual names; their values live in the
+dashboard, so they are guidance a check reports on and never blocks on.
+*/
+type DomainGuide interface {
+	/*
+		GuideRecords returns the usual records of the domain, with fully
+		qualified hosts and no values where only the dashboard knows them.
+	*/
+	GuideRecords(domain string) []DomainRecord
+}
+
+/*
+GuideRecordsFor returns the provider's usual records for a domain set
+up by hand: a signing key under the selector, a return path, and the
+SPF include. Selector, return path or include left empty leaves its
+record out. Hosts in the result are fully qualified.
+*/
+func GuideRecordsFor(domain, selector, returnPath, include string) []DomainRecord {
+	var out []DomainRecord
+	if selector != "" {
+		out = append(out, DomainRecord{Purpose: PurposeDKIM, Type: "TXT", Host: selector + "._domainkey." + domain})
+	}
+
+	if returnPath != "" {
+		out = append(out, DomainRecord{Purpose: PurposeReturnPath, Type: "CNAME", Host: returnPath + "." + domain})
+	}
+
+	if include != "" {
+		spf := "v=spf1 " + include + " ~all"
+		out = append(out, DomainRecord{Purpose: PurposeSPF, Type: "TXT", Host: domain, Value: spf})
+	}
+
+	return out
+}
+
+/*
 ErrEventsRejected means an events webhook failed its signature, came
 from an unexpected sender or was replayed. The caller answers it as
 unauthorized and the provider does not retry.

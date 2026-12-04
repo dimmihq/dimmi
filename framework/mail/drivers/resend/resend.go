@@ -167,3 +167,11 @@ func (m *Mailer) Domains() (mail.DomainManager, error) {
 
 	return NewDomains(m.client, mail.DomainOptions{Token: m.opts.DomainAPIToken, Endpoint: m.opts.Endpoint}), nil
 }
+
+/*
+GuideRecords returns the records a domain set up by hand at Resend
+usually needs, under Resend's usual names.
+*/
+func (m *Mailer) GuideRecords(domain string) []mail.DomainRecord {
+	return mail.GuideRecordsFor(domain, "resend", "send", "include:amazonses.com")
+}

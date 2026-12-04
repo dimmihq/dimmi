@@ -187,6 +187,7 @@ func (a *DiagnoseEmailDomain) records(
 	findings := []Finding{a.claimsFinding(name, claims)}
 	spec := dns.Spec{Domain: name, Relay: a.Relay, SPFInclude: a.Config.Sending.RelaySPFInclude}
 	expected := dns.Expected(spec)
+	expected = append(append([]dns.Record{expected[0]}, a.guide(name)...), expected[1:]...)
 	checker := dns.Checker{Resolvers: a.resolvers()}
 
 	result := checker.Check(ctx, spec, expected[1:], nil)

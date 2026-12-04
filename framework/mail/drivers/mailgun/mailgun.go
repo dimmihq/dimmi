@@ -171,3 +171,11 @@ func (m *Mailer) Domains() (mail.DomainManager, error) {
 
 	return NewDomains(m.client, mail.DomainOptions{Token: m.opts.DomainAPIToken, Endpoint: m.opts.Endpoint}), nil
 }
+
+/*
+GuideRecords returns the records a domain set up by hand at Mailgun
+usually needs, under Mailgun's usual names.
+*/
+func (m *Mailer) GuideRecords(domain string) []mail.DomainRecord {
+	return mail.GuideRecordsFor(domain, "k1", "email", "include:mailgun.org")
+}

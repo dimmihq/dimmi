@@ -230,7 +230,12 @@ provider's when it reported them.
 func (d *Domains) expected(row models.EmailDomain, publicKey string, provider []mail.DomainRecord) []dns.Record {
 	base := dns.Expected(d.spec(row, publicKey))
 	if len(provider) == 0 {
-		return base
+		guide := d.guide(row.Domain)
+		if len(guide) == 0 {
+			return base
+		}
+
+		return append(append([]dns.Record{base[0]}, guide...), base[1:]...)
 	}
 
 	out := []dns.Record{base[0]}
@@ -239,6 +244,33 @@ func (d *Domains) expected(row models.EmailDomain, publicKey string, provider []
 	}
 
 	return append(out, base[len(base)-1])
+}
+
+/*
+guide returns the guidance records of a domain set up by hand at a
+provider whose mailer knows its usual names: what a check reports on but
+never blocks on, since the values live in the provider's dashboard.
+*/
+func (d *Domains) guide(domain string) []dns.Record {
+	guide, ok := d.Sender.(mail.DomainGuide)
+	if !ok || !d.manual() {
+		return nil
+	}
+
+	var out []dns.Record
+	for _, record := range guide.GuideRecords(domain) {
+		r := providerRecord(domain, record)
+		r.Status, r.Required = dns.StatusInfo, false
+		r.Selector, _, _ = strings.Cut(record.Host, "._domainkey.")
+
+		if record.Purpose != mail.PurposeDKIM {
+			r.Selector = ""
+		}
+
+		out = append(out, r)
+	}
+
+	return out
 }
 
 /*
