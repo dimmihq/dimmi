@@ -6,8 +6,9 @@
 | A workspace proves it owns a domain before any mail leaves as it. The
 | proof is a TXT record only that workspace knows the value of, so one
 | workspace on a shared install can never send as another's domain. On
-| top of it the domain needs the signing records of whoever sends: SES,
-| a relay we sign for, or a provider the operator set up.
+| top of it the domain needs the signing records of whoever sends: a
+| provider with a domain API, a relay we sign for, or a provider the
+| operator set up by hand.
 |
 | Everything a domain needs from outside, the provider's identity and
 | the DNS host's answers, is reached through the dependencies held here,
@@ -65,75 +66,25 @@ const (
 )
 
 /*
-DomainProvider is the sending provider's side of a domain: SES's
-identities, or a provider's domain API. Every method may be missing,
-which the zero DomainProvider says: a provider set up by hand.
-*/
-type DomainProvider interface {
-	/*
-		Provision registers the domain at the provider, its return path on
-		the subdomain, and returns what the records are built from.
-	*/
-	Provision(ctx context.Context, workspaceID ids.UUID, domain, mailFrom string) (Provisioned, error)
-
-	/*
-		Inspect returns what the provider found for the domain now.
-	*/
-	Inspect(ctx context.Context, row models.EmailDomain) (Inspection, error)
-
-	/*
-		Restart asks the provider to look for the signing records again.
-	*/
-	Restart(ctx context.Context, row models.EmailDomain) error
-
-	/*
-		Remove takes the domain off the provider, if it holds it.
-	*/
-	Remove(ctx context.Context, row models.EmailDomain) error
-}
-
-/*
-Provisioned is what a provider returns for a new domain: SES's signing
-tokens and their zone, the return path it now uses, or a provider's own
-id with the records it asks for.
-*/
-type Provisioned struct {
-	Tokens     []string
-	Zone       string
-	MailFrom   string
-	ProviderID string
-	Records    []mail.DomainRecord
-}
-
-/*
-Inspection is what a provider says about a domain: whether it signs for
-it, its own words for the state, and, for a provider with a domain API,
-its records. Restartable says SES gave up looking for the signing
-records, which it may be asked to do again.
-*/
-type Inspection struct {
-	Signs       bool
-	Status      string
-	Records     []mail.DomainRecord
-	Restartable bool
-}
-
-/*
 Domains holds what every domain action needs. Driver is the install's
-customer-stream driver at the time and Mailer that mailer's
-configuration, Provider its side of a domain, nil for a provider set up
-by hand, and Region the SES region the return path points at.
+customer-stream driver at the time, Mailer that mailer's configuration
+and Sender the mailer itself. Provider is its side of a domain, nil for
+a provider set up by hand. Relay says the mailer signs each message with
+a key we keep per domain, and Delivers that it sends mail at all rather
+than only logging it.
 */
 type Domains struct {
 	DB       *database.DB
 	Mailer   fconfig.Section
+	Sender   mail.Mailer
 	Clock    clock.Clock
 	Events   *events.Dispatcher
 	Keys     encryption.KeyManager
 	DNS      *fdns.Client
-	Provider DomainProvider
+	Provider *ProviderDomains
 	Driver   string
-	Region   string
+	Relay    bool
+	Delivers bool
 	Config   config.EmailConfig
 	Edition  config.Edition
 }
@@ -206,11 +157,19 @@ func (d *Domains) normalizeDomain(raw string) (string, error) {
 }
 
 /*
-manual reports whether the driver's domains are set up at the provider
-rather than signed by us or by SES.
+manual reports whether the install's domains are set up at the provider
+by hand: its mailer neither has a domain API nor signs with our keys.
 */
-func manual(driver string) bool {
-	return driver != dns.DriverSES && driver != dns.DriverSMTP
+func (d *Domains) manual() bool {
+	return d.Provider == nil && !d.Relay
+}
+
+/*
+manualRow reports whether the row was set up by hand at the provider:
+it has neither a provider's id nor a key of ours.
+*/
+func manualRow(row models.EmailDomain) bool {
+	return row.ProviderDomainID == nil && row.DkimSelector == nil
 }
 
 /*
@@ -230,23 +189,13 @@ spec returns what the row's records are built from.
 */
 func (d *Domains) spec(row models.EmailDomain, publicKey string) dns.Spec {
 	spec := dns.Spec{
-		Domain: row.Domain, OwnershipToken: row.OwnershipToken, Driver: row.Driver,
-		Tokens: row.DkimTokens, PublicKey: publicKey, SPFInclude: d.Config.Sending.RelaySPFInclude,
-	}
-
-	if row.DkimSigningHostedZone != nil {
-		spec.Zone = *row.DkimSigningHostedZone
-	}
-
-	if row.MailFromDomain != nil {
-		spec.MailFrom = *row.MailFromDomain
+		Domain: row.Domain, OwnershipToken: row.OwnershipToken, Relay: row.DkimSelector != nil,
+		PublicKey: publicKey, SPFInclude: d.Config.Sending.RelaySPFInclude,
 	}
 
 	if row.DkimSelector != nil {
 		spec.Selector = *row.DkimSelector
 	}
-
-	spec.Region = d.Region
 
 	return spec
 }
@@ -312,11 +261,12 @@ func isNotFound(err error) bool {
 }
 
 /*
-providerRecord turns a record a provider asked for into one of ours. Its
-own check stands for the record's status, and records it needs to sign
-or bounce are required.
+providerRecord turns a record a provider asked for on the domain into
+one of ours. Its own check stands for the record's status, and records
+it needs to sign are required. An SPF record off the domain's root is
+the return path's.
 */
-func providerRecord(r mail.DomainRecord) dns.Record {
+func providerRecord(domain string, r mail.DomainRecord) dns.Record {
 	status := dns.StatusMissing
 	if r.Valid {
 		status = dns.StatusVerified
@@ -326,6 +276,10 @@ func providerRecord(r mail.DomainRecord) dns.Record {
 		mail.PurposeDKIM: dns.PurposeDKIM, mail.PurposeReturnPath: dns.PurposeReturnPath,
 		mail.PurposeSPF: dns.PurposeSPF, mail.PurposeMX: dns.PurposeReturnPath,
 	}[r.Purpose]
+
+	if r.Purpose == mail.PurposeSPF && r.Host != domain {
+		purpose = dns.PurposeReturnPathSPF
+	}
 
 	return dns.Record{
 		Purpose: cmpOr(purpose, r.Purpose), Type: r.Type, Host: r.Host, Value: r.Value, Priority: r.Priority,

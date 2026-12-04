@@ -36,14 +36,14 @@ import (
 
 /*
 Timing of the status machine: how long a domain may verify, stay
-degraded, how many failed checks degrade it, and how often SES may be
-asked to look for the signing records again.
+degraded, how many failed checks degrade it, and how often a provider
+may be asked to look for the signing records again.
 */
 const (
-	verifyWindow     = 72 * time.Hour
-	degradedWindow   = 7 * 24 * time.Hour
-	degradeAfter     = 2
-	sesRestartPeriod = 24 * time.Hour
+	verifyWindow   = 72 * time.Hour
+	degradedWindow = 7 * 24 * time.Hour
+	degradeAfter   = 2
+	restartPeriod  = 24 * time.Hour
 )
 
 /*
@@ -152,7 +152,7 @@ func (a *CheckEmailDomain) inspect(
 		found.contested = a.published(ctx, row, holder)
 	}
 
-	found.restarted = a.restartSES(ctx, row, found)
+	found.restarted = a.restart(ctx, row, found)
 
 	return found, nil
 }
@@ -195,16 +195,13 @@ is seen.
 const PurposeNextDKIM = "dkim_next"
 
 /*
-signs reports whether whoever sends will sign for the domain: SES once
-its own check passed, a relay once our key is published, a provider with
-a domain API once it says so, and one set up by hand once the operator
-listed it.
+signs reports whether whoever sends will sign for the domain: a relay
+once our key is published, a provider with a domain API once it says
+so, and one set up by hand once the operator listed it.
 */
 func (a *CheckEmailDomain) signs(row models.EmailDomain, found checkOutcome) bool {
 	switch {
-	case row.Driver == dns.DriverSES:
-		return found.result.Passing(dns.PurposeDKIM) && found.inspection.Signs
-	case row.Driver == dns.DriverSMTP:
+	case row.DkimSelector != nil:
 		return found.result.Passing(dns.PurposeDKIM)
 	case row.ProviderDomainID != nil && a.Provider != nil:
 		return found.inspection.Signs
@@ -260,15 +257,15 @@ func (a *CheckEmailDomain) published(ctx context.Context, row models.EmailDomain
 }
 
 /*
-restartSES asks SES to look for the signing records again when it gave up
-but they are now in place, at most once a day.
+restart asks the provider to look for the signing records again when it
+gave up but they are now in place, at most once a day.
 */
-func (a *CheckEmailDomain) restartSES(ctx context.Context, row models.EmailDomain, found checkOutcome) bool {
-	if row.Driver != dns.DriverSES || !found.inspection.Restartable || !found.result.Passing(dns.PurposeDKIM) {
+func (a *CheckEmailDomain) restart(ctx context.Context, row models.EmailDomain, found checkOutcome) bool {
+	if a.Provider == nil || !found.inspection.Restartable || !found.result.Passing(dns.PurposeDKIM) {
 		return false
 	}
 
-	if row.SesDkimRestartedAt != nil && a.Clock.Now().Sub(*row.SesDkimRestartedAt) < sesRestartPeriod {
+	if row.SesDkimRestartedAt != nil && a.Clock.Now().Sub(*row.SesDkimRestartedAt) < restartPeriod {
 		return false
 	}
 

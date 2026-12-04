@@ -216,3 +216,11 @@ func spamVerdict(score string) mailbox.Verdict {
 
 	return mailbox.VerdictPass
 }
+
+/*
+MXHosts returns the host suffix of the mail servers SendGrid receives
+on, which the inbound domain's MX points at.
+*/
+func (s *Source) MXHosts() []string {
+	return []string{"mx.sendgrid.net"}
+}

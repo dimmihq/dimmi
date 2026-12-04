@@ -28,7 +28,6 @@ type request struct {
 	Content              struct{ Raw struct{ Data []byte } }
 	Destination          *struct{ ToAddresses, CcAddresses, BccAddresses []string }
 	ConfigurationSetName string
-	TenantName           string
 	EmailTags            []struct{ Name, Value string }
 }
 
@@ -111,22 +110,19 @@ func TestMailer(t *testing.T) {
 func TestRequest(t *testing.T) {
 	t.Parallel()
 
-	t.Run("sends the stream's configuration set, tenant and tags", func(t *testing.T) {
+	t.Run("sends the mailer's configuration set and the tags", func(t *testing.T) {
 		t.Parallel()
 		mailer, fake := newMailer(t, "us-east-1", accepted())
 		to := drivertest.Address("Ana")
 		msg := drivertest.Message(to)
 		msg.Bcc = []mail.Address{{Email: "copy@example.com"}}
-		msg.ConfigurationSet = "customer"
-		msg.TenantName = "tenant-42"
 		msg.Tags = map[string]string{"stream": "customer", "kind": "reply"}
 
 		result, err := mailer.Send(t.Context(), msg)
 		require.NoError(t, err)
 
 		body := sent(t, fake, to.Email)
-		assert.Equal(t, "customer", body.ConfigurationSetName)
-		assert.Equal(t, "tenant-42", body.TenantName)
+		assert.Equal(t, "system", body.ConfigurationSetName)
 		assert.Equal(t, []struct{ Name, Value string }{{"kind", "reply"}, {"stream", "customer"}}, body.EmailTags)
 		assert.Equal(t, []string{"copy@example.com"}, body.Destination.BccAddresses)
 		assert.Equal(t, "0100018f-abc", result.ProviderMessageID)

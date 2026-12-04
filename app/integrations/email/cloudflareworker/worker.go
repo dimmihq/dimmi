@@ -26,7 +26,7 @@ var wrangler string
 /*
 webhookPath is where the install takes the Worker's posts.
 */
-const webhookPath = "/webhooks/cloudflare/inbound"
+const webhookPath = "/webhooks/mailbox/cloudflare/inbound"
 
 /*
 Files are the two files to deploy.

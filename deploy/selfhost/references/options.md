@@ -6,12 +6,14 @@ domain, such as `support.example.com`.
 
 ## Sending mail without SES
 
-Two mailers exist: `system` (sign-in links, invitations, notifications) and
-`customer` (replies and broadcasts). Set at least `system`; without
-`customer`, customer mail uses it too. Every mailer needs a `DRIVER`.
+Three mailers exist: `system` (sign-in links, invitations, notifications),
+`customer` (replies) and `broadcast` (broadcasts and series). Set at least
+`system`; without `customer`, customer mail uses it, and without
+`broadcast`, broadcasts use `customer`. Every mailer needs a `DRIVER`.
 Always set `DIMMI_MAIL__FROM__EMAIL` and `DIMMI_MAIL__FROM__NAME`, and `DIMMI_MAIL__ADDRESS`, the postal address email footers show.
 
-Prefix for each key below: `DIMMI_MAIL__MAILERS__SYSTEM__` (or `__CUSTOMER__`).
+Prefix for each key below: `DIMMI_MAIL__MAILERS__SYSTEM__` (or `__CUSTOMER__`,
+`__BROADCAST__`).
 
 | Driver     | Keys                                                                   |
 |------------|------------------------------------------------------------------------|
@@ -21,6 +23,12 @@ Prefix for each key below: `DIMMI_MAIL__MAILERS__SYSTEM__` (or `__CUSTOMER__`).
 | `sendgrid` | `API_KEY`                                                              |
 | `resend`   | `API_KEY`                                                              |
 | `ses`      | `REGION`, `ACCESS_KEY_ID`, `SECRET_ACCESS_KEY`, `CONFIGURATION_SET`    |
+
+On the customer mailer, `postmark`, `mailgun`, `sendgrid` and `resend` also
+take `DOMAIN_API_TOKEN`, an account key that lets workspaces set their
+domains up without you. `ses` also takes `EVENTS_TOPIC_ARNS` (bounces and
+complaints, see aws-ses.md), `MAIL_FROM_SUBDOMAIN` (`bounce`),
+`TENANTS` and `ACCOUNT_ID`.
 
 Example, any SMTP relay:
 
@@ -54,23 +62,24 @@ DIMMI_MAILBOX__DEFAULT=<driver>
 DIMMI_MAILBOX__SOURCES__<DRIVER>__DRIVER=<driver>
 ```
 
-plus the driver's own keys (prefix `DIMMI_MAILBOX__SOURCES__<DRIVER>__`):
+plus the driver's own keys (prefix `DIMMI_MAILBOX__SOURCES__<DRIVER>__`).
+The webhook path names the source: `/webhooks/mailbox/<driver>/inbound`.
 
 - **Postmark** (`postmark`): an inbound stream with "Include raw email
   content" ticked, webhook
-  `https://<user>:<password>@APP/webhooks/postmark/inbound`. Make up a long
+  `https://<user>:<password>@APP/webhooks/mailbox/postmark/inbound`. Make up a long
   random user and password (`openssl rand -hex 16`) and set them as
   `USERNAME` and `PASSWORD`. MX: the inbound domain to `inbound.postmarkapp.com`.
 - **Mailgun** (`mailgun`): a receiving route for the inbound domain whose
-  action forwards to `https://APP/webhooks/mailgun/inbound/mime` (the `mime`
+  action forwards to `https://APP/webhooks/mailbox/mailgun/inbound/mime` (the `mime`
   ending matters). `SIGNING_KEY` is the account's HTTP webhook signing key.
   MX: as Mailgun shows for the domain.
 - **SendGrid** (`sendgrid`): Inbound Parse for the inbound domain with "POST
   the raw, full MIME message" ticked, URL
-  `https://APP/webhooks/sendgrid/inbound`, and signed webhooks on.
+  `https://APP/webhooks/mailbox/sendgrid/inbound`, and signed webhooks on.
   `PUBLIC_KEY` is the verification key SendGrid shows. MX: `mx.sendgrid.net`.
 - **Resend** (`resend`): enable receiving on the domain, add a webhook for
-  `email.received` to `https://APP/webhooks/resend/inbound`. Set
+  `email.received` to `https://APP/webhooks/mailbox/resend/inbound`. Set
   `WEBHOOK_SECRET` (the webhook's signing secret, `whsec_...`) and `API_KEY`
   (dimmi fetches each message through the API). MX: as Resend shows.
 - **Cloudflare Email Routing** (`cloudflare`): free when the domain's DNS is

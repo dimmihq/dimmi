@@ -94,24 +94,22 @@ func (d *InboundDoctor) Handle(ctx context.Context) []Check {
 }
 
 /*
-mxHosts lists the hosts each source receives mail on. Resend shows its
-own value per domain, so only an MX being there can be checked.
+mxHosts returns the hosts the source receives mail on, as its driver
+knows them, and false when it does not say: a provider that shows its
+own value per domain can only be checked for an MX being there.
 */
-func mxHosts(source string) []string {
-	switch source {
-	case appconfig.InboundSourceSES:
-		return []string{"amazonaws.com"}
-	case appconfig.InboundSourcePostmark:
-		return []string{"inbound.postmarkapp.com"}
-	case appconfig.InboundSourceMailgun:
-		return []string{"mailgun.org"}
-	case appconfig.InboundSourceSendGrid:
-		return []string{"mx.sendgrid.net"}
-	case appconfig.InboundSourceCloudflare:
-		return []string{"mx.cloudflare.net"}
-	default:
-		return nil
+func (d *InboundDoctor) mxHosts(source string) ([]string, bool) {
+	receiver, err := d.Sources.Receiver(source)
+	if err != nil {
+		return nil, true
 	}
+
+	hinter, ok := receiver.(mailbox.MXHinter)
+	if !ok || len(hinter.MXHosts()) == 0 {
+		return nil, false
+	}
+
+	return hinter.MXHosts(), true
 }
 
 func (d *InboundDoctor) mxCheck(ctx context.Context) Check {
@@ -129,11 +127,14 @@ func (d *InboundDoctor) mxCheck(ctx context.Context) Check {
 	}
 
 	for _, source := range d.Config.Inbound.Drivers {
-		if source == appconfig.InboundSourceResend {
-			return Check{id, CheckWarn, "An MX exists. Compare it with the value Resend shows for the domain."}
+		hosts, known := d.mxHosts(source)
+		if !known {
+			return Check{id, CheckWarn, fmt.Sprintf(
+				"An MX exists. Compare it with the value %s shows for the domain.", source,
+			)}
 		}
 
-		if mxMatches(records, mxHosts(source)) {
+		if mxMatches(records, hosts) {
 			return Check{id, CheckPass, fmt.Sprintf("%s receives through %s.", d.Config.InboundDomain, source)}
 		}
 	}

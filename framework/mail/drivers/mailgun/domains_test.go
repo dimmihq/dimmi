@@ -7,6 +7,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/dimmihq/dimmi/framework/clock"
 	"github.com/dimmihq/dimmi/framework/httpclient"
 	"github.com/dimmihq/dimmi/framework/httpclient/httpclienttest"
 	"github.com/dimmihq/dimmi/framework/mail"
@@ -34,7 +35,7 @@ func TestDomains(t *testing.T) {
 			fake.Stub(route.Pattern, route.Answer)
 		}
 
-		_, err = newDomains(client).CreateDomain(t.Context(), "example.com")
+		_, err = newDomains(client).CreateDomain(t.Context(), "example.com", mail.CreateDomainOptions{})
 		require.NoError(t, err)
 
 		fake.AssertSent(t, func(req httpclienttest.SentRequest) bool {
@@ -79,5 +80,35 @@ func TestDomains(t *testing.T) {
 			{Purpose: mail.PurposeMX, Type: "MX", Host: "example.com", Value: "mx.mailgun.org"},
 			{Purpose: mail.PurposeOther, Type: "TXT", Host: "example.com", Value: "other"},
 		}, domain.Records)
+	})
+}
+
+func TestMailerDomains(t *testing.T) {
+	t.Parallel()
+
+	client, err := httpclient.New(httpclient.Config{})
+	require.NoError(t, err)
+
+	t.Run("sets domains up with the domain api token", func(t *testing.T) {
+		t.Parallel()
+
+		manager, err := mail.DomainsOf(mailgun.New(client, clock.System(), mailgun.Options{DomainAPIToken: "account"}))
+
+		require.NoError(t, err)
+		assert.IsType(t, &mailgun.Domains{}, manager)
+	})
+
+	t.Run("has no domains without the token", func(t *testing.T) {
+		t.Parallel()
+
+		_, err := mail.DomainsOf(mailgun.New(client, clock.System(), mailgun.Options{}))
+
+		require.ErrorIs(t, err, mail.ErrDomainsUnsupported)
+	})
+
+	t.Run("names a missing sending credential", func(t *testing.T) {
+		t.Parallel()
+
+		assert.Equal(t, []string{"api_key"}, mailgun.New(client, clock.System(), mailgun.Options{}).Missing())
 	})
 }

@@ -256,10 +256,13 @@ export class MailStack extends Stack {
         deliveryPolicy,
       });
 
-    // Incoming mail and SES's own reports of bounces and complaints each
-    // reach the application at a webhook of their own.
-    subscribe("InboundWebhook", topics.inbound, "/webhooks/ses/inbound");
-    subscribe("EventsWebhook", topics.events, "/webhooks/ses/events");
+    // Incoming mail reaches the webhook of the ses mailbox source. Every
+    // configuration set publishes to the one events topic, so its bounces and
+    // complaints reach the customer mailer's events webhook, whose
+    // events_topic_arns names that topic; a second subscription would deliver
+    // each event twice.
+    subscribe("InboundWebhook", topics.inbound, "/webhooks/mailbox/ses/inbound");
+    subscribe("EventsWebhook", topics.events, "/webhooks/mail/customer/events");
   }
 
   private sendingIdentity(id: string, domain: string): EmailIdentity {

@@ -192,8 +192,8 @@ type UpdateEmailDomainInput struct {
 
 /*
 UpdateEmailDomain changes the return path or the DNS host of a domain. A
-new return path is set at SES and its records are checked anew; the
-domain's other records keep their state.
+new return path is set at a provider that can move it, and its records
+are checked anew; the domain's other records keep their state.
 
 Rules:
   - The caller needs email:manage.
@@ -205,17 +205,6 @@ or a wrapped database error.
 */
 type UpdateEmailDomain struct {
 	*Domains
-	Returns ReturnPathSetter
-}
-
-/*
-ReturnPathSetter points SES's return path for a domain at a new name.
-*/
-type ReturnPathSetter interface {
-	/*
-		SetMailFrom points the domain's return path at the name.
-	*/
-	SetMailFrom(ctx context.Context, domain, mailFrom string) error
 }
 
 /*
@@ -242,7 +231,7 @@ func (a *UpdateEmailDomain) Handle(ctx context.Context, in UpdateEmailDomainInpu
 		params.DnsHostOverride = optional(*in.DNSHost)
 	}
 
-	if in.MailFrom != nil && row.Driver == dns.DriverSES {
+	if in.MailFrom != nil && row.Driver == a.Driver && a.Provider != nil && a.Provider.MovesReturnPath() {
 		if err := a.moveReturnPath(ctx, row, *in.MailFrom, &params); err != nil {
 			return models.EmailDomain{}, err
 		}
@@ -265,7 +254,7 @@ func (a *UpdateEmailDomain) Handle(ctx context.Context, in UpdateEmailDomainInpu
 
 /*
 moveReturnPath points the return path at the subdomain and replaces its
-records with fresh ones to check.
+records with the ones the provider now asks for.
 */
 func (a *UpdateEmailDomain) moveReturnPath(
 	ctx context.Context, row models.EmailDomain, subdomain string, params *models.UpdateEmailDomainSettingsParams,
@@ -276,14 +265,17 @@ func (a *UpdateEmailDomain) moveReturnPath(
 	}
 
 	mailFrom := label + "." + row.Domain
-	if a.Returns != nil {
-		if err := a.Returns.SetMailFrom(ctx, row.Domain, mailFrom); err != nil {
-			return providerError(err)
-		}
+
+	provided, err := a.Provider.MoveReturnPath(ctx, row, mailFrom)
+	if err != nil {
+		return providerError(err)
 	}
 
-	row.MailFromDomain = &mailFrom
-	fresh := dns.Expected(a.spec(row, ""))
+	fresh := make([]dns.Record, 0, len(provided))
+	for _, record := range provided {
+		fresh = append(fresh, providerRecord(row.Domain, record))
+	}
+
 	kept := make([]dns.Record, 0, len(fresh))
 
 	for _, old := range Records(row) {

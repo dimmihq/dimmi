@@ -41,15 +41,17 @@ type DomainRoute struct {
 /*
 DomainAPI describes a provider's domain API for the contract.
 
-ID is the id of the domain in the answers, and Records its records before
-they pass. Create and Read answer with the domain before it passes. Verify
-lists every request a verification makes, answering as if DNS is now
+ID is the id of the domain in the answers, Status the provider's word for
+its state before it passes, and Records its records before they pass.
+Create and Read answer with the domain before it passes. Verify lists
+every request a verification makes, answering as if DNS is now
 right. Tracking lists the requests that turn tracking off after creating.
 NotFound is the provider's answer for a domain it does not have.
 Credential says whether a request carries DomainToken.
 */
 type DomainAPI struct {
 	ID         string
+	Status     string
 	Records    []mail.DomainRecord
 	Create     DomainRoute
 	Read       DomainRoute
@@ -124,10 +126,10 @@ func (c domainContract) runCreate(t *testing.T) {
 		routes := append([]DomainRoute{c.api.Create}, c.api.Tracking...)
 		manager, fake := c.start(t, routes...)
 
-		domain, err := manager.CreateDomain(t.Context(), "example.com")
+		domain, err := manager.CreateDomain(t.Context(), "example.com", mail.CreateDomainOptions{})
 
 		require.NoError(t, err)
-		assert.Equal(t, mail.ProviderDomain{ID: c.api.ID, Records: c.api.Records}, domain)
+		assert.Equal(t, mail.ProviderDomain{ID: c.api.ID, Status: c.api.Status, Records: c.api.Records}, domain)
 		c.assertCalled(t, fake, routes...)
 	})
 
@@ -144,7 +146,7 @@ func (c domainContract) runTrackingFailures(t *testing.T) {
 		refused := httpclient.Response{Status: http.StatusForbidden}
 		manager, _ := c.start(t, append(answering(c.api.Tracking, refused), c.api.Create)...)
 
-		domain, err := manager.CreateDomain(t.Context(), "example.com")
+		domain, err := manager.CreateDomain(t.Context(), "example.com", mail.CreateDomainOptions{})
 
 		require.ErrorIs(t, err, mail.ErrDomainTrackingLeftOn)
 		require.ErrorIs(t, err, mail.ErrDomainAccessDenied)
@@ -157,7 +159,7 @@ func (c domainContract) runTrackingFailures(t *testing.T) {
 		routes := failingLast(c.api.Tracking)
 		manager, _ := c.start(t, append(routes, c.api.Create)...)
 
-		_, err := manager.CreateDomain(t.Context(), "example.com")
+		_, err := manager.CreateDomain(t.Context(), "example.com", mail.CreateDomainOptions{})
 
 		require.ErrorIs(t, err, mail.ErrDomainTrackingLeftOn)
 		require.ErrorIs(t, err, mail.ErrTemporary)
@@ -174,7 +176,7 @@ func (c domainContract) runRead(t *testing.T) {
 		domain, err := manager.GetDomain(t.Context(), c.api.ID)
 
 		require.NoError(t, err)
-		assert.Equal(t, mail.ProviderDomain{ID: c.api.ID, Records: c.api.Records}, domain)
+		assert.Equal(t, mail.ProviderDomain{ID: c.api.ID, Status: c.api.Status, Records: c.api.Records}, domain)
 		c.assertCalled(t, fake, c.api.Read)
 	})
 }

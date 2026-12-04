@@ -3,31 +3,34 @@
 | Mailbox Webhook Routes
 |--------------------------------------------------------------------------
 |
-| One route per receiving provider. Every route exists on every install,
-| and answers not found unless the install enabled that source. Mailgun's
-| extra path segment is its own rule: it posts the raw message only to a
-| URL ending in "mime".
+| One route per enabled inbound source that takes webhook deliveries,
+| named after the source: /webhooks/mailbox/{source}/inbound. A source
+| whose provider needs more after the path, such as a last "mime"
+| segment, says so itself. A source that is not enabled has no route.
 |
-| SES also reports what became of sent mail, bounces and complaints,
-| on a route of its own.
+| A mailer whose provider reports what became of sent mail, bounces and
+| complaints, gets a route of its own: /webhooks/mail/{mailer}/events.
+| A mailer whose configuration turns no webhook on has none.
 |
 */
 
 package routes
 
 import (
+	"maps"
 	"slices"
 
-	"github.com/dimmihq/dimmi/framework/aws/sesevents"
 	fhttp "github.com/dimmihq/dimmi/framework/http"
+	"github.com/dimmihq/dimmi/framework/mail"
+	"github.com/dimmihq/dimmi/framework/mailbox"
 
 	"github.com/dimmihq/dimmi/app"
 	"github.com/dimmihq/dimmi/app/http/controllers/webhooks"
-	appconfig "github.com/dimmihq/dimmi/config"
 )
 
 /*
-mailboxRoutes declares a route per receiving provider.
+mailboxRoutes declares a route per enabled receiving source, and the
+event routes of the mailers.
 */
 func mailboxRoutes(a *app.App) {
 	controller := &webhooks.MailboxController{
@@ -36,39 +39,47 @@ func mailboxRoutes(a *app.App) {
 		Log: a.Log, Errors: a.Errors,
 	}
 
-	routes := []struct{ path, source string }{
-		{"/webhooks/ses/inbound", appconfig.InboundSourceSES},
-		{"/webhooks/postmark/inbound", appconfig.InboundSourcePostmark},
-		{"/webhooks/mailgun/inbound/mime", appconfig.InboundSourceMailgun},
-		{"/webhooks/sendgrid/inbound", appconfig.InboundSourceSendGrid},
-		{"/webhooks/resend/inbound", appconfig.InboundSourceResend},
-		{"/webhooks/cloudflare/inbound", appconfig.InboundSourceCloudflare},
+	for _, source := range a.Config.Channels.Email.Inbound.Drivers {
+		receiver, err := a.Mailbox.Receiver(source)
+		if err != nil {
+			continue
+		}
+
+		path := "/webhooks/mailbox/" + source + "/inbound"
+		if suffixer, ok := receiver.(mailbox.WebhookSuffixer); ok && suffixer.WebhookSuffix() != "" {
+			path += "/" + suffixer.WebhookSuffix()
+		}
+
+		a.Router.Handle(fhttp.MethodPost, path, "webhooks.mailbox."+source+".inbound", controller.Store(source))
 	}
 
-	for _, route := range routes {
-		a.Router.Handle(fhttp.MethodPost, route.path, "webhooks."+route.source+".inbound",
-			controller.Store(route.source))
-	}
-
-	sesEventRoutes(a)
+	mailEventRoutes(a)
 }
 
 /*
-sesEventRoutes declares where SES reports bounces and complaints. The
-customer stream's topic and the system stream's are both accepted; an
-install that named neither answers not found.
+mailEventRoutes declares where each mailer's provider reports bounces
+and complaints, for the mailers that have such a webhook.
 */
-func sesEventRoutes(a *app.App) {
-	sending := a.Config.Channels.Email.Sending.SES
-	topics := slices.DeleteFunc([]string{sending.EventsTopicARN, sending.SystemTopicARN}, func(arn string) bool {
-		return arn == ""
-	})
+func mailEventRoutes(a *app.App) {
+	mailers := a.Application.Config.Mail.Mailers
 
-	controller := &webhooks.SESEventsController{
-		Events: sesevents.New(a.HTTP, topics), Record: a.Actions.RecordDeliveryEvent, Enabled: len(topics) > 0,
-		Log: a.Log, Errors: a.Errors,
+	for _, name := range slices.Sorted(maps.Keys(mailers)) {
+		mailer, err := a.Mail.Mailer(name)
+		if err != nil {
+			continue
+		}
+
+		receiver, ok := mail.EventsOf(mailer)
+		if !ok {
+			continue
+		}
+
+		controller := &webhooks.MailEventsController{
+			Events: receiver, Transport: mailers[name].String("driver"), Record: a.Actions.RecordDeliveryEvent,
+			Log: a.Log,
+		}
+
+		a.Router.Handle(fhttp.MethodPost, "/webhooks/mail/"+name+"/events", "webhooks.mail."+name+".events",
+			fhttp.HandlerFunc(controller.Store))
 	}
-
-	a.Router.Handle(fhttp.MethodPost, "/webhooks/ses/events", "webhooks.ses.events",
-		fhttp.HandlerFunc(controller.Store))
 }

@@ -266,14 +266,14 @@ func TestChannel(t *testing.T) {
 	t.Parallel()
 
 	s := &sender{}
-	channel := &email.Channel{Sender: s, Transport: "ses"}
+	channel := &email.Channel{Sender: s, Transport: "ses", ReportsDeliveries: true}
 
 	assert.Equal(t, string(enums.ChannelTypeEmail), channel.Type())
 	caps := channel.Capabilities(models.ChannelConnection{})
 	assert.Equal(t, contracts.TransportPush, caps.Transport)
 	assert.True(t, caps.DeliveryReceipts)
 	assert.Equal(t, 24*time.Hour, caps.RetryWindow)
-	assert.False(t, (&email.Channel{Transport: "smtp"}).Capabilities(models.ChannelConnection{}).DeliveryReceipts)
+	assert.False(t, (&email.Channel{Transport: "ses"}).Capabilities(models.ChannelConnection{}).DeliveryReceipts)
 
 	got, err := channel.Send(t.Context(), models.ChannelConnection{}, contracts.OutboundMessage{Subject: "Hi"})
 	require.NoError(t, err)

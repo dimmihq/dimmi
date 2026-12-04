@@ -36,7 +36,7 @@ func resendEnv() tests.Option {
 	return tests.WithEnv(
 		"DIMMI_MAIL__MAILERS__CUSTOMER__DRIVER=resend",
 		"DIMMI_MAIL__MAILERS__CUSTOMER__API_KEY=re_key",
-		"DIMMI_CHANNELS__EMAIL__SENDING__RESEND__DOMAIN_API_TOKEN="+drivertest.DomainToken,
+		"DIMMI_MAIL__MAILERS__CUSTOMER__DOMAIN_API_TOKEN="+drivertest.DomainToken,
 	)
 }
 
@@ -49,7 +49,10 @@ func TestManualProviders(t *testing.T) {
 		owner := tc.ActingAsOwner()
 		created := decode(owner.PostJSON("/api/v1/email-domains", map[string]any{"domain": "mail.acme.test"}).
 			AssertCreated())
-		require.Equal(t, "info", created.Data.Records[1].Status)
+		require.Len(t, created.Data.Records, 5, "ownership, the provider's three usual records as guidance, dmarc")
+		for _, record := range created.Data.Records[1:4] {
+			require.Equal(t, "info", record.Status)
+		}
 		owner.GetJSON("/api/v1/email-domains/"+created.Data.ID).AssertJSONPath("data.provider_trusted", true)
 		zone.Set(created.Data.Records[0].Name, dns.Records{TXT: []string{created.Data.Records[0].Value}})
 

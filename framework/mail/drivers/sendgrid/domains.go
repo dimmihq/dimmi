@@ -50,7 +50,9 @@ func NewDomains(client *httpclient.Client, opts mail.DomainOptions) *Domains {
 CreateDomain posts the domain and then turns tracking off. When that
 fails, the domain comes back with ErrDomainTrackingLeftOn.
 */
-func (d *Domains) CreateDomain(ctx context.Context, domain string) (mail.ProviderDomain, error) {
+func (d *Domains) CreateDomain(
+	ctx context.Context, domain string, _ mail.CreateDomainOptions,
+) (mail.ProviderDomain, error) {
 	resp, err := d.request().Post(ctx, d.endpoint+"/v3/whitelabel/domains", map[string]any{
 		"domain": domain, "automatic_security": true,
 	})
@@ -170,6 +172,7 @@ func (a domainAnswer) domain() mail.ProviderDomain {
 	return mail.ProviderDomain{
 		ID:       strconv.FormatInt(a.ID, 10),
 		Verified: a.Valid,
+		Status:   map[bool]string{true: "valid", false: "pending"}[a.Valid],
 		Records: []mail.DomainRecord{
 			a.DNS.MailCNAME.record(mail.PurposeReturnPath),
 			a.DNS.DKIM1.record(mail.PurposeDKIM),

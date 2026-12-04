@@ -14,6 +14,7 @@ import (
 	"github.com/dimmihq/dimmi/framework/httpclient"
 	"github.com/dimmihq/dimmi/framework/httpclient/httpclienttest"
 	"github.com/dimmihq/dimmi/framework/mailbox/drivers/cloudflare"
+	"github.com/dimmihq/dimmi/framework/mailbox/drivers/sendgrid/sendgridtest"
 	"github.com/dimmihq/dimmi/framework/webhooks"
 
 	emailactions "github.com/dimmihq/dimmi/app/actions/email"
@@ -59,17 +60,22 @@ func TestInboundDoctor(t *testing.T) {
 
 	t.Run("knows the mx of every source it can match", func(t *testing.T) {
 		t.Parallel()
-		tc, _ := emailCase(t)
 
-		for source, host := range map[string]string{
-			"ses": "inbound-smtp.eu-west-1.amazonaws.com.", "mailgun": "mxa.mailgun.org.",
-			"sendgrid": "mx.sendgrid.net.", "cloudflare": "route1.mx.cloudflare.net.",
+		for source, c := range map[string]struct {
+			host    string
+			options map[string]string
+		}{
+			"ses": {"inbound-smtp.eu-west-1.amazonaws.com.", map[string]string{
+				"TOPIC_ARNS": "arn:aws:sns:us-east-2:123456789012:inbound", "DISK": "local",
+			}},
+			"mailgun":    {"mxa.mailgun.org.", map[string]string{"SIGNING_KEY": mailgunKey}},
+			"sendgrid":   {"mx.sendgrid.net.", map[string]string{"PUBLIC_KEY": sendgridtest.NewSigner(t).PublicKey()}},
+			"cloudflare": {"route1.mx.cloudflare.net.", map[string]string{"SECRET": cloudflareSecret}},
 		} {
-			doctor := *tc.App.Actions.InboundDoctor
-			doctor.Config.Inbound.Drivers = []string{source}
-			tc.App.DNS.Fake().Set(inboundDomain, dns.Records{MX: []dns.MX{{Host: host, Pref: 10}}})
+			tc := sourceCase(t, source, c.options)
+			tc.App.DNS.Fake().Set(inboundDomain, dns.Records{MX: []dns.MX{{Host: c.host, Pref: 10}}})
 
-			check := checksOf(t, doctor.Handle(t.Context()), "email.inbound_mx")
+			check := checksOf(t, tc.App.Actions.InboundDoctor.Handle(t.Context()), "email.inbound_mx")
 			assert.Equal(t, emailactions.CheckPass, check.Status, source)
 		}
 	})
@@ -122,7 +128,7 @@ func TestInboundDoctor(t *testing.T) {
 			WithHeader(cloudflare.HeaderSignature, cloudflare.Sign(cloudflareSecret, timestamp, raw)).
 			WithHeader(cloudflare.HeaderEnvelopeTo, address).
 			WithHeader(cloudflare.HeaderFallback, "off").
-			Send("POST", "/webhooks/cloudflare/inbound", raw).AssertOK()
+			Send("POST", "/webhooks/mailbox/cloudflare/inbound", raw).AssertOK()
 
 		check := checksOf(t, tc.App.Actions.InboundDoctor.Handle(t.Context()), "email.misconfigured.cloudflare")
 		assert.Equal(t, emailactions.CheckFail, check.Status)
@@ -190,7 +196,7 @@ func TestCloudflareWorkerCommand(t *testing.T) {
 		code, output := tc.Command("email:cloudflare-worker")
 
 		require.Zero(t, code, output)
-		assert.Contains(t, output, "/webhooks/cloudflare/inbound")
+		assert.Contains(t, output, "/webhooks/mailbox/cloudflare/inbound")
 		assert.Contains(t, output, cloudflare.HeaderSignature)
 		assert.NotContains(t, output, cloudflareSecret)
 	})
@@ -200,7 +206,7 @@ func TestCloudflareWorkerCommand(t *testing.T) {
 
 		files := cloudflareworker.Render("https://app.example/")
 
-		assert.Contains(t, files.Config, `"https://app.example/webhooks/cloudflare/inbound"`)
+		assert.Contains(t, files.Config, `"https://app.example/webhooks/mailbox/cloudflare/inbound"`)
 		for _, header := range []string{
 			cloudflare.HeaderTimestamp, cloudflare.HeaderSignature, cloudflare.HeaderEnvelopeFrom,
 			cloudflare.HeaderEnvelopeTo, cloudflare.HeaderFallback,
@@ -220,7 +226,7 @@ func TestResendBackfillCommand(t *testing.T) {
 		t.Parallel()
 		tc := sourceCase(t, "resend", options)
 
-		code, output := tc.Command("email:resend-backfill", "--since", "yesterday")
+		code, output := tc.Command("email:inbound-backfill", "--since", "yesterday")
 
 		assert.NotZero(t, code)
 		assert.Contains(t, output, "--since")
@@ -243,7 +249,7 @@ func TestResendBackfillCommand(t *testing.T) {
 			Stub("GET "+resendAPI+"/emails/receiving/em-9", ok(link)).
 			Stub("GET "+resendAPI+"/raw/em-9", ok(raw))
 
-		count, err := tc.App.Actions.BackfillResend.Handle(t.Context(), tc.Clock.Now().AddDate(-1, 0, 0))
+		count, err := tc.App.Actions.BackfillInbound.Handle(t.Context(), tc.Clock.Now().AddDate(-1, 0, 0))
 		require.NoError(t, err)
 		assert.Equal(t, 1, count)
 
@@ -268,7 +274,7 @@ func TestResendBackfillCommand(t *testing.T) {
 			Stub("GET "+resendAPI+"/raw/em-9", ok(raw))
 
 		for range 2 {
-			_, err := tc.App.Actions.BackfillResend.Handle(t.Context(), tc.Clock.Now().AddDate(-1, 0, 0))
+			_, err := tc.App.Actions.BackfillInbound.Handle(t.Context(), tc.Clock.Now().AddDate(-1, 0, 0))
 			require.NoError(t, err)
 		}
 
@@ -293,7 +299,7 @@ func TestResendBackfillCommand(t *testing.T) {
 			Stub("GET "+resendAPI+"/raw/em-9", ok(raw))
 		tc.BreakTable("inbound_emails")
 
-		count, err := tc.App.Actions.BackfillResend.Handle(t.Context(), tc.Clock.Now().AddDate(-1, 0, 0))
+		count, err := tc.App.Actions.BackfillInbound.Handle(t.Context(), tc.Clock.Now().AddDate(-1, 0, 0))
 
 		require.ErrorContains(t, err, "after 0 emails")
 		assert.Zero(t, count)
@@ -303,7 +309,7 @@ func TestResendBackfillCommand(t *testing.T) {
 		t.Parallel()
 		tc := sourceCase(t, "resend", options)
 
-		code, output := tc.Command("email:resend-backfill", "--since", "2026-11-01")
+		code, output := tc.Command("email:inbound-backfill", "--since", "2026-11-01")
 
 		assert.NotZero(t, code)
 		assert.Contains(t, output, "after 0 emails")
@@ -313,7 +319,7 @@ func TestResendBackfillCommand(t *testing.T) {
 		t.Parallel()
 		tc, _ := emailCase(t)
 
-		_, err := tc.App.Actions.BackfillResend.Handle(t.Context(), tc.Clock.Now())
+		_, err := tc.App.Actions.BackfillInbound.Handle(t.Context(), tc.Clock.Now())
 
 		require.Error(t, err)
 	})

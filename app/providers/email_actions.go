@@ -25,6 +25,7 @@ import (
 	fconfig "github.com/dimmihq/dimmi/framework/config"
 	"github.com/dimmihq/dimmi/framework/foundation"
 	"github.com/dimmihq/dimmi/framework/ids"
+	fmail "github.com/dimmihq/dimmi/framework/mail"
 	"github.com/dimmihq/dimmi/framework/mailbox"
 	"github.com/dimmihq/dimmi/framework/queue"
 
@@ -67,7 +68,7 @@ func bootEmail(a *app.App) error {
 	acts := a.Actions
 	cfg := a.Config.Channels.Email
 	stamps := inbound.NewStamps(a.DerivedKey(stampsKeyPurpose))
-	transport := customerTransport(a)
+	transport, reports := customerTransport(a), reportsDeliveries(a)
 	diskName := cmp.Or(cfg.Inbound.RawDisk, a.Application.Config.Filesystems.Default)
 
 	disk, err := a.Storage.Disk(diskName)
@@ -102,7 +103,7 @@ func bootEmail(a *app.App) error {
 		DB: a.DB, Clock: a.Clock, Mail: a.Mail, IDs: a.IDs, Config: cfg, Stamps: stamps, Transport: transport,
 		Links: fileLinks{app: a},
 	}
-	a.EmailChannel = &inbound.Channel{Sender: acts.SendEmailMessage, Transport: transport}
+	a.EmailChannel = &inbound.Channel{Sender: acts.SendEmailMessage, Transport: transport, ReportsDeliveries: reports}
 	if err := a.Channels.Register(a.EmailChannel); err != nil {
 		return err
 	}
@@ -156,7 +157,7 @@ func bootInboundSources(a *app.App) error {
 	acts.InboundMetrics = metrics
 	acts.InboundHealth = &email.InboundHealth{Cache: a.Cache, Log: a.Log}
 	acts.InboundBudget = mailbox.NewBudget(cfg.Inbound.ParseMemoryBudgetMB * bytesPerMB)
-	acts.BackfillResend = &email.BackfillResend{Sources: a.Mailbox, Receive: acts.ReceiveInboundEmail}
+	acts.BackfillInbound = &email.BackfillInbound{Sources: a.Mailbox, Receive: acts.ReceiveInboundEmail, Config: cfg}
 	acts.InboundDoctor = &email.InboundDoctor{
 		DB: a.DB, Clock: a.Clock, DNS: a.DNS, Sources: a.Mailbox, Health: acts.InboundHealth, Config: cfg,
 		AppURL: a.Application.Config.App.URL,
@@ -167,13 +168,13 @@ func bootInboundSources(a *app.App) error {
 
 /*
 checkInboundSources builds every enabled source, so an install with a
-missing secret refuses to start and names the key, rather than failing on
-the first mail. The test source takes no options; SES reads a bucket only
-a deployed install configures, so it is checked on its first notification.
+missing secret or an unknown source refuses to start and names the key,
+rather than failing on the first mail. The test source has no mailbox
+source of its own.
 */
 func checkInboundSources(a *app.App) error {
 	for _, source := range a.Config.Channels.Email.Inbound.Drivers {
-		if source == appconfig.InboundSourceTest || source == appconfig.InboundSourceSES {
+		if source == appconfig.InboundSourceTest {
 			continue
 		}
 
@@ -203,15 +204,52 @@ func customerSection(a *app.App) fconfig.Section {
 /*
 customerTransport returns the driver of the customer-stream mailer,
 which falls back to the default mailer, as the transport sent email
-records. A driver the records do not know counts as the log driver.
+records.
 */
 func customerTransport(a *app.App) string {
-	switch driver := customerSection(a).String("driver"); driver {
-	case "ses", "smtp", "postmark", "resend", "mailgun", "sendgrid":
-		return driver
+	return customerSection(a).String("driver")
+}
+
+/*
+broadcastMailer returns the name of the mailer broadcasts send through:
+the configured broadcast mailer, or the customer stream's when the mail
+configuration lacks it.
+*/
+func broadcastMailer(a *app.App) string {
+	cfg := a.Config.Channels.Email
+	if _, ok := a.Application.Config.Mail.Mailers[cfg.BroadcastMailer]; ok {
+		return cfg.BroadcastMailer
 	}
 
-	return "log"
+	return cfg.Mailer
+}
+
+/*
+broadcastTransport returns the driver of the broadcast mailer, as the
+transport broadcast email records.
+*/
+func broadcastTransport(a *app.App) string {
+	mail := a.Application.Config.Mail
+	if section, ok := mail.Mailers[broadcastMailer(a)]; ok {
+		return section.String("driver")
+	}
+
+	return customerTransport(a)
+}
+
+/*
+reportsDeliveries reports whether the customer mailer's provider reports
+what became of sent mail on a webhook.
+*/
+func reportsDeliveries(a *app.App) bool {
+	mailer, err := a.Mail.Mailer(a.Config.Channels.Email.Mailer)
+	if err != nil {
+		return false
+	}
+
+	_, ok := fmail.EventsOf(mailer)
+
+	return ok
 }
 
 /*

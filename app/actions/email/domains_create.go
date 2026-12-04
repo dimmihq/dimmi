@@ -4,11 +4,11 @@
 |--------------------------------------------------------------------------
 |
 | Adding a domain registers it with whoever signs the mail and answers
-| with every record to publish, before anything is checked. SES and a
-| provider's domain API give their own signing records; a relay we sign
-| for gets a fresh key of its own, kept encrypted under the workspace's
-| keys. Several workspaces may add the same domain while it is unproven;
-| only one can ever verify it.
+| with every record to publish, before anything is checked. A provider's
+| domain API gives its own signing records; a relay we sign for gets a
+| fresh key of its own, kept encrypted under the workspace's keys.
+| Several workspaces may add the same domain while it is unproven; only
+| one can ever verify it.
 |
 */
 
@@ -17,7 +17,6 @@ package email
 import (
 	"context"
 	"fmt"
-	"slices"
 	"strings"
 
 	"github.com/dimmihq/dimmi/framework/database"
@@ -40,15 +39,6 @@ workspace.
 const domainUnique = "email_domains_workspace_id_domain_key"
 
 /*
-sendingDrivers are the drivers a domain can be set up for.
-*/
-func sendingDrivers() []string {
-	return []string{
-		dns.DriverSES, dns.DriverSMTP, dns.DriverPostmark, dns.DriverResend, dns.DriverMailgun, dns.DriverSendGrid,
-	}
-}
-
-/*
 CreateEmailDomainInput is who asks, the domain, and the return path
 subdomain, bounce when empty.
 */
@@ -65,7 +55,7 @@ Rules:
   - The caller needs email:manage.
   - The domain must be one a customer can own: see normalizeDomain.
   - A workspace adds a domain once.
-  - The install must send customer mail through a provider.
+  - The install's customer mailer must deliver mail, not only log it.
 
 Errors: [exceptions.ErrForbidden], [exceptions.ErrSendingNotConfigured],
 [exceptions.ErrInvalidDomain],
@@ -86,7 +76,7 @@ func (a *CreateEmailDomain) Handle(
 		return models.EmailDomain{}, exceptions.ErrForbidden
 	}
 
-	if !slices.Contains(sendingDrivers(), a.Driver) {
+	if !a.Delivers {
 		return models.EmailDomain{}, exceptions.ErrSendingNotConfigured
 	}
 
@@ -173,7 +163,8 @@ func (a *CreateEmailDomain) provision(
 /*
 setUp registers the row's domain for the install's driver and returns the
 row as it should then be stored: its signing material and the records it
-needs. The return path goes on the subdomain, bounce when empty.
+needs. The return path goes on the subdomain, the provider's default
+when empty.
 */
 func (d *Domains) setUp(ctx context.Context, row models.EmailDomain, subdomain string) (models.EmailDomain, error) {
 	row.Driver, row.ProviderTrustedAt = d.Driver, nil
@@ -184,7 +175,7 @@ func (d *Domains) setUp(ctx context.Context, row models.EmailDomain, subdomain s
 	var provided []mail.DomainRecord
 
 	switch {
-	case d.Driver == dns.DriverSMTP:
+	case d.Relay:
 		key, err := d.newRelayKey(ctx, row)
 		if err != nil {
 			return row, err
@@ -192,18 +183,16 @@ func (d *Domains) setUp(ctx context.Context, row models.EmailDomain, subdomain s
 
 		row.DkimSelector, row.DkimPrivateKeyEncrypted, publicKey = &key.selector, key.sealed, key.public
 	case d.Provider != nil:
-		got, err := d.Provider.Provision(ctx, row.WorkspaceID, row.Domain,
-			cmpOr(subdomain, d.Config.Sending.SES.MailFromSubdomain))
+		got, err := d.Provider.Provision(ctx, row.WorkspaceID, row.Domain, subdomain)
 		if err != nil {
 			return row, providerError(err)
 		}
 
-		row.DkimTokens, row.DkimSigningHostedZone = got.Tokens, optional(got.Zone)
 		row.MailFromDomain, row.ProviderDomainID = optional(got.MailFrom), optional(got.ProviderID)
 		provided = got.Records
 	}
 
-	if manual(d.Driver) && d.trusted(row.Domain) {
+	if d.manual() && d.trusted(row.Domain) {
 		now := d.Clock.Now()
 		row.ProviderTrustedAt = &now
 	}
@@ -235,21 +224,53 @@ func providerError(err error) error {
 }
 
 /*
-expected returns the records a row needs: our own for SES and a relay,
-the provider's when it reported them, and guidance otherwise.
+expected returns the records a row needs: our own for a relay, and the
+provider's when it reported them.
 */
 func (d *Domains) expected(row models.EmailDomain, publicKey string, provider []mail.DomainRecord) []dns.Record {
 	base := dns.Expected(d.spec(row, publicKey))
 	if len(provider) == 0 {
-		return base
+		guide := d.guide(row.Domain)
+		if len(guide) == 0 {
+			return base
+		}
+
+		return append(append([]dns.Record{base[0]}, guide...), base[1:]...)
 	}
 
 	out := []dns.Record{base[0]}
 	for _, record := range provider {
-		out = append(out, providerRecord(record))
+		out = append(out, providerRecord(row.Domain, record))
 	}
 
 	return append(out, base[len(base)-1])
+}
+
+/*
+guide returns the guidance records of a domain set up by hand at a
+provider whose mailer knows its usual names: what a check reports on but
+never blocks on, since the values live in the provider's dashboard.
+*/
+func (d *Domains) guide(domain string) []dns.Record {
+	guide, ok := d.Sender.(mail.DomainGuide)
+	if !ok || !d.manual() {
+		return nil
+	}
+
+	var out []dns.Record
+	for _, record := range guide.GuideRecords(domain) {
+		r := providerRecord(domain, record)
+		r.Status, r.Required = dns.StatusInfo, false
+		r.Selector, _, _ = strings.Cut(record.Host, "._domainkey.")
+
+		if record.Purpose != mail.PurposeDKIM {
+			r.Selector = ""
+		}
+
+		out = append(out, r)
+	}
+
+	return out
 }
 
 /*

@@ -188,6 +188,30 @@ type RawFetcher interface {
 }
 
 /*
+MXHinter is a receiver that knows the mail servers its provider receives
+on, so a setup check can tell whether a domain's MX points at it.
+MXHosts returns host suffixes, such as "inbound.example.com".
+*/
+type MXHinter interface {
+	/*
+		MXHosts returns the host suffixes of the provider's mail servers.
+	*/
+	MXHosts() []string
+}
+
+/*
+WebhookSuffixer is a receiver whose provider needs more after its
+webhook's path, such as a provider that posts the raw message only to a
+URL ending in a fixed word. WebhookSuffix returns that last segment.
+*/
+type WebhookSuffixer interface {
+	/*
+		WebhookSuffix returns the segment the webhook's path ends in.
+	*/
+	WebhookSuffix() string
+}
+
+/*
 Status returns the status code a webhook answers the receiver's result
 with.
 */

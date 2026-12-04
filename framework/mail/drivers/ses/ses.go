@@ -3,10 +3,11 @@
 | SES Mailer
 |--------------------------------------------------------------------------
 |
-| Messages go to Amazon SES as whole MIME documents. A configuration set
-| routes a stream's delivery events and keeps its reputation apart, and a
-| tenant does the same for one customer of the application inside it;
-| tags come back on every event so it can be matched to the message.
+| Messages go to Amazon SES as whole MIME documents. The mailer's
+| configuration set routes its stream's delivery events and keeps its
+| reputation apart; tags come back on every event so it can be matched
+| to the message. The same section can turn on sending domains set up
+| through SES identities, and the webhook its events topics post to.
 |
 | SES replaces the Message-ID header with its own, built from the id it
 | returns, so the result reports the header actually sent: replies will
@@ -18,7 +19,6 @@
 package ses
 
 import (
-	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -41,11 +41,21 @@ import (
 )
 
 /*
-Options configure an ses mailer beyond the AWS account: the
-configuration set used when a message names none.
+Options configure an ses mailer beyond the AWS account.
+
+ConfigurationSet is the set every message is sent with. EventsTopicARNs
+name the SNS topics whose bounce and complaint posts the mailer's events
+webhook accepts; without any, it has none. MailFromSubdomain is the
+return path label a new domain gets when the caller names none.
+Tenants ties every domain to the tenant the caller names, which needs
+AccountID to name the identity.
 */
 type Options struct {
-	ConfigurationSet string `koanf:"configuration_set"`
+	ConfigurationSet  string   `koanf:"configuration_set"`
+	EventsTopicARNs   []string `koanf:"events_topic_arns"`
+	MailFromSubdomain string   `default:"bounce"          koanf:"mail_from_subdomain"`
+	Tenants           bool     `koanf:"tenants"`
+	AccountID         string   `koanf:"account_id"`
 }
 
 /*
@@ -53,6 +63,8 @@ Mailer sends through Amazon SES.
 */
 type Mailer struct {
 	client  *sesv2.Client
+	http    *httpclient.Client
+	cfg     awssdk.Config
 	builder *mime.Builder
 	region  string
 	opts    Options
@@ -75,20 +87,20 @@ func Factory(ctx context.Context, client *httpclient.Client, clk clock.Clock) ma
 			return nil, err
 		}
 
-		return New(cfg, clk, opts), nil
+		return New(cfg, client, clk, opts), nil
 	}
 }
 
 /*
 New returns a mailer on the AWS configuration, dating messages by the
-clock.
+clock. The HTTP client confirms events subscriptions.
 */
-func New(cfg awssdk.Config, clk clock.Clock, opts Options) *Mailer {
-	client := sesv2.NewFromConfig(cfg, func(o *sesv2.Options) {
+func New(cfg awssdk.Config, client *httpclient.Client, clk clock.Clock, opts Options) *Mailer {
+	api := sesv2.NewFromConfig(cfg, func(o *sesv2.Options) {
 		o.Retryer = awssdk.NopRetryer{}
 	})
 
-	return &Mailer{client: client, builder: mime.NewBuilder(clk), region: cfg.Region, opts: opts}
+	return &Mailer{client: api, http: client, cfg: cfg, builder: mime.NewBuilder(clk), region: cfg.Region, opts: opts}
 }
 
 /*
@@ -106,12 +118,8 @@ func (m *Mailer) Send(ctx context.Context, msg mail.Message) (mail.SendResult, e
 		EmailTags:   tags(msg.Tags),
 	}
 
-	if set := cmp.Or(msg.ConfigurationSet, m.opts.ConfigurationSet); set != "" {
-		input.ConfigurationSetName = awssdk.String(set)
-	}
-
-	if msg.TenantName != "" {
-		input.TenantName = awssdk.String(msg.TenantName)
+	if m.opts.ConfigurationSet != "" {
+		input.ConfigurationSetName = awssdk.String(m.opts.ConfigurationSet)
 	}
 
 	out, err := m.client.SendEmail(ctx, input)
@@ -122,6 +130,17 @@ func (m *Mailer) Send(ctx context.Context, msg mail.Message) (mail.SendResult, e
 	id := awssdk.ToString(out.MessageId)
 
 	return mail.SendResult{ProviderMessageID: id, MessageID: id + "@" + m.messageIDDomain()}, nil
+}
+
+/*
+Missing returns the region when it is empty: SES lives in one.
+*/
+func (m *Mailer) Missing() []string {
+	if m.region == "" {
+		return []string{"region"}
+	}
+
+	return nil
 }
 
 /*

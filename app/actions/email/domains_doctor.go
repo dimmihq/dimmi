@@ -20,6 +20,7 @@ import (
 	"strings"
 
 	"github.com/dimmihq/dimmi/framework/i18n"
+	"github.com/dimmihq/dimmi/framework/mail"
 
 	"github.com/dimmihq/dimmi/app/integrations/email/dns"
 	"github.com/dimmihq/dimmi/app/models"
@@ -83,24 +84,24 @@ credentials, and the webhook that reports bounces back.
 func (a *DiagnoseEmailDomain) mailer() []Finding {
 	driver := a.Mailer.String("driver")
 
-	switch driver {
-	case "", "log":
+	switch {
+	case !a.Delivers:
 		level := FindingWarn
 		if a.Production {
 			level = FindingFail
 		}
 
 		return []Finding{{level, "Customer mail is only written to the log. Set mail.mailers.customer to a provider."}}
-	case dns.DriverSMTP:
+	case a.Relay:
 		return a.relay()
 	}
 
 	findings := []Finding{{FindingOK, "Customer mail leaves through " + driver + "."}}
-	if missing := a.missingCredential(driver); missing != "" {
+	for _, missing := range a.missingSettings() {
 		findings = append(findings, Finding{FindingFail, "The customer mailer has no " + missing + "."})
 	}
 
-	if !a.reportsEvents(driver) {
+	if _, ok := mail.EventsOf(a.Sender); !ok {
 		findings = append(findings, Finding{
 			FindingWarn,
 			"No event webhook is set for " + driver + ", so bounces and complaints are not recorded.",
@@ -136,40 +137,16 @@ func (a *DiagnoseEmailDomain) relay() []Finding {
 }
 
 /*
-missingCredential names the credential the driver lacks, empty when it
-has what it needs.
+missingSettings names the required settings the customer mailer lacks,
+as the mailer itself reports them.
 */
-func (a *DiagnoseEmailDomain) missingCredential(driver string) string {
-	key := map[string]string{
-		dns.DriverSES: "region", dns.DriverPostmark: "token", dns.DriverResend: "api_key",
-		dns.DriverMailgun: "api_key", dns.DriverSendGrid: "api_key",
-	}[driver]
-
-	if key == "" || a.Mailer.String(key) != "" {
-		return ""
+func (a *DiagnoseEmailDomain) missingSettings() []string {
+	checker, ok := a.Sender.(mail.Checker)
+	if !ok {
+		return nil
 	}
 
-	return key
-}
-
-/*
-reportsEvents reports whether the provider's delivery events reach us.
-*/
-func (a *DiagnoseEmailDomain) reportsEvents(driver string) bool {
-	sending := a.Config.Sending
-
-	switch driver {
-	case dns.DriverSES:
-		return sending.SES.EventsTopicARN != ""
-	case dns.DriverPostmark:
-		return sending.Postmark.WebhookSecret != ""
-	case dns.DriverResend:
-		return sending.Resend.WebhookSecret != ""
-	case dns.DriverMailgun:
-		return sending.Mailgun.WebhookSecret != ""
-	}
-
-	return sending.SendGrid.WebhookSecret != ""
+	return checker.Missing()
 }
 
 /*
@@ -208,20 +185,12 @@ func (a *DiagnoseEmailDomain) records(
 	ctx context.Context, name string, claims []models.ListEmailDomainClaimsRow,
 ) []Finding {
 	findings := []Finding{a.claimsFinding(name, claims)}
-	spec := dns.Spec{Domain: name, Driver: a.Driver, SPFInclude: a.Config.Sending.RelaySPFInclude}
+	spec := dns.Spec{Domain: name, Relay: a.Relay, SPFInclude: a.Config.Sending.RelaySPFInclude}
 	expected := dns.Expected(spec)
+	expected = append(append([]dns.Record{expected[0]}, a.guide(name)...), expected[1:]...)
 	checker := dns.Checker{Resolvers: a.resolvers()}
 
 	result := checker.Check(ctx, spec, expected[1:], nil)
-	for _, record := range result.Records {
-		if record.Status == dns.StatusInfo && record.Observed == "" && record.Selector != "" {
-			findings = append(findings, Finding{
-				FindingInfo,
-				"No signing record shows at " + record.Host + "; check the selector in your provider's dashboard.",
-			})
-		}
-	}
-
 	for _, warning := range result.Warnings {
 		message := a.Lang.T(ctx, "email_domains.warnings."+warning.Code, i18n.Args{
 			"host": warning.Host, "value": warning.Value,

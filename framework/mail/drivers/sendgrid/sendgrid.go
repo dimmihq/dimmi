@@ -20,6 +20,7 @@ package sendgrid
 import (
 	"context"
 	"encoding/base64"
+	"fmt"
 
 	"github.com/dimmihq/dimmi/framework/config"
 	"github.com/dimmihq/dimmi/framework/httpclient"
@@ -32,10 +33,12 @@ import (
 /*
 Options configure a sendgrid mailer: the API key and the API base URL,
 https://api.eu.sendgrid.com for the EU region.
+DomainAPIToken, when set, lets the mailer set up sending domains.
 */
 type Options struct {
-	APIKey   string `koanf:"api_key"`
-	Endpoint string `default:"https://api.sendgrid.com" koanf:"endpoint"`
+	APIKey         string `koanf:"api_key"`
+	Endpoint       string `default:"https://api.sendgrid.com" koanf:"endpoint"`
+	DomainAPIToken string `koanf:"domain_api_token" secret:"true"`
 }
 
 /*
@@ -184,4 +187,37 @@ func attachments(in []mail.Attachment) []map[string]string {
 	}
 
 	return out
+}
+
+/*
+Missing returns the sending credential when it is empty.
+*/
+func (m *Mailer) Missing() []string {
+	if m.opts.APIKey == "" {
+		return []string{"api_key"}
+	}
+
+	return nil
+}
+
+/*
+Domains returns the manager of the mailer's sending domains, built with
+its domain_api_token, the SendGrid API key with domain access,
+and its endpoint. It returns mail.ErrDomainsUnsupported when no token
+is set.
+*/
+func (m *Mailer) Domains() (mail.DomainManager, error) {
+	if m.opts.DomainAPIToken == "" {
+		return nil, fmt.Errorf("sendgrid: no domain_api_token: %w", mail.ErrDomainsUnsupported)
+	}
+
+	return NewDomains(m.client, mail.DomainOptions{Token: m.opts.DomainAPIToken, Endpoint: m.opts.Endpoint}), nil
+}
+
+/*
+GuideRecords returns the records a domain set up by hand at SendGrid
+usually needs, under SendGrid's usual names.
+*/
+func (m *Mailer) GuideRecords(domain string) []mail.DomainRecord {
+	return mail.GuideRecordsFor(domain, "s1", "em<id>", "include:sendgrid.net")
 }

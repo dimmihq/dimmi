@@ -81,8 +81,6 @@ func TestEmailDoctor(t *testing.T) {
 		assert.Contains(t, got, "[fail] The customer mailer has no token.")
 		assert.Contains(t, got,
 			"[warn] No event webhook is set for postmark, so bounces and complaints are not recorded.")
-		assert.Contains(t, got, "[info] No signing record shows at <yyyymmddhhmmss>pm._domainkey.acme.test; "+
-			"check the selector in your provider's dashboard.")
 	})
 
 	t.Run("warns of a relay that looks like sending straight to recipients", func(t *testing.T) {

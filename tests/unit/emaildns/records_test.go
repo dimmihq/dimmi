@@ -1,6 +1,7 @@
 package emaildns_test
 
 import (
+	"slices"
 	"strings"
 	"testing"
 
@@ -11,14 +12,53 @@ import (
 )
 
 /*
-sesSpec is a domain set up for SES with its custom return path.
+providerSpec is a domain set up through a provider's domain API.
 */
-func sesSpec() dns.Spec {
-	return dns.Spec{
-		Domain: "acme.test", OwnershipToken: "tok", Driver: dns.DriverSES,
-		Tokens: []string{"t1", "t2", "t3"}, Zone: "dkim.amazonses.com",
-		MailFrom: "bounce.acme.test", Region: "eu-west-1",
+func providerSpec() dns.Spec {
+	return dns.Spec{Domain: "acme.test", OwnershipToken: "tok"}
+}
+
+/*
+bounceHost is the return path the provider's records point at.
+*/
+const bounceHost = "bounce.acme.test"
+
+/*
+providerRecords are the records such a provider hands back: three
+signing aliases and a return path with its own SPF.
+*/
+func providerRecords() []dns.Record {
+	records := make([]dns.Record, 0, 5)
+	for _, token := range []string{"t1", "t2", "t3"} {
+		records = append(records, dns.Record{
+			Purpose: dns.PurposeDKIM, Type: dns.TypeCNAME, Host: token + "._domainkey.acme.test",
+			Value: token + ".dkim.amazonses.com", Required: true, Status: dns.StatusMissing,
+		})
 	}
+
+	return append(records,
+		dns.Record{
+			Purpose: dns.PurposeReturnPath, Type: dns.TypeMX, Host: bounceHost, Priority: 10,
+			Value: "feedback-smtp.eu-west-1.amazonses.com", Status: dns.StatusMissing,
+		},
+		dns.Record{
+			Purpose: dns.PurposeReturnPathSPF, Type: dns.TypeTXT, Host: bounceHost,
+			Value: "v=spf1 include:amazonses.com ~all", Status: dns.StatusMissing,
+		},
+	)
+}
+
+/*
+expected returns every record the spec's domain needs, a provider's
+records placed after ownership as the actions place them.
+*/
+func expected(spec dns.Spec) []dns.Record {
+	records := dns.Expected(spec)
+	if spec.Relay {
+		return records
+	}
+
+	return slices.Concat(records[:1], providerRecords(), records[1:])
 }
 
 /*
@@ -26,7 +66,7 @@ relaySpec is a domain set up for a relay that signs with our key.
 */
 func relaySpec() dns.Spec {
 	return dns.Spec{
-		Domain: "acme.test", OwnershipToken: "tok", Driver: dns.DriverSMTP,
+		Domain: "acme.test", OwnershipToken: "tok", Relay: true,
 		Selector: "dimmi202611", PublicKey: strings.Repeat("K", 400), SPFInclude: "include:spf.relay.test",
 	}
 }
@@ -34,34 +74,18 @@ func relaySpec() dns.Spec {
 func TestExpectedRecords(t *testing.T) {
 	t.Parallel()
 
-	t.Run("asks ses domains for ownership, three signing aliases, a return path and dmarc", func(t *testing.T) {
+	t.Run("asks every domain for ownership and dmarc", func(t *testing.T) {
 		t.Parallel()
 
-		got := dns.Expected(sesSpec())
+		got := dns.Expected(providerSpec())
 
-		require.Len(t, got, 7)
+		require.Len(t, got, 2)
 		assert.Equal(t, dns.Record{
 			Purpose: dns.PurposeOwnership, Type: dns.TypeTXT, Host: "_dimmi-verification.acme.test",
 			Value: "dimmi-verification=tok", Required: true, Status: dns.StatusMissing,
 		}, got[0])
-		assert.Equal(t, "t2._domainkey.acme.test", got[2].Host)
-		assert.Equal(t, "t2.dkim.amazonses.com", got[2].Value)
-		assert.True(t, got[2].Required)
-		assert.Equal(t, dns.Record{
-			Purpose: dns.PurposeReturnPath, Type: dns.TypeMX, Host: "bounce.acme.test", Priority: 10,
-			Value: "feedback-smtp.eu-west-1.amazonses.com", Status: dns.StatusMissing,
-		}, got[4])
-		assert.Equal(t, "v=spf1 include:amazonses.com ~all", got[5].Value)
-		assert.Equal(t, dns.PurposeDMARC, got[6].Purpose)
-		assert.False(t, got[6].Required)
-	})
-
-	t.Run("leaves the return path out when ses has none", func(t *testing.T) {
-		t.Parallel()
-		spec := sesSpec()
-		spec.MailFrom = ""
-
-		assert.Len(t, dns.Expected(spec), 5)
+		assert.Equal(t, dns.PurposeDMARC, got[1].Purpose)
+		assert.False(t, got[1].Required)
 	})
 
 	t.Run("asks relay domains for our signing key and the relay's spf include", func(t *testing.T) {
@@ -83,30 +107,6 @@ func TestExpectedRecords(t *testing.T) {
 		spec.SPFInclude = ""
 
 		assert.Len(t, dns.Expected(spec), 3)
-	})
-
-	t.Run("gives providers set up by hand guidance that never blocks", func(t *testing.T) {
-		t.Parallel()
-
-		for driver, selector := range map[string]string{
-			dns.DriverPostmark: "<yyyymmddhhmmss>pm", dns.DriverResend: "resend",
-			dns.DriverMailgun: "k1", dns.DriverSendGrid: "s1",
-		} {
-			got := dns.Expected(dns.Spec{Domain: "acme.test", OwnershipToken: "tok", Driver: driver})
-
-			require.Len(t, got, 5, driver)
-			assert.Equal(t, selector, got[1].Selector, driver)
-			for _, record := range got[1:4] {
-				assert.Equal(t, dns.StatusInfo, record.Status, driver)
-				assert.False(t, record.Required, driver)
-			}
-		}
-	})
-
-	t.Run("asks an unknown driver for ownership and dmarc only", func(t *testing.T) {
-		t.Parallel()
-
-		assert.Len(t, dns.Expected(dns.Spec{Domain: "acme.test", Driver: "log"}), 2)
 	})
 }
 
@@ -151,7 +151,7 @@ func TestZoneFile(t *testing.T) {
 
 	t.Run("writes every record with a value as a zone file line", func(t *testing.T) {
 		t.Parallel()
-		records := dns.Expected(sesSpec())
+		records := expected(providerSpec())
 		records = append(records, dns.Expected(relaySpec())[1], dns.Record{Type: dns.TypeTXT, Host: "x.acme.test"})
 
 		got := dns.BIND(records)

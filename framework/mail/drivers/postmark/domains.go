@@ -54,7 +54,9 @@ func NewDomains(client *httpclient.Client, opts mail.DomainOptions) *Domains {
 /*
 CreateDomain posts the domain, leaving the default return path.
 */
-func (d *Domains) CreateDomain(ctx context.Context, domain string) (mail.ProviderDomain, error) {
+func (d *Domains) CreateDomain(
+	ctx context.Context, domain string, _ mail.CreateDomainOptions,
+) (mail.ProviderDomain, error) {
 	resp, err := d.request().Post(ctx, d.endpoint+"/domains", map[string]string{"Name": domain})
 
 	return parse("create domain", resp, err)
@@ -157,6 +159,7 @@ func (a domainAnswer) domain() mail.ProviderDomain {
 	return mail.ProviderDomain{
 		ID:       strconv.FormatInt(a.ID, 10),
 		Verified: a.DKIMVerified && a.ReturnPathDomainVerified,
+		Status:   map[bool]string{true: "verified", false: "pending"}[a.DKIMVerified && a.ReturnPathDomainVerified],
 		Records:  a.records(),
 	}
 }

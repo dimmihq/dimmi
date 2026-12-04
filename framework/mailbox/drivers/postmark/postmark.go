@@ -207,3 +207,11 @@ func (p payload) verdicts() mailbox.Verdicts {
 
 	return mailbox.Verdicts{Spam: webhook.SpamVerdict(spam), SPF: webhook.Verdict(spf)}
 }
+
+/*
+MXHosts returns the host suffix of the mail servers Postmark receives
+on, which the inbound domain's MX points at.
+*/
+func (s *Source) MXHosts() []string {
+	return []string{"inbound.postmarkapp.com"}
+}

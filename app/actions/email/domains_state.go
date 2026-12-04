@@ -187,7 +187,7 @@ func (a *CheckEmailDomain) checkParams(
 		FailureReason: optional(next.reason),
 	}
 
-	if manual(row.Driver) && row.ProviderDomainID == nil {
+	if manualRow(row) {
 		params.ProviderTrustedAt = nil
 		if a.trusted(row.Domain) {
 			params.ProviderTrustedAt = &now

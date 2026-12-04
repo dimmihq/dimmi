@@ -196,3 +196,11 @@ func verdicts(raw []byte) mailbox.Verdicts {
 
 	return found
 }
+
+/*
+MXHosts returns the host suffix of the mail servers Cloudflare Email
+Routing receives on, which the inbound domain's MX points at.
+*/
+func (s *Source) MXHosts() []string {
+	return []string{"mx.cloudflare.net"}
+}

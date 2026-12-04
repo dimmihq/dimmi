@@ -36,7 +36,7 @@ func All(a *app.App) []foundation.Command {
 		SSODisableCommand{App: a},
 		EmailInboundDoctorCommand{App: a},
 		EmailCloudflareWorkerCommand{App: a},
-		EmailResendBackfillCommand{App: a},
+		EmailInboundBackfillCommand{App: a},
 		AIDoctorCommand{App: a},
 		EmailDoctorCommand{App: a},
 		KnowledgeRecutCommand{App: a},

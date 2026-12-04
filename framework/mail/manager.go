@@ -16,9 +16,10 @@
 |         driver: ses
 |         configuration_set: system
 |
-| A name missing from the configuration resolves to the default mailer;
-| the caller sets its stream apart through the message: configuration
-| set, tenant and tags.
+| A name missing from the configuration resolves to the default mailer.
+| Whatever sets a stream apart at the provider, such as an SES
+| configuration set, is the mailer's own option; the message only adds
+| tags.
 |
 */
 

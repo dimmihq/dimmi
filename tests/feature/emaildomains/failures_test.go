@@ -23,8 +23,8 @@ resolvers.
 */
 func cloudSESEnv() tests.Option {
 	return tests.WithEnv(
-		"DIMMI_CHANNELS__EMAIL__SENDING__SES__TENANT_PER_WORKSPACE=true",
-		"DIMMI_CHANNELS__EMAIL__SENDING__SES__ACCOUNT_ID=000000000000",
+		"DIMMI_MAIL__MAILERS__CUSTOMER__TENANTS=true",
+		"DIMMI_MAIL__MAILERS__CUSTOMER__ACCOUNT_ID=000000000000",
 		"DIMMI_CHANNELS__EMAIL__SENDING__RESOLVERS=127.0.0.1:1053,127.0.0.1:2053",
 	)
 }
@@ -54,16 +54,6 @@ func TestSESTenants(t *testing.T) {
 		owner.PostJSON("/api/v1/email-domains/"+created.Data.ID+"/checks", nil).AssertStatus(202)
 		tc.Drain()
 		assert.Equal(t, "verified", status(owner, created.Data.ID))
-	})
-
-	t.Run("refuses the domain when its tenant cannot be named", func(t *testing.T) {
-		t.Parallel()
-		tc, _ := domainCase(t, sesEnv(), cloudSESEnv())
-		stubSES(tc, identity{dkim: "PENDING", mailFrom: "PENDING"})
-		tc.BreakTable("email_sending_profiles")
-
-		tc.ActingAsOwner().PostJSON("/api/v1/email-domains", map[string]any{"domain": "acme.test"}).
-			AssertStatus(503)
 	})
 }
 

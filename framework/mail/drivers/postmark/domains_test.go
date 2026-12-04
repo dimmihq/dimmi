@@ -38,7 +38,7 @@ func TestDomains(t *testing.T) {
 		t.Parallel()
 		manager, fake := startDomains(t, api.Create)
 
-		_, err := manager.CreateDomain(t.Context(), "example.com")
+		_, err := manager.CreateDomain(t.Context(), "example.com", mail.CreateDomainOptions{})
 
 		require.NoError(t, err)
 		fake.AssertSent(t, func(req httpclienttest.SentRequest) bool {
@@ -85,5 +85,35 @@ func TestDomains(t *testing.T) {
 		_, err := manager.GetDomain(t.Context(), "36736")
 
 		require.ErrorIs(t, err, mail.ErrDomainNotFound)
+	})
+}
+
+func TestMailerDomains(t *testing.T) {
+	t.Parallel()
+
+	client, err := httpclient.New(httpclient.Config{})
+	require.NoError(t, err)
+
+	t.Run("sets domains up with the domain api token", func(t *testing.T) {
+		t.Parallel()
+
+		manager, err := mail.DomainsOf(postmark.New(client, postmark.Options{DomainAPIToken: "account"}))
+
+		require.NoError(t, err)
+		assert.IsType(t, &postmark.Domains{}, manager)
+	})
+
+	t.Run("has no domains without the token", func(t *testing.T) {
+		t.Parallel()
+
+		_, err := mail.DomainsOf(postmark.New(client, postmark.Options{}))
+
+		require.ErrorIs(t, err, mail.ErrDomainsUnsupported)
+	})
+
+	t.Run("names a missing sending credential", func(t *testing.T) {
+		t.Parallel()
+
+		assert.Equal(t, []string{"token"}, postmark.New(client, postmark.Options{}).Missing())
 	})
 }

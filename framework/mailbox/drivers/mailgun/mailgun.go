@@ -196,3 +196,19 @@ func verdicts(raw []byte) mailbox.Verdicts {
 		Spam: webhook.SpamVerdict(webhook.First(headers, "X-Mailgun-Sflag")),
 	}
 }
+
+/*
+MXHosts returns the host suffix of the mail servers Mailgun receives
+on, which the inbound domain's MX points at.
+*/
+func (s *Source) MXHosts() []string {
+	return []string{"mailgun.org"}
+}
+
+/*
+WebhookSuffix ends the webhook's path in "mime": Mailgun posts the raw
+message only to such a URL.
+*/
+func (s *Source) WebhookSuffix() string {
+	return "mime"
+}

@@ -90,8 +90,8 @@ describe("mail stack", () => {
     const subscriptions = resources(template, "AWS::SNS::Subscription");
 
     expect(subscriptions.map((sub) => sub.Properties.Endpoint).sort()).toEqual([
-      "https://staging.trydimmi.com/webhooks/ses/events",
-      "https://staging.trydimmi.com/webhooks/ses/inbound",
+      "https://staging.trydimmi.com/webhooks/mail/customer/events",
+      "https://staging.trydimmi.com/webhooks/mailbox/ses/inbound",
     ]);
 
     for (const subscription of subscriptions) {

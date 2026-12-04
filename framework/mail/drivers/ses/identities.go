@@ -107,6 +107,7 @@ func (i *Identities) Get(ctx context.Context, domain string) (Identity, error) {
 	}
 
 	if out.MailFromAttributes != nil {
+		identity.MailFromDomain = awssdk.ToString(out.MailFromAttributes.MailFromDomain)
 		identity.MailFromStatus = string(out.MailFromAttributes.MailFromDomainStatus)
 	}
 
