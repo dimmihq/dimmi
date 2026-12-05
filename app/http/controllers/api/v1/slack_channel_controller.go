@@ -49,7 +49,7 @@ func (c *SlackChannelController) Store(
 ) (*SlackChannelOutput, error) {
 	input := channels.ConnectSlackInput{
 		Membership: membership(ctx), Name: in.Body.Name, Transport: in.Body.InboundTransport,
-		Secrets: secretsOf(in.Body.SlackSecretsBody),
+		WorkflowSteps: in.Body.WorkflowSteps, Secrets: secretsOf(in.Body.SlackSecretsBody),
 	}
 
 	if in.Body.InboxID != nil {

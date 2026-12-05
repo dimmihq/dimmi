@@ -39028,6 +39028,29 @@
             "minimum": 0,
             "type": "integer"
           },
+          "group_any_author_seconds": {
+            "description": "Seconds within which anyone's top-level message joins the newest unanswered conversation when grouping by time, from 0 to 86400; unset or 0 is off.",
+            "format": "int64",
+            "maximum": 86400,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "group_window_seconds": {
+            "description": "Seconds within which one person's top-level messages join their unanswered conversation when grouping by time, from 0 to 86400. Such as 7200.",
+            "format": "int64",
+            "maximum": 86400,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "grouping": {
+            "description": "Which conversation a new top-level message joins: time_window joins a recent unanswered one by time, meaning lets AI pick the one it continues, per_message opens one for every message. Unset follows the trigger.",
+            "enum": [
+              "time_window",
+              "meaning",
+              "per_message"
+            ],
+            "type": "string"
+          },
           "request_sensitivity": {
             "description": "How readily a message counts as a request: conservative needs more confidence, aggressive accepts less.",
             "enum": [
@@ -41364,6 +41387,10 @@
           "signing_secret": {
             "description": "The app's signing secret, needed with webhook.",
             "type": "string"
+          },
+          "workflow_steps": {
+            "description": "true adds a Workflow Builder step that opens a conversation to the manifest. Slack allows it only in apps nobody outside the organization installs, on paid plans.",
+            "type": "boolean"
           }
         },
         "type": "object"

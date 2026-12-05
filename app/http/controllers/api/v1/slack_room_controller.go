@@ -113,6 +113,9 @@ func roomSettings(body *requests.SlackRoomSettingsBody) map[string]any {
 	put(set, "auto_reply_after_seconds", body.AutoReplyAfterSeconds)
 	put(set, "auto_join", body.AutoJoin)
 	put(set, "request_sensitivity", body.RequestSensitivity)
+	put(set, "grouping", body.Grouping)
+	put(set, "group_window_seconds", body.GroupWindowSeconds)
+	put(set, "group_any_author_seconds", body.GroupAnyAuthorSeconds)
 
 	return set
 }

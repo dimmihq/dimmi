@@ -64,6 +64,7 @@ func bootAI(ctx context.Context, a *app.App) error {
 	runner.Drafts = a.Actions.Slack.Channel
 	cheap := &verdicts.Verdicts{DB: a.DB, Clock: a.Clock, LLM: a.LLM, Prices: runner.Prices}
 	a.Actions.Slack.Channel.Classifier = &verdicts.Requests{Verdicts: cheap}
+	a.Actions.Slack.Channel.Matcher = &verdicts.Continuations{Verdicts: cheap}
 	a.Actions.Slack.Channel.Judge = &verdicts.Judge{Verdicts: cheap}
 	bootDecisions(a, aidecision.New(runner.Decider, cheap))
 	if a.Actions.Tickets != nil {

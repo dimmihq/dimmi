@@ -103,6 +103,22 @@ func TestSlackConnect(t *testing.T) {
 			AssertNotFound()
 	})
 
+	t.Run("an app asked to offer the workflow step gets it in its manifest", func(t *testing.T) {
+		t.Parallel()
+		sc := newSlackCase(t)
+		owner := sc.ActingAsOwner()
+
+		steps := owner.PostJSON("/api/v1/channels/slack", map[string]any{"name": "Steps", "workflow_steps": true}).
+			AssertCreated()
+		steps.AssertJSONPath("data.setup.manifest.settings.function_runtime", "remote")
+		steps.AssertJSONPath("data.setup.manifest.settings.org_deploy_enabled", true)
+		assert.Contains(t, string(steps.Body), "create_dimmi_conversation")
+
+		plain := owner.PostJSON("/api/v1/channels/slack", map[string]any{"name": "Plain"}).AssertCreated()
+		assert.NotContains(t, string(plain.Body), "create_dimmi_conversation")
+		assert.NotContains(t, string(plain.Body), "function_executed")
+	})
+
 	t.Run("lands in the inbox named, and refuses one that is not the workspace's", func(t *testing.T) {
 		t.Parallel()
 		sc := newSlackCase(t)

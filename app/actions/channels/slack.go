@@ -54,7 +54,9 @@ type SharedApp struct {
 /*
 Slack runs the Slack channel. Shared is the install's shared app,
 Classifier the request classifier rooms with the ai trigger use, nil
-when none is set, and Judge the comparison of drafts with sent replies,
+when none is set, Matcher the judge of which conversation a message
+continues for rooms that group by meaning, nil when none is set, and
+Judge the comparison of drafts with sent replies,
 nil when none is set. Articles drafts help articles from conversations
 the team solved. Revocations reports an uninstall or revoked tokens of
 a connection made through an installation to the integrations, and
@@ -78,6 +80,7 @@ type Slack struct {
 	Config       appconfig.SlackChannelConfig
 	Shared       *SharedApp
 	Classifier   RequestClassifier
+	Matcher      ThreadMatcher
 	Judge        DraftJudge
 	Articles     *helpcenters.Articles
 	Revocations  *integrations.ApplyProviderRevocation
@@ -88,7 +91,8 @@ type Slack struct {
 
 /*
 ConnectionFacts are what a Slack connection knows about its install:
-how it was connected, how it receives, the team, the app and the bot.
+how it was connected, how it receives, the team, the app and the bot,
+and whether its app offers the Workflow Builder step.
 */
 type ConnectionFacts struct {
 	Mode             string `json:"mode,omitempty"`
@@ -98,6 +102,7 @@ type ConnectionFacts struct {
 	AppID            string `json:"app_id,omitempty"`
 	BotUserID        string `json:"bot_user_id,omitempty"`
 	BotID            string `json:"bot_id,omitempty"`
+	WorkflowSteps    bool   `json:"workflow_steps,omitempty"`
 }
 
 /*

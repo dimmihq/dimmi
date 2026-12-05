@@ -52,6 +52,30 @@ WHERE c.workspace_id = @workspace_id AND c.channel_connection_id = @channel_conn
 ORDER BY c.created_at DESC
 LIMIT 1;
 
+-- name: ListRoomOpenConversations :many
+-- ListRoomOpenConversations returns the newest open conversations of the
+-- connection whose thread key starts with the prefix, started since the
+-- time by anyone and still unanswered, with what their customers wrote
+-- first, so a new message can join the one it continues.
+SELECT c.id, c.external_thread_key, coalesce(o.opening, '')::text AS opening
+FROM conversations AS c
+LEFT JOIN LATERAL (
+    SELECT string_agg(coalesce(m.body, ''), E'\n' ORDER BY m.created_at) AS opening
+    FROM (
+        SELECT body, created_at FROM messages
+        WHERE workspace_id = c.workspace_id AND conversation_id = c.id AND author_type = 'contact'
+          AND type = 'message' AND deleted_at IS NULL
+        ORDER BY created_at
+        LIMIT 3
+    ) AS m
+) AS o ON true
+WHERE c.workspace_id = @workspace_id AND c.channel_connection_id = @channel_connection_id
+  AND c.external_thread_key LIKE @key_prefix::text || '%'
+  AND c.created_at >= @since::timestamptz AND c.first_reply_at IS NULL AND c.status <> 'closed'
+  AND c.deleted_at IS NULL
+ORDER BY c.created_at DESC
+LIMIT @max_rows;
+
 -- name: FindThreadConversation :one
 -- FindThreadConversation returns the newest live conversation of the
 -- connection on the thread.

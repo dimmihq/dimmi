@@ -89,6 +89,8 @@ func slackConnectionDocs() map[string]Doc {
 				"inbox_id": "Inbox (inbox_...) its conversations land in. Find it with dimmi_list_inboxes.",
 				"inbound_transport": "webhook (Slack calls dimmi) or socket (dimmi keeps a connection open, " +
 					"which needs app_token).",
+				"workflow_steps": "true adds a Workflow Builder step that opens a conversation to the manifest. " +
+					"Slack allows it only in apps nobody outside the organization installs, on paid plans.",
 			}),
 		},
 		"channels.credentials.store": {
@@ -141,7 +143,8 @@ func slackRoomDocs() map[string]Doc {
 					"emoji, mention, ai, auto or off.",
 				"settings": "agent_mode (auto or draft), agent_delay_seconds and auto_reply_after_seconds (0 to " +
 					"900), agent_delay_when (always or inside_hours), triage_channel_id, auto_join and " +
-					"request_sensitivity (conservative or aggressive).",
+					"request_sensitivity (conservative or aggressive), grouping (time_window, meaning or " +
+					"per_message), group_window_seconds and group_any_author_seconds (0 to 86400).",
 			},
 		},
 	}

@@ -22,6 +22,7 @@ func TestTaskFiles(t *testing.T) {
 		name string
 		vars []string
 	}{
+		{name: taskContinuation},
 		{name: taskDraftJudge},
 		{name: taskRequest},
 		{name: taskRequestEager},

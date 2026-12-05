@@ -55,6 +55,10 @@ type Event struct {
 	ConnectedTeam string          `json:"connected_team_id"`
 	ItemUser      string          `json:"item_user"`
 	Tab           string          `json:"tab"`
+	Function      Function        `json:"function"`
+	Inputs        json.RawMessage `json:"inputs"`
+	ExecutionID   string          `json:"function_execution_id"`
+	RunToken      string          `json:"bot_access_token"`
 }
 
 /*
@@ -117,6 +121,21 @@ func (e Event) ChannelID() string {
 	}
 
 	return ""
+}
+
+/*
+Input returns one of a workflow step's text inputs, empty when it is
+missing or not text.
+*/
+func (e Event) Input(name string) string {
+	var inputs map[string]any
+	if json.Unmarshal(e.Inputs, &inputs) != nil {
+		return ""
+	}
+
+	value, _ := inputs[name].(string)
+
+	return value
 }
 
 /*

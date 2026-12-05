@@ -379,6 +379,71 @@ func (q *Queries) ListControlledAnswers(ctx context.Context, arg ListControlledA
 	return items, nil
 }
 
+const listRoomOpenConversations = `-- name: ListRoomOpenConversations :many
+SELECT c.id, c.external_thread_key, coalesce(o.opening, '')::text AS opening
+FROM conversations AS c
+LEFT JOIN LATERAL (
+    SELECT string_agg(coalesce(m.body, ''), E'\n' ORDER BY m.created_at) AS opening
+    FROM (
+        SELECT body, created_at FROM messages
+        WHERE workspace_id = c.workspace_id AND conversation_id = c.id AND author_type = 'contact'
+          AND type = 'message' AND deleted_at IS NULL
+        ORDER BY created_at
+        LIMIT 3
+    ) AS m
+) AS o ON true
+WHERE c.workspace_id = $1 AND c.channel_connection_id = $2
+  AND c.external_thread_key LIKE $3::text || '%'
+  AND c.created_at >= $4::timestamptz AND c.first_reply_at IS NULL AND c.status <> 'closed'
+  AND c.deleted_at IS NULL
+ORDER BY c.created_at DESC
+LIMIT $5
+`
+
+type ListRoomOpenConversationsParams struct {
+	WorkspaceID         ids.UUID  `json:"workspace_id"`
+	ChannelConnectionID ids.UUID  `json:"channel_connection_id"`
+	KeyPrefix           string    `json:"key_prefix"`
+	Since               time.Time `json:"since"`
+	MaxRows             int32     `json:"max_rows"`
+}
+
+type ListRoomOpenConversationsRow struct {
+	ID                ids.UUID `json:"id"`
+	ExternalThreadKey *string  `json:"external_thread_key"`
+	Opening           string   `json:"opening"`
+}
+
+// ListRoomOpenConversations returns the newest open conversations of the
+// connection whose thread key starts with the prefix, started since the
+// time by anyone and still unanswered, with what their customers wrote
+// first, so a new message can join the one it continues.
+func (q *Queries) ListRoomOpenConversations(ctx context.Context, arg ListRoomOpenConversationsParams) ([]ListRoomOpenConversationsRow, error) {
+	rows, err := q.db.Query(ctx, listRoomOpenConversations,
+		arg.WorkspaceID,
+		arg.ChannelConnectionID,
+		arg.KeyPrefix,
+		arg.Since,
+		arg.MaxRows,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListRoomOpenConversationsRow
+	for rows.Next() {
+		var i ListRoomOpenConversationsRow
+		if err := rows.Scan(&i.ID, &i.ExternalThreadKey, &i.Opening); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const markControlsCleared = `-- name: MarkControlsCleared :exec
 UPDATE messages SET metadata = metadata || jsonb_build_object('controls_cleared', $1::timestamptz),
     updated_at = $1::timestamptz
