@@ -44,6 +44,23 @@ dimmi links a Slack user to a dimmi teammate automatically when their Slack emai
 - **Reply under a triage card:** saves as an internal note the customer never sees. Start a message with `>>` to send it as a public reply to the customer. Choose your triage channel under **Post new conversations to**.
 - **Emoji shortcuts on the first message:** react with `:white_check_mark:` to close, `:eyes:` to assign to yourself, or `:rotating_light:` to mark urgent.
 
+## Slash commands
+
+Type `/dimmi` in any channel or direct message. Only you see the answer.
+
+| Command | What you get |
+| --- | --- |
+| `/dimmi ticket <title>` | A form to make a ticket, with your title filled in. |
+| `/dimmi search <words>` | Up to 5 matching conversations and 5 matching tickets, with links. |
+| `/dimmi status` | The channel's room mode, linked company, up to 5 open conversations with who holds each, and the company's open tickets. |
+| `/dimmi help` | The list of commands. Bare `/dimmi` shows it too. |
+
+Commands run as your dimmi teammate, so they show what the inbox would show you. If your Slack user isn't linked to a teammate, dimmi asks you to connect your Slack account and shows nothing else.
+
+In a watched channel linked to a company, the ticket form also lists that company's people. Customer ticket types need one of them, so outside such a channel the form offers back-office and tracker types only. After you send the form, dimmi replies with a link to the new ticket, or with the reason it couldn't make one.
+
+If you created your own Slack app from dimmi's manifest before slash commands existed, add a `/dimmi` command in the app's **Slash Commands** settings with the request URL `https://<your dimmi address>/webhooks/slack/commands/<connection id>`. Apps using Socket Mode need no URL.
+
 ## What happens when Slack is disconnected
 
 dimmi only keeps Slack data while its app is installed. The connection ends when someone uninstalls the dimmi app in Slack, Slack revokes its token, or a teammate disconnects Slack in **Settings → Integrations**.

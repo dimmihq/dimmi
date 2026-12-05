@@ -20,7 +20,10 @@ type View struct {
 	PrivateMetadata string `json:"private_metadata"`
 	State           struct {
 		Values map[string]map[string]struct {
-			Value string `json:"value"`
+			Value    string `json:"value"`
+			Selected struct {
+				Value string `json:"value"`
+			} `json:"selected_option"`
 		} `json:"values"`
 	} `json:"state"`
 }
@@ -30,4 +33,11 @@ Value returns what was entered in the input of the block.
 */
 func (v View) Value(block, input string) string {
 	return v.State.Values[block][input].Value
+}
+
+/*
+Selected returns the option chosen in the menu of the block.
+*/
+func (v View) Selected(block, input string) string {
+	return v.State.Values[block][input].Selected.Value
 }

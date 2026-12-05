@@ -46,6 +46,7 @@ type SlackSetup struct {
 	CreateAppURL    string         `json:"create_app_url"`
 	RequestURL      string         `json:"request_url"`
 	InteractionsURL string         `json:"interactions_url"`
+	CommandsURL     string         `json:"commands_url"`
 }
 
 /*

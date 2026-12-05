@@ -98,7 +98,7 @@ func (c *SlackChannelController) output(conn models.ChannelConnection) *SlackCha
 		Mode: facts.Mode, InboundTransport: facts.InboundTransport, TeamName: facts.TeamName,
 	}, resources.SlackSetup{
 		Manifest: setup.Manifest, CreateAppURL: setup.CreateAppURL, RequestURL: setup.EventsURL,
-		InteractionsURL: setup.InteractionsURL,
+		InteractionsURL: setup.InteractionsURL, CommandsURL: setup.CommandsURL,
 	}))}
 }
 

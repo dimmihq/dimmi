@@ -185,6 +185,44 @@ func TestSlackManifest(t *testing.T) {
 		require.NoError(t, err)
 		assert.Contains(t, link, "manifest_json=")
 	})
+
+	t.Run("registers /dimmi at the connection's address, or over the socket", func(t *testing.T) {
+		t.Parallel()
+		web, _ := json.Marshal(slackdriver.Manifest(slackdriver.ManifestOptions{
+			AppURL: "https://d.test", ConnectionID: "chn_1",
+		}))
+		socket, _ := json.Marshal(slackdriver.Manifest(slackdriver.ManifestOptions{Socket: true}))
+
+		assert.Contains(t, string(web), `"command":"/dimmi"`)
+		assert.Contains(t, string(web), `"url":"https://d.test/webhooks/slack/commands/chn_1"`)
+		assert.Contains(t, string(web), `"usage_hint":"ticket `)
+		assert.Contains(t, string(socket), `"command":"/dimmi"`)
+		assert.NotContains(t, string(socket), "/webhooks/slack/commands")
+	})
+}
+
+func TestSlackCommandReply(t *testing.T) {
+	t.Parallel()
+
+	t.Run("reads a socket's command and its first word", func(t *testing.T) {
+		t.Parallel()
+		cmd, ok := slackdriver.ReadCommandJSON([]byte(`{"team_id":"T1","user_id":"U1","command":"/dimmi",` +
+			`"text":"  Search  refund  policy "}`))
+		require.True(t, ok)
+
+		_, ok = slackdriver.ReadCommandJSON([]byte(`{"type":"not a command"}`))
+		assert.False(t, ok)
+
+		verb, rest := cmd.Verb()
+		assert.Equal(t, "search", verb)
+		assert.Equal(t, "refund  policy", rest)
+	})
+
+	t.Run("answers only the person who typed it, and nothing for no text", func(t *testing.T) {
+		t.Parallel()
+		assert.JSONEq(t, `{"response_type":"ephemeral","text":"hi"}`, string(slackdriver.Reply{Text: "hi"}.JSON()))
+		assert.Nil(t, slackdriver.Reply{}.JSON())
+	})
 }
 
 func TestPleasantries(t *testing.T) {

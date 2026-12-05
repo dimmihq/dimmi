@@ -114,6 +114,7 @@ func Manifest(opts ManifestOptions) map[string]any {
 					"description": "Turn this customer thread into a tracked ticket",
 				},
 			},
+			"slash_commands": []map[string]any{slashCommand(opts)},
 		},
 		"oauth_config": map[string]any{
 			"scopes": map[string]any{
@@ -124,6 +125,22 @@ func Manifest(opts ManifestOptions) map[string]any {
 		},
 		"settings": settings,
 	}
+}
+
+/*
+slashCommand is /dimmi as the manifest declares it, sent to the
+connection's own address unless the app is on a socket.
+*/
+func slashCommand(opts ManifestOptions) map[string]any {
+	command := map[string]any{
+		"command": CommandName, "description": CommandDescription, "usage_hint": CommandUsageHint,
+		"should_escape": false,
+	}
+	if !opts.Socket {
+		command["url"] = opts.AppURL + "/webhooks/slack/commands/" + opts.ConnectionID
+	}
+
+	return command
 }
 
 /*

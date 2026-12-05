@@ -72,6 +72,7 @@ type Setup struct {
 	CreateAppURL    string
 	EventsURL       string
 	InteractionsURL string
+	CommandsURL     string
 }
 
 /*
@@ -386,5 +387,6 @@ func (s *Slack) SetupOf(conn models.ChannelConnection) Setup {
 	return Setup{
 		Manifest: manifest, CreateAppURL: create, EventsURL: s.AppURL + "/webhooks/slack/events/" + public,
 		InteractionsURL: s.AppURL + "/webhooks/slack/interactions/" + public,
+		CommandsURL:     s.AppURL + "/webhooks/slack/commands/" + public,
 	}
 }

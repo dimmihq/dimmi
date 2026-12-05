@@ -281,6 +281,7 @@ func schemaTextsFromSlackRoom() map[string]map[string]string {
 			"complete": "True once the connection is active, so its Slack app needs no more setting " +
 				"up.",
 			"create_app_url":   "Address that opens Slack's app creation with the manifest filled in.",
+			"commands_url":     "dimmi's address Slack sends the /dimmi slash command to.",
 			"interactions_url": "dimmi's address Slack sends button clicks and other interactions to.",
 			"manifest": "The Slack app manifest that sets the app up, as an object to paste into " +
 				"Slack.",

@@ -11,7 +11,9 @@
 | renewing, and another takes its sockets over within the lease's life.
 |
 | Deliveries down a socket are kept exactly as webhook deliveries are,
-| for the socket's own connection, and acknowledged only once kept.
+| for the socket's own connection, and acknowledged only once kept. A
+| slash command is answered at once, the answer riding on the
+| acknowledgement.
 |
 */
 
@@ -19,6 +21,7 @@ package channels
 
 import (
 	"context"
+	"encoding/json"
 	"sync"
 
 	"github.com/dimmihq/dimmi/framework/ids"
@@ -184,30 +187,41 @@ func (sv *SocketSupervisor) socket(ctx context.Context, r routed) error {
 		APIURL: sv.Slack.Driver.APIURL,
 	}
 
-	return slackdriver.RunSocket(ctx, opts, func(ctx context.Context, kind string, payload []byte) error {
+	return slackdriver.RunSocket(ctx, opts, func(ctx context.Context, kind string, payload []byte) (
+		json.RawMessage, error,
+	) {
 		return sv.Slack.keepSocket(ctx, r, kind, payload)
 	})
 }
 
 /*
-keepSocket keeps one socket delivery for its connection.
+keepSocket keeps one socket delivery for its connection, or answers a
+slash command, returning the answer to send back.
 */
-func (s *Slack) keepSocket(ctx context.Context, r routed, kind string, payload []byte) error {
-	if kind == slackdriver.SocketInteraction {
-		in, ok := readInteraction(payload)
+func (s *Slack) keepSocket(ctx context.Context, r routed, kind string, payload []byte) (json.RawMessage, error) {
+	switch kind {
+	case slackdriver.SocketCommand:
+		cmd, ok := slackdriver.ReadCommandJSON(payload)
 		if !ok {
-			return nil
+			return nil, nil
 		}
 
-		return s.keepInteraction(ctx, &r, in, payload)
+		return s.answerCommand(ctx, &r, cmd).JSON(), nil
+	case slackdriver.SocketInteraction:
+		in, ok := readInteraction(payload)
+		if !ok {
+			return nil, nil
+		}
+
+		return nil, s.keepInteraction(ctx, &r, in, payload)
 	}
 
 	env, ok := readEnvelope(payload)
 	if !ok {
-		return nil
+		return nil, nil
 	}
 
-	return s.keepEvent(ctx, &r, eventDelivery{env: env, raw: payload, transport: TransportSocket})
+	return nil, s.keepEvent(ctx, &r, eventDelivery{env: env, raw: payload, transport: TransportSocket})
 }
 
 /*
