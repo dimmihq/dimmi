@@ -75,7 +75,10 @@ func RegisterSlack(r *Registry, client *httpclient.Client) {
 		},
 	})
 	r.RegisterScopes(name, FeatureOperator, Scopes{
-		Bot: []string{"app_mentions:read", "im:history", "assistant:write"},
+		Bot: []string{
+			"app_mentions:read", "im:history", "assistant:write", "chat:write", "channels:read", "channels:join",
+			"channels:history", "users:read", "users:read.email",
+		},
 	})
 }
 

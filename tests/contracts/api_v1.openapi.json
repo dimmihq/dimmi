@@ -29583,6 +29583,40 @@
         ],
         "type": "object"
       },
+      "OperatorSlackChannel": {
+        "additionalProperties": false,
+        "properties": {
+          "channel_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "channel_name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "integration_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "object": {
+            "description": "The kind of record this is, the same for every record of its kind, such as article.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "object",
+          "integration_id",
+          "channel_id",
+          "channel_name"
+        ],
+        "type": "object"
+      },
       "OperatorSuggestionOutcome": {
         "additionalProperties": false,
         "properties": {
@@ -34347,6 +34381,18 @@
         "properties": {
           "data": {
             "$ref": "#/components/schemas/OperatorSkill"
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "type": "object"
+      },
+      "ResourceOperatorSlackChannel": {
+        "additionalProperties": false,
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/OperatorSlackChannel"
           }
         },
         "required": [
@@ -46664,6 +46710,26 @@
             "type": "boolean"
           }
         },
+        "type": "object"
+      },
+      "UpdateOperatorSlackChannelRequestBody": {
+        "additionalProperties": false,
+        "properties": {
+          "channel_id": {
+            "description": "Id of the Slack connection, starting with chn_, such as chn_01jx2m8k4t. Find it with GET /integrations/{integration} (its channel_ids).",
+            "maxLength": 100,
+            "type": "string"
+          },
+          "integration_id": {
+            "description": "Id of the connected integration, starting with itg_, such as itg_01jx2m8k4t. Find it with GET /integrations.",
+            "maxLength": 64,
+            "type": "string"
+          }
+        },
+        "required": [
+          "integration_id",
+          "channel_id"
+        ],
         "type": "object"
       },
       "UpdatePasswordResetRequestBody": {
@@ -74191,6 +74257,98 @@
         "summary": "Read a skill",
         "x-abilities": [
           "ai:read"
+        ],
+        "x-internal": true
+      }
+    },
+    "/operator/slack-channel": {
+      "delete": {
+        "operationId": "operator.slack-channel.destroy",
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseError"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "x-abilities": [
+          "ai:write"
+        ],
+        "x-internal": true
+      },
+      "get": {
+        "operationId": "operator.slack-channel.show",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResourceOperatorSlackChannel"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseError"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "x-abilities": [
+          "conversations:read"
+        ],
+        "x-internal": true
+      },
+      "put": {
+        "operationId": "operator.slack-channel.update",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateOperatorSlackChannelRequestBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResourceOperatorSlackChannel"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseError"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "x-abilities": [
+          "ai:write"
         ],
         "x-internal": true
       }

@@ -295,6 +295,35 @@ func (q *Queries) FailIntegrationMemberGrant(ctx context.Context, arg FailIntegr
 	return err
 }
 
+const findIntegrationGrantMember = `-- name: FindIntegrationGrantMember :one
+SELECT g.member_id, u.name AS member_name
+FROM integration_member_grants AS g
+JOIN workspace_members AS m ON m.id = g.member_id AND m.workspace_id = g.workspace_id
+JOIN users AS u ON u.id = m.user_id
+WHERE g.workspace_id = $1 AND g.integration_installation_id = $2
+  AND g.external_user_id = $3 AND g.status = 'active' AND m.status = 'active'
+`
+
+type FindIntegrationGrantMemberParams struct {
+	WorkspaceID               ids.UUID `json:"workspace_id"`
+	IntegrationInstallationID ids.UUID `json:"integration_installation_id"`
+	ExternalUserID            string   `json:"external_user_id"`
+}
+
+type FindIntegrationGrantMemberRow struct {
+	MemberID   ids.UUID `json:"member_id"`
+	MemberName string   `json:"member_name"`
+}
+
+// FindIntegrationGrantMember returns the active member whose active
+// grant on the installation is the provider user, with their name.
+func (q *Queries) FindIntegrationGrantMember(ctx context.Context, arg FindIntegrationGrantMemberParams) (FindIntegrationGrantMemberRow, error) {
+	row := q.db.QueryRow(ctx, findIntegrationGrantMember, arg.WorkspaceID, arg.IntegrationInstallationID, arg.ExternalUserID)
+	var i FindIntegrationGrantMemberRow
+	err := row.Scan(&i.MemberID, &i.MemberName)
+	return i, err
+}
+
 const findIntegrationGrantOfMember = `-- name: FindIntegrationGrantOfMember :one
 SELECT id, workspace_id, integration_installation_id, member_id, external_user_id, scopes, credentials_encrypted, status, created_at, updated_at, revoked_at FROM integration_member_grants
 WHERE workspace_id = $1 AND integration_installation_id = $2

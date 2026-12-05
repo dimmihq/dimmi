@@ -3,8 +3,10 @@ package operator_test
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"io"
 	"net/url"
+	"strconv"
 	"strings"
 	"sync"
 	"testing"
@@ -50,14 +52,43 @@ slackCall is one Web API call the fake Slack received.
 type slackCall struct {
 	Method string
 	Form   url.Values
+	JSON   string
 }
 
 /*
 fakeSlack answers the Web API calls and records them.
 */
 type fakeSlack struct {
-	mu    sync.Mutex
-	calls []slackCall
+	mu     sync.Mutex
+	calls  []slackCall
+	emails map[string]string
+}
+
+/*
+person gives the Slack user an email in their profile.
+*/
+func (f *fakeSlack) person(user, email string) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+
+	if f.emails == nil {
+		f.emails = map[string]string{}
+	}
+
+	f.emails[user] = email
+}
+
+/*
+userBody is the users.info answer for the user: a person of the team,
+with their email when they have one.
+*/
+func (f *fakeSlack) userBody(user string) string {
+	f.mu.Lock()
+	email := f.emails[user]
+	f.mu.Unlock()
+
+	return `{"ok": true, "user": {"id": "` + user + `", "team_id": "` + slackTeam + `", "name": "someone",
+		"profile": {"email": "` + email + `"}}}`
 }
 
 /*
@@ -65,10 +96,16 @@ serve answers one call as Slack does when it goes well.
 */
 func (f *fakeSlack) serve(w fhttp.ResponseWriter, r *fhttp.Request) {
 	method := strings.TrimPrefix(r.URL.Path, "/api/")
+	var sent string
+	if strings.HasPrefix(r.Header.Get("Content-Type"), "application/json") {
+		raw, _ := io.ReadAll(r.Body)
+		sent = string(raw)
+	}
+
 	_ = r.ParseForm()
 
 	f.mu.Lock()
-	f.calls = append(f.calls, slackCall{Method: method, Form: r.Form})
+	f.calls = append(f.calls, slackCall{Method: method, Form: r.Form, JSON: sent})
 	f.mu.Unlock()
 
 	body := `{"ok": true}`
@@ -77,8 +114,13 @@ func (f *fakeSlack) serve(w fhttp.ResponseWriter, r *fhttp.Request) {
 	case "users.conversations":
 		body = `{"ok": true, "channels": [{"id": "` + teamRoom + `", "name": "team"}],
 			"response_metadata": {"next_cursor": ""}}`
-	case "conversations.info":
-		body = `{"ok": true, "channel": {"id": "` + r.Form.Get("channel") + `", "name": "team"}}`
+	case "conversations.info", "conversations.join":
+		id := r.Form.Get("channel")
+		shared := strings.HasPrefix(id, "C0SHARED")
+		body = `{"ok": true, "channel": {"id": "` + id + `", "name": "ask-dimmi", "is_channel": true,
+			"is_ext_shared": ` + strconv.FormatBool(shared) + `}}`
+	case "users.info":
+		body = f.userBody(r.Form.Get("user"))
 	case "chat.postMessage":
 		body = `{"ok": true, "channel": "` + r.Form.Get("channel") + `", "ts": "` + placedTS + `"}`
 	}
@@ -111,8 +153,9 @@ connection the installation made.
 */
 type slackDesk struct {
 	*desk
-	slack *fakeSlack
-	conn  models.ChannelConnection
+	slack        *fakeSlack
+	conn         models.ChannelConnection
+	installation ids.UUID
 }
 
 /*
@@ -120,6 +163,17 @@ newSlackDesk boots a desk whose model is scripted and whose Slack is
 installed for channels and Operator.
 */
 func newSlackDesk(t *testing.T) *slackDesk {
+	t.Helper()
+
+	return newSlackDeskFor(t, "channels", "operator")
+}
+
+/*
+newSlackDeskFor boots a desk whose model is scripted and whose Slack is
+installed for the features. Installed for Operator alone it has no
+channel connection.
+*/
+func newSlackDeskFor(t *testing.T, features ...string) *slackDesk {
 	t.Helper()
 
 	tc := tests.New(t, tests.WithEnv(
@@ -140,22 +194,22 @@ func newSlackDesk(t *testing.T) *slackDesk {
 
 	s := &slackDesk{desk: k, slack: &fakeSlack{}}
 	httpclienttest.New(tc.App.HTTP).Serve("https://slack.com/api/*", fhttp.HandlerFunc(s.slack.serve))
-	s.conn = s.install()
+	s.install(features)
 
 	return s
 }
 
 /*
-install connects Slack for channels and Operator and returns the
-connection it made.
+install connects Slack for the features and keeps the installation
+and, when it made one, its channel connection.
 */
-func (s *slackDesk) install() models.ChannelConnection {
+func (s *slackDesk) install(features []string) {
 	s.t.Helper()
 
 	tc := s.d.TC
 	oauth := tc.App.OAuthClient.Fake()
 	res := s.d.Owner.PostJSON("/api/v1/integrations/slack/installations", testkit.JSON{
-		"features": []string{"channels", "operator"},
+		"features": features,
 	}).AssertOK()
 
 	callback, err := oauth.Approve(res.String("data.authorize_url"), oauthclient.Grant{
@@ -178,20 +232,21 @@ func (s *slackDesk) install() models.ChannelConnection {
 	require.NoError(s.t, err)
 	tc.Drain()
 
-	var conn models.ChannelConnection
+	s.installation = installation
 
-	require.NoError(s.t, tc.App.DB.Transaction(s.scoped(), func(ctx context.Context, tx *database.Tx) error {
+	err = tc.App.DB.Transaction(s.scoped(), func(ctx context.Context, tx *database.Tx) error {
 		params := models.FindInstallationChannelConnectionParams{
 			WorkspaceID: tc.Workspace.Workspace.ID, IntegrationInstallationID: &installation,
 		}
 
 		var err error
-		conn, err = models.New(tx).FindInstallationChannelConnection(ctx, params)
+		s.conn, err = models.New(tx).FindInstallationChannelConnection(ctx, params)
 
 		return err
-	}))
-
-	return conn
+	})
+	if !errors.Is(err, database.ErrNotFound) {
+		require.NoError(s.t, err)
+	}
 }
 
 /*
@@ -288,4 +343,64 @@ func (s *slackDesk) press(user, action, value string) {
 	})
 	require.NoError(s.t, err)
 	require.True(s.t, handled)
+}
+
+/*
+post delivers the event to the shared app's address as Slack does,
+signed, and runs what it queued.
+*/
+func (s *slackDesk) post(event map[string]any) {
+	s.t.Helper()
+
+	tc := s.d.TC
+	body, err := json.Marshal(map[string]any{
+		"type": "event_callback", "team_id": slackTeam, "api_app_id": "A0APP", "event_id": "Ev" + ids.New().String(),
+		"event_time": tc.App.Clock.Now().Unix(), "event": event,
+		"authorizations": []map[string]any{{"team_id": slackTeam, "user_id": slackBot, "is_bot": true}},
+	})
+	require.NoError(s.t, err)
+
+	ts := strconv.FormatInt(tc.App.Clock.Now().Unix(), 10)
+	tc.Client().WithHeader("Content-Type", "application/json").
+		WithHeader("X-Slack-Request-Timestamp", ts).
+		WithHeader("X-Slack-Signature", slackdriver.SignatureHeader("app-signing", ts, body)).
+		Send(fhttp.MethodPost, "/webhooks/slack/events", body).AssertOK()
+	tc.Drain()
+}
+
+/*
+grant records that the owner connected their own Slack account, the
+Slack user, to the installation.
+*/
+func (s *slackDesk) grant(user string) {
+	s.t.Helper()
+
+	_, err := s.d.TC.Operator().Exec(s.t.Context(),
+		"INSERT INTO integration_member_grants (workspace_id, integration_installation_id, member_id, "+
+			"external_user_id, credentials_encrypted) VALUES ($1, $2, $3, $4, '\\x00')",
+		s.d.TC.Workspace.Workspace.ID, s.installation, s.d.TC.Workspace.Owner.ID, user)
+	require.NoError(s.t, err)
+}
+
+/*
+ownerEmail is the owner's verified sign-in address.
+*/
+func (s *slackDesk) ownerEmail() string {
+	s.t.Helper()
+
+	_, err := s.d.TC.Operator().Exec(s.t.Context(),
+		"UPDATE users SET email_verified_at = now() WHERE id = $1 AND email_verified_at IS NULL", s.d.TC.Owner.ID)
+	require.NoError(s.t, err)
+
+	return strings.ToLower(s.d.TC.Owner.Email)
+}
+
+/*
+direct is the Slack user writing to the app directly.
+*/
+func direct(user, text string) map[string]any {
+	return map[string]any{
+		"type": "message", "channel": "D0OWNER", "channel_type": "im", "user": user, "team": slackTeam,
+		"ts": askedTS, "text": text,
+	}
 }

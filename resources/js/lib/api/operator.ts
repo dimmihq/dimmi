@@ -187,6 +187,40 @@ export function updateOperatorSettings(workspace: string, change: OperatorSettin
 }
 
 /*
+ * OperatorSlackChannel is the public Slack channel where Operator
+ * answers anyone on the team, every field null when there is none.
+ */
+export interface OperatorSlackChannel {
+  object: "operator_slack_channel";
+  integration_id: string | null;
+  channel_id: string | null;
+  channel_name: string | null;
+}
+
+export function operatorSlackChannelQuery(workspace: string) {
+  return queryOptions({
+    queryKey: [...operatorKeys.settings(workspace), "slack-channel"] as const,
+    queryFn: () => request<OperatorSlackChannel>("GET", "/operator/slack-channel", undefined, { workspace }),
+  });
+}
+
+/*
+ * setOperatorSlackChannel makes the channel on the Slack installation
+ * Operator's, which has the app join it; null stops Operator answering
+ * in its channel.
+ */
+export function setOperatorSlackChannel(
+  workspace: string,
+  pick: { integration_id: string; channel_id: string } | null,
+) {
+  if (pick === null) {
+    return request<void>("DELETE", "/operator/slack-channel", undefined, { workspace });
+  }
+
+  return request<OperatorSlackChannel>("PUT", "/operator/slack-channel", pick, { workspace });
+}
+
+/*
  * conversationThreadQuery opens, or reads, the teammate's thread about a
  * conversation.
  */

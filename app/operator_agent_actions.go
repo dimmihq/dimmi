@@ -13,6 +13,7 @@ package app
 
 import (
 	"github.com/dimmihq/dimmi/app/actions/operatorchat"
+	"github.com/dimmihq/dimmi/app/actions/operatorslack"
 	"github.com/dimmihq/dimmi/app/ai/operator"
 )
 
@@ -28,4 +29,8 @@ type OperatorAgentActions struct {
 	Usage      *operatorchat.Usage
 	Routines   *operatorchat.Routines
 	Agents     *operatorchat.Agents
+
+	// SlackChannels keeps the Slack channel where Operator answers the
+	// whole team; nil when Slack is not set up.
+	SlackChannels *operatorslack.Channels
 }

@@ -195,10 +195,11 @@ func DiscussionCard(channel, summary, link string) TeamCard {
 }
 
 /*
-Home is what one person's App Home shows: a heading, the line shown
-when there is nothing, and their conversations.
+Home is what one person's App Home shows: lines that come first, a
+heading, the line shown when there is nothing, and their conversations.
 */
 type Home struct {
+	Intro   []string
 	Heading string
 	Empty   string
 	Items   []HomeItem
@@ -233,7 +234,17 @@ func TeammateHome(items []HomeItem) Home {
 homeBlocks lists the person's conversations, or says there are none.
 */
 func homeBlocks(home Home) slack.Blocks {
-	blocks := []slack.Block{slack.NewHeaderBlock(label(home.Heading))}
+	var blocks []slack.Block
+
+	for _, line := range home.Intro {
+		blocks = append(blocks, slack.NewSectionBlock(teamMarkup(line), nil, nil))
+	}
+
+	if len(blocks) > 0 {
+		blocks = append(blocks, slack.NewDividerBlock())
+	}
+
+	blocks = append(blocks, slack.NewHeaderBlock(label(home.Heading)))
 	if len(home.Items) == 0 {
 		blocks = append(blocks, slack.NewSectionBlock(teamMarkup(home.Empty), nil, nil))
 	}

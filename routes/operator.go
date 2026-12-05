@@ -58,6 +58,7 @@ func operatorRoutes(r *routing.Router, a *app.App) {
 	usage := &v1.OperatorUsageController{Usage: acts.Usage}
 	routing.Get(r, "/operator/usage", "operator.usage.show", usage.Show).Ability("ai:read")
 	operatorChangesetRoutes(r, a)
+	operatorSlackRoutes(r, a)
 	operatorRoutineRoutes(r, a)
 	operatorAgentRoutes(r, a)
 }
@@ -90,6 +91,24 @@ func operatorAgentRoutes(r *routing.Router, a *app.App) {
 		Ability("conversations:read")
 	routing.Get(r, "/operator/skills", "operator.skills.index", c.Skills).Ability("ai:read")
 	routing.Get(r, "/operator/skills/{skill}", "operator.skills.show", c.Skill).Ability("ai:read")
+}
+
+/*
+operatorSlackRoutes declares the routes of the Slack channel where
+Operator answers anyone on the team, when Slack is set up. Reading it
+needs conversations:read; picking or clearing it ai:write.
+*/
+func operatorSlackRoutes(r *routing.Router, a *app.App) {
+	channels := a.Actions.OperatorAgent.SlackChannels
+	if channels == nil {
+		return
+	}
+
+	c := &v1.OperatorSlackChannelController{Channels: channels, IDs: a.IDs}
+	routing.Get(r, "/operator/slack-channel", "operator.slack-channel.show", c.Show).Ability("conversations:read")
+	routing.Put(r, "/operator/slack-channel", "operator.slack-channel.update", c.Update).Ability("ai:write")
+	routing.Delete(r, "/operator/slack-channel", "operator.slack-channel.destroy", c.Destroy).Ability("ai:write").
+		Status(fhttp.StatusNoContent)
 }
 
 /*

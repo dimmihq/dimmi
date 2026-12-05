@@ -7,7 +7,11 @@
 | to Operator, runs as their own membership: their role, the custom role
 | that narrows it and the conversations they may see, exactly as in the
 | app. Only a Slack user linked to an active member counts; anyone else
-| is told how to connect their account, and nothing runs.
+| is told how to connect their account, and nothing runs. On a channel
+| connection a teammate is linked on the connection; on an installation
+| made without channels, by the Slack account they connected to it. Where
+| Operator answers the whole team, a Slack user of the installation's own
+| team whose Slack email is a member's verified address counts too.
 |
 */
 
@@ -64,10 +68,15 @@ type User struct {
 
 /*
 Linked returns the active teammate the Slack user is linked to on the
-connection, reporting false when they are not linked. The context
-carries the connection's workspace.
+connection, or on the installation for one made without channels,
+reporting false when they are not linked. The context carries the
+connection's workspace.
 */
 func Linked(ctx context.Context, db *database.DB, conn models.ChannelConnection, user User) (Teammate, bool, error) {
+	if conn.ID == ids.Nil() {
+		return granted(ctx, db, conn, user)
+	}
+
 	var (
 		t      Teammate
 		linked bool
@@ -95,6 +104,84 @@ func Linked(ctx context.Context, db *database.DB, conn models.ChannelConnection,
 	})
 
 	return t, linked, err
+}
+
+/*
+granted returns the active teammate who connected the Slack user's own
+account to the installation, reporting false for anyone else.
+*/
+func granted(ctx context.Context, db *database.DB, conn models.ChannelConnection, user User) (Teammate, bool, error) {
+	var (
+		t      Teammate
+		linked bool
+	)
+
+	if conn.IntegrationInstallationID == nil || user.TeamID != TeamOf(conn) {
+		return t, false, nil
+	}
+
+	err := db.Transaction(ctx, func(ctx context.Context, tx *database.Tx) error {
+		q := models.New(tx)
+
+		found, err := q.FindIntegrationGrantMember(ctx, models.FindIntegrationGrantMemberParams{
+			WorkspaceID: conn.WorkspaceID, IntegrationInstallationID: *conn.IntegrationInstallationID,
+			ExternalUserID: user.UserID,
+		})
+		if errors.Is(err, database.ErrNotFound) {
+			return nil
+		}
+
+		if err != nil {
+			return fmt.Errorf("find member grant: %w", err)
+		}
+
+		t.Name = found.MemberName
+		t.Membership, linked, err = Membership(ctx, q, conn.WorkspaceID, found.MemberID)
+
+		return err
+	})
+
+	return t, linked, err
+}
+
+/*
+ByEmail returns the active teammate whose verified sign-in address is
+the Slack user's email, reporting false for a bot, a guest, someone of
+another Slack team and anyone whose email is no member's. Slack verifies
+the emails of its own team's people, so a match proves who they are.
+*/
+func ByEmail(ctx context.Context, db *database.DB, conn models.ChannelConnection, user slackdriver.User,
+) (Teammate, bool, error) {
+	var (
+		t     Teammate
+		found bool
+	)
+
+	if user.Email == "" || user.IsBot || user.Deleted || user.Guest() || user.TeamID != TeamOf(conn) {
+		return t, false, nil
+	}
+
+	err := db.Transaction(ctx, func(ctx context.Context, tx *database.Tx) error {
+		q := models.New(tx)
+
+		member, err := q.FindActiveMemberByVerifiedEmail(ctx, models.FindActiveMemberByVerifiedEmailParams{
+			WorkspaceID: conn.WorkspaceID, Email: user.Email,
+		})
+		if errors.Is(err, database.ErrNotFound) {
+			return nil
+		}
+
+		if err != nil {
+			return fmt.Errorf("find member by email: %w", err)
+		}
+
+		t.Name = member.Name
+		t.Membership, found, err = Membership(ctx, q, conn.WorkspaceID, member.ID)
+
+		return err
+	})
+
+	return t, found, err
 }
 
 /*

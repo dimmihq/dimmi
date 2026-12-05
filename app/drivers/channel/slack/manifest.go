@@ -9,6 +9,8 @@
 | commands are in it even where little uses them yet: adding a scope
 | later forces every such app to be edited and installed again. Over a
 | socket the app needs no public URL, so its request URLs are left out.
+| The agent view puts Operator in Slack's agent container, which needs a
+| paid Slack plan; direct messages and mentions work on any plan.
 |
 */
 
@@ -54,8 +56,44 @@ func BotEvents() []string {
 		"member_joined_channel", "channel_left", "group_left", "channel_archive", "group_archive",
 		"channel_deleted", "group_deleted", "channel_rename", "group_rename", "channel_id_changed",
 		"channel_shared", "channel_unshared", "app_mention", "reaction_added", "reaction_removed",
-		"channel_created", "assistant_thread_started", "app_home_opened", "agent_session_stopped",
+		"channel_created", "assistant_thread_started", "app_context_changed", "app_home_opened",
+		"agent_session_stopped",
 	}
+}
+
+/*
+AgentDescription is how Slack's agent container introduces the app,
+within Slack's 300 characters.
+*/
+const AgentDescription = "Operator is your dimmi teammate. Ask what is waiting for you, get a summary of " +
+	"a conversation or have it propose changes you approve. It answers as you, with only what you may see in " +
+	"dimmi. Answers are AI-generated and may be inaccurate."
+
+/*
+AgentPrompts are the questions the agent container offers before a
+teammate has asked anything, at most the four Slack shows.
+*/
+func AgentPrompts() []Prompt {
+	return []Prompt{
+		{Title: "What's waiting for me?", Message: "What's waiting for me in dimmi right now?"},
+		{Title: "Summarize today's urgent conversations", Message: "Summarize today's urgent conversations."},
+		{Title: "What came in overnight?", Message: "What came in since yesterday evening, and what needs an answer?"},
+		{Title: "What is close to breaching?", Message: "Which open conversations are close to " +
+			"breaching their response target?"},
+	}
+}
+
+/*
+agentView is the manifest's agent container: its description and the
+prompts it offers.
+*/
+func agentView() map[string]any {
+	prompts := make([]map[string]any, 0, len(AgentPrompts()))
+	for _, p := range AgentPrompts() {
+		prompts = append(prompts, map[string]any{"title": p.Title, "message": p.Message})
+	}
+
+	return map[string]any{"agent_description": AgentDescription, "suggested_prompts": prompts}
 }
 
 /*
@@ -103,7 +141,8 @@ func Manifest(opts ManifestOptions) map[string]any {
 			"app_home": map[string]any{
 				"home_tab_enabled": true, "messages_tab_enabled": true, "messages_tab_read_only_enabled": false,
 			},
-			"bot_user": map[string]any{"display_name": cmp.Or(opts.BotName, name), "always_online": true},
+			"bot_user":   map[string]any{"display_name": cmp.Or(opts.BotName, name), "always_online": true},
+			"agent_view": agentView(),
 			"shortcuts": []map[string]any{
 				{
 					"name": "Track in dimmi", "type": "message", "callback_id": ShortcutCreate,
