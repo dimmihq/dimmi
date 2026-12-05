@@ -288,8 +288,6 @@ func (s *Slack) applyTeam(ctx context.Context, conn models.ChannelConnection, co
 	switch args.Effect {
 	case jobs.SlackEffectTriage:
 		return s.syncTriage(ctx, conn, conv)
-	case jobs.SlackEffectNote:
-		return s.echoNote(ctx, conn, conv, args.MessageID)
 	case jobs.SlackEffectDrafted:
 		return s.postDraft(ctx, conn, conv, args.RunID)
 	case jobs.SlackEffectAutoReply:

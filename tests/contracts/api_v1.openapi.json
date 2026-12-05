@@ -14407,6 +14407,136 @@
         ],
         "type": "object"
       },
+      "CollectionSlackDiscussion": {
+        "additionalProperties": false,
+        "properties": {
+          "data": {
+            "description": "The items of this page, as a list; empty when nothing matches.",
+            "items": {
+              "$ref": "#/components/schemas/SlackDiscussion"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "links": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Addresses of related pages by name, such as next; left out when there are none.",
+            "type": "object"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/CollectionSlackDiscussionMetaStruct"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ],
+        "type": "object"
+      },
+      "CollectionSlackDiscussionMetaStruct": {
+        "additionalProperties": false,
+        "properties": {
+          "next_cursor": {
+            "description": "Send it as cursor to read the next page; null on the last page.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "per_page": {
+            "description": "How many items a page holds at most, such as 25.",
+            "format": "int64",
+            "type": "integer"
+          },
+          "prev_cursor": {
+            "description": "Send it as cursor to read the page before; null on the first page.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "total": {
+            "description": "How many items match in all; left out when the list does not count them.",
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "next_cursor",
+          "prev_cursor",
+          "per_page"
+        ],
+        "type": "object"
+      },
+      "CollectionSlackDiscussionRoom": {
+        "additionalProperties": false,
+        "properties": {
+          "data": {
+            "description": "The items of this page, as a list; empty when nothing matches.",
+            "items": {
+              "$ref": "#/components/schemas/SlackDiscussionRoom"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "links": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Addresses of related pages by name, such as next; left out when there are none.",
+            "type": "object"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/CollectionSlackDiscussionRoomMetaStruct"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ],
+        "type": "object"
+      },
+      "CollectionSlackDiscussionRoomMetaStruct": {
+        "additionalProperties": false,
+        "properties": {
+          "next_cursor": {
+            "description": "Send it as cursor to read the next page; null on the last page.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "per_page": {
+            "description": "How many items a page holds at most, such as 25.",
+            "format": "int64",
+            "type": "integer"
+          },
+          "prev_cursor": {
+            "description": "Send it as cursor to read the page before; null on the first page.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "total": {
+            "description": "How many items match in all; left out when the list does not count them.",
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "next_cursor",
+          "prev_cursor",
+          "per_page"
+        ],
+        "type": "object"
+      },
       "CollectionSlackPostable": {
         "additionalProperties": false,
         "properties": {
@@ -34750,6 +34880,18 @@
         ],
         "type": "object"
       },
+      "ResourceSlackDiscussion": {
+        "additionalProperties": false,
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/SlackDiscussion"
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "type": "object"
+      },
       "ResourceSlackRoom": {
         "additionalProperties": false,
         "properties": {
@@ -38834,6 +38976,73 @@
         ],
         "type": "object"
       },
+      "SlackDiscussion": {
+        "additionalProperties": false,
+        "properties": {
+          "channel_name": {
+            "description": "The Slack channel's name, such as #billing.",
+            "type": "string"
+          },
+          "external_channel": {
+            "description": "Slack's own id of the channel, such as C0123ABCD.",
+            "type": "string"
+          },
+          "object": {
+            "description": "The kind of record this is, the same for every record of its kind, such as article.",
+            "type": "string"
+          },
+          "started_at": {
+            "description": "When the discussion started.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "url": {
+            "description": "Address of the discussion's thread in Slack.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "object",
+          "channel_name",
+          "external_channel",
+          "url",
+          "started_at"
+        ],
+        "type": "object"
+      },
+      "SlackDiscussionRoom": {
+        "additionalProperties": false,
+        "properties": {
+          "channel_id": {
+            "description": "Id of the Slack connection the channel belongs to, such as chn_....",
+            "type": "string"
+          },
+          "external_id": {
+            "description": "Slack's own id of the channel, such as C0123ABCD.",
+            "type": "string"
+          },
+          "id": {
+            "description": "The id of this record. Send it wherever an endpoint asks for this record; never use its name or title in its place.",
+            "type": "string"
+          },
+          "name": {
+            "description": "The Slack channel's name.",
+            "type": "string"
+          },
+          "object": {
+            "description": "The kind of record this is, the same for every record of its kind, such as article.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "object",
+          "channel_id",
+          "external_id",
+          "name"
+        ],
+        "type": "object"
+      },
       "SlackPostable": {
         "additionalProperties": false,
         "properties": {
@@ -39607,6 +39816,25 @@
           "state",
           "url",
           "expires_at"
+        ],
+        "type": "object"
+      },
+      "StartSlackDiscussionRequestBody": {
+        "additionalProperties": false,
+        "properties": {
+          "message": {
+            "description": "Words to open the discussion with, posted in the thread under your name and kept as your note. Optional.",
+            "maxLength": 4000,
+            "type": "string"
+          },
+          "room_id": {
+            "description": "Id of the internal Slack channel, such as chr_..., from the list of channels a discussion can start in.",
+            "maxLength": 64,
+            "type": "string"
+          }
+        },
+        "required": [
+          "room_id"
         ],
         "type": "object"
       },
@@ -57235,6 +57463,39 @@
         "x-internal": true
       }
     },
+    "/channels/slack/discussion-rooms": {
+      "get": {
+        "description": "Lists the internal Slack channels a conversation can be discussed in: channels marked internal that no other organization shares. Returns the channels with their names and Slack ids.",
+        "operationId": "channels.slack.discussion-rooms.index",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CollectionSlackDiscussionRoom"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseError"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "List the Slack channels a discussion can start in",
+        "x-abilities": [
+          "conversations:read"
+        ],
+        "x-internal": true
+      }
+    },
     "/channels/whatsapp": {
       "get": {
         "description": "Lists the WhatsApp numbers the workspace connected, with the inbox each one feeds. Returns the numbers with their display name, quality rating and inbox; tokens never come back.",
@@ -63247,6 +63508,102 @@
         "x-abilities": [
           "conversations:read"
         ]
+      }
+    },
+    "/conversations/{conversation}/slack-discussions": {
+      "get": {
+        "description": "Lists where the team discusses a conversation in Slack, oldest first. Returns the discussions with their channel, the address of their thread and when they started.",
+        "operationId": "conversations.slack-discussions.index",
+        "parameters": [
+          {
+            "description": "Id of the conversation, such as conv_01jx2m8k4t, or its number, such as 1042 for #1042. Find it with GET /conversations or GET /search.",
+            "in": "path",
+            "name": "conversation",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CollectionSlackDiscussion"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseError"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "List a conversation's Slack discussions",
+        "x-abilities": [
+          "conversations:read"
+        ],
+        "x-internal": true
+      },
+      "post": {
+        "description": "Posts a card of the conversation in an internal Slack channel and starts a thread there. Replies in the thread become internal notes; notes written in dimmi go to the thread. Returns the discussion.",
+        "operationId": "conversations.slack-discussions.store",
+        "parameters": [
+          {
+            "description": "Id of the conversation, such as conv_01jx2m8k4t, or its number, such as 1042 for #1042. Find it with GET /conversations or GET /search.",
+            "in": "path",
+            "name": "conversation",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StartSlackDiscussionRequestBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResourceSlackDiscussion"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseError"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Discuss a conversation in Slack",
+        "x-abilities": [
+          "conversations:write"
+        ],
+        "x-internal": true
       }
     },
     "/conversations/{conversation}/tags": {

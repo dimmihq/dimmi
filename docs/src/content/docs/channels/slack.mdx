@@ -3,6 +3,8 @@ title: "Connect Slack"
 description: "Connect Slack channels to dimmi so customer threads become conversations, replies sync both ways, and your team can triage from Slack."
 ---
 
+import { Callout } from "~docs/components/mdx";
+
 Connect your Slack workspace in **Settings → Integrations**. Threads that need help become conversations in your default inbox, and replies flow both ways between Slack and dimmi.
 
 One dimmi workspace connects to one Slack workspace. dimmi only watches channels you invite the dimmi app into, and each channel has its own [room mode](/channels/slack-room-modes/), trigger, and AI settings.
@@ -43,6 +45,23 @@ dimmi links a Slack user to a dimmi teammate automatically when their Slack emai
 - **Reply in a customer's thread:** dimmi records your Slack reply as your public answer in the inbox.
 - **Reply under a triage card:** saves as an internal note the customer never sees. Start a message with `>>` to send it as a public reply to the customer. Choose your triage channel under **Post new conversations to**.
 - **Emoji shortcuts on the first message:** react with `:white_check_mark:` to close, `:eyes:` to assign to yourself, or `:rotating_light:` to mark urgent.
+
+## Discuss a conversation in Slack
+
+Sometimes you need billing or engineering to weigh in on a customer's question, and they live in Slack. Pick **Discuss in Slack…** from the conversation's menu, choose a channel, and add a note for the team if you like. This works for conversations from any channel, email and chat included.
+
+dimmi posts a card in that channel with the customer, subject, status, assignee, first message and a link back. The thread under the card holds the discussion:
+
+- **Replies in the thread** save as internal notes on the conversation, files included. Linked teammates appear as themselves; other people from your own Slack workspace appear under their Slack name.
+- **Notes you write in dimmi** post into the thread under your name.
+- **Start a reply with `>>`** to send it to the customer as your public reply. Only linked teammates can do this.
+- **The card stays current:** assign, close or reopen the conversation and the card updates.
+
+The conversation's details panel lists its discussions with a link to each Slack thread. Pasting a conversation's dimmi link into a **Team only** channel also offers to start a discussion right there.
+
+<Callout type="note">
+Only channels set to **Team only** that no other company shares appear in the channel picker. Set a channel's mode in [room modes](/channels/slack-room-modes/). dimmi never posts a discussion card in a Slack Connect channel or a customer channel.
+</Callout>
 
 ## What happens when Slack is disconnected
 

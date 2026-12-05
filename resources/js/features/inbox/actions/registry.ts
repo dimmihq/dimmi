@@ -39,6 +39,8 @@ export interface ConversationMoves {
   aiOff: boolean;
   toggleAI: () => void;
   merge: () => void;
+  canDiscuss: boolean;
+  discuss: () => void;
   ticket: () => void;
   toggleDetails: () => void;
   toggleEvents: () => void;

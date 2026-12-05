@@ -201,6 +201,62 @@ func (q *Queries) ListChannelRooms(ctx context.Context, arg ListChannelRoomsPara
 	return items, nil
 }
 
+const listDiscussionRooms = `-- name: ListDiscussionRooms :many
+SELECT r.id, r.workspace_id, r.channel_connection_id, r.kind, r.external_id, r.name, r.status, r.mode, r.trigger, r.agent_enabled, r.company_id, r.settings, r.is_shared_external, r.last_error, r.last_seen_event_at, r.removed_at, r.created_at, r.updated_at, r.ai_agent_id FROM channel_rooms r
+JOIN channel_connections c ON c.workspace_id = r.workspace_id AND c.id = r.channel_connection_id
+WHERE r.workspace_id = $1 AND c.type = $2 AND c.deleted_at IS NULL AND c.status <> 'disconnected'
+  AND r.status = 'active' AND r.mode = 'internal' AND NOT r.is_shared_external
+ORDER BY r.name, r.id
+`
+
+type ListDiscussionRoomsParams struct {
+	WorkspaceID ids.UUID `json:"workspace_id"`
+	Type        string   `json:"type"`
+}
+
+// ListDiscussionRooms returns the rooms the team may discuss
+// conversations in: active internal rooms of live connections of the
+// type, never one shared with another organization.
+func (q *Queries) ListDiscussionRooms(ctx context.Context, arg ListDiscussionRoomsParams) ([]ChannelRoom, error) {
+	rows, err := q.db.Query(ctx, listDiscussionRooms, arg.WorkspaceID, arg.Type)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ChannelRoom
+	for rows.Next() {
+		var i ChannelRoom
+		if err := rows.Scan(
+			&i.ID,
+			&i.WorkspaceID,
+			&i.ChannelConnectionID,
+			&i.Kind,
+			&i.ExternalID,
+			&i.Name,
+			&i.Status,
+			&i.Mode,
+			&i.Trigger,
+			&i.AgentEnabled,
+			&i.CompanyID,
+			&i.Settings,
+			&i.IsSharedExternal,
+			&i.LastError,
+			&i.LastSeenEventAt,
+			&i.RemovedAt,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+			&i.AiAgentID,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const moveChannelRoom = `-- name: MoveChannelRoom :exec
 UPDATE channel_rooms SET external_id = $1, updated_at = $2::timestamptz
 WHERE workspace_id = $3 AND channel_connection_id = $4

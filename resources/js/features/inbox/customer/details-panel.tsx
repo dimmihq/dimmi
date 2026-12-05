@@ -2,7 +2,8 @@
  * What a teammate needs beside the thread, as one quiet list. Its header
  * holds the moves they make on the case, in one Actions menu beside the
  * close button. Below come the case's own properties, its tags, its
- * conversation attributes, its ticket when it is one (or the trackers it joined), then who the
+ * conversation attributes, its ticket when it is one (or the trackers it joined), its Slack
+ * discussions, then who the
  * customer is, the team's notes on them, their companies, their other
  * conversations and the feature requests the conversation was linked
  * to, all read from the conversation's context in one request. Each part
@@ -34,6 +35,7 @@ import { DeliverySection } from "./delivery-section";
 import { DuplicateBanner } from "./duplicate-banner";
 import { PastConversations } from "./past-conversations";
 import { Nothing, Section } from "./rows";
+import { SlackDiscussionsSection } from "./slack-discussions-section";
 import { SocialSection } from "./social-section";
 
 /*
@@ -44,6 +46,7 @@ const sections = [
   "Tags",
   "Conversation attributes",
   "Ticket",
+  "Slack discussions",
   "Back-office",
   "Trackers",
   "Issues",
@@ -148,6 +151,7 @@ export function DetailsPanel({
             conversation={conversation.id}
             onConvert={onConvert ?? (() => undefined)}
           />
+          <SlackDiscussionsSection workspace={workspace} conversation={conversation.id} />
           <Customer workspace={workspace} conversation={conversation} caze={caze} />
         </Accordion>
       </ScrollArea>

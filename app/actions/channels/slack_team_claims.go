@@ -9,7 +9,8 @@
 | discussions and feedback. And the inbox changes the team's places in
 | Slack follow: a new conversation is triaged and may get its
 | auto-reply, every move of it updates its card, a teammate's reply is
-| compared with a waiting draft, and a note reaches the team's threads.
+| compared with a waiting draft, a note reaches the team's threads, and
+| discussion cards follow the conversation wherever it lives.
 |
 */
 
@@ -66,19 +67,19 @@ func (s *Slack) listenTeam(d *events.Dispatcher) {
 		return s.followCreated(ctx, e)
 	})
 	events.Listen(d, events.AfterCommit, func(ctx context.Context, e appevents.ConversationAssigned) error {
-		return s.refreshCard(ctx, e.WorkspaceID, e.ConversationID)
+		return s.refreshTeam(ctx, e.WorkspaceID, e.ConversationID)
 	})
 	events.Listen(d, events.AfterCommit, func(ctx context.Context, e appevents.ConversationClosed) error {
-		return s.refreshCard(ctx, e.WorkspaceID, e.ConversationID)
+		return s.refreshTeam(ctx, e.WorkspaceID, e.ConversationID)
 	})
 	events.Listen(d, events.AfterCommit, func(ctx context.Context, e appevents.ConversationReopened) error {
-		return s.refreshCard(ctx, e.WorkspaceID, e.ConversationID)
+		return s.refreshTeam(ctx, e.WorkspaceID, e.ConversationID)
 	})
 	events.Listen(d, events.AfterCommit, func(ctx context.Context, e appevents.ConversationSnoozed) error {
-		return s.refreshCard(ctx, e.WorkspaceID, e.ConversationID)
+		return s.refreshTeam(ctx, e.WorkspaceID, e.ConversationID)
 	})
 	events.Listen(d, events.AfterCommit, func(ctx context.Context, e appevents.ConversationPriorityChanged) error {
-		return s.refreshCard(ctx, e.WorkspaceID, e.ConversationID)
+		return s.refreshTeam(ctx, e.WorkspaceID, e.ConversationID)
 	})
 	events.Listen(d, events.AfterCommit, func(ctx context.Context, e appevents.AiHandoffRequested) error {
 		return s.refreshCard(ctx, e.WorkspaceID, e.ConversationID)
@@ -120,13 +121,17 @@ func (s *Slack) followMessage(ctx context.Context, e appevents.MessageCreated) e
 
 	ctx = tenancy.With(ctx, e.WorkspaceID.String())
 
+	if note {
+		return s.followNote(ctx, e)
+	}
+
 	onSlack, err := s.onSlack(ctx, e.WorkspaceID, e.ConversationID)
-	if err != nil || !onSlack {
+	if err != nil {
 		return err
 	}
 
-	if note {
-		return s.Queue.Push(ctx, effectOf(e.WorkspaceID, e.ConversationID, &e.MessageID, jobs.SlackEffectNote))
+	if !onSlack {
+		return s.refreshDiscussions(ctx, e.WorkspaceID, e.ConversationID)
 	}
 
 	err = s.Queue.Push(ctx, effectOf(e.WorkspaceID, e.ConversationID, &e.MessageID, jobs.SlackEffectJudge))
@@ -134,7 +139,39 @@ func (s *Slack) followMessage(ctx context.Context, e appevents.MessageCreated) e
 		return err
 	}
 
-	return s.refreshCard(ctx, e.WorkspaceID, e.ConversationID)
+	return s.refreshTeam(ctx, e.WorkspaceID, e.ConversationID)
+}
+
+/*
+followNote queues the note's way into the team's threads: those of a
+conversation on Slack, and the discussions of any other.
+*/
+func (s *Slack) followNote(ctx context.Context, e appevents.MessageCreated) error {
+	onSlack, err := s.onSlack(ctx, e.WorkspaceID, e.ConversationID)
+	if err != nil {
+		return err
+	}
+
+	if !onSlack {
+		discussed, err := s.discussed(ctx, e.WorkspaceID, e.ConversationID)
+		if err != nil || !discussed {
+			return err
+		}
+	}
+
+	return s.Queue.Push(ctx, effectOf(e.WorkspaceID, e.ConversationID, &e.MessageID, jobs.SlackEffectNote))
+}
+
+/*
+refreshTeam queues an update of everything the team sees of the
+conversation in Slack: its triage card and its discussions.
+*/
+func (s *Slack) refreshTeam(ctx context.Context, workspaceID, conversationID ids.UUID) error {
+	if err := s.refreshCard(ctx, workspaceID, conversationID); err != nil {
+		return err
+	}
+
+	return s.refreshDiscussions(ctx, workspaceID, conversationID)
 }
 
 /*

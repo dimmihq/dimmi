@@ -56,7 +56,8 @@ Slack runs the Slack channel. Shared is the install's shared app,
 Classifier the request classifier rooms with the ai trigger use, nil
 when none is set, and Judge the comparison of drafts with sent replies,
 nil when none is set. Articles drafts help articles from conversations
-the team solved. Revocations reports an uninstall or revoked tokens of
+the team solved. Files keeps the files of a note a teammate writes in
+Slack. Revocations reports an uninstall or revoked tokens of
 a connection made through an installation to the integrations, and
 Scopes is the integrations' scope registry the manifest asks for. AppURL
 is the install's address, for links back.
@@ -72,6 +73,7 @@ type Slack struct {
 	Driver       *slackdriver.Driver
 	Secrets      *SlackSecrets
 	Receiver     contracts.InboundReceiver
+	Files        NoteFiles
 	Edits        *conversations.InboundEdits
 	Pleasantries *chatspace.Pleasantries
 	Router       *Router
@@ -84,6 +86,19 @@ type Slack struct {
 	Scopes       *oauth.Registry
 	AppURL       string
 	Broadcasts   SlackBroadcasts
+}
+
+/*
+NoteFiles stores the files of a message written outside an inbound
+delivery and records them on it once it is written.
+*/
+type NoteFiles interface {
+	// StoreFiles writes the files to disk, before the message's transaction.
+	StoreFiles(ctx context.Context, workspaceID ids.UUID, files []contracts.InboundAttachment) (
+		conversations.StoredFiles, error)
+	// AttachFiles records the stored files on the message the writer wrote.
+	AttachFiles(ctx context.Context, w *conversations.Writer, message models.Message,
+		files conversations.StoredFiles) error
 }
 
 /*

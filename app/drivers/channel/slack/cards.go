@@ -182,16 +182,50 @@ func DiscussionOffer(channel, threadTS, conversationPublicID string) TeamCard {
 }
 
 /*
-DiscussionCard opens a discussion thread: what the conversation is
-about and its link.
+DiscussionCard opens a discussion thread: who the conversation is with,
+its subject and first words, where it stands and the link to it in
+dimmi.
 */
-func DiscussionCard(channel, summary, link string) TeamCard {
-	text := "Discussion: " + shown(Truncate(summary, 500)) + "\n<" + link +
-		"|Open in dimmi> · Replies here become notes."
+type DiscussionCard struct {
+	Customer string
+	Company  string
+	Subject  string
+	Excerpt  string
+	Status   string
+	Assignee string
+	AppLink  string
+}
 
-	return TeamCard{Channel: channel, Text: Truncate(summary, 120), blocks: []slack.Block{
-		slack.NewSectionBlock(teamMarkup(text), nil, nil),
-	}}
+/*
+DiscussionCardOf returns the card as a message to the channel.
+*/
+func DiscussionCardOf(channel string, d DiscussionCard) TeamCard {
+	headline := "*" + shown(d.Customer) + "*"
+	if d.Company != "" {
+		headline += " · " + shown(d.Company)
+	}
+
+	if d.Subject != "" {
+		headline += "\n" + shown(Truncate(d.Subject, 150))
+	}
+
+	blocks := []slack.Block{slack.NewSectionBlock(teamMarkup(headline), nil, nil)}
+	if d.Excerpt != "" {
+		blocks = append(blocks, slack.NewSectionBlock(teamMarkup(">"+shown(Truncate(d.Excerpt, 280))), nil, nil))
+	}
+
+	line := "Status: " + d.Status + " · Assignee: " + orNobody(d.Assignee)
+
+	blocks = append(blocks,
+		slack.NewContextBlock("facts", teamMarkup(line+" · <"+d.AppLink+"|Open in dimmi>")),
+		slack.NewContextBlock("how",
+			teamMarkup("Replies here become internal notes. Start with >> to answer the customer.")),
+	)
+
+	return TeamCard{
+		Channel: channel, Text: "Discussion: " + d.Customer + ": " + Truncate(cmp.Or(d.Subject, d.Excerpt), 120),
+		blocks: blocks,
+	}
 }
 
 /*

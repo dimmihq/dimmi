@@ -100,7 +100,7 @@ func (r *ReceiveInboundMessage) ReceiveInboundMessage(
 		return contracts.InboundResult{}, fmt.Errorf("read workspace: %w", err)
 	}
 
-	files, err := r.storeFiles(ctx, workspaceID, msg.Attachments)
+	files, err := r.writeFiles(ctx, workspaceID, msg.Attachments)
 	if err != nil {
 		return contracts.InboundResult{}, err
 	}
@@ -536,11 +536,11 @@ func optional(text string) *string {
 }
 
 /*
-storeFiles writes the message's attachments to disk before anything
+writeFiles writes the message's attachments to disk before anything
 else, so the transaction only records them. They go in the workspace's
 folder, which its purge deletes with it.
 */
-func (r *ReceiveInboundMessage) storeFiles(
+func (r *ReceiveInboundMessage) writeFiles(
 	ctx context.Context, workspaceID ids.UUID, files []contracts.InboundAttachment,
 ) ([]storedFile, error) {
 	stored := make([]storedFile, 0, len(files))
@@ -589,22 +589,5 @@ attach records the stored attachments on the message and queues the
 malware scan of each. A file is pending until its scan judges it.
 */
 func (run *ingestRun) attach(ctx context.Context, message models.Message) error {
-	for _, f := range run.files {
-		row, err := run.q.CreateEmailAttachment(ctx, models.CreateEmailAttachmentParams{
-			WorkspaceID: run.ws, MessageID: &message.ID, UploadedByID: message.AuthorID, Disk: run.r.DiskName,
-			Path: f.path, Filename: f.file.Filename, ContentType: f.file.ContentType, SizeBytes: f.size,
-			Sha256: &f.sum, Inline: f.file.Inline, ContentID: optional(f.file.ContentID), ScanStatus: "pending",
-			Now: run.r.Clock.Now(),
-		})
-		if err != nil {
-			return fmt.Errorf("record attachment: %w", err)
-		}
-
-		err = run.r.Queue.PushTx(ctx, run.tx, jobs.ScanAttachmentArgs{WorkspaceID: run.ws, AttachmentID: row.ID})
-		if err != nil {
-			return fmt.Errorf("queue attachment scan: %w", err)
-		}
-	}
-
-	return nil
+	return run.r.attachStored(ctx, run.w, message, run.files)
 }

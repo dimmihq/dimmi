@@ -55,3 +55,21 @@ ORDER BY created_at, id;
 -- discarded.
 UPDATE channel_conversation_posts SET status = @status, updated_at = @now::timestamptz
 WHERE workspace_id = @workspace_id AND id = @id AND status = 'active';
+
+-- name: ListConversationDiscussions :many
+-- ListConversationDiscussions returns the discussions of the
+-- conversation, oldest first, with the name of the room each is in.
+SELECT sqlc.embed(p), coalesce(r.name, '')::text AS room_name
+FROM channel_conversation_posts p
+LEFT JOIN channel_rooms r ON r.workspace_id = p.workspace_id
+    AND r.channel_connection_id = p.channel_connection_id AND r.external_id = p.external_channel
+WHERE p.workspace_id = @workspace_id AND p.conversation_id = @conversation_id AND p.kind = 'discussion'
+ORDER BY p.created_at, p.id;
+
+-- name: ConversationHasDiscussion :one
+-- ConversationHasDiscussion reports whether the team discusses the
+-- conversation in Slack.
+SELECT EXISTS (
+    SELECT 1 FROM channel_conversation_posts
+    WHERE workspace_id = @workspace_id AND conversation_id = @conversation_id AND kind = 'discussion'
+);

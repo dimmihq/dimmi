@@ -48,6 +48,8 @@ const (
 	SlackEffectDrafted   = "drafted"
 	SlackEffectAutoReply = "auto_reply"
 	SlackEffectJudge     = "judge"
+
+	SlackEffectDiscussions = "discussions"
 )
 
 /*
