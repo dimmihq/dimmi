@@ -63,6 +63,20 @@ The conversation's details panel lists its discussions with a link to each Slack
 Only channels set to **Team only** that no other company shares appear in the channel picker. Set a channel's mode in [room modes](/channels/slack-room-modes/). dimmi never posts a discussion card in a Slack Connect channel or a customer channel.
 </Callout>
 
+## Link previews
+
+When someone pastes a link to a dimmi conversation, ticket or customer into a **Team only** channel, dimmi adds a small card under the message: title, status, assignee, customer and last update.
+
+dimmi previews a link only when:
+
+- the channel is set to **Team only** and no other company shares it,
+- the person who posted belongs to your own Slack workspace, and is not a guest,
+- the link points to something in the dimmi workspace connected to that Slack.
+
+Slack Connect channels, customer channels and direct messages never get a preview. While you are still typing a message, Slack shows the preview only to linked teammates.
+
+Slack installs from before link previews lack the permission they need. **Settings → Integrations → Slack** shows **Reconnect to enable link previews** until you reconnect; everything else keeps working in the meantime.
+
 ## What happens when Slack is disconnected
 
 dimmi only keeps Slack data while its app is installed. The connection ends when someone uninstalls the dimmi app in Slack, Slack revokes its token, or a teammate disconnects Slack in **Settings → Integrations**.

@@ -93,6 +93,18 @@ function StatusSection({ integration }: { integration: Integration }) {
 }
 
 /*
+ * blockedDetail says what a feature waiting for permissions needs. Link
+ * previews came after many installs, so they ask for a reconnect.
+ */
+function blockedDetail(name: string, detail: string, missing: string[]): string {
+  if (name === "links") {
+    return "Reconnect to enable link previews.";
+  }
+
+  return `${detail} Needs permission for ${missing.join(", ")}.`;
+}
+
+/*
  * FeaturesSection lists what the installation serves, each ready or
  * waiting for permissions, with the way to grant them.
  */
@@ -126,7 +138,7 @@ function FeaturesSection({
           <Row
             key={feature.name}
             label={label}
-            description={blocked ? `${detail} Needs permission for ${feature.missing_scopes.join(", ")}.` : detail}
+            description={blocked ? blockedDetail(feature.name, detail, feature.missing_scopes) : detail}
           >
             <Chip variant="caption" color={blocked ? "yellow" : "lime"}>
               {blocked ? "Needs permissions" : "Ready"}

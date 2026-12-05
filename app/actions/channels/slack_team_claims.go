@@ -10,7 +10,8 @@
 | Slack follow: a new conversation is triaged and may get its
 | auto-reply, every move of it updates its card, a teammate's reply is
 | compared with a waiting draft, a note reaches the team's threads, and
-| discussion cards follow the conversation wherever it lives.
+| discussion cards follow the conversation wherever it lives. A link
+| pasted in an internal room is previewed.
 |
 */
 
@@ -54,6 +55,7 @@ func (s *Slack) claimTeam(r *Router) {
 	r.OnAction(slackdriver.FeedbackPrefix(), pressOnConnection(s.onFeedback))
 	r.OnAction(slackdriver.DiscussionPrefix(), pressOnConnection(s.onDiscussionStart))
 	r.OnView(slackdriver.DraftEditorID, pressOnConnection(s.onDraftEdited))
+	r.OnEvent("link_shared", onConnection(s.onLinkShared))
 }
 
 /*

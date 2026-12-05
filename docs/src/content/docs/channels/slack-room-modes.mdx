@@ -10,7 +10,7 @@ A room mode tells dimmi who counts as a customer in a Slack channel. Set it unde
 | **Shared with a customer** | People from the external organization, plus Slack guests. | Customer messages matching the channel's [trigger](/channels/slack/#triggers). | Inbox and agent replies post in the customer's thread. Any non-guest member of your Slack workspace stops the agent, though only linked teammates' replies record under their name. |
 | **Community** | Anyone who is not a linked dimmi teammate. | Customer messages matching the trigger. | Same flow, except only a linked teammate's reply stops the agent. |
 | **Help desk** | Internal colleagues who are not linked teammates. | Colleagues' messages matching the trigger. | Same as **Community**. Each colleague sees their own requests in the app's **Home** tab. |
-| **Team only** | Nobody. | Nothing. | Replies under a triage card or a [discussion](/channels/slack/#discuss-a-conversation-in-slack) save as internal notes. Messages starting with `>>` send to the customer. |
+| **Team only** | Nobody. | Nothing. | Replies under a triage card or a [discussion](/channels/slack/#discuss-a-conversation-in-slack) save as internal notes. Messages starting with `>>` send to the customer. Pasted dimmi links get a [preview](/channels/slack/#link-previews). |
 
 A few defaults and safeguards:
 
