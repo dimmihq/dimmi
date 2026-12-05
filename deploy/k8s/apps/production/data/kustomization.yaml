@@ -1,8 +1,7 @@
 # Production: the same services as staging with no gate in front, mail
-# through the production SES stack in eu-central-1 and telemetry to the
-# cluster's collector (infrastructure/observability.yaml). Values that name
-# AWS resources or hold keys live in dimmi-secrets, never here. The database
-# and the file store get room to grow; both volumes can be made larger
+# through PostShiba and telemetry to the cluster's collector
+# (infrastructure/observability.yaml). Keys live in dimmi-secrets, never
+# here. The database and the file store get room to grow; both volumes can be made larger
 # later, never smaller.
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
@@ -96,60 +95,36 @@ patches:
       - op: add
         path: /data/DIMMI_MAIL__ADDRESS
         value: "Hivy Technologies Limited, Unit B1, MIJL Residence and Villa, Ikate, Lagos State, Nigeria"
+      # Mail goes through PostShiba: support and system mail on the
+      # transactional cluster, broadcasts on the bulk one. SMTP logins, the
+      # API key and the webhook secrets live in dimmi-secrets.
       - op: add
         path: /data/DIMMI_MAIL__MAILERS__SYSTEM__DRIVER
-        value: ses
-      - op: add
-        path: /data/DIMMI_MAIL__MAILERS__SYSTEM__REGION
-        value: eu-central-1
-      - op: add
-        path: /data/DIMMI_MAIL__MAILERS__SYSTEM__CONFIGURATION_SET
-        value: dimmi-system-production
+        value: postshiba
       - op: add
         path: /data/DIMMI_MAIL__MAILERS__CUSTOMER__DRIVER
-        value: ses
+        value: postshiba
       - op: add
-        path: /data/DIMMI_MAIL__MAILERS__CUSTOMER__REGION
-        value: eu-central-1
-      - op: add
-        path: /data/DIMMI_MAIL__MAILERS__CUSTOMER__CONFIGURATION_SET
-        value: dimmi-customer-production
-      # Every workspace's domains join a tenant of their own. The account id
-      # that names them, and the events topic the customer mailer accepts
-      # (DIMMI_MAIL__MAILERS__CUSTOMER__EVENTS_TOPIC_ARNS), live in dimmi-secrets.
-      - op: add
-        path: /data/DIMMI_MAIL__MAILERS__CUSTOMER__TENANTS
-        value: "true"
+        path: /data/DIMMI_MAIL__MAILERS__CUSTOMER__TEAM_ID
+        value: RegYAj
       - op: add
         path: /data/DIMMI_MAIL__MAILERS__BROADCAST__DRIVER
-        value: ses
-      - op: add
-        path: /data/DIMMI_MAIL__MAILERS__BROADCAST__REGION
-        value: eu-central-1
-      - op: add
-        path: /data/DIMMI_MAIL__MAILERS__BROADCAST__CONFIGURATION_SET
-        value: dimmi-broadcast-production
+        value: postshiba
       - op: add
         path: /data/DIMMI_MAILBOX__DEFAULT
-        value: ses
+        value: postshiba
       - op: add
-        path: /data/DIMMI_MAILBOX__SOURCES__SES__DRIVER
-        value: ses
+        path: /data/DIMMI_MAILBOX__SOURCES__POSTSHIBA__DRIVER
+        value: postshiba
       - op: add
         path: /data/DIMMI_CHANNELS__EMAIL__INBOUND_DOMAIN
-        value: inbound.trydimmi.com
+        value: reply.trydimmi.com
       - op: add
         path: /data/DIMMI_CHANNELS__EMAIL__DEFAULT_SENDER_DOMAIN
-        value: inbound.trydimmi.com
+        value: reply.trydimmi.com
       - op: add
         path: /data/DIMMI_CHANNELS__EMAIL__INBOUND__DRIVERS
-        value: ses
-      - op: add
-        path: /data/DIMMI_FILESYSTEMS__DISKS__SES_INBOUND__DRIVER
-        value: s3
-      - op: add
-        path: /data/DIMMI_FILESYSTEMS__DISKS__SES_INBOUND__REGION
-        value: eu-central-1
+        value: postshiba
       - op: add
         path: /data/DIMMI_MALWARE__DEFAULT
         value: clamav
