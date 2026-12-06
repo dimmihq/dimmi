@@ -184,7 +184,7 @@ func (s *Slack) targetOf(link string) (linkTarget, bool) {
 	conversation := linkKind{prefix: models.PrefixConversation, sees: seesConversation, read: s.conversationLinkCard}
 	ticket := linkKind{prefix: models.PrefixTicket, sees: seesTicket, read: s.ticketLinkCard}
 	customer := linkKind{prefix: models.PrefixContact, sees: seesCustomer, read: s.customerLinkCard}
-	parts := strings.Split(strings.Trim(u.Path, "/"), "/")
+	parts := withoutSlug(strings.Split(strings.Trim(u.Path, "/"), "/"))
 
 	switch {
 	case len(parts) == 4 && parts[0] == "d" && parts[1] == "inbox":
@@ -196,6 +196,24 @@ func (s *Slack) targetOf(link string) (linkTarget, bool) {
 	}
 
 	return linkTarget{}, false
+}
+
+/*
+withoutSlug drops the workspace's slug from an app path, as in
+/d/acme/tickets/tkt_1, the form the address bar shows, so it reads
+like /d/tickets/tkt_1.
+*/
+func withoutSlug(parts []string) []string {
+	if len(parts) < 3 || parts[0] != "d" {
+		return parts
+	}
+
+	switch parts[1] {
+	case "inbox", "tickets", "customers":
+		return parts
+	}
+
+	return append([]string{"d"}, parts[2:]...)
 }
 
 /*

@@ -2,6 +2,7 @@ package channels_test
 
 import (
 	"encoding/json"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -59,6 +60,18 @@ func TestSlackLinkPreviews(t *testing.T) {
 		assert.Contains(t, calls[0].Body, "Invoice is wrong")
 		assert.Contains(t, calls[0].Body, "Ann")
 		assert.NotContains(t, calls[0].Body, "rich_text")
+	})
+
+	t.Run("a link copied from the address bar, with the workspace slug, gets a card", func(t *testing.T) {
+		t.Parallel()
+		sc, link := previewed(t)
+		slugged := strings.Replace(link, "/d/inbox/", "/d/"+sc.Workspace.Workspace.Slug+"/inbox/", 1)
+
+		sc.deliver(linkShared(teamRoom, "U0TEAMMATE", slackdriver.UnfurlFromMessage, slugged))
+
+		calls := sc.slack.called("chat.unfurl")
+		require.Len(t, calls, 1)
+		assert.Contains(t, calls[0].Body, "Invoice is wrong")
 	})
 
 	t.Run("a link still being written gets no card, since its channel is unknown", func(t *testing.T) {
