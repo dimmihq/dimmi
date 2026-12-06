@@ -6,7 +6,6 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/dimmihq/dimmi/app/actions/operatorslack"
 	"github.com/dimmihq/dimmi/app/models"
 )
 
@@ -50,7 +49,7 @@ func TestOperatorSlackAgent(t *testing.T) {
 		updates := s.slack.called("chat.update")
 		require.Len(t, updates, 1)
 		assert.Contains(t, updates[0].Form.Get("blocks"), "Two conversations wait on you.")
-		assert.Contains(t, updates[0].Form.Get("blocks"), operatorslack.Disclaimer)
+		assert.NotContains(t, updates[0].Form.Get("blocks"), "AI-generated")
 		assert.Equal(t, 1, s.count("SELECT count(*) FROM operator_slack_threads "+
 			"WHERE channel_connection_id IS NULL AND integration_installation_id IS NOT NULL"))
 		assert.NotEmpty(t, s.slack.called("agents.sessions.setStatus"), "the thread shows Operator working")
@@ -117,7 +116,7 @@ func TestOperatorSlackChannel(t *testing.T) {
 		require.Len(t, private, 1)
 		assert.Equal(t, "U0COLLEAGUE", private[0].Form.Get("user"))
 		assert.Contains(t, private[0].Form.Get("blocks"), "Five urgent conversations today.")
-		assert.Contains(t, private[0].Form.Get("blocks"), operatorslack.Disclaimer)
+		assert.NotContains(t, private[0].Form.Get("blocks"), "AI-generated")
 		s.d.Owner.GetJSON("/api/v1/operator/slack-channel").AssertOK().AssertJSONPath("data.channel_name", "ask-dimmi")
 	})
 
