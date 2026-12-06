@@ -29587,18 +29587,21 @@
         "additionalProperties": false,
         "properties": {
           "channel_id": {
+            "description": "Slack's own id of the public channel where Operator answers, such as C0123ABCDEF.",
             "type": [
               "string",
               "null"
             ]
           },
           "channel_name": {
+            "description": "Name of the channel in Slack, without the #.",
             "type": [
               "string",
               "null"
             ]
           },
           "integration_id": {
+            "description": "Id of the Slack installation the channel is on.",
             "type": [
               "string",
               "null"
@@ -46716,12 +46719,12 @@
         "additionalProperties": false,
         "properties": {
           "channel_id": {
-            "description": "Id of the Slack connection, starting with chn_, such as chn_01jx2m8k4t. Find it with GET /integrations/{integration} (its channel_ids).",
+            "description": "Slack's own id of a public channel, such as C0123ABCDEF. Find it with GET /integrations/{integration}/slack-channels.",
             "maxLength": 100,
             "type": "string"
           },
           "integration_id": {
-            "description": "Id of the connected integration, starting with itg_, such as itg_01jx2m8k4t. Find it with GET /integrations.",
+            "description": "Id of the Slack installation the channel is on.",
             "maxLength": 64,
             "type": "string"
           }
@@ -74263,6 +74266,7 @@
     },
     "/operator/slack-channel": {
       "delete": {
+        "description": "Stops Operator answering in its Slack channel. The app stays in the channel.",
         "operationId": "operator.slack-channel.destroy",
         "responses": {
           "204": {
@@ -74279,12 +74283,14 @@
             "description": "Error"
           }
         },
+        "summary": "Clear Operator's Slack channel",
         "x-abilities": [
           "ai:write"
         ],
         "x-internal": true
       },
       "get": {
+        "description": "Reads the public Slack channel where Operator answers teammates without a mention. Returns the channel and the Slack installation it is on.",
         "operationId": "operator.slack-channel.show",
         "responses": {
           "200": {
@@ -74308,12 +74314,14 @@
             "description": "Error"
           }
         },
+        "summary": "Get Operator's Slack channel",
         "x-abilities": [
           "conversations:read"
         ],
         "x-internal": true
       },
       "put": {
+        "description": "Makes a public Slack channel Operator's and has the app join it. Private channels, channels shared with another organization and rooms customers write in are refused. Returns the channel as it now is.",
         "operationId": "operator.slack-channel.update",
         "requestBody": {
           "content": {
@@ -74347,6 +74355,7 @@
             "description": "Error"
           }
         },
+        "summary": "Set Operator's Slack channel",
         "x-abilities": [
           "ai:write"
         ],

@@ -112,11 +112,72 @@ func TestOperatorSlackChannel(t *testing.T) {
 		posts := s.slack.called("chat.postMessage")
 		require.Len(t, posts, 1)
 		assert.Equal(t, askedTS, posts[0].Form.Get("thread_ts"))
-		updates := s.slack.called("chat.update")
-		require.Len(t, updates, 1)
-		assert.Contains(t, updates[0].Form.Get("blocks"), "Five urgent conversations today.")
-		assert.Contains(t, updates[0].Form.Get("blocks"), operatorslack.Disclaimer)
+		assert.NotContains(t, posts[0].Form.Get("blocks"), "Five urgent")
+		private := s.slack.called("chat.postEphemeral")
+		require.Len(t, private, 1)
+		assert.Equal(t, "U0COLLEAGUE", private[0].Form.Get("user"))
+		assert.Contains(t, private[0].Form.Get("blocks"), "Five urgent conversations today.")
+		assert.Contains(t, private[0].Form.Get("blocks"), operatorslack.Disclaimer)
 		s.d.Owner.GetJSON("/api/v1/operator/slack-channel").AssertOK().AssertJSONPath("data.channel_name", "ask-dimmi")
+	})
+
+	t.Run("does nothing in its channel while Operator is off", func(t *testing.T) {
+		t.Parallel()
+		s := newSlackDeskFor(t, "operator")
+		pick(s, askRoom)
+		s.slack.person("U0COLLEAGUE", s.ownerEmail())
+		s.d.Owner.PatchJSON("/api/v1/operator/settings", map[string]any{"enabled": false}).AssertOK()
+
+		s.post(askIn("U0COLLEAGUE", "summarize today"))
+
+		assert.Empty(t, s.slack.called("chat.postMessage"))
+		assert.Empty(t, s.slack.called("chat.postEphemeral"))
+		assert.Equal(t, 0, s.count("SELECT count(*) FROM operator_slack_threads"))
+		assert.Empty(t, s.llm.Sent())
+	})
+
+	t.Run("tells someone who is not a member once an hour at most", func(t *testing.T) {
+		t.Parallel()
+		s := newSlackDeskFor(t, "operator")
+		pick(s, askRoom)
+		s.slack.person("U0OUTSIDER", "outsider@elsewhere.test")
+
+		s.post(askIn("U0OUTSIDER", "what are our refund numbers?"))
+		s.post(askIn("U0OUTSIDER", "hello?"))
+
+		assert.Len(t, s.slack.called("chat.postEphemeral"), 1)
+	})
+
+	t.Run("stops answering in its channel once another organization shares it", func(t *testing.T) {
+		t.Parallel()
+		s := newSlackDeskFor(t, "operator")
+		pick(s, askRoom)
+		s.slack.person("U0COLLEAGUE", s.ownerEmail())
+		s.slack.share(askRoom)
+
+		s.post(askIn("U0COLLEAGUE", "summarize today"))
+
+		assert.Empty(t, s.slack.called("chat.postMessage"))
+		assert.Empty(t, s.slack.called("chat.postEphemeral"))
+		assert.Empty(t, s.llm.Sent())
+		assert.Equal(t, 0, s.count("SELECT count(*) FROM operator_slack_channels"))
+	})
+
+	t.Run("lets go of its channel when Slack says it was shared, on an install with channels", func(t *testing.T) {
+		t.Parallel()
+		s := newSlackDesk(t)
+		pick(s, askRoom)
+		require.True(t, s.deliver(map[string]any{
+			"type": "member_joined_channel", "user": slackBot, "channel": askRoom,
+		}))
+
+		require.True(t, s.deliver(map[string]any{
+			"type": "channel_shared", "channel": askRoom, "connected_team_id": "T0OTHER",
+		}))
+
+		assert.Equal(t, 0, s.count("SELECT count(*) FROM operator_slack_channels"))
+		assert.Equal(t, 1, s.count("SELECT count(*) FROM channel_rooms WHERE external_id = '"+askRoom+
+			"' AND mode = 'shared'"))
 	})
 
 	t.Run("tells someone who is not a member that Operator answers the team, and runs nothing", func(t *testing.T) {
@@ -125,10 +186,7 @@ func TestOperatorSlackChannel(t *testing.T) {
 		pick(s, askRoom)
 		s.slack.person("U0OUTSIDER", "outsider@elsewhere.test")
 
-		s.post(map[string]any{
-			"type": "message", "channel": askRoom, "channel_type": "channel", "user": "U0OUTSIDER",
-			"team": slackTeam, "ts": askedTS, "text": "what are our refund numbers?",
-		})
+		s.post(askIn("U0OUTSIDER", "what are our refund numbers?"))
 
 		ephemeral := s.slack.called("chat.postEphemeral")
 		require.Len(t, ephemeral, 1)
@@ -157,7 +215,9 @@ func TestOperatorSlackChannel(t *testing.T) {
 		s := newSlackDesk(t)
 		pick(s, askRoom)
 
-		require.True(t, s.deliver(map[string]any{"type": "member_joined_channel", "user": slackBot, "channel": askRoom}))
+		require.True(t, s.deliver(map[string]any{
+			"type": "member_joined_channel", "user": slackBot, "channel": askRoom,
+		}))
 
 		assert.Equal(t, 1, s.count("SELECT count(*) FROM channel_rooms WHERE external_id = '"+askRoom+
 			"' AND mode = 'internal' AND trigger = 'off'"))
@@ -173,4 +233,14 @@ func TestOperatorSlackChannel(t *testing.T) {
 		}).AssertStatus(422).AssertJSONPath("code", "slack_channel_not_team")
 		assert.Empty(t, s.slack.called("conversations.join"))
 	})
+}
+
+/*
+askIn is the Slack user writing a new message in Operator's channel.
+*/
+func askIn(user, text string) map[string]any {
+	return map[string]any{
+		"type": "message", "channel": askRoom, "channel_type": "channel", "user": user, "team": slackTeam,
+		"ts": askedTS, "text": text,
+	}
 }

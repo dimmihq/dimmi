@@ -58,6 +58,29 @@ func (q *Queries) CreateOperatorSlackThread(ctx context.Context, arg CreateOpera
 	return i, err
 }
 
+const deleteInstallationOperatorThreads = `-- name: DeleteInstallationOperatorThreads :execrows
+DELETE FROM operator_threads t
+USING operator_slack_threads s
+WHERE t.workspace_id = $1 AND s.workspace_id = t.workspace_id AND s.operator_thread_id = t.id
+  AND s.integration_installation_id = $2::uuid
+`
+
+type DeleteInstallationOperatorThreadsParams struct {
+	WorkspaceID               ids.UUID `json:"workspace_id"`
+	IntegrationInstallationID ids.UUID `json:"integration_installation_id"`
+}
+
+// DeleteInstallationOperatorThreads deletes the talks with Operator held
+// in Slack on an installation made without channels, and with them which
+// Slack threads they were.
+func (q *Queries) DeleteInstallationOperatorThreads(ctx context.Context, arg DeleteInstallationOperatorThreadsParams) (int64, error) {
+	result, err := q.db.Exec(ctx, deleteInstallationOperatorThreads, arg.WorkspaceID, arg.IntegrationInstallationID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const findOperatorSlackThread = `-- name: FindOperatorSlackThread :one
 SELECT id, workspace_id, operator_thread_id, channel_connection_id, slack_channel, thread_ts, created_at, integration_installation_id FROM operator_slack_threads
 WHERE workspace_id = $1

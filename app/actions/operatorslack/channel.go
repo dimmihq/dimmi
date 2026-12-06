@@ -12,9 +12,13 @@
 | only what they may see.
 |
 | The channel is for the team alone. A channel shared with another
-| organization, a private one and a room customers write in are refused
-| when picked, and a room that later turns into a customer room stops
-| getting answers. The app joins the channel when it is picked.
+| organization or across an Enterprise Grid, a private one and a room
+| customers write in are refused when picked; one that is later shared
+| stops being Operator's, and a room that turns into a customer room
+| stops getting answers. Answers there show to the asker alone, and
+| someone who is not a teammate is told so at most once an hour. The
+| app joins the channel once it is saved as Operator's, so the room it
+| makes on joining is internal from the start.
 |
 */
 
@@ -25,6 +29,7 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"time"
 
 	"github.com/dimmihq/dimmi/framework/clock"
 	"github.com/dimmihq/dimmi/framework/database"
@@ -46,11 +51,16 @@ and a follow-up in a thread Operator already answers. A message that
 mentions the app is OnMention's, since Slack sends that too.
 */
 func (o *Operator) OnChannelMessage(ctx context.Context, in Asked) (bool, error) {
-	if !fromPerson(in) {
+	if !fromPerson(in) || in.Connection.IntegrationInstallationID == nil {
 		return false, nil
 	}
 
 	ctx = tenancy.With(ctx, in.Connection.WorkspaceID.String())
+
+	on, err := o.enabled(ctx, in.Connection.WorkspaceID)
+	if err != nil || !on {
+		return false, err
+	}
 
 	open, err := o.inOperatorChannel(ctx, in)
 	if err != nil || !open {
@@ -73,7 +83,7 @@ func (o *Operator) OnChannelMessage(ctx context.Context, in Asked) (bool, error)
 
 /*
 answerAnyTeammate answers whoever wrote when they are a teammate, and
-tells anyone else that Operator answers the team.
+tells anyone else that Operator answers the team, once an hour at most.
 */
 func (o *Operator) answerAnyTeammate(ctx context.Context, in Asked) error {
 	who, found, err := o.teammate(ctx, in)
@@ -81,20 +91,48 @@ func (o *Operator) answerAnyTeammate(ctx context.Context, in Asked) error {
 		return err
 	}
 
-	if !found {
-		o.whisper(ctx, in, "Operator answers the team's dimmi teammates here. "+
-			slackteam.ConnectText(o.AppURL, "ask Operator"))
+	if found {
+		return o.answer(ctx, in, who)
+	}
 
+	if o.toldRecently(ctx, in) {
 		return nil
 	}
 
-	return o.answer(ctx, in, who)
+	o.whisper(ctx, in, "Operator answers the team's dimmi teammates here. "+
+		slackteam.ConnectText(o.AppURL, "ask Operator"))
+
+	return nil
+}
+
+/*
+toldWithin is how long someone who is not a teammate is told only once
+per channel that Operator is not for them.
+*/
+const toldWithin = time.Hour
+
+/*
+toldRecently reports whether the Slack user was already told in the
+channel within the hour, and notes that they are told now.
+*/
+func (o *Operator) toldRecently(ctx context.Context, in Asked) bool {
+	if o.Cache == nil {
+		return false
+	}
+
+	key := "operator:slack:told:" + in.Connection.WorkspaceID.String() + ":" + in.Event.ChannelID() + ":" +
+		in.Event.User
+
+	added, err := o.Cache.Add(ctx, key, []byte("1"), toldWithin)
+
+	return err == nil && !added
 }
 
 /*
 inOperatorChannel reports whether the message was written in the
 workspace's Operator channel on its installation, and not in a room
-customers write in.
+customers write in. A channel that another organization can read now
+stops being Operator's.
 */
 func (o *Operator) inOperatorChannel(ctx context.Context, in Asked) (bool, error) {
 	installation := in.Connection.IntegrationInstallationID
@@ -123,7 +161,40 @@ func (o *Operator) inOperatorChannel(ctx context.Context, in Asked) (bool, error
 		return false, err
 	}
 
-	return !watched || room.Mode == string(enums.RoomModeInternal), nil
+	if watched {
+		return room.Mode == string(enums.RoomModeInternal) && !room.IsSharedExternal, nil
+	}
+
+	return o.teamOnly(ctx, in)
+}
+
+/*
+teamOnly asks Slack whether the channel is still the team's alone, and
+stops Operator answering in it once it is not.
+*/
+func (o *Operator) teamOnly(ctx context.Context, in Asked) (bool, error) {
+	api, err := o.Bot(ctx, in.Connection)
+	if err != nil {
+		return false, err
+	}
+
+	channel, err := api.Channel(ctx, in.Event.ChannelID())
+	if err != nil {
+		return false, fmt.Errorf("read slack channel: %w", err)
+	}
+
+	if !channel.IsPrivate && !channel.IsExtShared && !channel.IsOrgShared {
+		return true, nil
+	}
+
+	return false, o.DB.Transaction(ctx, func(ctx context.Context, tx *database.Tx) error {
+		_, err := models.New(tx).DeleteOperatorSlackChannelOf(ctx, models.DeleteOperatorSlackChannelOfParams{
+			WorkspaceID: in.Connection.WorkspaceID, IntegrationInstallationID: *in.Connection.IntegrationInstallationID,
+			SlackChannel: in.Event.ChannelID(),
+		})
+
+		return err
+	})
 }
 
 /*
@@ -195,7 +266,8 @@ func (c *Channels) Show(ctx context.Context, m authz.Membership) (models.Operato
 }
 
 /*
-Save makes the channel Operator's, joining it first.
+Save makes the channel Operator's, then joins it, so the room joining makes
+is internal from the start; a failed join puts the previous one back.
 */
 func (c *Channels) Save(ctx context.Context, m authz.Membership, in ChannelInput) (models.OperatorSlackChannel, error) {
 	if !m.Can("ai_agent:manage") {
@@ -212,17 +284,45 @@ func (c *Channels) Save(ctx context.Context, m authz.Membership, in ChannelInput
 		return models.OperatorSlackChannel{}, err
 	}
 
+	previous, had, err := c.Show(ctx, m)
+	if err != nil {
+		return models.OperatorSlackChannel{}, err
+	}
+
+	row, err := c.record(ctx, models.SaveOperatorSlackChannelParams{
+		WorkspaceID: m.Workspace.ID, IntegrationInstallationID: in.InstallationID, SlackChannel: channel.ID,
+		SlackChannelName: channel.Name, Now: c.Clock.Now(),
+	})
+	if err != nil {
+		return row, err
+	}
+
 	if _, err := api.Join(ctx, channel.ID); err != nil {
+		if had {
+			_, _ = c.record(ctx, models.SaveOperatorSlackChannelParams{
+				WorkspaceID: previous.WorkspaceID, IntegrationInstallationID: previous.IntegrationInstallationID,
+				SlackChannel: previous.SlackChannel, SlackChannelName: previous.SlackChannelName, Now: c.Clock.Now(),
+			})
+		} else {
+			_ = c.Clear(ctx, m)
+		}
+
 		return models.OperatorSlackChannel{}, fmt.Errorf("join slack channel: %w", err)
 	}
 
+	return row, nil
+}
+
+/*
+record keeps the workspace's Operator channel.
+*/
+func (c *Channels) record(ctx context.Context, p models.SaveOperatorSlackChannelParams,
+) (models.OperatorSlackChannel, error) {
 	var row models.OperatorSlackChannel
 
-	err = c.DB.Transaction(ctx, func(ctx context.Context, tx *database.Tx) error {
-		row, err = models.New(tx).SaveOperatorSlackChannel(ctx, models.SaveOperatorSlackChannelParams{
-			WorkspaceID: m.Workspace.ID, IntegrationInstallationID: in.InstallationID, SlackChannel: channel.ID,
-			SlackChannelName: channel.Name, Now: c.Clock.Now(),
-		})
+	err := c.DB.Transaction(ctx, func(ctx context.Context, tx *database.Tx) error {
+		var err error
+		row, err = models.New(tx).SaveOperatorSlackChannel(ctx, p)
 
 		return err
 	})
@@ -263,7 +363,7 @@ func (c *Channels) pick(ctx context.Context, api *slackdriver.API, ws ids.UUID, 
 		return channel, fmt.Errorf("find slack channel: %w", err)
 	}
 
-	if channel.IsPrivate || channel.IsExtShared || channel.IsIM {
+	if channel.IsPrivate || channel.IsExtShared || channel.IsOrgShared || channel.IsIM {
 		return channel, ErrChannelNotTeam
 	}
 

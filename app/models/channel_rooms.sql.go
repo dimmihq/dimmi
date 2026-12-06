@@ -303,7 +303,8 @@ func (q *Queries) RenameChannelRoom(ctx context.Context, arg RenameChannelRoomPa
 
 const shareChannelRoom = `-- name: ShareChannelRoom :one
 UPDATE channel_rooms
-SET is_shared_external = $1, company_id = NULL, updated_at = $2::timestamptz
+SET is_shared_external = $1, company_id = NULL, updated_at = $2::timestamptz,
+    mode = CASE WHEN $1::boolean AND mode = 'internal' THEN 'shared' ELSE mode END
 WHERE workspace_id = $3 AND channel_connection_id = $4
   AND external_id = $5
 RETURNING id, workspace_id, channel_connection_id, kind, external_id, name, status, mode, trigger, agent_enabled, company_id, settings, is_shared_external, last_error, last_seen_event_at, removed_at, created_at, updated_at, ai_agent_id
@@ -319,7 +320,9 @@ type ShareChannelRoomParams struct {
 
 // ShareChannelRoom records whether the place is shared with another
 // organization. Any change in who it is shared with unlinks its company,
-// so a second organization never reads the first one's data.
+// so a second organization never reads the first one's data. An internal
+// room that becomes shared stops being internal: people of another
+// organization read it now.
 func (q *Queries) ShareChannelRoom(ctx context.Context, arg ShareChannelRoomParams) (ChannelRoom, error) {
 	row := q.db.QueryRow(ctx, shareChannelRoom,
 		arg.IsSharedExternal,

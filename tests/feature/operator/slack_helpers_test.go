@@ -44,6 +44,7 @@ const (
 	ownerSlack = "U0OWNER"
 	askedTS    = "1793000100.000100"
 	placedTS   = "1793000500.000100"
+	ownerDM    = "D0OWNER"
 )
 
 /*
@@ -62,6 +63,32 @@ type fakeSlack struct {
 	mu     sync.Mutex
 	calls  []slackCall
 	emails map[string]string
+	shared map[string]bool
+}
+
+/*
+share has Slack say the channel is shared with another organization.
+*/
+func (f *fakeSlack) share(channel string) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+
+	if f.shared == nil {
+		f.shared = map[string]bool{}
+	}
+
+	f.shared[channel] = true
+}
+
+/*
+isShared reports whether the channel is shared with another
+organization.
+*/
+func (f *fakeSlack) isShared(channel string) bool {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+
+	return strings.HasPrefix(channel, "C0SHARED") || f.shared[channel]
 }
 
 /*
@@ -116,9 +143,11 @@ func (f *fakeSlack) serve(w fhttp.ResponseWriter, r *fhttp.Request) {
 			"response_metadata": {"next_cursor": ""}}`
 	case "conversations.info", "conversations.join":
 		id := r.Form.Get("channel")
-		shared := strings.HasPrefix(id, "C0SHARED")
+		shared := f.isShared(id)
 		body = `{"ok": true, "channel": {"id": "` + id + `", "name": "ask-dimmi", "is_channel": true,
 			"is_ext_shared": ` + strconv.FormatBool(shared) + `}}`
+	case "conversations.open":
+		body = `{"ok": true, "channel": {"id": "` + ownerDM + `"}}`
 	case "users.info":
 		body = f.userBody(r.Form.Get("user"))
 	case "chat.postMessage":
@@ -274,10 +303,19 @@ link links the owner's Slack user to the owner.
 func (s *slackDesk) link() {
 	s.t.Helper()
 
+	s.linkAs(s.d.TC.Workspace.Owner.ID, ownerSlack)
+}
+
+/*
+linkAs links the Slack user to the member.
+*/
+func (s *slackDesk) linkAs(member ids.UUID, user string) {
+	s.t.Helper()
+
 	_, err := s.d.TC.Operator().Exec(s.t.Context(),
 		"INSERT INTO channel_member_links (workspace_id, channel_connection_id, workspace_member_id, "+
 			"external_user_id, source) VALUES ($1, $2, $3, $4, 'manual')",
-		s.conn.WorkspaceID, s.conn.ID, s.d.TC.Workspace.Owner.ID, slackdriver.UserIdentity(slackTeam, ownerSlack))
+		s.conn.WorkspaceID, s.conn.ID, member, slackdriver.UserIdentity(slackTeam, user))
 	require.NoError(s.t, err)
 }
 
@@ -319,7 +357,8 @@ func mention(user, text, thread string) map[string]any {
 }
 
 /*
-press has the Slack user press a button with the value.
+press has the Slack user press a button with the value, on a card in
+the owner's direct messages.
 */
 func (s *slackDesk) press(user, action, value string) {
 	s.t.Helper()
@@ -327,11 +366,9 @@ func (s *slackDesk) press(user, action, value string) {
 	raw, err := json.Marshal(map[string]any{
 		"type": "block_actions", "trigger_id": ids.New().String(),
 		"user": map[string]any{"id": user, "team_id": slackTeam}, "team": map[string]any{"id": slackTeam},
-		"channel": map[string]any{"id": teamRoom},
-		"container": map[string]any{
-			"type": "message", "channel_id": teamRoom, "message_ts": placedTS, "thread_ts": askedTS,
-		},
-		"actions": []map[string]any{{"action_id": action, "value": value}},
+		"channel":   map[string]any{"id": ownerDM},
+		"container": map[string]any{"type": "message", "channel_id": ownerDM, "message_ts": placedTS},
+		"actions":   []map[string]any{{"action_id": action, "value": value}},
 	})
 	require.NoError(s.t, err)
 
@@ -400,7 +437,7 @@ direct is the Slack user writing to the app directly.
 */
 func direct(user, text string) map[string]any {
 	return map[string]any{
-		"type": "message", "channel": "D0OWNER", "channel_type": "im", "user": user, "team": slackTeam,
+		"type": "message", "channel": ownerDM, "channel_type": "im", "user": user, "team": slackTeam,
 		"ts": askedTS, "text": text,
 	}
 }

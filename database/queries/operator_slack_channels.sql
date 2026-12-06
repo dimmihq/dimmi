@@ -29,3 +29,11 @@ DELETE FROM operator_slack_channels WHERE workspace_id = @workspace_id;
 -- channel of an installation that was removed.
 DELETE FROM operator_slack_channels
 WHERE workspace_id = @workspace_id AND integration_installation_id = @integration_installation_id;
+
+-- name: DeleteOperatorSlackChannelOf :execrows
+-- DeleteOperatorSlackChannelOf stops Operator answering in the Slack
+-- channel on the installation, once it is shared with another
+-- organization.
+DELETE FROM operator_slack_channels
+WHERE workspace_id = @workspace_id AND integration_installation_id = @integration_installation_id
+  AND slack_channel = @slack_channel;

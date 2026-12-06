@@ -11,9 +11,10 @@
 | kept when the app leaves and comes back. A room follows its channel's
 | life: renamed with it, moved when Slack gives it a new id, removed
 | when it is archived or deleted or the app leaves, and its sharing
-| recorded, never switching its mode on its own. A change in who it is
-| shared with unlinks its company, so a new organization never sees the
-| first one's data.
+| recorded. Its mode switches on its own once only: an internal room
+| shared with another organization becomes a shared one, and Operator
+| stops answering there. A change in who it is shared with unlinks its
+| company, so a new organization never sees the first one's data.
 |
 | An uninstalled app or a revoked bot token disconnects the connection
 | and every room with it, wipes its secrets and starts the grace period
@@ -63,6 +64,26 @@ func operatorChannel(ctx context.Context, q *models.Queries, conn models.Channel
 	}
 
 	return true, nil
+}
+
+/*
+StopOperatorChannel stops Operator answering in the channel on the
+connection's installation, once another organization can read it.
+*/
+func StopOperatorChannel(ctx context.Context, q *models.Queries, conn models.ChannelConnection, channel string) error {
+	if conn.IntegrationInstallationID == nil {
+		return nil
+	}
+
+	_, err := q.DeleteOperatorSlackChannelOf(ctx, models.DeleteOperatorSlackChannelOfParams{
+		WorkspaceID: conn.WorkspaceID, IntegrationInstallationID: *conn.IntegrationInstallationID,
+		SlackChannel: channel,
+	})
+	if err != nil {
+		return fmt.Errorf("stop operator channel: %w", err)
+	}
+
+	return nil
 }
 
 /*
@@ -252,6 +273,14 @@ stopped being shared with one.
 */
 func (s *Slack) onShared(ctx context.Context, ev SlackEvent) (bool, error) {
 	shared := ev.Event.Type == "channel_shared" || ev.Event.IsExtShared
+
+	if shared {
+		if err := s.read(ctx, func(q *models.Queries) error {
+			return StopOperatorChannel(ctx, q, ev.Connection, ev.Event.ChannelID())
+		}); err != nil {
+			return false, err
+		}
+	}
 
 	err := s.read(ctx, func(q *models.Queries) error {
 		_, err := q.ShareChannelRoom(ctx, models.ShareChannelRoomParams{
