@@ -39,6 +39,7 @@ const (
 	FeatureChannels      = "channels"
 	FeatureNotifications = "notifications"
 	FeatureOperator      = "operator"
+	FeatureLinks         = "links"
 )
 
 /*
@@ -80,6 +81,7 @@ func RegisterSlack(r *Registry, client *httpclient.Client) {
 			"channels:history", "users:read", "users:read.email",
 		},
 	})
+	r.RegisterScopes(name, FeatureLinks, Scopes{Bot: []string{"links:read", "links:write"}})
 }
 
 /*

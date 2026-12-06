@@ -99,6 +99,10 @@ const featureLabels: Record<string, { label: string; detail: string }> = {
   operator: { label: "Operator", detail: "Ask dimmi's operator questions from your team's Slack." },
   issues: { label: "Linked issues", detail: "Create and link issues from tickets; their status moves the ticket." },
   incidents: { label: "Linked incidents", detail: "Declare and link incidents from tickets and follow their status." },
+  links: {
+    label: "Link previews",
+    detail: "Show a preview card when someone pastes a dimmi link in an internal Slack channel.",
+  },
 };
 
 export function featureLabel(name: string): { label: string; detail: string } {

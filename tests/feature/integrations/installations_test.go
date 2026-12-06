@@ -2,6 +2,7 @@ package integrations_test
 
 import (
 	"net/url"
+	"slices"
 	"strings"
 	"testing"
 
@@ -61,7 +62,21 @@ func TestInstallation(t *testing.T) {
 			AssertJSONPath("data.#", float64(1)).AssertJSONPath("data.0.provider", "slack")
 		s.owner.GetJSON("/api/v1/integration-providers").AssertOK().
 			AssertJSONPath("data.0.name", "slack").AssertJSONPath("data.0.installable", true).
-			AssertJSONPath("data.0.features.#", float64(3))
+			AssertJSONPath("data.0.features.#", float64(4))
+	})
+
+	t.Run("an installation made before link previews asks only for their scopes", func(t *testing.T) {
+		t.Parallel()
+		s := newSlackCase(t)
+		older := slices.DeleteFunc(s.allScopes(), func(scope string) bool { return strings.HasPrefix(scope, "links:") })
+		public := s.install(t, slackGrant("T1", older))
+
+		s.owner.GetJSON("/api/v1/integrations/"+public).AssertOK().
+			AssertJSONPath("data.features.0.status", "ready").
+			AssertJSONPath("data.features.3.name", "links").
+			AssertJSONPath("data.features.3.status", "blocked_missing_scope").
+			AssertJSONPath("data.features.3.missing_scopes.0", "links:read").
+			AssertJSONPath("data.features.3.missing_scopes.1", "links:write")
 	})
 
 	t.Run("lands straight back when the installation holds every scope", func(t *testing.T) {

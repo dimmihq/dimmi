@@ -28,6 +28,8 @@ Item is what a reaction was added to and ItemUser who wrote it, Tokens
 the tokens a revocation names, and Tab the App Home tab a user opened.
 AssistantThread is the thread a user opened with the app in Slack's
 agent container.
+A link_shared event names the message by MessageTS, or while it is
+being written by UnfurlID, with its Source and the Links it holds.
 */
 type Event struct {
 	Type            string           `json:"type"`
@@ -58,6 +60,10 @@ type Event struct {
 	ItemUser        string           `json:"item_user"`
 	Tab             string           `json:"tab"`
 	AssistantThread *AssistantThread `json:"assistant_thread"`
+	MessageTS       string           `json:"message_ts"`
+	UnfurlID        string           `json:"unfurl_id"`
+	Source          string           `json:"source"`
+	Links           []SharedLink     `json:"links"`
 }
 
 /*

@@ -93,3 +93,13 @@ SET mode = coalesce(sqlc.narg(mode), mode), trigger = coalesce(sqlc.narg(trigger
     settings = (settings || @set::jsonb) - @unset::text[], updated_at = @now::timestamptz
 WHERE workspace_id = @workspace_id AND channel_connection_id = @channel_connection_id AND id = @id
 RETURNING *;
+
+-- name: ListDiscussionRooms :many
+-- ListDiscussionRooms returns the rooms the team may discuss
+-- conversations in: active internal rooms of live connections of the
+-- type, never one shared with another organization.
+SELECT r.* FROM channel_rooms r
+JOIN channel_connections c ON c.workspace_id = r.workspace_id AND c.id = r.channel_connection_id
+WHERE r.workspace_id = @workspace_id AND c.type = @type AND c.deleted_at IS NULL AND c.status <> 'disconnected'
+  AND r.status = 'active' AND r.mode = 'internal' AND NOT r.is_shared_external
+ORDER BY r.name, r.id;

@@ -23,6 +23,7 @@ func integrationDocs() map[string]Doc {
 		installationDocs(),
 		slackConnectionDocs(),
 		slackRoomDocs(),
+		slackDiscussionDocs(),
 		destinationDocs(),
 		destinationChangeDocs(),
 	} {
@@ -114,6 +115,38 @@ func slackAppParams(params map[string]string) map[string]string {
 	}
 
 	return params
+}
+
+/*
+slackDiscussionDocs returns the entries for discussing conversations in
+the team's internal Slack channels.
+*/
+func slackDiscussionDocs() map[string]Doc {
+	return map[string]Doc{
+		"channels.slack.discussion-rooms.index": {
+			Title: "List the Slack channels a discussion can start in",
+			Use: "Lists the internal Slack channels a conversation can be discussed in: channels marked " +
+				"internal that no other organization shares.",
+			Returns: "the channels with their names and Slack ids.",
+		},
+		"conversations.slack-discussions.index": {
+			Title:   "List a conversation's Slack discussions",
+			Use:     "Lists where the team discusses a conversation in Slack, oldest first.",
+			Returns: "the discussions with their channel, the address of their thread and when they started.",
+		},
+		"conversations.slack-discussions.store": {
+			Title: "Discuss a conversation in Slack",
+			Use: "Posts a card of the conversation in an internal Slack channel and starts a thread there. " +
+				"Replies in the thread become internal notes; notes written in dimmi go to the thread.",
+			Returns: "the discussion.",
+			Params: map[string]string{
+				"room_id": "Id of the internal Slack channel, such as chr_..., from the list of channels a " +
+					"discussion can start in.",
+				"message": "Words to open the discussion with, posted in the thread under your name and kept " +
+					"as your note. Optional.",
+			},
+		},
+	}
 }
 
 /*
