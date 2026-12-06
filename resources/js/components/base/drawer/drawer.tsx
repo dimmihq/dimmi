@@ -10,6 +10,7 @@ import {
   ModalHeader,
   ModalTrigger,
 } from "@/components/base/modal/modal";
+import { useExitOnUnmount } from "@/components/base/modal/exit-on-unmount";
 import { useDirection } from "@/components/foundations/direction/direction";
 import { cx, sortCx } from "@/utils/cx";
 
@@ -128,10 +129,12 @@ export function Drawer({
   const direction = useDirection();
   const edge = styles.placement[placement];
   const side = placement === "start" || placement === "end";
+  const overlay = useExitOnUnmount<HTMLDivElement>();
 
   return (
     <AriaModalOverlay
       {...props}
+      ref={overlay}
       dir={direction}
       isDismissable={isDismissable}
       className={cx(styles.overlay, edge.overlay, overlayClassName)}
