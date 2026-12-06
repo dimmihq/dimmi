@@ -80,7 +80,8 @@ function playExit(overlay: HTMLElement, parent: ParentNode) {
     ghost.remove();
   };
 
-  const transitions = ghost.getAnimations({ subtree: true });
+  // Browsers without the Web Animations API, such as jsdom, get no exit.
+  const transitions = typeof ghost.getAnimations === "function" ? ghost.getAnimations({ subtree: true }) : [];
   if (transitions.length === 0) {
     remove();
     return;

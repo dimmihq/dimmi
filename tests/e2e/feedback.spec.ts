@@ -154,6 +154,7 @@ it.describe("feature requests", () => {
     await page.getByRole("option", { name: /Cy Diaz/ }).click();
     await vote.getByText("Must have").click();
     await vote.getByRole("button", { name: "Add vote" }).click();
+    await expect(vote).toBeHidden();
     await expect(page.getByRole("heading", { name: "Votes 1" })).toBeVisible();
     await expect(page.getByText(/Must have/)).toBeVisible();
 

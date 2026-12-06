@@ -37,6 +37,7 @@ it.describe("teams", () => {
     const dialog = page.getByRole("alertdialog");
     await dialog.getByRole("textbox", { name: "Team name" }).fill("Support");
     await dialog.getByRole("button", { name: "Create team" }).click();
+    await expect(dialog).toBeHidden();
     await expect(page.getByRole("heading", { name: "Support", level: 1 })).toBeVisible();
 
     const members = page.getByRole("region", { name: "Members" });
@@ -77,6 +78,7 @@ it.describe("teams", () => {
     const teams = page.getByRole("region", { name: "Teams" });
     const dialog = page.getByRole("alertdialog");
     const create = async (name: string) => {
+      await expect(dialog).toBeHidden();
       await teams.getByRole("button", { name: "New team" }).click();
       await dialog.getByRole("textbox", { name: "Team name" }).fill(name);
       await dialog.getByRole("button", { name: "Create team" }).click();
