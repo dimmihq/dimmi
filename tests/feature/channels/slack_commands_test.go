@@ -218,8 +218,11 @@ func TestSlackCommandTicket(t *testing.T) {
 
 		opened := sc.slack.called("views.open")
 		require.Len(t, opened, 1)
-		sent := opened[0].Form.Get("trigger_id") + opened[0].Form.Get("view") + opened[0].Body
-		assert.Contains(t, sent, "trig-cmd")
+		assert.Contains(t, opened[0].Form.Get("trigger_id")+opened[0].Body, "trig-cmd")
+		assert.Contains(t, opened[0].Form.Get("view")+opened[0].Body, "Loading the form")
+
+		sent := sc.filledForm()
+		assert.Contains(t, sent, "V0EDIT")
 		assert.Contains(t, sent, slackdriver.TicketFormID)
 		assert.Contains(t, sent, "Printer on fire")
 		assert.Contains(t, sent, "Globex")
@@ -235,9 +238,7 @@ func TestSlackCommandTicket(t *testing.T) {
 
 		assert.Empty(t, sc.command("C0NOTWATCHED", "U0TEAMMATE", "ticket"))
 
-		opened := sc.slack.called("views.open")
-		require.Len(t, opened, 1)
-		sent := opened[0].Form.Get("view") + opened[0].Body
+		sent := sc.filledForm()
 		assert.NotContains(t, sent, "(customer)")
 		assert.Contains(t, sent, "Back-office task (back-office)")
 	})
@@ -251,9 +252,7 @@ func TestSlackCommandTicket(t *testing.T) {
 
 		assert.Empty(t, sc.command(supportRoom, "U0NARROW", "ticket Printer on fire"))
 
-		opened := sc.slack.called("views.open")
-		require.Len(t, opened, 1)
-		sent := opened[0].Form.Get("view") + opened[0].Body
+		sent := sc.filledForm()
 		assert.Contains(t, sent, "Back-office task (back-office)")
 		assert.NotContains(t, sent, "Globex")
 		assert.NotContains(t, sent, "Ada Lovelace")

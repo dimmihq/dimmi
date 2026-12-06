@@ -24,7 +24,6 @@ import (
 	"context"
 	"errors"
 	"strings"
-	"time"
 
 	"github.com/dimmihq/dimmi/framework/clock"
 	"github.com/dimmihq/dimmi/framework/database"
@@ -66,12 +65,6 @@ contactsRead is the permission that shows a channel's company and its
 people.
 */
 const contactsRead = "contacts:read"
-
-/*
-lookupDeadline bounds the lookups made before the ticket form opens,
-so it opens while Slack still holds the trigger.
-*/
-const lookupDeadline = 2 * time.Second
 
 /*
 Commands answers /dimmi. Slack answers slow commands later, Bot opens

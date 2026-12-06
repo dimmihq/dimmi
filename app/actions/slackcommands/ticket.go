@@ -27,6 +27,7 @@ package slackcommands
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"slices"
 
@@ -58,7 +59,8 @@ type formMetadata struct {
 
 /*
 openTicketForm opens the form that makes a ticket, answering nothing
-when it opened.
+when it opened. The form opens at once as a placeholder, while Slack
+still holds the trigger, and fills in once its choices are looked up.
 */
 func (c *Commands) openTicketForm(
 	ctx context.Context, sc channels.SlackCommand, who slackteam.Teammate, title string,
@@ -67,37 +69,60 @@ func (c *Commands) openTicketForm(
 		return slackdriver.Reply{Text: "Your role in dimmi doesn't allow making tickets."}, nil
 	}
 
-	lookups, cancel := context.WithTimeout(ctx, lookupDeadline)
-	defer cancel()
-
-	setup, _, err := c.Tickets.Settings(lookups, who.Membership)
-	if text, ok := refusal(err); ok {
-		return slackdriver.Reply{Text: text}, nil
-	}
-
-	if err != nil {
-		return slackdriver.Reply{}, err
-	}
-
-	form, err := c.ticketForm(lookups, sc, who.Membership, setup)
-	if err != nil {
-		return slackdriver.Reply{}, err
-	}
-
-	form.Title = title
-
-	if len(form.Types) == 0 {
-		return slackdriver.Reply{Text: "There's no ticket type to use here. Customer tickets need a channel " +
-			"linked to a company with people in it; back-office types work anywhere."}, nil
-	}
-
 	api, err := c.Bot(ctx, sc.Connection)
 	if err != nil {
 		return slackdriver.Reply{}, err
 	}
 
-	return slackdriver.Reply{}, api.OpenTicketForm(ctx, sc.Command.TriggerID, form)
+	viewID, err := api.OpenTicketLoading(ctx, sc.Command.TriggerID)
+	if err != nil {
+		return slackdriver.Reply{}, err
+	}
+
+	c.Slack.RunLater(ctx, sc.Command, func(ctx context.Context) error {
+		return c.fillTicketForm(ctx, api, viewID, sc, who, title)
+	})
+
+	return slackdriver.Reply{}, nil
 }
+
+/*
+fillTicketForm looks the form's choices up and fills the open
+placeholder in, or turns it into the reason no ticket can be made here.
+*/
+func (c *Commands) fillTicketForm(
+	ctx context.Context, api *slackdriver.API, viewID string, sc channels.SlackCommand,
+	who slackteam.Teammate, title string,
+) error {
+	setup, _, err := c.Tickets.Settings(ctx, who.Membership)
+	if text, ok := refusal(err); ok {
+		return api.TicketNotice(ctx, viewID, text)
+	}
+
+	if err != nil {
+		return errors.Join(err, api.TicketNotice(ctx, viewID, formFailed))
+	}
+
+	form, err := c.ticketForm(ctx, sc, who.Membership, setup)
+	if err != nil {
+		return errors.Join(err, api.TicketNotice(ctx, viewID, formFailed))
+	}
+
+	form.Title = title
+
+	if len(form.Types) == 0 {
+		return api.TicketNotice(ctx, viewID, "There's no ticket type to use here. Customer tickets need a "+
+			"channel linked to a company with people in it; back-office types work anywhere.")
+	}
+
+	return api.FillTicketForm(ctx, viewID, form)
+}
+
+/*
+formFailed is what the form says when its choices could not be looked
+up.
+*/
+const formFailed = "Something went wrong opening the form. Close it and try `/dimmi ticket` again."
 
 /*
 ticketForm fills the form in for the channel the command was typed in.

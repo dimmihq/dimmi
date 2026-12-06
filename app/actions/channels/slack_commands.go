@@ -99,6 +99,22 @@ func (s *Slack) RespondLater(
 }
 
 /*
+RunLater runs work off the request within CommandDeadline, logging a
+failure, for answers that do not go through the response address.
+*/
+func (s *Slack) RunLater(ctx context.Context, cmd slackdriver.Command, work func(ctx context.Context) error) {
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), CommandDeadline)
+
+	go func() {
+		defer cancel()
+
+		if err := work(ctx); err != nil {
+			s.commandFailed(ctx, cmd, err)
+		}
+	}()
+}
+
+/*
 answerLater answers a command off the socket's loop, through its
 response address.
 */

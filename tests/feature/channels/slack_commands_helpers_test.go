@@ -267,3 +267,17 @@ func (sc *slackCase) responses() []string {
 
 	return out
 }
+
+/*
+filledForm waits for the ticket form's placeholder to be filled in and
+returns what was sent to fill it.
+*/
+func (sc *slackCase) filledForm() string {
+	sc.T.Helper()
+	require.Eventually(sc.T, func() bool { return len(sc.slack.called("views.update")) > 0 },
+		10*time.Second, 20*time.Millisecond)
+
+	filled := sc.slack.called("views.update")[0]
+
+	return filled.Form.Get("view_id") + filled.Form.Get("view") + filled.Body
+}
