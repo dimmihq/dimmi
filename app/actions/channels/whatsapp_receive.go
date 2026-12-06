@@ -262,6 +262,8 @@ func serialOf(v wadriver.Messages) string {
 		return key + wadriver.ThreadKey(v.Messages[0].FromUserID, v.Messages[0].From)
 	case len(v.Statuses) > 0:
 		return key + wadriver.ThreadKey(v.Statuses[0].RecipientUserID, v.Statuses[0].RecipientID)
+	case len(v.Echoes) > 0:
+		return key + wadriver.ThreadKey(v.Echoes[0].ToUserID, v.Echoes[0].To)
 	default:
 		return ""
 	}

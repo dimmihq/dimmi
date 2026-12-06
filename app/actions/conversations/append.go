@@ -93,7 +93,7 @@ func (w *Writer) Append(
 		return msg, c, err
 	}
 
-	if w.Actor.Type != string(enums.AuthorTypeMember) {
+	if w.Actor.Type != string(enums.AuthorTypeMember) || w.Actor.ID == ids.Nil() {
 		return msg, c, nil
 	}
 
