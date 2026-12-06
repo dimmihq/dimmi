@@ -50,6 +50,7 @@ func unscopedQueries() map[string]string {
 		"ListTrashedConversationsBefore":     "the retention round empties the trash: no member is asking",
 		"ListSpamConversationsBefore":        "the retention round deletes old spam: no member is asking",
 		"ListConnectionConversations":        "the purge after a Slack uninstall: no member is asking",
+		"ListRoomOpenConversations":          "inbound routing: the room's message picks it, no member is asking",
 		"ListConversationContacts":           "the purge after a Slack uninstall: no member is asking",
 		"ListSlackOnlyContacts":              "the purge after a Slack uninstall: no member is asking",
 		"ListErasedRawEmails":                "the erase job wipes a customer everywhere: no member is asking",

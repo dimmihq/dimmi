@@ -80,20 +80,32 @@ func (c *Commands) openTicketForm(
 	}
 
 	c.Slack.RunLater(ctx, sc.Command, func(ctx context.Context) error {
-		return c.fillTicketForm(ctx, api, viewID, sc, who, title)
+		return c.fillTicketForm(ctx, openForm{api: api, viewID: viewID, command: sc, who: who, title: title})
 	})
 
 	return slackdriver.Reply{}, nil
 }
 
 /*
+openForm is a ticket form open as a placeholder: the Slack API that
+opened it, its view, the command that asked for it, the teammate who
+typed it and the title they gave.
+*/
+type openForm struct {
+	api     *slackdriver.API
+	viewID  string
+	command channels.SlackCommand
+	who     slackteam.Teammate
+	title   string
+}
+
+/*
 fillTicketForm looks the form's choices up and fills the open
 placeholder in, or turns it into the reason no ticket can be made here.
 */
-func (c *Commands) fillTicketForm(
-	ctx context.Context, api *slackdriver.API, viewID string, sc channels.SlackCommand,
-	who slackteam.Teammate, title string,
-) error {
+func (c *Commands) fillTicketForm(ctx context.Context, open openForm) error {
+	api, viewID, sc, who, title := open.api, open.viewID, open.command, open.who, open.title
+
 	setup, _, err := c.Tickets.Settings(ctx, who.Membership)
 	if text, ok := refusal(err); ok {
 		return api.TicketNotice(ctx, viewID, text)

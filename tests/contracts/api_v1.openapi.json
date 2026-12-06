@@ -74965,7 +74965,7 @@
         ],
         "x-internal": true
       },
-      "put": {
+      "patch": {
         "description": "Makes a public Slack channel Operator's and has the app join it. Private channels, channels shared with another organization and rooms customers write in are refused. Returns the channel as it now is.",
         "operationId": "operator.slack-channel.update",
         "requestBody": {

@@ -217,7 +217,7 @@ export function setOperatorSlackChannel(
     return request<void>("DELETE", "/operator/slack-channel", undefined, { workspace });
   }
 
-  return request<OperatorSlackChannel>("PUT", "/operator/slack-channel", pick, { workspace });
+  return request<OperatorSlackChannel>("PATCH", "/operator/slack-channel", pick, { workspace });
 }
 
 /*

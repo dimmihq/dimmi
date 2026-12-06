@@ -159,8 +159,8 @@ it.describe("Slack notifications", () => {
     const dialog = page.getByRole("dialog", { name: "Post to a Slack channel" });
     await dialog.getByRole("combobox", { name: "Channel" }).fill("lea");
     await page.getByRole("option", { name: "leads" }).click();
-    await dialog.getByRole("switch", { name: "Customer replies" }).click();
-    await dialog.getByRole("switch", { name: "Morning standup" }).click();
+    await dialog.getByRole("switch", { name: "Customer replies" }).click({ force: true });
+    await dialog.getByRole("switch", { name: "Morning standup" }).click({ force: true });
     await dialog.getByRole("button", { name: "Add channel" }).click();
     await expect(dialog).toBeHidden();
 

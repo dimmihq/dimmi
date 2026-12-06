@@ -119,7 +119,8 @@ func TestSlackRoomDecisions(t *testing.T) {
 	t.Run("chatter opens nothing", func(t *testing.T) {
 		t.Parallel()
 		sc := connectedCase(t)
-		sc.App.Actions.Slack.Channel.Decider = &decider{decisions: []channels.Decision{{Kind: channels.DecisionChatter}}}
+		chatter := []channels.Decision{{Kind: channels.DecisionChatter}}
+		sc.App.Actions.Slack.Channel.Decider = &decider{decisions: chatter}
 
 		sc.deliver(message(supportRoom, "U0CUSTOMER", ts(1), "see you all at the meetup tonight"))
 
@@ -220,7 +221,8 @@ func TestSlackRoomDecisions(t *testing.T) {
 		sc := connectedCase(t)
 		withAgent(sc).Script(
 			fake.Step{
-				Text: `{"choice": "new", "confidence": "high"}`, Usage: contracts.LLMUsage{InputTokens: 90, Reported: true},
+				Text:  `{"choice": "new", "confidence": "high"}`,
+				Usage: contracts.LLMUsage{InputTokens: 90, Reported: true},
 			},
 			fake.Step{
 				Text:  `{"choice": "continues_1", "confidence": "high"}`,

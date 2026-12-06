@@ -106,7 +106,7 @@ func operatorSlackRoutes(r *routing.Router, a *app.App) {
 
 	c := &v1.OperatorSlackChannelController{Channels: channels, IDs: a.IDs}
 	routing.Get(r, "/operator/slack-channel", "operator.slack-channel.show", c.Show).Ability("conversations:read")
-	routing.Put(r, "/operator/slack-channel", "operator.slack-channel.update", c.Update).Ability("ai:write")
+	routing.Patch(r, "/operator/slack-channel", "operator.slack-channel.update", c.Update).Ability("ai:write")
 	routing.Delete(r, "/operator/slack-channel", "operator.slack-channel.destroy", c.Destroy).Ability("ai:write").
 		Status(fhttp.StatusNoContent)
 }

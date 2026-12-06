@@ -87,7 +87,7 @@ func TestOperatorSlackChannel(t *testing.T) {
 
 	pick := func(s *slackDesk, channel string) {
 		s.t.Helper()
-		s.d.Owner.PutJSON("/api/v1/operator/slack-channel", map[string]any{
+		s.d.Owner.PatchJSON("/api/v1/operator/slack-channel", map[string]any{
 			"integration_id": models.PublicID(models.PrefixIntegrationInstallation, s.installation),
 			"channel_id":     channel,
 		}).AssertOK().AssertJSONPath("data.channel_id", channel)
@@ -226,7 +226,7 @@ func TestOperatorSlackChannel(t *testing.T) {
 		t.Parallel()
 		s := newSlackDeskFor(t, "operator")
 
-		s.d.Owner.PutJSON("/api/v1/operator/slack-channel", map[string]any{
+		s.d.Owner.PatchJSON("/api/v1/operator/slack-channel", map[string]any{
 			"integration_id": models.PublicID(models.PrefixIntegrationInstallation, s.installation),
 			"channel_id":     "C0SHARED",
 		}).AssertStatus(422).AssertJSONPath("code", "slack_channel_not_team")

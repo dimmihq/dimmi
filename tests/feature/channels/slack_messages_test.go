@@ -57,7 +57,9 @@ func TestSlackMessages(t *testing.T) {
 		t.Parallel()
 		sc := connectedCase(t)
 		sc.App.Actions.Slack.Channel.Decider = &decider{decisions: []channels.Decision{
-			{Kind: channels.DecisionNew}, {Kind: channels.DecisionContinues, Continues: 1}, {Kind: channels.DecisionNew},
+			{Kind: channels.DecisionNew},
+			{Kind: channels.DecisionContinues, Continues: 1},
+			{Kind: channels.DecisionNew},
 		}}
 
 		sc.deliver(message(supportRoom, "U0CUSTOMER", "1793000000.000100", "The export fails"))

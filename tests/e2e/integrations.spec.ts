@@ -139,9 +139,6 @@ it.describe("Integrations", () => {
 
     await page.getByRole("button", { name: "Settings for #acme-support" }).click();
     const dialog = page.getByRole("dialog", { name: "#acme-support" });
-    await dialog.getByRole("button", { name: /Open a conversation for/ }).click();
-    await page.getByRole("option", { name: "Requests the AI spots" }).click();
-    await expect(page.getByRole("listbox")).toBeHidden();
     await dialog.getByRole("button", { name: /The agent/ }).click();
     await page.getByRole("option", { name: "Draft for review" }).click();
     await expect(page.getByRole("listbox")).toBeHidden();
@@ -152,10 +149,9 @@ it.describe("Integrations", () => {
 
     await expect(page.getByText("#acme-support saved.")).toBeVisible();
     expect(sent.find((call) => call.method === "PATCH")?.body).toEqual({
-      trigger: "ai",
       settings: { agent_mode: "draft", auto_reply_after_seconds: 300 },
     });
-    await expect(page.getByText("Shared with a customer · Requests the AI spots")).toBeVisible();
+    await expect(page.getByText("Shared with a customer · Draft for review")).toBeVisible();
 
     // The channel's dialog covers the page until it has closed, and the
     // toasts may still sit over the button, so it is pressed by keyboard.

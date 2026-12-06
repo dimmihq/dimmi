@@ -214,7 +214,8 @@ func TestSlackTriggerEmoji(t *testing.T) {
 	t.Run("the trigger emoji opens a conversation for a message the model took for chatter", func(t *testing.T) {
 		t.Parallel()
 		sc := connectedCase(t)
-		sc.App.Actions.Slack.Channel.Decider = &decider{decisions: []channels.Decision{{Kind: channels.DecisionChatter}}}
+		chatter := []channels.Decision{{Kind: channels.DecisionChatter}}
+		sc.App.Actions.Slack.Channel.Decider = &decider{decisions: chatter}
 
 		sc.deliver(message(supportRoom, "U0CUSTOMER", "1730000300.000100", "hmm the export is odd today"))
 		assert.Empty(t, sc.conversations())

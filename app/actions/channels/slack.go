@@ -53,14 +53,14 @@ type SharedApp struct {
 
 /*
 Slack runs the Slack channel. Shared is the install's shared app,
-Decider the model that says what a customer's message in a room is and
-which conversation it belongs to, nil when none is set, and Judge the comparison of drafts with sent replies,
-nil when none is set. Articles drafts help articles from conversations
-the team solved. Files keeps the files of a note a teammate writes in
-Slack. Revocations reports an uninstall or revoked tokens of
-a connection made through an installation to the integrations, and
-Scopes is the integrations' scope registry the manifest asks for. AppURL
-is the install's address, for links back.
+Decider says what a customer's message in a room is and which
+conversation it belongs to, nil when none is set, and Judge compares
+drafts with sent replies, nil when none is set. Articles drafts help
+articles from conversations the team solved. Files keeps the files of a
+note a teammate writes in Slack. Revocations reports an uninstall or
+revoked tokens of a connection made through an installation to the
+integrations, and Scopes is the integrations' scope registry the
+manifest asks for. AppURL is the install's address, for links back.
 */
 type Slack struct {
 	DB           *database.DB
