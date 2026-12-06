@@ -30,6 +30,7 @@ func unexposedDocs() map[string]Doc {
 		unexposedDocsFromIdentityVerificationSettingsUpdate(),
 		unexposedDocsFromIntegrationsInstallationsStore(),
 		unexposedDocsFromIntegrationsMemberGrantsStore(),
+		unexposedDocsFromIntegrationsPendingShow(),
 		unexposedDocsFromMagicLinksStore(),
 		unexposedDocsFromMembersSignInLockDestroy(),
 		unexposedDocsFromMigrationsRecordsStore(),

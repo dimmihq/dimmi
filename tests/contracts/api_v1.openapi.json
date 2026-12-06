@@ -13237,6 +13237,71 @@
         ],
         "type": "object"
       },
+      "CollectionPendingIntegrationWorkspace": {
+        "additionalProperties": false,
+        "properties": {
+          "data": {
+            "description": "The items of this page, as a list; empty when nothing matches.",
+            "items": {
+              "$ref": "#/components/schemas/PendingIntegrationWorkspace"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "links": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Addresses of related pages by name, such as next; left out when there are none.",
+            "type": "object"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/CollectionPendingIntegrationWorkspaceMetaStruct"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ],
+        "type": "object"
+      },
+      "CollectionPendingIntegrationWorkspaceMetaStruct": {
+        "additionalProperties": false,
+        "properties": {
+          "next_cursor": {
+            "description": "Send it as cursor to read the next page; null on the last page.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "per_page": {
+            "description": "How many items a page holds at most, such as 25.",
+            "format": "int64",
+            "type": "integer"
+          },
+          "prev_cursor": {
+            "description": "Send it as cursor to read the page before; null on the first page.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "total": {
+            "description": "How many items match in all; left out when the list does not count them.",
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "next_cursor",
+          "prev_cursor",
+          "per_page"
+        ],
+        "type": "object"
+      },
       "CollectionPermission": {
         "additionalProperties": false,
         "properties": {
@@ -30397,6 +30462,78 @@
         ],
         "type": "object"
       },
+      "PendingIntegration": {
+        "additionalProperties": false,
+        "properties": {
+          "account_name": {
+            "description": "The installed account's name at the tool, such as the Slack workspace's name.",
+            "type": "string"
+          },
+          "email": {
+            "description": "The approver's email at the tool; empty when the tool did not share it.",
+            "type": "string"
+          },
+          "expires_at": {
+            "description": "When the pending install stops waiting and must be started again.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "name": {
+            "description": "The approver's name at the tool; empty when the tool did not share it.",
+            "type": "string"
+          },
+          "object": {
+            "description": "The kind of record this is, the same for every record of its kind, such as article.",
+            "type": "string"
+          },
+          "provider": {
+            "description": "The tool installed, such as slack.",
+            "type": "string"
+          },
+          "taken": {
+            "description": "Whether a dimmi workspace already holds this account.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "object",
+          "provider",
+          "account_name",
+          "name",
+          "email",
+          "taken",
+          "expires_at"
+        ],
+        "type": "object"
+      },
+      "PendingIntegrationWorkspace": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "description": "The id of this record. Send it wherever an endpoint asks for this record; never use its name or title in its place.",
+            "type": "string"
+          },
+          "name": {
+            "description": "The workspace's name.",
+            "type": "string"
+          },
+          "object": {
+            "description": "The kind of record this is, the same for every record of its kind, such as article.",
+            "type": "string"
+          },
+          "slug": {
+            "description": "The workspace's short name in dashboard addresses.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "object",
+          "name",
+          "slug"
+        ],
+        "type": "object"
+      },
       "Permission": {
         "additionalProperties": false,
         "properties": {
@@ -34583,6 +34720,18 @@
         "properties": {
           "data": {
             "$ref": "#/components/schemas/PasswordChange"
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "type": "object"
+      },
+      "ResourcePendingIntegration": {
+        "additionalProperties": false,
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/PendingIntegration"
           }
         },
         "required": [
@@ -70624,6 +70773,136 @@
         "x-abilities": [
           "settings:write"
         ],
+        "x-internal": true
+      }
+    },
+    "/integrations/{provider}/pending": {
+      "get": {
+        "description": "Shows the install this browser started from the tool's own site, such as the Slack Marketplace, while it waits for a workspace, signed in or not: the account installed, who approved it, and whether a dimmi workspace already holds that account. Another browser, or an install that expired or was attached already, is not found. Returns the pending install.",
+        "operationId": "integrations.pending.show",
+        "parameters": [
+          {
+            "description": "The tool installed from its own site: slack.",
+            "in": "path",
+            "name": "provider",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResourcePendingIntegration"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseError"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Show the pending install",
+        "x-internal": true
+      }
+    },
+    "/integrations/{provider}/pending/attachments": {
+      "post": {
+        "description": "Makes the pending install the workspace's installation, as installing from the app would, and links the person who approved it to their account at the tool. It works once, and refuses an account another workspace already holds. Returns the installation.",
+        "operationId": "integrations.pending.attachments.store",
+        "parameters": [
+          {
+            "description": "The tool installed from its own site: slack.",
+            "in": "path",
+            "name": "provider",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResourceIntegration"
+                }
+              }
+            },
+            "description": "OK",
+            "headers": {
+              "Set-Cookie": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseError"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Attach a pending install",
+        "x-internal": true
+      }
+    },
+    "/integrations/{provider}/pending/workspaces": {
+      "get": {
+        "description": "Lists the signed-in person's workspaces where they manage integrations, which the pending install can be attached to. When a workspace already holds the account, only that one is listed, if they manage integrations there. Returns the workspaces.",
+        "operationId": "integrations.pending.workspaces.index",
+        "parameters": [
+          {
+            "description": "The tool installed from its own site: slack.",
+            "in": "path",
+            "name": "provider",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CollectionPendingIntegrationWorkspace"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseError"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "List where a pending install can go",
         "x-internal": true
       }
     },

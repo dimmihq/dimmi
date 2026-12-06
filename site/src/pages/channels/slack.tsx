@@ -3,7 +3,9 @@ import { ChatsCircle, ShieldCheck, Smiley, Sparkle, Ticket, Timer } from "@phosp
 import { ChannelLinks, FeatureGrid, ProductHero, Questions, Rows } from "../../components/product-page";
 import { ShotStill } from "../../components/shot-still";
 import { ShotVideo } from "../../components/shot-video";
+import { APP_URL } from "../../links";
 import { FinalCta } from "../../sections/final-cta";
+import { track } from "../../track";
 
 const rows = [
   {
@@ -120,6 +122,28 @@ const questions = [
   },
 ];
 
+/*
+ * AddToSlack is Slack's own install button. Slack installs the app first,
+ * then dimmi signs you up or in with Slack already connected.
+ */
+function AddToSlack() {
+  return (
+    <a
+      href={`${APP_URL}/slack/install`}
+      className="mt-1 inline-flex"
+      onClick={() => track("slack_install_click", { location: "product_hero" })}
+    >
+      <img
+        alt="Add to Slack"
+        height={40}
+        width={139}
+        src="https://platform.slack-edge.com/img/add_to_slack.png"
+        srcSet="https://platform.slack-edge.com/img/add_to_slack.png 1x, https://platform.slack-edge.com/img/add_to_slack@2x.png 2x"
+      />
+    </a>
+  );
+}
+
 export function SlackChannelPage() {
   return (
     <>
@@ -131,6 +155,7 @@ export function SlackChannelPage() {
         ]}
         title="Answer customers in Slack without losing messages."
         body="Connect customer Slack channels and internal help channels to dimmi. Every question lands in your inbox with an owner, a reply timer, and live two-way sync."
+        install={<AddToSlack />}
         visual={
           <ShotVideo
             name="channel-slack-hero"

@@ -6,9 +6,11 @@
 | Cookies the product sets besides the session: the device cookie, kept
 | for a year so a browser is recognized across sign-ins, and the
 | attempt cookie, which ties a sign-in at an identity provider to the
-| browser that started it for the few minutes it takes, and the
-| challenge cookie, which holds a sign-in waiting on its second factor
-| for as long as the challenge lasts. Served over
+| browser that started it for the few minutes it takes, the install
+| cookie, which ties an install started from a provider's own site to
+| the browser that approved it until that browser picks a workspace,
+| and the challenge cookie, which holds a sign-in waiting on its second
+| factor for as long as the challenge lasts. Served over
 | HTTPS a cookie gets the __Host- prefix, which browsers only accept on
 | a Secure cookie for the whole site; a self-hosted install on plain
 | HTTP drops the prefix and the Secure flag, or browsers would refuse
@@ -39,6 +41,11 @@ ssoCookie is the name of the single sign-on attempt cookie, before its
 prefix.
 */
 const ssoCookie = "dimmi_sso"
+
+/*
+installCookie is the name of the install cookie, before its prefix.
+*/
+const installCookie = "dimmi_install"
 
 /*
 twoFactorCookie is the name of the challenge cookie, before its prefix.
@@ -121,6 +128,39 @@ func (c Cookies) SSOCookie(value string, lifetime time.Duration) fhttp.Cookie {
 		Name: c.SSOName(), Value: value, Path: "/", MaxAge: maxAge, Secure: c.Secure, HttpOnly: true,
 		SameSite: sameSite,
 	}
+}
+
+/*
+InstallName returns the name of the install cookie, with its prefix.
+*/
+func (c Cookies) InstallName() string {
+	return c.prefixed(installCookie)
+}
+
+/*
+InstallCookie returns the cookie that ties an install started from a
+provider's own site, and the grant it leaves waiting, to the browser
+that approved it, for the lifetime, or deletes it with a zero
+lifetime. Like the attempt cookie it is sent back on the provider's
+top-level redirect, and it outlives signing in or signing up.
+*/
+func (c Cookies) InstallCookie(value string, lifetime time.Duration) fhttp.Cookie {
+	cookie := c.OAuthCookie(value, lifetime)
+	cookie.Name = c.InstallName()
+
+	return cookie
+}
+
+/*
+InstallToken returns the install cookie's value, empty without one.
+*/
+func (c Cookies) InstallToken(r *fhttp.Request) string {
+	cookie, err := r.Cookie(c.InstallName())
+	if err != nil {
+		return ""
+	}
+
+	return cookie.Value
 }
 
 /*

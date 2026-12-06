@@ -32,6 +32,8 @@ another account than the installation's. ErrIntegrationNotActive is an
 installation that must be reconnected first. ErrIntegrationNoUserScopes
 is a provider with nothing a teammate could connect.
 ErrIntegrationAuthFailed is pasted credentials the provider refused.
+ErrIntegrationPendingMissing is an install started from the provider's
+site that expired, was attached already, or belongs to another browser.
 */
 var (
 	ErrIntegrationUnavailable = fault.New(fault.NotFound, "integration_unavailable",
@@ -57,4 +59,6 @@ var (
 		"Teammates cannot connect their own account on this integration.")
 	ErrIntegrationAuthFailed = fault.New(fault.Invalid, "integration_auth_failed",
 		"The provider refused these credentials.")
+	ErrIntegrationPendingMissing = fault.New(fault.NotFound, "integration_pending_missing",
+		"This install expired or was finished already. Install the app again.")
 )

@@ -38,9 +38,11 @@ export interface LoginFormProps {
   initialError?: string | null;
   reauth?: boolean;
   onSignedIn: (result: SignInResult) => void;
+  /** Swaps to signing up in place, for a page that hosts both forms, instead of opening /signup. */
+  onSignUp?: () => void;
 }
 
-export function LoginForm({ config, redirect, initialError, reauth, onSignedIn }: LoginFormProps) {
+export function LoginForm({ config, redirect, initialError, reauth, onSignedIn, onSignUp }: LoginFormProps) {
   const [mailedTo, setMailedTo] = useState<string | null>(null);
 
   if (mailedTo) {
@@ -61,6 +63,7 @@ export function LoginForm({ config, redirect, initialError, reauth, onSignedIn }
       initialError={initialError}
       reauth={reauth}
       onSignedIn={onSignedIn}
+      onSignUp={onSignUp}
       onMailed={setMailedTo}
     />
   );
@@ -72,6 +75,7 @@ function PasswordStep({
   initialError,
   reauth,
   onSignedIn,
+  onSignUp,
   onMailed,
 }: LoginFormProps & { onMailed: (email: string) => void }) {
   const [email, setEmail] = useState("");
@@ -179,11 +183,23 @@ function PasswordStep({
       </form>
       {config.signup_mode === "open" ? (
         <AuthFooter>
-          New here? <LinkButton to="/signup">Create an account</LinkButton>
+          New here? <SignUpLink onSignUp={onSignUp} />
         </AuthFooter>
       ) : null}
     </AuthCard>
   );
+}
+
+/*
+ * SignUpLink opens the sign-up page, or swaps to signing up in place on
+ * a page that hosts both forms.
+ */
+function SignUpLink({ onSignUp }: { onSignUp?: () => void }) {
+  if (onSignUp) {
+    return <LinkButton onClick={onSignUp}>Create an account</LinkButton>;
+  }
+
+  return <LinkButton to="/signup">Create an account</LinkButton>;
 }
 
 export function CodeStep({

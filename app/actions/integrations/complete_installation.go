@@ -12,6 +12,11 @@
 | refuses the install. An Enterprise Grid organization install is
 | refused and its token given back.
 |
+| An install started from the provider's own site has no workspace yet:
+| it needs no signed-in teammate, only the browser that started it, and
+| its grant waits as a pending installation that browser attaches to a
+| workspace afterwards.
+|
 | Every feature that uses the provider hears of the installation through
 | integration.connected, with the features the install was for.
 |
@@ -48,22 +53,27 @@ const takenIndex = "integration_installations_provider_account_key"
 
 /*
 CallbackInput is the provider's callback: which provider, the browser
-session it arrived in and the query it carried.
+session it arrived in and the query it carried. Browser is the token of
+the install cookie, for an install started from the provider's site,
+whose attempt is bound to it instead of to a session.
 */
 type CallbackInput struct {
 	Provider string
 	Binding  string
+	Browser  string
 	Query    url.Values
 }
 
 /*
 CallbackResult is where the browser goes next: the page the attempt
 came from, with the installation it connected or the code of what went
-wrong.
+wrong. Pending says an install started from the provider's site left
+its grant waiting for the browser.
 */
 type CallbackResult struct {
 	ReturnTo       string
 	InstallationID ids.UUID
+	Pending        bool
 	Error          string
 }
 
@@ -73,6 +83,10 @@ Location returns the page to send the browser to.
 func (r CallbackResult) Location() string {
 	if r.Error != "" {
 		return Landing(r.ReturnTo, url.Values{"error": {r.Error}})
+	}
+
+	if r.Pending {
+		return r.ReturnTo
 	}
 
 	return Landing(r.ReturnTo, url.Values{"connected": {publicID(r.InstallationID)}})
@@ -103,6 +117,13 @@ func (a *CompleteCallback) Handle(ctx context.Context, in CallbackInput) (Callba
 	result := CallbackResult{ReturnTo: payload["return_to"], Error: providerFailure(err)}
 	if result.Error != "" {
 		return result, nil
+	}
+
+	if payload["kind"] == kindDirect {
+		err = a.park(ctx, in.Provider, in.Browser, grant)
+		result.Pending = err == nil
+
+		return finish(result, ids.Nil(), err)
 	}
 
 	m, err := a.member(ctx, payload)

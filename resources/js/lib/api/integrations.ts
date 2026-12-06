@@ -149,6 +149,50 @@ export function startMemberGrant(workspace: string, id: string, returnTo: string
   );
 }
 
+/*
+ * PendingIntegration is an install started from the tool's own site,
+ * such as the Slack Marketplace, waiting for this browser to pick a
+ * workspace: the account installed, who approved it there, and whether
+ * a dimmi workspace already holds that account.
+ */
+export interface PendingIntegration {
+  object: "pending_integration";
+  provider: string;
+  account_name: string;
+  name: string;
+  email: string;
+  taken: boolean;
+  expires_at: string;
+}
+
+export interface PendingIntegrationWorkspace {
+  id: string;
+  object: "workspace";
+  name: string;
+  slug: string;
+}
+
+export function pendingIntegrationQuery(provider: string) {
+  return queryOptions({
+    queryKey: ["pending-integration", provider],
+    queryFn: () => request<PendingIntegration>("GET", `/integrations/${encodeURIComponent(provider)}/pending`),
+    retry: false,
+  });
+}
+
+export function pendingIntegrationWorkspacesQuery(provider: string) {
+  return queryOptions({
+    queryKey: ["pending-integration", provider, "workspaces"],
+    queryFn: () =>
+      request<PendingIntegrationWorkspace[]>("GET", `/integrations/${encodeURIComponent(provider)}/pending/workspaces`),
+    retry: false,
+  });
+}
+
+export function attachPendingIntegration(provider: string, workspace: string): Promise<Integration> {
+  return request("POST", `/integrations/${encodeURIComponent(provider)}/pending/attachments`, {}, { workspace });
+}
+
 export function revokeMemberGrant(workspace: string, id: string, grant: string): Promise<unknown> {
   return request(
     "DELETE",

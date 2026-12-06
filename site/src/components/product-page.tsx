@@ -32,6 +32,7 @@ export function ProductHero({
   shot,
   shotAlt,
   visual,
+  install,
 }: {
   eyebrow: string;
   breadcrumb?: { label: string; href: string }[];
@@ -41,6 +42,8 @@ export function ProductHero({
   shot?: keyof typeof SHOTS;
   shotAlt?: string;
   visual?: ReactNode;
+  /* A way to install from the tool's side, such as Add to Slack. */
+  install?: ReactNode;
 }) {
   return (
     <section className="relative bg-background-full">
@@ -87,6 +90,7 @@ export function ProductHero({
               Self-host on GitHub
             </ButtonLink>
           </div>
+          {install}
         </div>
         <div className="site-panel relative flex justify-center border-t border-separator-border px-5 pt-12 sm:px-12 md:pt-16">
           {shot ? <ProductShot name={shot} alt={shotAlt ?? ""} bleed /> : <div className="contents">{visual}</div>}

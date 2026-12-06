@@ -38,6 +38,7 @@ import { Route as AuthEmailConfirmRouteImport } from './routes/_auth/email.confi
 import { Route as AuthLoginMagicRouteImport } from './routes/_auth/login_.magic'
 import { Route as AuthLoginTwoFactorRouteImport } from './routes/_auth/login_.two-factor'
 import { Route as AuthOauthAuthorizeRouteImport } from './routes/_auth/oauth.authorize'
+import { Route as AuthSlackFinishRouteImport } from './routes/_auth/slack.finish'
 import { Route as DAgentsIndexRouteImport } from './routes/d/agents/index'
 import { Route as DAgentsAgentRouteImport } from './routes/d/agents/$agent'
 import { Route as DBroadcastsIndexRouteImport } from './routes/d/broadcasts/index'
@@ -245,6 +246,11 @@ const AuthLoginTwoFactorRoute = AuthLoginTwoFactorRouteImport.update({
 const AuthOauthAuthorizeRoute = AuthOauthAuthorizeRouteImport.update({
   id: '/oauth/authorize',
   path: '/oauth/authorize',
+  getParentRoute: () => AuthRoute,
+} as any)
+const AuthSlackFinishRoute = AuthSlackFinishRouteImport.update({
+  id: '/slack/finish',
+  path: '/slack/finish',
   getParentRoute: () => AuthRoute,
 } as any)
 const DAgentsIndexRoute = DAgentsIndexRouteImport.update({
@@ -621,6 +627,7 @@ export interface FileRoutesByFullPath {
   '/login/magic': typeof AuthLoginMagicRoute
   '/login/two-factor': typeof AuthLoginTwoFactorRoute
   '/oauth/authorize': typeof AuthOauthAuthorizeRoute
+  '/slack/finish': typeof AuthSlackFinishRoute
   '/d/agents/$agent': typeof DAgentsAgentRoute
   '/d/broadcasts/$broadcast': typeof DBroadcastsBroadcastRoute
   '/d/changelog/$entry': typeof DChangelogEntryRoute
@@ -708,6 +715,7 @@ export interface FileRoutesByTo {
   '/login/magic': typeof AuthLoginMagicRoute
   '/login/two-factor': typeof AuthLoginTwoFactorRoute
   '/oauth/authorize': typeof AuthOauthAuthorizeRoute
+  '/slack/finish': typeof AuthSlackFinishRoute
   '/d/agents/$agent': typeof DAgentsAgentRoute
   '/d/broadcasts/$broadcast': typeof DBroadcastsBroadcastRoute
   '/d/changelog/$entry': typeof DChangelogEntryRoute
@@ -802,6 +810,7 @@ export interface FileRoutesById {
   '/_auth/login_/magic': typeof AuthLoginMagicRoute
   '/_auth/login_/two-factor': typeof AuthLoginTwoFactorRoute
   '/_auth/oauth/authorize': typeof AuthOauthAuthorizeRoute
+  '/_auth/slack/finish': typeof AuthSlackFinishRoute
   '/d/agents/$agent': typeof DAgentsAgentRoute
   '/d/broadcasts/$broadcast': typeof DBroadcastsBroadcastRoute
   '/d/changelog/$entry': typeof DChangelogEntryRoute
@@ -899,6 +908,7 @@ export interface FileRouteTypes {
     | '/login/magic'
     | '/login/two-factor'
     | '/oauth/authorize'
+    | '/slack/finish'
     | '/d/agents/$agent'
     | '/d/broadcasts/$broadcast'
     | '/d/changelog/$entry'
@@ -986,6 +996,7 @@ export interface FileRouteTypes {
     | '/login/magic'
     | '/login/two-factor'
     | '/oauth/authorize'
+    | '/slack/finish'
     | '/d/agents/$agent'
     | '/d/broadcasts/$broadcast'
     | '/d/changelog/$entry'
@@ -1079,6 +1090,7 @@ export interface FileRouteTypes {
     | '/_auth/login_/magic'
     | '/_auth/login_/two-factor'
     | '/_auth/oauth/authorize'
+    | '/_auth/slack/finish'
     | '/d/agents/$agent'
     | '/d/broadcasts/$broadcast'
     | '/d/changelog/$entry'
@@ -1355,6 +1367,13 @@ declare module '@tanstack/react-router' {
       path: '/oauth/authorize'
       fullPath: '/oauth/authorize'
       preLoaderRoute: typeof AuthOauthAuthorizeRouteImport
+      parentRoute: typeof AuthRoute
+    }
+    '/_auth/slack/finish': {
+      id: '/_auth/slack/finish'
+      path: '/slack/finish'
+      fullPath: '/slack/finish'
+      preLoaderRoute: typeof AuthSlackFinishRouteImport
       parentRoute: typeof AuthRoute
     }
     '/d/agents/': {
@@ -2065,6 +2084,7 @@ interface AuthRouteChildren {
   AuthLoginMagicRoute: typeof AuthLoginMagicRoute
   AuthLoginTwoFactorRoute: typeof AuthLoginTwoFactorRoute
   AuthOauthAuthorizeRoute: typeof AuthOauthAuthorizeRoute
+  AuthSlackFinishRoute: typeof AuthSlackFinishRoute
 }
 
 const AuthRouteChildren: AuthRouteChildren = {
@@ -2082,6 +2102,7 @@ const AuthRouteChildren: AuthRouteChildren = {
   AuthLoginMagicRoute: AuthLoginMagicRoute,
   AuthLoginTwoFactorRoute: AuthLoginTwoFactorRoute,
   AuthOauthAuthorizeRoute: AuthOauthAuthorizeRoute,
+  AuthSlackFinishRoute: AuthSlackFinishRoute,
 }
 
 const AuthRouteWithChildren = AuthRoute._addFileChildren(AuthRouteChildren)

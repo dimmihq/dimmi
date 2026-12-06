@@ -276,6 +276,7 @@ func authPages() map[string]string {
 		"oauth.authorize":     "/oauth/authorize",
 		"email.preferences":   "/email-preferences",
 		"conversation.rating": "/rate",
+		"slack.finish":        "/slack/finish",
 	}
 }
 

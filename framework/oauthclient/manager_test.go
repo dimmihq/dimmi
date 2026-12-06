@@ -141,6 +141,21 @@ func TestConnect(t *testing.T) {
 		require.NoError(t, err)
 	})
 
+	t.Run("tells whose attempt a state is without spending it", func(t *testing.T) {
+		t.Parallel()
+		m, fake := newManager(t)
+		query := start(t, m, fake, grant)
+		state := query.Get("state")
+
+		assert.True(t, m.Bound(t.Context(), "chat", "session-1", state))
+		assert.False(t, m.Bound(t.Context(), "chat", "session-2", state))
+		assert.False(t, m.Bound(t.Context(), "tracker", "session-1", state))
+		assert.False(t, m.Bound(t.Context(), "chat", "session-1", "unknown"))
+
+		_, _, err := m.Callback(t.Context(), "chat", "session-1", query)
+		require.NoError(t, err)
+	})
+
 	t.Run("refuses a state used twice", func(t *testing.T) {
 		t.Parallel()
 		m, fake := newManager(t)
