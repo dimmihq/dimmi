@@ -9,12 +9,12 @@
  */
 import { useQueries, useQuery } from "@tanstack/react-query";
 
-import { Select, SelectItem } from "@/components/base/select/select";
+import { SlackChannelComboBox } from "@/components/application/slack-channel-combobox/slack-channel-combobox";
 import { integrationsQuery } from "@/lib/api/integrations";
 import { slackPostablesQuery } from "@/lib/api/notification-destinations";
 
 import { Row, Section } from "../layout";
-import { channelKey, noChannel, pickOf, type SlackChannelDraft } from "../use-operator-slack-channel";
+import { channelKey, pickOf, type SlackChannelDraft } from "../use-operator-slack-channel";
 
 /*
  * SlackSection picks Operator's channel among the public channels of
@@ -43,13 +43,14 @@ export function SlackSection({
     (lists[index]?.data ?? [])
       .filter((channel) => !channel.is_private)
       .map((channel) => ({
-        key: channelKey({ integration_id: integration.id, channel_id: channel.id }),
-        label: slack.length > 1 ? `#${channel.name} (${integration.name})` : `#${channel.name}`,
+        id: channelKey({ integration_id: integration.id, channel_id: channel.id }),
+        name: channel.name,
+        detail: slack.length > 1 ? integration.name : undefined,
       })),
   );
   const saved = pickOf(draft.saved);
-  if (saved && draft.saved?.channel_name && !options.some((option) => option.key === channelKey(saved))) {
-    options.push({ key: channelKey(saved), label: `#${draft.saved.channel_name}` });
+  if (saved && draft.saved?.channel_name && !options.some((option) => option.id === channelKey(saved))) {
+    options.push({ id: channelKey(saved), name: draft.saved.channel_name, detail: undefined });
   }
 
   return (
@@ -61,29 +62,20 @@ export function SlackSection({
         label="Ask Operator channel"
         description="Anyone on the team can ask Operator in this public channel, like #ask-dimmi. The app joins it when you save."
       >
-        <Select
+        <SlackChannelComboBox
           aria-label="Ask Operator channel"
-          size="sm"
+          size="small"
           isDisabled={!canManage}
-          selectedKey={channelKey(draft.shown)}
-          placeholder={lists.some((list) => list.isPending) ? "Loading channels" : "Pick a channel"}
-          onSelectionChange={(id) => {
-            if (id === null) {
-              return;
-            }
-
-            const [integration_id, channel_id] = String(id).split("/");
-            draft.change(id === noChannel || !integration_id || !channel_id ? null : { integration_id, channel_id });
+          channels={options}
+          loading={lists.some((list) => list.isPending)}
+          value={draft.shown ? channelKey(draft.shown) : null}
+          noneLabel="No channel"
+          onChange={(id) => {
+            const [integration_id, channel_id] = (id ?? "").split("/");
+            draft.change(!integration_id || !channel_id ? null : { integration_id, channel_id });
           }}
           className="w-full sm:w-72"
-          popoverPlacement="bottom end"
-        >
-          {[{ key: noChannel, label: "No channel" }, ...options].map((option) => (
-            <SelectItem key={option.key} id={option.key} textValue={option.label}>
-              {option.label}
-            </SelectItem>
-          ))}
-        </Select>
+        />
       </Row>
     </Section>
   );

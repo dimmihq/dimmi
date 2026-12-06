@@ -82,7 +82,13 @@ export function DiscussDialog({
       onConfirm={start}
     >
       <div className="flex flex-col gap-4">
-        <SlackChannelComboBox label="Channel" channels={rooms} loading={isPending} value={picked} onChange={setRoom} />
+        <SlackChannelComboBox
+          label="Channel"
+          channels={rooms}
+          loading={isPending}
+          value={picked}
+          onChange={(id) => id && setRoom(id)}
+        />
         <Textarea
           label="Message"
           placeholder="What should the team look at? (optional)"

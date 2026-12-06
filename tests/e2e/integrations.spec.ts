@@ -139,9 +139,10 @@ it.describe("Integrations", () => {
 
     await page.getByRole("button", { name: "Settings for #acme-support" }).click();
     const dialog = page.getByRole("dialog", { name: "#acme-support" });
-    await dialog.getByRole("button", { name: /The agent/ }).click();
-    await page.getByRole("option", { name: "Draft for review" }).click();
-    await expect(page.getByRole("listbox")).toBeHidden();
+    await expect(dialog.getByRole("radio", { name: /Shared with a customer/ })).toBeChecked();
+    await dialog.getByRole("radio", { name: /Draft for review/ }).click({ force: true });
+    await expect(dialog.getByRole("radio", { name: /Draft for review/ })).toBeChecked();
+    await expect(dialog.getByRole("combobox", { name: "Post new conversations to" })).toHaveValue("Nowhere");
     await dialog.getByRole("switch", { name: "Automatic reply" }).focus();
     await page.keyboard.press("Space");
     await expect(dialog.getByRole("switch", { name: "Automatic reply" })).toBeChecked();

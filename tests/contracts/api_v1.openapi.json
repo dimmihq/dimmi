@@ -39435,6 +39435,12 @@
             "minimum": 0,
             "type": "integer"
           },
+          "auto_reply_message": {
+            "description": "What the automatic reply says, 1 to 1000 characters, such as Thanks, we have seen this and will reply soon.",
+            "maxLength": 1000,
+            "minLength": 1,
+            "type": "string"
+          },
           "request_sensitivity": {
             "description": "How readily a message counts as a request: conservative needs more confidence, aggressive accepts less.",
             "enum": [

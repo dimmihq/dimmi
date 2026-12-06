@@ -207,14 +207,21 @@ export function optionLabel<T extends string>(options: Option<T>[], id: T): stri
 /*
  * RoomDraft is a room's settings as its form holds them: every value
  * filled, with the default where the room has none. An automatic reply
- * of null is off.
+ * of null is off; its message left empty says the default.
  */
 export interface RoomDraft {
   mode: RoomMode;
   agent_mode: NonNullable<RoomSettings["agent_mode"]>;
   triage_channel_id: string | null;
   auto_reply_after_seconds: number | null;
+  auto_reply_message: string;
 }
+
+/*
+ * defaultAutoReply is what the automatic reply says when the room sets
+ * nothing; the server sends the same words.
+ */
+export const defaultAutoReply = "Thanks for reaching out. Someone from the team will reply here soon.";
 
 export function draftOf(room: SlackRoom): RoomDraft {
   const s = room.settings;
@@ -224,6 +231,7 @@ export function draftOf(room: SlackRoom): RoomDraft {
     agent_mode: s.agent_mode ?? "auto",
     triage_channel_id: s.triage_channel_id ?? null,
     auto_reply_after_seconds: s.auto_reply_after_seconds ?? null,
+    auto_reply_message: s.auto_reply_message ?? defaultAutoReply,
   };
 }
 
@@ -237,6 +245,7 @@ const defaults: Record<SettingKey, unknown> = {
   agent_mode: "auto",
   triage_channel_id: null,
   auto_reply_after_seconds: null,
+  auto_reply_message: defaultAutoReply,
 };
 
 /*
@@ -253,9 +262,11 @@ export function roomChange(room: SlackRoom, draft: RoomDraft): RoomChange | null
     change.mode = draft.mode;
   }
 
+  const after = { ...draft, auto_reply_message: draft.auto_reply_message.trim() || defaultAutoReply };
+
   for (const key of Object.keys(defaults) as SettingKey[]) {
-    if (draft[key] !== before[key]) {
-      settings[key] = draft[key] === defaults[key] ? null : draft[key];
+    if (after[key] !== before[key]) {
+      settings[key] = after[key] === defaults[key] ? null : after[key];
     }
   }
 

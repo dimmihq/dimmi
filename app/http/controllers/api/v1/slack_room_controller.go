@@ -111,6 +111,7 @@ func roomSettings(body *requests.SlackRoomSettingsBody) map[string]any {
 	put(set, "agent_delay_when", body.AgentDelayWhen)
 	put(set, "triage_channel_id", body.TriageChannelID)
 	put(set, "auto_reply_after_seconds", body.AutoReplyAfterSeconds)
+	put(set, "auto_reply_message", body.AutoReplyMessage)
 	put(set, "auto_join", body.AutoJoin)
 	put(set, "request_sensitivity", body.RequestSensitivity)
 

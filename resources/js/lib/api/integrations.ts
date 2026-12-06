@@ -78,6 +78,7 @@ export interface RoomSettings {
   agent_delay_when?: "always" | "inside_hours";
   triage_channel_id?: string;
   auto_reply_after_seconds?: number;
+  auto_reply_message?: string;
   auto_join?: boolean;
   request_sensitivity?: "conservative" | "aggressive";
 }

@@ -53,7 +53,7 @@ function ChannelPicker({
       channels={channels}
       loading={isPending}
       value={value}
-      onChange={onChange}
+      onChange={(id) => id && onChange(id)}
       hint={error ? error.message : "Missing a private channel? Invite @dimmi to it in Slack first."}
     />
   );

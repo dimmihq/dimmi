@@ -32,6 +32,17 @@ describe("roomChange", () => {
     });
   });
 
+  it("sends the reply's own words, and clears it when emptied", () => {
+    const own = { ...room, settings: { auto_reply_after_seconds: 60, auto_reply_message: "Seen it." } };
+
+    expect(roomChange(room, { ...draftOf(room), auto_reply_message: "Seen it." })).toEqual({
+      settings: { auto_reply_message: "Seen it." },
+    });
+    expect(roomChange(own, { ...draftOf(own), auto_reply_message: "  " })).toEqual({
+      settings: { auto_reply_message: null },
+    });
+  });
+
   it("sends the mode alone when the room becomes team only", () => {
     expect(roomChange(room, { ...draftOf(room), mode: "internal" as const })).toEqual({ mode: "internal" });
   });

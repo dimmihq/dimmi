@@ -175,8 +175,8 @@ func slackRoomDocs() map[string]Doc {
 				"trigger": "When a top-level message becomes a conversation: author_window, every_message, " +
 					"emoji, mention, ai, auto or off.",
 				"settings": "agent_mode (auto or draft), agent_delay_seconds and auto_reply_after_seconds (0 to " +
-					"900), agent_delay_when (always or inside_hours), triage_channel_id, auto_join and " +
-					"request_sensitivity (conservative or aggressive).",
+					"900), auto_reply_message, agent_delay_when (always or inside_hours), triage_channel_id, " +
+					"auto_join and request_sensitivity (conservative or aggressive).",
 			},
 		},
 	}

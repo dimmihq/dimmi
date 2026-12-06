@@ -8,22 +8,25 @@
  */
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useId, useState } from "react";
-
+import { SlackChannelComboBox } from "@/components/application/slack-channel-combobox/slack-channel-combobox";
 import { Button } from "@/components/base/buttons/button";
+import { Label } from "@/components/base/input/label";
 import { Modal, ModalBody, ModalFooter, ModalHeader } from "@/components/base/modal/modal";
 import { NumberField } from "@/components/base/number-field/number-field";
-import { Select, SelectItem } from "@/components/base/select/select";
+import { RadioGroup } from "@/components/base/radio/radio";
+import { RadioCard } from "@/components/base/radio/radio-card";
 import { Switch } from "@/components/base/switch/switch";
+import { Textarea } from "@/components/base/textarea/textarea";
 import { toast } from "@/components/base/toast/toast";
 import { type SlackRoom, slackRoomsQuery, updateSlackRoom } from "@/lib/api/integrations";
 
-import { agentModes, draftOf, type RoomDraft, roomChange, roomModes } from "../integrations";
+import { agentModes, defaultAutoReply, draftOf, type RoomDraft, roomChange, roomModes } from "../integrations";
 
 /*
- * OptionSelect picks one of the options, with the picked one explained
- * under it.
+ * OptionCards picks one of a few options, each card saying what it
+ * means.
  */
-function OptionSelect<T extends string>({
+function OptionCards<T extends string>({
   label,
   options,
   value,
@@ -36,24 +39,19 @@ function OptionSelect<T extends string>({
   disabled: boolean;
   onChange: (value: T) => void;
 }) {
-  const picked = options.find((option) => option.id === value);
-
   return (
-    <div className="flex flex-col gap-1">
-      <Select
-        label={label}
-        isDisabled={disabled}
-        selectedKey={value}
-        onSelectionChange={(next) => next !== null && onChange(String(next) as T)}
-      >
-        {options.map((option) => (
-          <SelectItem key={option.id} id={option.id} textValue={option.label}>
-            {option.label}
-          </SelectItem>
-        ))}
-      </Select>
-      {picked ? <p className="text-body-2-regular text-text-tertiary">{picked.detail}</p> : null}
-    </div>
+    <RadioGroup
+      aria-label={label}
+      value={value}
+      isDisabled={disabled}
+      onChange={(next) => onChange(next as T)}
+      className="flex flex-col gap-2"
+    >
+      <Label>{label}</Label>
+      {options.map((option) => (
+        <RadioCard key={option.id} value={option.id} title={option.label} description={option.detail} />
+      ))}
+    </RadioGroup>
   );
 }
 
@@ -85,11 +83,6 @@ function Toggle({
 }
 
 /*
- * nowhere is the choice of no triage channel.
- */
-const nowhere = "none";
-
-/*
  * TriageSelect picks the team channel new conversations are posted to,
  * from the connection's other channels the app is still in.
  */
@@ -110,21 +103,15 @@ function TriageSelect({
 
   return (
     <div className="flex flex-col gap-1">
-      <Select
+      <SlackChannelComboBox
         label="Post new conversations to"
         isDisabled={disabled}
-        selectedKey={value ?? nowhere}
-        onSelectionChange={(next) => next !== null && onChange(next === nowhere ? null : String(next))}
-      >
-        <SelectItem id={nowhere} textValue="Nowhere">
-          Nowhere
-        </SelectItem>
-        {choices.map((other) => (
-          <SelectItem key={other.id} id={other.external_id} textValue={other.name}>
-            {other.name}
-          </SelectItem>
-        ))}
-      </Select>
+        channels={choices.map((other) => ({ id: other.external_id, name: other.name }))}
+        loading={false}
+        value={value}
+        noneLabel="Nowhere"
+        onChange={onChange}
+      />
       <p className="text-body-2-regular text-text-tertiary">
         A team channel where each new conversation is posted once, so someone can take it.
       </p>
@@ -133,7 +120,8 @@ function TriageSelect({
 }
 
 /*
- * ReplyFields are the automatic reply sent when nobody answers in time.
+ * ReplyFields are the automatic reply sent when nobody answers in time:
+ * what it says and how long it waits.
  */
 function ReplyFields({
   draft,
@@ -156,15 +144,28 @@ function ReplyFields({
         onChange={(next) => set({ auto_reply_after_seconds: next ? 300 : null })}
       />
       {on ? (
-        <NumberField
-          label="Send it after (seconds)"
-          hint="Up to 900. A reply from anyone first cancels it."
-          minValue={0}
-          maxValue={900}
-          isDisabled={disabled}
-          value={draft.auto_reply_after_seconds ?? 300}
-          onChange={(seconds) => set({ auto_reply_after_seconds: Number.isNaN(seconds) ? 300 : seconds })}
-        />
+        <>
+          <Textarea
+            label="Reply"
+            hint="Posted in the customer's thread. Leave it empty to use the default."
+            placeholder={defaultAutoReply}
+            rows={3}
+            autoResize
+            maxLength={1000}
+            isDisabled={disabled}
+            value={draft.auto_reply_message}
+            onChange={(auto_reply_message) => set({ auto_reply_message })}
+          />
+          <NumberField
+            label="Send it after (seconds)"
+            hint="Up to 900. A reply from anyone first cancels it."
+            minValue={0}
+            maxValue={900}
+            isDisabled={disabled}
+            value={draft.auto_reply_after_seconds ?? 300}
+            onChange={(seconds) => set({ auto_reply_after_seconds: Number.isNaN(seconds) ? 300 : seconds })}
+          />
+        </>
       ) : null}
     </>
   );
@@ -189,7 +190,7 @@ function CustomerFields({
 }) {
   return (
     <>
-      <OptionSelect
+      <OptionCards
         label="The agent"
         options={agentModes}
         value={draft.agent_mode}
@@ -258,7 +259,7 @@ export function RoomSettingsModal({
             }
           }}
         >
-          <OptionSelect
+          <OptionCards
             label="Who is the customer"
             options={roomModes}
             value={draft.mode}
