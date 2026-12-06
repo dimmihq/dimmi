@@ -48,6 +48,12 @@ const (
 )
 
 /*
+echoMemory is how long a note remembers the threads it reached, so a
+retry posts it only where it has not been.
+*/
+const echoMemory = 7 * 24 * time.Hour
+
+/*
 teamMessage reads a message in the team's own places: a thread under a
 triage card or a discussion, wherever it is, and anything in an
 active internal room. Done reports that the message belonged there,
@@ -58,9 +64,11 @@ func (s *Slack) teamMessage(ctx context.Context, ev SlackEvent, room models.Chan
 ) {
 	if ev.Event.InThread() {
 		post, found, err := s.postAt(ctx, ev.Connection, ev.Event.ChannelID(), ev.Event.ThreadTS)
-		if err != nil || found {
+		if err == nil && found {
 			handled, err = s.teamThreadReply(ctx, ev, post)
+		}
 
+		if err != nil || found {
 			return handled, true, err
 		}
 	}
@@ -108,6 +116,10 @@ with >> a teammate's reply to the customer.
 func (s *Slack) teamThreadReply(ctx context.Context, ev SlackEvent, post models.ChannelConversationPost) (
 	bool, error,
 ) {
+	if live, err := s.liveDiscussion(ctx, post); err != nil || !live {
+		return false, err
+	}
+
 	a, err := s.classify(ctx, ev.Connection, nil, ev.Event.User)
 	if err != nil || a.kind == authorIgnored {
 		return false, err
@@ -267,19 +279,46 @@ func (s *Slack) echoNote(ctx context.Context, conv models.Conversation, messageI
 	apis := map[ids.UUID]*slackdriver.API{}
 
 	for _, post := range echo.posts {
-		api, ok, err := s.postAPI(ctx, apis, post)
-		if err != nil || !ok {
-			return err
-		}
-
-		_, err = api.PostText(ctx, slackdriver.TeamText{
-			Channel: post.ExternalChannel, ThreadTS: post.ExternalTs, Markdown: body(echo.note),
-			Name: echo.author + " (note)",
-		})
-		if err != nil {
+		if err := s.echoTo(ctx, apis, echo, post); err != nil {
 			return err
 		}
 	}
+
+	return nil
+}
+
+/*
+echoTo posts the note in one thread, once: a thread it already reached
+is skipped on a retry, as is a thread on a connection that ended or a
+discussion whose room is no longer the team's alone.
+*/
+func (s *Slack) echoTo(ctx context.Context, apis map[ids.UUID]*slackdriver.API, echo echoed,
+	post models.ChannelConversationPost,
+) error {
+	key := "slack:echoed:" + echo.note.ID.String() + ":" + post.ID.String()
+	if _, err := s.Cache.Get(ctx, key); err == nil {
+		return nil
+	}
+
+	live, err := s.liveDiscussion(ctx, post)
+	if err != nil || !live {
+		return err
+	}
+
+	api, ok, err := s.postAPI(ctx, apis, post)
+	if err != nil || !ok {
+		return err
+	}
+
+	_, err = api.PostText(ctx, slackdriver.TeamText{
+		Channel: post.ExternalChannel, ThreadTS: post.ExternalTs, Markdown: body(echo.note),
+		Name: echo.author + " (note)",
+	})
+	if err != nil {
+		return err
+	}
+
+	_ = s.Cache.Set(ctx, key, []byte{1}, echoMemory)
 
 	return nil
 }

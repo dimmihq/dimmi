@@ -5,16 +5,14 @@
 |
 | A link to a conversation, a ticket or a customer pasted in Slack shows
 | a small card of it, but only where the team alone reads: an internal
-| room that no other organization shares, posted by a colleague of the
-| team's own Slack. While a message is still being written, only a
-| linked teammate sees the preview. Anything else, a Slack Connect
-| channel, a customer room, a direct message, gets no preview, so no
-| customer's data ever leaves the team. A link names a thing of the
-| workspace connected to that Slack, or nothing is shown.
-|
-| An install made before link previews existed lacks their scopes:
-| Slack never sends it the event, and a refusal for a missing scope is
-| logged and dropped.
+| room that no other organization shares and no Slack guest is in,
+| posted by a colleague linked to a teammate. The card shows only what
+| that teammate may see in the app: their role, access teams and hidden
+| inboxes decide, as they do everywhere else. Anything else, a Slack
+| Connect channel, a customer room, a direct message, an unlinked
+| colleague, gets no preview, so no customer's data ever leaves the
+| team. A link names a thing of the workspace connected to that Slack,
+| or nothing is shown.
 |
 */
 
@@ -30,8 +28,13 @@ import (
 
 	"github.com/dimmihq/dimmi/framework/ids"
 
+	"github.com/dimmihq/dimmi/app/actions/conversations"
+	"github.com/dimmihq/dimmi/app/actions/slackteam"
+	"github.com/dimmihq/dimmi/app/actions/tickets"
+	"github.com/dimmihq/dimmi/app/auth/authz"
 	"github.com/dimmihq/dimmi/app/contracts"
 	slackdriver "github.com/dimmihq/dimmi/app/drivers/channel/slack"
+	"github.com/dimmihq/dimmi/app/exceptions"
 	"github.com/dimmihq/dimmi/app/models"
 )
 
@@ -49,18 +52,9 @@ func (s *Slack) onLinkShared(ctx context.Context, ev SlackEvent) (bool, error) {
 		return false, nil
 	}
 
-	room, watched, err := s.watchedRoom(ctx, ev.Connection, e.ChannelID())
-	if err != nil || !watched || !discussable(room) {
+	m, ok, err := s.previewer(ctx, ev)
+	if err != nil || !ok {
 		return false, err
-	}
-
-	a, err := s.classify(ctx, ev.Connection, &room, e.User)
-	if err != nil || a.kind == authorIgnored || !colleague(ev.Connection, a) {
-		return false, err
-	}
-
-	if e.Source == slackdriver.UnfurlFromComposer && a.memberID == nil {
-		return false, nil
 	}
 
 	cards := map[string]slackdriver.LinkCard{}
@@ -70,7 +64,7 @@ func (s *Slack) onLinkShared(ctx context.Context, ev SlackEvent) (bool, error) {
 			break
 		}
 
-		card, ok, err := s.linkCard(ctx, ev.Connection.WorkspaceID, link.URL)
+		card, ok, err := s.linkCard(ctx, m, link.URL)
 		if err != nil {
 			return false, err
 		}
@@ -88,8 +82,42 @@ func (s *Slack) onLinkShared(ctx context.Context, ev SlackEvent) (bool, error) {
 }
 
 /*
+previewer returns the membership of the teammate who pasted the links,
+reporting false when the room is not the team's alone or the author is
+not an active linked teammate of the team's own Slack.
+*/
+func (s *Slack) previewer(ctx context.Context, ev SlackEvent) (authz.Membership, bool, error) {
+	room, watched, err := s.watchedRoom(ctx, ev.Connection, ev.Event.ChannelID())
+	if err != nil || !watched {
+		return authz.Membership{}, false, err
+	}
+
+	if only, err := s.teamOnly(ctx, ev.Connection, room); err != nil || !only {
+		return authz.Membership{}, false, err
+	}
+
+	a, err := s.classify(ctx, ev.Connection, &room, ev.Event.User)
+	if err != nil || a.kind == authorIgnored || a.memberID == nil || !colleague(ev.Connection, a) {
+		return authz.Membership{}, false, err
+	}
+
+	var (
+		m      authz.Membership
+		active bool
+	)
+
+	err = s.read(ctx, func(q *models.Queries) error {
+		m, active, err = slackteam.Membership(ctx, q, ev.Connection.WorkspaceID, *a.memberID)
+
+		return err
+	})
+
+	return m, err == nil && active, err
+}
+
+/*
 unfurl shows the previews, dropping a refusal Slack will repeat, such
-as a missing scope or a message gone.
+as a message gone.
 */
 func (s *Slack) unfurl(ctx context.Context, ev SlackEvent, cards map[string]slackdriver.LinkCard) error {
 	api, err := s.api(ctx, ev.Connection)
@@ -121,11 +149,18 @@ false when the workspace has no such thing.
 type linkReader func(ctx context.Context, workspaceID, id ids.UUID) (slackdriver.LinkCard, bool, error)
 
 /*
+linkAccess returns nil when the member may see the thing, and an error
+otherwise.
+*/
+type linkAccess func(ctx context.Context, q *models.Queries, m authz.Membership, id ids.UUID) error
+
+/*
 linkKind is one kind of thing a dimmi link opens: the prefix of its
-public id and how its card is read.
+public id, who may see it and how its card is read.
 */
 type linkKind struct {
 	prefix models.Prefix
+	sees   linkAccess
 	read   linkReader
 }
 
@@ -149,9 +184,9 @@ func (s *Slack) targetOf(link string) (linkTarget, bool) {
 		return linkTarget{}, false
 	}
 
-	conversation := linkKind{prefix: models.PrefixConversation, read: s.conversationLinkCard}
-	ticket := linkKind{prefix: models.PrefixTicket, read: s.ticketLinkCard}
-	customer := linkKind{prefix: models.PrefixContact, read: s.customerLinkCard}
+	conversation := linkKind{prefix: models.PrefixConversation, sees: seesConversation, read: s.conversationLinkCard}
+	ticket := linkKind{prefix: models.PrefixTicket, sees: seesTicket, read: s.ticketLinkCard}
+	customer := linkKind{prefix: models.PrefixContact, sees: seesCustomer, read: s.customerLinkCard}
 	parts := strings.Split(strings.Trim(u.Path, "/"), "/")
 
 	switch {
@@ -181,10 +216,11 @@ func targetWith(id string, kinds ...linkKind) (linkTarget, bool) {
 }
 
 /*
-linkCard reads the card of what the link opens in the workspace,
-reporting false for a link that names nothing there.
+linkCard reads the card of what the link opens in the member's
+workspace, reporting false for a link that names nothing there or
+nothing the member may see.
 */
-func (s *Slack) linkCard(ctx context.Context, workspaceID ids.UUID, link string) (
+func (s *Slack) linkCard(ctx context.Context, m authz.Membership, link string) (
 	slackdriver.LinkCard, bool, error,
 ) {
 	target, ok := s.targetOf(link)
@@ -197,9 +233,63 @@ func (s *Slack) linkCard(ctx context.Context, workspaceID ids.UUID, link string)
 		return slackdriver.LinkCard{}, false, ignoreUnreadable(err)
 	}
 
-	card, ok, err := target.kind.read(ctx, workspaceID, id)
+	err = s.read(ctx, func(q *models.Queries) error {
+		return target.kind.sees(ctx, q, m, id)
+	})
+	if err != nil {
+		return slackdriver.LinkCard{}, false, hidden(err)
+	}
+
+	card, ok, err := target.kind.read(ctx, m.Workspace.ID, id)
 
 	return card, ok, ignoreMissing(err)
+}
+
+/*
+hidden returns nil for a thing that is not there or not the member's to
+see, and the error otherwise.
+*/
+func hidden(err error) error {
+	if errors.Is(err, exceptions.ErrNotFound) || errors.Is(err, exceptions.ErrForbidden) ||
+		errors.Is(err, tickets.ErrTicketNotFound) {
+		return nil
+	}
+
+	return ignoreMissing(err)
+}
+
+/*
+seesConversation allows a member who may read conversations and sees
+this one.
+*/
+func seesConversation(ctx context.Context, q *models.Queries, m authz.Membership, id ids.UUID) error {
+	if !m.Can("conversations:read") {
+		return exceptions.ErrForbidden
+	}
+
+	_, err := conversations.Find(ctx, q, m, conversations.Ref{ID: id})
+
+	return err
+}
+
+/*
+seesTicket allows a member who may read tickets and sees this one.
+*/
+func seesTicket(ctx context.Context, q *models.Queries, m authz.Membership, id ids.UUID) error {
+	_, err := tickets.Readable(ctx, q, m, tickets.Ref{ID: id})
+
+	return err
+}
+
+/*
+seesCustomer allows a member who may read customers.
+*/
+func seesCustomer(_ context.Context, _ *models.Queries, m authz.Membership, _ ids.UUID) error {
+	if !m.Can("contacts:read") {
+		return exceptions.ErrForbidden
+	}
+
+	return nil
 }
 
 /*
