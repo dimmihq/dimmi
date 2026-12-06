@@ -74,11 +74,9 @@ Type `/dimmi` in any channel or direct message. Only you see the answer.
 | `/dimmi status` | The channel's room mode, linked company, up to 5 open conversations with who holds each, and the company's open tickets. |
 | `/dimmi help` | The list of commands. Bare `/dimmi` shows it too. |
 
-Commands run as your dimmi teammate, so they show what the inbox would show you. If your Slack user isn't linked to a teammate, dimmi asks you to connect your Slack account and shows nothing else.
+Commands run as your dimmi teammate, so they show what the inbox would show you. If your Slack user isn't linked to a teammate, dimmi asks you to connect your Slack account and shows nothing else. Commands also need Slack channels turned on in dimmi's Slack settings.
 
-In a watched channel linked to a company, the ticket form also lists that company's people. Customer ticket types need one of them, so outside such a channel the form offers back-office and tracker types only. After you send the form, dimmi replies with a link to the new ticket, or with the reason it couldn't make one.
-
-If you created your own Slack app from dimmi's manifest before slash commands existed, add a `/dimmi` command in the app's **Slash Commands** settings with the request URL `https://<your dimmi address>/webhooks/slack/commands/<connection id>`. Apps using Socket Mode need no URL.
+In a watched channel linked to a company, the ticket form also lists that company's people. Customer ticket types need one of them, so elsewhere the form offers back-office and tracker types only. The list, the customer types and the customer line in `/dimmi status` all need a role that can read contacts. After you send the form, dimmi replies with a link to the new ticket, or with the reason it couldn't make one.
 
 ## Discuss a conversation in Slack
 

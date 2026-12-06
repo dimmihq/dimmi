@@ -26,7 +26,7 @@ func bootSlackCommands(a *app.App) {
 	}
 
 	commands := &slackcommands.Commands{
-		DB: a.DB, Clock: a.Clock, IDs: a.IDs, Search: a.Actions.Inbox.Search,
+		Slack: a.Actions.Slack.Channel, DB: a.DB, Clock: a.Clock, IDs: a.IDs, Search: a.Actions.Inbox.Search,
 		Conversations: a.Actions.Inbox.ListConversations, Tickets: a.Actions.Tickets,
 		Bot: slackBot(a.Actions.Slack.Channel.Driver), AppURL: a.Application.Config.App.URL,
 	}

@@ -7,7 +7,8 @@
 | watches it and how, the company it is linked to, the open
 | conversations its threads started and, for a linked company, its
 | open tickets, each with who holds it. Lists run as the teammate, so
-| a conversation they may not see is not counted either.
+| a conversation they may not see is not counted either, and the
+| company is named only to a teammate who may read contacts.
 |
 */
 
@@ -54,7 +55,9 @@ func (c *Commands) status(
 	lines := []string{"*#" + slackdriver.Literal(strings.TrimPrefix(room.Name, "#")) + "* · " + modeOf(room)}
 
 	if company != nil {
-		lines = append(lines, "Customer: *"+slackdriver.Literal(company.Name)+"*")
+		if who.Membership.Can(contactsRead) {
+			lines = append(lines, "Customer: *"+slackdriver.Literal(company.Name)+"*")
+		}
 	} else if room.Mode != string(enums.RoomModeInternal) {
 		lines = append(lines, "No company is linked to this channel.")
 	}

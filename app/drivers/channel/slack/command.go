@@ -21,6 +21,8 @@ import (
 	"strings"
 
 	"github.com/slack-go/slack"
+
+	"github.com/dimmihq/dimmi/framework/httpclient"
 )
 
 /*
@@ -136,12 +138,25 @@ Respond posts the reply to the command's response address, refusing an
 address that is not Slack's own.
 */
 func (a *API) Respond(ctx context.Context, responseURL string, r Reply) error {
+	return Respond(ctx, a.http, responseURL, r)
+}
+
+/*
+Respond posts the reply to the command's response address over the
+HTTP client, with no token, refusing an address that is not Slack's
+own. A reply with no text posts nothing.
+*/
+func Respond(ctx context.Context, client *httpclient.Client, responseURL string, r Reply) error {
+	if r.Text == "" {
+		return nil
+	}
+
 	u, err := url.Parse(responseURL)
 	if err != nil || u.Scheme != "https" || u.Host != responseHost {
 		return ErrBadResponseURL
 	}
 
-	err = slack.PostWebhookCustomHTTPContext(ctx, responseURL, a.http.StdClient(), &slack.WebhookMessage{
+	err = slack.PostWebhookCustomHTTPContext(ctx, responseURL, client.StdClient(), &slack.WebhookMessage{
 		ResponseType: "ephemeral", Text: Truncate(r.Text, MaxBodyChars),
 	})
 

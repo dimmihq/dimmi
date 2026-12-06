@@ -6,10 +6,10 @@
 | A self-hosted install without a public URL receives Slack over a
 | socket instead of webhooks: the app's own token opens it, and Slack
 | delivers the same events, interactions and slash commands down it.
-| Each delivery is acknowledged only after it was kept, so one the
-| product failed to keep is delivered again; a slash command's answer
-| rides on its acknowledgement. The Slack SDK runs the socket, its reconnects and
-| its pings; this file only hands deliveries over.
+| Each delivery is acknowledged only after it was handed over, so one
+| the product failed to keep is delivered again. The Slack SDK runs the
+| socket, its reconnects and its pings; this file only hands deliveries
+| over.
 |
 */
 
@@ -17,7 +17,6 @@ package slack
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 
 	"github.com/slack-go/slack"
@@ -43,11 +42,10 @@ var ErrSocketClosed = errors.New("slack: socket closed")
 
 /*
 SocketHandler keeps one delivery: an Events API envelope, an
-interaction payload or a slash command, by kind. What it returns is
-sent back with the acknowledgement, a slash command's answer; an error
-leaves the delivery unacknowledged.
+interaction payload or a slash command, by kind. It must return at
+once; an error leaves the delivery unacknowledged.
 */
-type SocketHandler func(ctx context.Context, kind string, payload []byte) (json.RawMessage, error)
+type SocketHandler func(ctx context.Context, kind string, payload []byte) error
 
 /*
 SocketOptions open a socket: the app's own token and the bot's, over
@@ -115,14 +113,7 @@ func deliver(ctx context.Context, client *socketmode.Client, evt socketmode.Even
 		return
 	}
 
-	answer, err := handle(ctx, kind, evt.Request.Payload)
-	if err != nil {
-		return
-	}
-
-	if answer != nil {
-		_ = client.Ack(*evt.Request, answer)
-
+	if handle(ctx, kind, evt.Request.Payload) != nil {
 		return
 	}
 
