@@ -162,7 +162,7 @@ func (run *ingestRun) receive(ctx context.Context) (contracts.InboundResult, err
 		return contracts.InboundResult{}, fmt.Errorf("find message by dedupe key: %w", err)
 	}
 
-	if run.msg.Echo != nil && run.msg.Echo.MemberID != nil {
+	if run.msg.Echo != nil && (run.msg.Echo.MemberID != nil || run.msg.Echo.Business) {
 		return run.echo(ctx, conn)
 	}
 

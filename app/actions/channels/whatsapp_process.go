@@ -5,7 +5,8 @@
 |
 | A kept change is processed by a job, one change of a customer at a
 | time, so two messages land in the order they came. Its messages go to
-| the inbox and its status reports move the business's messages along:
+| the inbox, so do the business's replies typed on the WhatsApp Business
+| app, and its status reports move the business's messages along:
 | sent, delivered, read, never backwards, or failed with Meta's reason.
 | A failure is recorded, with no content, and tried again.
 |
@@ -73,8 +74,7 @@ func (w *WhatsApp) Process(ctx context.Context, workspaceID, eventID ids.UUID) e
 }
 
 /*
-handle hands the change's messages to the inbox and applies its status
-reports, on its live connection.
+handle handles the change on its live connection.
 */
 func (w *WhatsApp) handle(ctx context.Context, row models.ChannelInboundEvent) (bool, error) {
 	if row.ChannelConnectionID == nil {
@@ -99,10 +99,29 @@ func (w *WhatsApp) handle(ctx context.Context, row models.ChannelInboundEvent) (
 		return false, nil
 	}
 
+	return w.handleChange(ctx, conn, value)
+}
+
+/*
+handleChange hands the change's messages and echoes to the inbox and
+applies its status reports.
+*/
+func (w *WhatsApp) handleChange(ctx context.Context, conn models.ChannelConnection, value wadriver.Messages) (
+	bool, error,
+) {
 	handled := false
 
 	for _, msg := range value.Messages {
 		ok, err := w.ingest(ctx, conn, value, msg)
+		if err != nil {
+			return handled, err
+		}
+
+		handled = handled || ok
+	}
+
+	for _, echo := range value.Echoes {
+		ok, err := w.echo(ctx, conn, echo)
 		if err != nil {
 			return handled, err
 		}

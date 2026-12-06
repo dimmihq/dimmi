@@ -250,12 +250,22 @@ processes it.
 func (wc *waCase) deliverWA(value map[string]any) *testkit.Response {
 	wc.T.Helper()
 
+	return wc.deliverField(wadriver.FieldMessages, value)
+}
+
+/*
+deliverField posts a signed change of the field to the shared address
+and processes it.
+*/
+func (wc *waCase) deliverField(field string, value map[string]any) *testkit.Response {
+	wc.T.Helper()
+
 	value["messaging_product"] = "whatsapp"
 	value["metadata"] = map[string]any{"display_phone_number": "15550001111", "phone_number_id": waNumber}
 	raw, _ := json.Marshal(map[string]any{
 		"object": "whatsapp_business_account",
 		"entry": []any{map[string]any{
-			"id": waAccount, "changes": []any{map[string]any{"field": "messages", "value": value}},
+			"id": waAccount, "changes": []any{map[string]any{"field": field, "value": value}},
 		}},
 	})
 
