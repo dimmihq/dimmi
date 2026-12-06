@@ -242,7 +242,9 @@ func (a *PendingInstallations) Targets(ctx context.Context, principal *appauth.P
 Attach makes the pending installation the workspace's installation,
 announced to every feature as an install started inside the app would
 be, and returns it. The approver's own token, when the provider issued
-one, becomes the member's grant on it. It attaches once.
+one, becomes the member's grant on it only when the member's verified
+email is the approver's. It attaches once: a failed attach leaves the
+grant waiting, or, refused for good, gives it back to the provider.
 */
 func (a *PendingInstallations) Attach(ctx context.Context, m authz.Membership, provider, token string,
 ) (ids.UUID, error) {
@@ -264,7 +266,7 @@ func (a *PendingInstallations) Attach(ctx context.Context, m authz.Membership, p
 		return ids.Nil(), exceptions.ErrIntegrationAccountTaken
 	}
 
-	if err := a.claim(ctx, token); err != nil {
+	if err := a.lock(ctx, token); err != nil {
 		return ids.Nil(), err
 	}
 
@@ -273,28 +275,59 @@ func (a *PendingInstallations) Attach(ctx context.Context, m authz.Membership, p
 		payload: oauthclient.Payload{"features": strings.Join(a.Registry.FeatureNames(provider, nil), ",")},
 	})
 	if err != nil {
+		a.failed(ctx, token, record, err)
+
 		return ids.Nil(), err
 	}
 
-	if err := a.link(ctx, m, id, record.Grant); err != nil {
-		return ids.Nil(), err
-	}
+	a.link(ctx, m, id, record)
+	a.spend(ctx, token)
 
 	return id, nil
 }
 
 /*
-link keeps the approver's own token as the member's grant on the
-installation, when the provider issued one.
+failed settles an attach that did not go through. The account held
+elsewhere and a passing fault leave the grant waiting for another try;
+the grant is the provider's to keep then, since the provider hands the
+same app token to every install of the account. Any other refusal is
+final: the grant goes back to the provider and stops waiting.
 */
-func (a *PendingInstallations) link(ctx context.Context, m authz.Membership, id ids.UUID,
-	grant oauthclient.Grant,
-) error {
-	if grant.UserAccess == nil || grant.UserID == "" {
-		return nil
+func (a *PendingInstallations) failed(ctx context.Context, token string, record pending, err error) {
+	if fault.CodeOf(err) == "" || errors.Is(err, exceptions.ErrIntegrationAccountTaken) {
+		a.unlock(ctx, token)
+
+		return
 	}
 
-	return a.inWorkspace(ctx, m.Workspace.ID, func(ctx context.Context, q *models.Queries, _ *database.Tx) error {
+	a.revokeQuietly(ctx, record.Provider, value(record.Grant.Access))
+	a.revokeQuietly(ctx, record.Provider, value(record.Grant.UserAccess))
+	a.spend(ctx, token)
+}
+
+/*
+errNotApprover is the member attaching not being, by verified email,
+the person who approved the install at the provider.
+*/
+var errNotApprover = errors.New("member is not the approver")
+
+/*
+link keeps the approver's own token as the member's grant on the
+installation, when the provider issued one and the member's verified
+email is the approver's. Otherwise the token goes back to the provider.
+The installation stands either way.
+*/
+func (a *PendingInstallations) link(ctx context.Context, m authz.Membership, id ids.UUID, record pending) {
+	grant := record.Grant
+	if grant.UserAccess == nil {
+		return
+	}
+
+	err := a.inWorkspace(ctx, m.Workspace.ID, func(ctx context.Context, q *models.Queries, _ *database.Tx) error {
+		if err := approvedBy(ctx, q, m, record); err != nil {
+			return err
+		}
+
 		row, err := findInstallation(ctx, q, m.Workspace.ID, id)
 		if err != nil {
 			return err
@@ -306,18 +339,60 @@ func (a *PendingInstallations) link(ctx context.Context, m authz.Membership, id 
 
 		return a.Grants.store(ctx, q, row, proof{member: m.Member.ID, grant: grant})
 	})
+	if err == nil {
+		return
+	}
+
+	if !errors.Is(err, errNotApprover) {
+		log.From(ctx).WarnContext(ctx, "link the approver of a pending installation", log.Err(err))
+	}
+
+	a.revokeQuietly(ctx, record.Provider, value(grant.UserAccess))
+}
+
+/*
+approvedBy checks the member's verified email is the one of the person
+who approved the install at the provider, [errNotApprover] otherwise.
+*/
+func approvedBy(ctx context.Context, q *models.Queries, m authz.Membership, record pending) error {
+	if record.Grant.UserID == "" || record.Approver.Email == "" {
+		return errNotApprover
+	}
+
+	approver, err := q.FindActiveMemberByVerifiedEmail(ctx, models.FindActiveMemberByVerifiedEmailParams{
+		WorkspaceID: m.Workspace.ID, Email: record.Approver.Email,
+	})
+	if errors.Is(err, database.ErrNotFound) || (err == nil && approver.ID != m.Member.ID) {
+		return errNotApprover
+	}
+
+	if err != nil {
+		return fmt.Errorf("find approver: %w", err)
+	}
+
+	return nil
+}
+
+/*
+Waiting reports whether the browser the token names has a pending
+installation of the provider still waiting.
+*/
+func (s *Services) Waiting(ctx context.Context, provider, token string) bool {
+	_, err := s.load(ctx, provider, token)
+
+	return err == nil
 }
 
 /*
 load opens the pending installation of the provider for the browser the
 token names.
 */
-func (a *PendingInstallations) load(ctx context.Context, provider, token string) (pending, error) {
+func (s *Services) load(ctx context.Context, provider, token string) (pending, error) {
 	if token == "" {
 		return pending{}, exceptions.ErrIntegrationPendingMissing
 	}
 
-	sealed, err := a.Cache.Get(ctx, pendingCacheKey(token))
+	sealed, err := s.Cache.Get(ctx, pendingCacheKey(token))
 	if errors.Is(err, cache.ErrMiss) {
 		return pending{}, exceptions.ErrIntegrationPendingMissing
 	}
@@ -326,12 +401,12 @@ func (a *PendingInstallations) load(ctx context.Context, provider, token string)
 		return pending{}, fmt.Errorf("load pending installation: %w", err)
 	}
 
-	record, err := encryption.Open[pending](ctx, a.Keys, sealed, pendingAAD(token))
+	record, err := encryption.Open[pending](ctx, s.Keys, sealed, pendingAAD(token))
 	if err != nil {
 		return pending{}, fmt.Errorf("open pending installation: %w", err)
 	}
 
-	if record.Provider != provider || !a.Clock.Now().Before(record.ExpiresAt) {
+	if record.Provider != provider || !s.Clock.Now().Before(record.ExpiresAt) {
 		return pending{}, exceptions.ErrIntegrationPendingMissing
 	}
 
@@ -339,24 +414,52 @@ func (a *PendingInstallations) load(ctx context.Context, provider, token string)
 }
 
 /*
-claim spends the pending installation, so only one of two racing
-attaches goes through, and forgets the grant.
+attachLockTTL is how long one attach holds the pending installation
+before another may try, should the first never finish.
 */
-func (a *PendingInstallations) claim(ctx context.Context, token string) error {
-	claimed, err := a.Cache.Add(ctx, pendingClaimKey(token), []byte{1}, PendingTTL)
+const attachLockTTL = time.Minute
+
+/*
+lock holds the pending installation for one attach, so only one of two
+racing attaches goes through. The grant keeps waiting until the attach
+spends it.
+*/
+func (a *PendingInstallations) lock(ctx context.Context, token string) error {
+	locked, err := a.Cache.Add(ctx, pendingClaimKey(token), []byte{1}, attachLockTTL)
 	if err != nil {
-		return fmt.Errorf("claim pending installation: %w", err)
+		return fmt.Errorf("lock pending installation: %w", err)
 	}
 
-	if !claimed {
+	if !locked {
 		return exceptions.ErrIntegrationPendingMissing
 	}
 
-	if err := a.Cache.Delete(ctx, pendingCacheKey(token)); err != nil {
-		return fmt.Errorf("forget pending installation: %w", err)
+	return nil
+}
+
+/*
+unlock lets the next attach try the pending installation.
+*/
+func (a *PendingInstallations) unlock(ctx context.Context, token string) {
+	if err := a.Cache.Delete(context.WithoutCancel(ctx), pendingClaimKey(token)); err != nil {
+		log.From(ctx).WarnContext(ctx, "unlock pending installation", log.Err(err))
+	}
+}
+
+/*
+spend ends the pending installation: the lock stays for as long as the
+grant could have waited, then the grant is forgotten.
+*/
+func (a *PendingInstallations) spend(ctx context.Context, token string) {
+	ctx = context.WithoutCancel(ctx)
+
+	if err := a.Cache.Set(ctx, pendingClaimKey(token), []byte{1}, PendingTTL); err != nil {
+		log.From(ctx).WarnContext(ctx, "keep pending installation spent", log.Err(err))
 	}
 
-	return nil
+	if err := a.Cache.Delete(ctx, pendingCacheKey(token)); err != nil {
+		log.From(ctx).WarnContext(ctx, "forget pending installation", log.Err(err))
+	}
 }
 
 /*
