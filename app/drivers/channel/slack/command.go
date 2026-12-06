@@ -208,12 +208,48 @@ type Choice struct {
 }
 
 /*
-OpenTicketForm opens the form that makes a ticket.
+OpenTicketLoading opens the ticket form as a placeholder while its
+choices load, returning the view to fill in. Slack keeps a command's
+trigger only 3 seconds, so the form opens before anything is looked up.
 */
-func (a *API) OpenTicketForm(ctx context.Context, triggerID string, f TicketForm) error {
-	_, err := a.client.OpenViewContext(ctx, triggerID, ticketForm(f))
+func (a *API) OpenTicketLoading(ctx context.Context, triggerID string) (string, error) {
+	view, err := a.client.OpenViewContext(ctx, triggerID, ticketNotice("Loading the form…"))
+	if err != nil {
+		return "", MapError("views.open", err)
+	}
 
-	return MapError("views.open", err)
+	return view.ID, nil
+}
+
+/*
+FillTicketForm turns the placeholder into the form that makes a ticket.
+*/
+func (a *API) FillTicketForm(ctx context.Context, viewID string, f TicketForm) error {
+	_, err := a.client.UpdateViewContext(ctx, ticketForm(f), "", "", viewID)
+
+	return MapError("views.update", err)
+}
+
+/*
+TicketNotice turns the placeholder into a message, for when the form
+cannot be offered.
+*/
+func (a *API) TicketNotice(ctx context.Context, viewID, text string) error {
+	_, err := a.client.UpdateViewContext(ctx, ticketNotice(text), "", "", viewID)
+
+	return MapError("views.update", err)
+}
+
+/*
+ticketNotice is the ticket form's window holding only a message.
+*/
+func ticketNotice(text string) slack.ModalViewRequest {
+	return slack.ModalViewRequest{
+		Type: slack.VTModal, Title: label("New ticket"), Close: label("Close"),
+		Blocks: slack.Blocks{BlockSet: []slack.Block{
+			slack.NewSectionBlock(slack.NewTextBlockObject(slack.MarkdownType, text, false, false), nil, nil),
+		}},
+	}
 }
 
 /*
