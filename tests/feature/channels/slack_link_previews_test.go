@@ -61,15 +61,13 @@ func TestSlackLinkPreviews(t *testing.T) {
 		assert.NotContains(t, calls[0].Body, "rich_text")
 	})
 
-	t.Run("a link being written gets a card for a linked teammate", func(t *testing.T) {
+	t.Run("a link still being written gets no card, since its channel is unknown", func(t *testing.T) {
 		t.Parallel()
 		sc, link := previewed(t)
 
-		sc.deliver(linkShared(teamRoom, "U0TEAMMATE", slackdriver.UnfurlFromComposer, link))
-		calls := sc.slack.called("chat.unfurl")
-		require.Len(t, calls, 1)
-		assert.Contains(t, calls[0].Body, `"unfurl_id":"U0UNFURL.abc"`)
-		assert.Contains(t, calls[0].Body, `"source":"composer"`)
+		sc.deliver(linkShared("COMPOSER", "U0TEAMMATE", slackdriver.UnfurlFromComposer, link))
+
+		assert.Empty(t, sc.slack.called("chat.unfurl"))
 	})
 
 	t.Run("a colleague not linked to a teammate gets no card", func(t *testing.T) {

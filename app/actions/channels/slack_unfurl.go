@@ -12,7 +12,9 @@
 | Connect channel, a customer room, a direct message, an unlinked
 | colleague, gets no preview, so no customer's data ever leaves the
 | team. A link names a thing of the workspace connected to that Slack,
-| or nothing is shown.
+| or nothing is shown. A link still being written gets nothing: Slack
+| does not say where it will be sent, so the card waits for the message
+| to be posted.
 |
 */
 
@@ -48,7 +50,7 @@ onLinkShared previews the dimmi links of a message in an internal room.
 */
 func (s *Slack) onLinkShared(ctx context.Context, ev SlackEvent) (bool, error) {
 	e := ev.Event
-	if len(e.Links) == 0 {
+	if len(e.Links) == 0 || e.Source == slackdriver.UnfurlFromComposer {
 		return false, nil
 	}
 
@@ -125,12 +127,7 @@ func (s *Slack) unfurl(ctx context.Context, ev SlackEvent, cards map[string]slac
 		return err
 	}
 
-	u := slackdriver.Unfurl{Cards: cards}
-	if ev.Event.Source == slackdriver.UnfurlFromComposer {
-		u.UnfurlID, u.Source = ev.Event.UnfurlID, ev.Event.Source
-	} else {
-		u.Channel, u.TS = ev.Event.ChannelID(), ev.Event.MessageTS
-	}
+	u := slackdriver.Unfurl{Cards: cards, Channel: ev.Event.ChannelID(), TS: ev.Event.MessageTS}
 
 	err = api.Unfurl(ctx, u)
 	if errors.Is(err, contracts.ErrPermanent) {
