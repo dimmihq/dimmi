@@ -8,8 +8,8 @@ import { RiSlackFill } from "@remixicon/react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 
+import { SlackChannelComboBox } from "@/components/application/slack-channel-combobox/slack-channel-combobox";
 import { AlertDialog } from "@/components/base/modal/modal";
-import { Select, SelectItem } from "@/components/base/select/select";
 import { Textarea } from "@/components/base/textarea/textarea";
 import { toast } from "@/components/base/toast/toast";
 import type { Conversation } from "@/lib/api/inbox";
@@ -29,7 +29,7 @@ export function DiscussDialog({
   onOpenChange: (open: boolean) => void;
 }) {
   const client = useQueryClient();
-  const { data: rooms = [] } = useQuery(slackDiscussionRoomsQuery(workspace));
+  const { data: rooms = [], isPending } = useQuery(slackDiscussionRoomsQuery(workspace));
   const [room, setRoom] = useState<string | null>(null);
   const [message, setMessage] = useState("");
   const [failure, setFailure] = useState<string | null>(null);
@@ -82,18 +82,7 @@ export function DiscussDialog({
       onConfirm={start}
     >
       <div className="flex flex-col gap-4">
-        <Select
-          label="Channel"
-          placeholder="Pick a channel"
-          selectedKey={picked}
-          onSelectionChange={(next) => setRoom(next === null ? null : String(next))}
-        >
-          {rooms.map((r) => (
-            <SelectItem key={r.id} id={r.id} textValue={r.name}>
-              {r.name}
-            </SelectItem>
-          ))}
-        </Select>
+        <SlackChannelComboBox label="Channel" channels={rooms} loading={isPending} value={picked} onChange={setRoom} />
         <Textarea
           label="Message"
           placeholder="What should the team look at? (optional)"

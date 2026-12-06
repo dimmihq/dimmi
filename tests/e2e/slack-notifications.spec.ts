@@ -157,10 +157,10 @@ it.describe("Slack notifications", () => {
 
     await section.getByRole("button", { name: "Add channel" }).click();
     const dialog = page.getByRole("dialog", { name: "Post to a Slack channel" });
-    await dialog.getByRole("button", { name: /Channel/ }).click();
-    await page.getByRole("option", { name: "#leads (private)" }).click();
-    await dialog.getByText("Customer replies", { exact: true }).click();
-    await dialog.getByText(/^Morning standup/).click();
+    await dialog.getByRole("combobox", { name: "Channel" }).fill("lea");
+    await page.getByRole("option", { name: "leads" }).click();
+    await dialog.getByRole("switch", { name: "Customer replies" }).click();
+    await dialog.getByRole("switch", { name: "Morning standup" }).click();
     await dialog.getByRole("button", { name: "Add channel" }).click();
     await expect(dialog).toBeHidden();
 
@@ -175,7 +175,7 @@ it.describe("Slack notifications", () => {
       show_previews: true,
     });
     await expect(
-      section.getByText("New conversations · Customer replies · Handed over by the agent · Morning standup"),
+      section.getByText("New conversations · Customer replies · Agent handovers · Morning standup"),
     ).toBeVisible();
 
     await section.getByRole("button", { name: "Test #alerts" }).click();

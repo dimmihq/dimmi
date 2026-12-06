@@ -10,12 +10,12 @@ import type {
   NotificationDestination,
 } from "@/lib/api/notification-destinations";
 
-export const destinationTriggers: { id: string; label: string }[] = [
-  { id: "new_conversation", label: "New conversations" },
-  { id: "customer_replied", label: "Customer replies" },
-  { id: "conversation_assigned", label: "Conversations assigned" },
-  { id: "ai_handoff_requested", label: "Handed over by the agent" },
-  { id: "snooze_expired", label: "Snoozes ending" },
+export const destinationTriggers: { id: string; label: string; detail: string }[] = [
+  { id: "new_conversation", label: "New conversations", detail: "A customer writes in for the first time." },
+  { id: "customer_replied", label: "Customer replies", detail: "A customer answers in a conversation." },
+  { id: "conversation_assigned", label: "Assignments", detail: "A conversation gets a new owner." },
+  { id: "ai_handoff_requested", label: "Agent handovers", detail: "The agent passes a conversation to the team." },
+  { id: "snooze_expired", label: "Snoozes ending", detail: "A snoozed conversation comes back." },
 ];
 
 export const destinationDigests: { id: DestinationDigest; label: string; detail: string }[] = [
