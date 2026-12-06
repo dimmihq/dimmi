@@ -158,7 +158,8 @@ func roomOf(ctx context.Context, q *models.Queries, in ChangeRoomInput) (models.
 
 /*
 triggerFor is the trigger the room ends with: off whenever the room is
-internal, the asked one otherwise.
+internal, the asked one otherwise, and back to letting the model decide
+when an internal room starts serving customers without asking for one.
 */
 func triggerFor(current models.ChannelRoom, in ChangeRoomInput) *string {
 	mode := current.Mode
@@ -170,6 +171,12 @@ func triggerFor(current models.ChannelRoom, in ChangeRoomInput) *string {
 		off := string(enums.RoomTriggerOff)
 
 		return &off
+	}
+
+	if in.Trigger == nil && current.Mode == string(enums.RoomModeInternal) {
+		auto := string(enums.RoomTriggerAuthorWindow)
+
+		return &auto
 	}
 
 	return in.Trigger

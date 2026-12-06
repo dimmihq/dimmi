@@ -3,7 +3,6 @@ package channels_test
 import (
 	"context"
 	"encoding/json"
-	"errors"
 	"io"
 	"strings"
 	"testing"
@@ -25,22 +24,6 @@ import (
 )
 
 /*
-classifier answers every message with one verdict, standing in for the
-request classifier, which calls a language model.
-*/
-type classifier struct {
-	verdict channels.RequestVerdict
-	err     error
-}
-
-/*
-Classify returns the verdict.
-*/
-func (c classifier) Classify(context.Context, channels.ClassifyInput) (channels.RequestVerdict, error) {
-	return c.verdict, c.err
-}
-
-/*
 grants hands out a teammate's own Slack token, standing in for the
 integrations' token service.
 */
@@ -58,36 +41,6 @@ UserToken returns the teammate's own token.
 */
 func (grants) UserToken(context.Context, ids.UUID, ids.UUID, ids.UUID) (channels.UserGrant, bool, error) {
 	return channels.UserGrant{Token: "xoxp-" + "fixture", UserID: "U0TEAMMATE"}, true, nil
-}
-
-func TestSlackRequestDetection(t *testing.T) {
-	t.Parallel()
-
-	cases := []struct {
-		name    string
-		verdict channels.RequestVerdict
-		err     error
-		want    int
-	}{
-		{"a confident request opens a conversation", channels.RequestVerdict{Kind: "request", Confidence: 0.9}, nil, 1},
-		{"an unsure request opens nothing", channels.RequestVerdict{Kind: "request", Confidence: 0.5}, nil, 0},
-		{"chatter opens nothing", channels.RequestVerdict{Kind: "chatter", Confidence: 0.9}, nil, 0},
-		{"a follow-up joins the author's conversation", channels.RequestVerdict{Kind: "followup"}, nil, 1},
-		{"a failing classifier groups by author", channels.RequestVerdict{}, errors.New("timeout"), 1},
-	}
-
-	for _, c := range cases {
-		t.Run(c.name, func(t *testing.T) {
-			t.Parallel()
-			sc := connectedCase(t)
-			sc.setRoom(supportRoom, "shared", "ai")
-			sc.App.Actions.Slack.Channel.Classifier = classifier{verdict: c.verdict, err: c.err}
-
-			sc.deliver(message(supportRoom, "U0CUSTOMER", rootTS, "The export fails"))
-
-			assert.Len(t, sc.conversations(), c.want)
-		})
-	}
 }
 
 func TestSlackFiles(t *testing.T) {

@@ -13237,6 +13237,71 @@
         ],
         "type": "object"
       },
+      "CollectionPendingIntegrationWorkspace": {
+        "additionalProperties": false,
+        "properties": {
+          "data": {
+            "description": "The items of this page, as a list; empty when nothing matches.",
+            "items": {
+              "$ref": "#/components/schemas/PendingIntegrationWorkspace"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "links": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Addresses of related pages by name, such as next; left out when there are none.",
+            "type": "object"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/CollectionPendingIntegrationWorkspaceMetaStruct"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ],
+        "type": "object"
+      },
+      "CollectionPendingIntegrationWorkspaceMetaStruct": {
+        "additionalProperties": false,
+        "properties": {
+          "next_cursor": {
+            "description": "Send it as cursor to read the next page; null on the last page.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "per_page": {
+            "description": "How many items a page holds at most, such as 25.",
+            "format": "int64",
+            "type": "integer"
+          },
+          "prev_cursor": {
+            "description": "Send it as cursor to read the page before; null on the first page.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "total": {
+            "description": "How many items match in all; left out when the list does not count them.",
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "next_cursor",
+          "prev_cursor",
+          "per_page"
+        ],
+        "type": "object"
+      },
       "CollectionPermission": {
         "additionalProperties": false,
         "properties": {
@@ -14373,6 +14438,136 @@
         "type": "object"
       },
       "CollectionSessionMetaStruct": {
+        "additionalProperties": false,
+        "properties": {
+          "next_cursor": {
+            "description": "Send it as cursor to read the next page; null on the last page.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "per_page": {
+            "description": "How many items a page holds at most, such as 25.",
+            "format": "int64",
+            "type": "integer"
+          },
+          "prev_cursor": {
+            "description": "Send it as cursor to read the page before; null on the first page.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "total": {
+            "description": "How many items match in all; left out when the list does not count them.",
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "next_cursor",
+          "prev_cursor",
+          "per_page"
+        ],
+        "type": "object"
+      },
+      "CollectionSlackDiscussion": {
+        "additionalProperties": false,
+        "properties": {
+          "data": {
+            "description": "The items of this page, as a list; empty when nothing matches.",
+            "items": {
+              "$ref": "#/components/schemas/SlackDiscussion"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "links": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Addresses of related pages by name, such as next; left out when there are none.",
+            "type": "object"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/CollectionSlackDiscussionMetaStruct"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ],
+        "type": "object"
+      },
+      "CollectionSlackDiscussionMetaStruct": {
+        "additionalProperties": false,
+        "properties": {
+          "next_cursor": {
+            "description": "Send it as cursor to read the next page; null on the last page.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "per_page": {
+            "description": "How many items a page holds at most, such as 25.",
+            "format": "int64",
+            "type": "integer"
+          },
+          "prev_cursor": {
+            "description": "Send it as cursor to read the page before; null on the first page.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "total": {
+            "description": "How many items match in all; left out when the list does not count them.",
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "next_cursor",
+          "prev_cursor",
+          "per_page"
+        ],
+        "type": "object"
+      },
+      "CollectionSlackDiscussionRoom": {
+        "additionalProperties": false,
+        "properties": {
+          "data": {
+            "description": "The items of this page, as a list; empty when nothing matches.",
+            "items": {
+              "$ref": "#/components/schemas/SlackDiscussionRoom"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "links": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Addresses of related pages by name, such as next; left out when there are none.",
+            "type": "object"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/CollectionSlackDiscussionRoomMetaStruct"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ],
+        "type": "object"
+      },
+      "CollectionSlackDiscussionRoomMetaStruct": {
         "additionalProperties": false,
         "properties": {
           "next_cursor": {
@@ -29583,6 +29778,43 @@
         ],
         "type": "object"
       },
+      "OperatorSlackChannel": {
+        "additionalProperties": false,
+        "properties": {
+          "channel_id": {
+            "description": "Slack's own id of the public channel where Operator answers, such as C0123ABCDEF.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "channel_name": {
+            "description": "Name of the channel in Slack, without the #.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "integration_id": {
+            "description": "Id of the Slack installation the channel is on.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "object": {
+            "description": "The kind of record this is, the same for every record of its kind, such as article.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "object",
+          "integration_id",
+          "channel_id",
+          "channel_name"
+        ],
+        "type": "object"
+      },
       "OperatorSuggestionOutcome": {
         "additionalProperties": false,
         "properties": {
@@ -30230,6 +30462,78 @@
         "required": [
           "data",
           "total_estimate"
+        ],
+        "type": "object"
+      },
+      "PendingIntegration": {
+        "additionalProperties": false,
+        "properties": {
+          "account_name": {
+            "description": "The installed account's name at the tool, such as the Slack workspace's name.",
+            "type": "string"
+          },
+          "email": {
+            "description": "The approver's email at the tool; empty when the tool did not share it.",
+            "type": "string"
+          },
+          "expires_at": {
+            "description": "When the pending install stops waiting and must be started again.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "name": {
+            "description": "The approver's name at the tool; empty when the tool did not share it.",
+            "type": "string"
+          },
+          "object": {
+            "description": "The kind of record this is, the same for every record of its kind, such as article.",
+            "type": "string"
+          },
+          "provider": {
+            "description": "The tool installed, such as slack.",
+            "type": "string"
+          },
+          "taken": {
+            "description": "Whether a dimmi workspace already holds this account.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "object",
+          "provider",
+          "account_name",
+          "name",
+          "email",
+          "taken",
+          "expires_at"
+        ],
+        "type": "object"
+      },
+      "PendingIntegrationWorkspace": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "description": "The id of this record. Send it wherever an endpoint asks for this record; never use its name or title in its place.",
+            "type": "string"
+          },
+          "name": {
+            "description": "The workspace's name.",
+            "type": "string"
+          },
+          "object": {
+            "description": "The kind of record this is, the same for every record of its kind, such as article.",
+            "type": "string"
+          },
+          "slug": {
+            "description": "The workspace's short name in dashboard addresses.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "object",
+          "name",
+          "slug"
         ],
         "type": "object"
       },
@@ -34354,6 +34658,18 @@
         ],
         "type": "object"
       },
+      "ResourceOperatorSlackChannel": {
+        "additionalProperties": false,
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/OperatorSlackChannel"
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "type": "object"
+      },
       "ResourceOperatorSuggestionOutcome": {
         "additionalProperties": false,
         "properties": {
@@ -34407,6 +34723,18 @@
         "properties": {
           "data": {
             "$ref": "#/components/schemas/PasswordChange"
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "type": "object"
+      },
+      "ResourcePendingIntegration": {
+        "additionalProperties": false,
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/PendingIntegration"
           }
         },
         "required": [
@@ -34743,6 +35071,18 @@
         "properties": {
           "data": {
             "$ref": "#/components/schemas/SlackChannel"
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "type": "object"
+      },
+      "ResourceSlackDiscussion": {
+        "additionalProperties": false,
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/SlackDiscussion"
           }
         },
         "required": [
@@ -38834,6 +39174,73 @@
         ],
         "type": "object"
       },
+      "SlackDiscussion": {
+        "additionalProperties": false,
+        "properties": {
+          "channel_name": {
+            "description": "The Slack channel's name, such as #billing.",
+            "type": "string"
+          },
+          "external_channel": {
+            "description": "Slack's own id of the channel, such as C0123ABCD.",
+            "type": "string"
+          },
+          "object": {
+            "description": "The kind of record this is, the same for every record of its kind, such as article.",
+            "type": "string"
+          },
+          "started_at": {
+            "description": "When the discussion started.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "url": {
+            "description": "Address of the discussion's thread in Slack.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "object",
+          "channel_name",
+          "external_channel",
+          "url",
+          "started_at"
+        ],
+        "type": "object"
+      },
+      "SlackDiscussionRoom": {
+        "additionalProperties": false,
+        "properties": {
+          "channel_id": {
+            "description": "Id of the Slack connection the channel belongs to, such as chn_....",
+            "type": "string"
+          },
+          "external_id": {
+            "description": "Slack's own id of the channel, such as C0123ABCD.",
+            "type": "string"
+          },
+          "id": {
+            "description": "The id of this record. Send it wherever an endpoint asks for this record; never use its name or title in its place.",
+            "type": "string"
+          },
+          "name": {
+            "description": "The Slack channel's name.",
+            "type": "string"
+          },
+          "object": {
+            "description": "The kind of record this is, the same for every record of its kind, such as article.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "object",
+          "channel_id",
+          "external_id",
+          "name"
+        ],
+        "type": "object"
+      },
       "SlackPostable": {
         "additionalProperties": false,
         "properties": {
@@ -39028,6 +39435,12 @@
             "minimum": 0,
             "type": "integer"
           },
+          "auto_reply_message": {
+            "description": "What the automatic reply says, 1 to 1000 characters, such as Thanks, we have seen this and will reply soon.",
+            "maxLength": 1000,
+            "minLength": 1,
+            "type": "string"
+          },
           "request_sensitivity": {
             "description": "How readily a message counts as a request: conservative needs more confidence, aggressive accepts less.",
             "enum": [
@@ -39048,6 +39461,10 @@
       "SlackSetup": {
         "additionalProperties": false,
         "properties": {
+          "commands_url": {
+            "description": "dimmi's address Slack sends the /dimmi slash command to.",
+            "type": "string"
+          },
           "complete": {
             "description": "True once the connection is active, so its Slack app needs no more setting up.",
             "type": "boolean"
@@ -39075,7 +39492,8 @@
           "manifest",
           "create_app_url",
           "request_url",
-          "interactions_url"
+          "interactions_url",
+          "commands_url"
         ],
         "type": "object"
       },
@@ -39607,6 +40025,25 @@
           "state",
           "url",
           "expires_at"
+        ],
+        "type": "object"
+      },
+      "StartSlackDiscussionRequestBody": {
+        "additionalProperties": false,
+        "properties": {
+          "message": {
+            "description": "Words to open the discussion with, posted in the thread under your name and kept as your note. Optional.",
+            "maxLength": 4000,
+            "type": "string"
+          },
+          "room_id": {
+            "description": "Id of the internal Slack channel, such as chr_..., from the list of channels a discussion can start in.",
+            "maxLength": 64,
+            "type": "string"
+          }
+        },
+        "required": [
+          "room_id"
         ],
         "type": "object"
       },
@@ -41364,6 +41801,10 @@
           "signing_secret": {
             "description": "The app's signing secret, needed with webhook.",
             "type": "string"
+          },
+          "workflow_steps": {
+            "description": "true adds a Workflow Builder step that opens a conversation to the manifest. Slack allows it only in apps nobody outside the organization installs, on paid plans.",
+            "type": "boolean"
           }
         },
         "type": "object"
@@ -46664,6 +47105,26 @@
             "type": "boolean"
           }
         },
+        "type": "object"
+      },
+      "UpdateOperatorSlackChannelRequestBody": {
+        "additionalProperties": false,
+        "properties": {
+          "channel_id": {
+            "description": "Slack's own id of a public channel, such as C0123ABCDEF. Find it with GET /integrations/{integration}/slack-channels.",
+            "maxLength": 100,
+            "type": "string"
+          },
+          "integration_id": {
+            "description": "Id of the Slack installation the channel is on.",
+            "maxLength": 64,
+            "type": "string"
+          }
+        },
+        "required": [
+          "integration_id",
+          "channel_id"
+        ],
         "type": "object"
       },
       "UpdatePasswordResetRequestBody": {
@@ -57235,6 +57696,39 @@
         "x-internal": true
       }
     },
+    "/channels/slack/discussion-rooms": {
+      "get": {
+        "description": "Lists the internal Slack channels a conversation can be discussed in: channels marked internal that no other organization shares. Returns the channels with their names and Slack ids.",
+        "operationId": "channels.slack.discussion-rooms.index",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CollectionSlackDiscussionRoom"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseError"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "List the Slack channels a discussion can start in",
+        "x-abilities": [
+          "conversations:read"
+        ],
+        "x-internal": true
+      }
+    },
     "/channels/whatsapp": {
       "get": {
         "description": "Lists the WhatsApp numbers the workspace connected, with the inbox each one feeds. Returns the numbers with their display name, quality rating and inbox; tokens never come back.",
@@ -63247,6 +63741,102 @@
         "x-abilities": [
           "conversations:read"
         ]
+      }
+    },
+    "/conversations/{conversation}/slack-discussions": {
+      "get": {
+        "description": "Lists where the team discusses a conversation in Slack, oldest first. Returns the discussions with their channel, the address of their thread and when they started.",
+        "operationId": "conversations.slack-discussions.index",
+        "parameters": [
+          {
+            "description": "Id of the conversation, such as conv_01jx2m8k4t, or its number, such as 1042 for #1042. Find it with GET /conversations or GET /search.",
+            "in": "path",
+            "name": "conversation",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CollectionSlackDiscussion"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseError"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "List a conversation's Slack discussions",
+        "x-abilities": [
+          "conversations:read"
+        ],
+        "x-internal": true
+      },
+      "post": {
+        "description": "Posts a card of the conversation in an internal Slack channel and starts a thread there. Replies in the thread become internal notes; notes written in dimmi go to the thread. Returns the discussion.",
+        "operationId": "conversations.slack-discussions.store",
+        "parameters": [
+          {
+            "description": "Id of the conversation, such as conv_01jx2m8k4t, or its number, such as 1042 for #1042. Find it with GET /conversations or GET /search.",
+            "in": "path",
+            "name": "conversation",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StartSlackDiscussionRequestBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResourceSlackDiscussion"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseError"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Discuss a conversation in Slack",
+        "x-abilities": [
+          "conversations:write"
+        ],
+        "x-internal": true
       }
     },
     "/conversations/{conversation}/tags": {
@@ -70199,6 +70789,136 @@
         "x-internal": true
       }
     },
+    "/integrations/{provider}/pending": {
+      "get": {
+        "description": "Shows the install this browser started from the tool's own site, such as the Slack Marketplace, while it waits for a workspace, signed in or not: the account installed, who approved it, and whether a dimmi workspace already holds that account. Another browser, or an install that expired or was attached already, is not found. Returns the pending install.",
+        "operationId": "integrations.pending.show",
+        "parameters": [
+          {
+            "description": "The tool installed from its own site: slack.",
+            "in": "path",
+            "name": "provider",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResourcePendingIntegration"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseError"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Show the pending install",
+        "x-internal": true
+      }
+    },
+    "/integrations/{provider}/pending/attachments": {
+      "post": {
+        "description": "Makes the pending install the workspace's installation, as installing from the app would, and links the person who approved it to their account at the tool. It works once, and refuses an account another workspace already holds. Returns the installation.",
+        "operationId": "integrations.pending.attachments.store",
+        "parameters": [
+          {
+            "description": "The tool installed from its own site: slack.",
+            "in": "path",
+            "name": "provider",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResourceIntegration"
+                }
+              }
+            },
+            "description": "OK",
+            "headers": {
+              "Set-Cookie": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseError"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Attach a pending install",
+        "x-internal": true
+      }
+    },
+    "/integrations/{provider}/pending/workspaces": {
+      "get": {
+        "description": "Lists the signed-in person's workspaces where they manage integrations, which the pending install can be attached to. When a workspace already holds the account, only that one is listed, if they manage integrations there. Returns the workspaces.",
+        "operationId": "integrations.pending.workspaces.index",
+        "parameters": [
+          {
+            "description": "The tool installed from its own site: slack.",
+            "in": "path",
+            "name": "provider",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CollectionPendingIntegrationWorkspace"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseError"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "List where a pending install can go",
+        "x-internal": true
+      }
+    },
     "/invitations": {
       "get": {
         "description": "Lists the workspace's invitations, newest first. Only pending ones unless filter[status] asks. Returns a page of invitations with email, role, status, expiry and send count, and next_cursor.",
@@ -74191,6 +74911,104 @@
         "summary": "Read a skill",
         "x-abilities": [
           "ai:read"
+        ],
+        "x-internal": true
+      }
+    },
+    "/operator/slack-channel": {
+      "delete": {
+        "description": "Stops Operator answering in its Slack channel. The app stays in the channel.",
+        "operationId": "operator.slack-channel.destroy",
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseError"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Clear Operator's Slack channel",
+        "x-abilities": [
+          "ai:write"
+        ],
+        "x-internal": true
+      },
+      "get": {
+        "description": "Reads the public Slack channel where Operator answers teammates without a mention. Returns the channel and the Slack installation it is on.",
+        "operationId": "operator.slack-channel.show",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResourceOperatorSlackChannel"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseError"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Get Operator's Slack channel",
+        "x-abilities": [
+          "conversations:read"
+        ],
+        "x-internal": true
+      },
+      "patch": {
+        "description": "Makes a public Slack channel Operator's and has the app join it. Private channels, channels shared with another organization and rooms customers write in are refused. Returns the channel as it now is.",
+        "operationId": "operator.slack-channel.update",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateOperatorSlackChannelRequestBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResourceOperatorSlackChannel"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseError"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Set Operator's Slack channel",
+        "x-abilities": [
+          "ai:write"
         ],
         "x-internal": true
       }

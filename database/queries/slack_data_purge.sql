@@ -240,7 +240,7 @@ WHERE workspace_id = @workspace_id AND channel_connection_id = @channel_connecti
 DELETE FROM operator_threads t
 USING operator_slack_threads s
 WHERE t.workspace_id = @workspace_id AND s.workspace_id = t.workspace_id AND s.operator_thread_id = t.id
-  AND s.channel_connection_id = @channel_connection_id;
+  AND s.channel_connection_id = @channel_connection_id::uuid;
 
 -- name: ScrubConnectionBroadcastRecipients :execrows
 -- ScrubConnectionBroadcastRecipients forgets where in Slack broadcasts

@@ -96,6 +96,8 @@ func moreNestedTextsFromUpdateBroadcast() map[string]map[string]string {
 			"settings.auto_join": "true or false: the auto-join flag stored on this room.",
 			"settings.auto_reply_after_seconds": "Seconds after a new conversation starts before the automatic " +
 				"reply is posted, from 0 to 900; 0 sends no automatic reply. Such as 60.",
+			"settings.auto_reply_message": "What the automatic reply says, 1 to 1000 characters, such as " +
+				"Thanks, we have seen this and will reply soon.",
 			"settings.request_sensitivity": "How readily a message counts as a request: conservative needs " +
 				"more confidence, aggressive accepts less.",
 			"settings.triage_channel_id": "Slack's own id of the channel where this room's new conversations " +

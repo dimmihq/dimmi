@@ -104,16 +104,18 @@ func newSlack(a *app.App, driver *slackdriver.Driver, secrets *channels.SlackSec
 	edits := &conversations.InboundEdits{DB: a.DB, Events: a.Events, Clock: a.Clock}
 	services := a.Config.Services.Slack
 
+	receiver := &conversations.ReceiveInboundMessage{
+		DB: a.DB, Events: a.Events, Clock: a.Clock, Disk: disk, DiskName: diskName, Queue: a.Queue,
+		ReopenWindow: a.Config.Channels.Email.Inbound.ReopenWindow,
+	}
+
 	return &channels.Slack{
 		DB: a.DB, Clock: a.Clock, Queue: a.Queue, Cache: a.Cache, Events: a.Events, IDs: a.IDs, Log: a.Log,
 		Driver: driver, Secrets: secrets, Edits: edits, Pleasantries: pleasantries, Router: channels.NewRouter(),
 		Config: cfg, AppURL: a.Application.Config.App.URL, Revocations: a.Actions.Integrations.ApplyRevocation,
 		Scopes: a.Actions.Integrations.Registry, Articles: a.Actions.Articles,
-		Shared: &channels.SharedApp{AppID: services.AppID, SigningSecret: services.SigningSecret},
-		Receiver: &conversations.ReceiveInboundMessage{
-			DB: a.DB, Events: a.Events, Clock: a.Clock, Disk: disk, DiskName: diskName, Queue: a.Queue,
-			ReopenWindow: a.Config.Channels.Email.Inbound.ReopenWindow,
-		},
+		Shared:   &channels.SharedApp{AppID: services.AppID, SigningSecret: services.SigningSecret},
+		Receiver: receiver, Files: receiver,
 	}, nil
 }
 

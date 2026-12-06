@@ -201,6 +201,62 @@ func (q *Queries) ListChannelRooms(ctx context.Context, arg ListChannelRoomsPara
 	return items, nil
 }
 
+const listDiscussionRooms = `-- name: ListDiscussionRooms :many
+SELECT r.id, r.workspace_id, r.channel_connection_id, r.kind, r.external_id, r.name, r.status, r.mode, r.trigger, r.agent_enabled, r.company_id, r.settings, r.is_shared_external, r.last_error, r.last_seen_event_at, r.removed_at, r.created_at, r.updated_at, r.ai_agent_id FROM channel_rooms r
+JOIN channel_connections c ON c.workspace_id = r.workspace_id AND c.id = r.channel_connection_id
+WHERE r.workspace_id = $1 AND c.type = $2 AND c.deleted_at IS NULL AND c.status <> 'disconnected'
+  AND r.status = 'active' AND r.mode = 'internal' AND NOT r.is_shared_external
+ORDER BY r.name, r.id
+`
+
+type ListDiscussionRoomsParams struct {
+	WorkspaceID ids.UUID `json:"workspace_id"`
+	Type        string   `json:"type"`
+}
+
+// ListDiscussionRooms returns the rooms the team may discuss
+// conversations in: active internal rooms of live connections of the
+// type, never one shared with another organization.
+func (q *Queries) ListDiscussionRooms(ctx context.Context, arg ListDiscussionRoomsParams) ([]ChannelRoom, error) {
+	rows, err := q.db.Query(ctx, listDiscussionRooms, arg.WorkspaceID, arg.Type)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ChannelRoom
+	for rows.Next() {
+		var i ChannelRoom
+		if err := rows.Scan(
+			&i.ID,
+			&i.WorkspaceID,
+			&i.ChannelConnectionID,
+			&i.Kind,
+			&i.ExternalID,
+			&i.Name,
+			&i.Status,
+			&i.Mode,
+			&i.Trigger,
+			&i.AgentEnabled,
+			&i.CompanyID,
+			&i.Settings,
+			&i.IsSharedExternal,
+			&i.LastError,
+			&i.LastSeenEventAt,
+			&i.RemovedAt,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+			&i.AiAgentID,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const moveChannelRoom = `-- name: MoveChannelRoom :exec
 UPDATE channel_rooms SET external_id = $1, updated_at = $2::timestamptz
 WHERE workspace_id = $3 AND channel_connection_id = $4
@@ -303,7 +359,8 @@ func (q *Queries) RenameChannelRoom(ctx context.Context, arg RenameChannelRoomPa
 
 const shareChannelRoom = `-- name: ShareChannelRoom :one
 UPDATE channel_rooms
-SET is_shared_external = $1, company_id = NULL, updated_at = $2::timestamptz
+SET is_shared_external = $1, company_id = NULL, updated_at = $2::timestamptz,
+    mode = CASE WHEN $1::boolean AND mode = 'internal' THEN 'shared' ELSE mode END
 WHERE workspace_id = $3 AND channel_connection_id = $4
   AND external_id = $5
 RETURNING id, workspace_id, channel_connection_id, kind, external_id, name, status, mode, trigger, agent_enabled, company_id, settings, is_shared_external, last_error, last_seen_event_at, removed_at, created_at, updated_at, ai_agent_id
@@ -319,7 +376,9 @@ type ShareChannelRoomParams struct {
 
 // ShareChannelRoom records whether the place is shared with another
 // organization. Any change in who it is shared with unlinks its company,
-// so a second organization never reads the first one's data.
+// so a second organization never reads the first one's data. An internal
+// room that becomes shared stops being internal: people of another
+// organization read it now.
 func (q *Queries) ShareChannelRoom(ctx context.Context, arg ShareChannelRoomParams) (ChannelRoom, error) {
 	row := q.db.QueryRow(ctx, shareChannelRoom,
 		arg.IsSharedExternal,

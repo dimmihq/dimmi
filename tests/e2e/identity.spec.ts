@@ -36,6 +36,7 @@ it.describe("identity verification", () => {
     expect(secret).toMatch(/^dmi_idsec_[A-Za-z0-9]{43}$/);
     expect(kid).toMatch(/^isk_/);
     await created.getByRole("button", { name: "Done" }).click();
+    await expect(created).toBeHidden();
 
     await expect(page.getByText(`HS256 · …${secret.slice(-4)} · Never used`)).toBeVisible();
     await expect(page.getByText(`kid: "${kid}"`)).toBeVisible();
@@ -45,6 +46,7 @@ it.describe("identity verification", () => {
     const rotated = page.getByRole("dialog", { name: "Copy your new secret" });
     await expect(rotated.getByRole("textbox", { name: "Secret" })).not.toHaveValue(secret);
     await rotated.getByRole("button", { name: "Done" }).click();
+    await expect(rotated).toBeHidden();
     await expect(page.getByText(/^Works until /)).toBeVisible();
 
     await page.getByRole("button", { name: "Revoke" }).last().click();

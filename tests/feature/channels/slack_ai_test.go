@@ -331,13 +331,13 @@ func TestSlackAgentControls(t *testing.T) {
 func TestSlackRequestModel(t *testing.T) {
 	t.Parallel()
 
-	t.Run("the workspace's model sorts chatter out and records a classify run", func(t *testing.T) {
+	t.Run("without a decision model the workspace's model sorts chatter out and records a run", func(t *testing.T) {
 		t.Parallel()
 		sc := connectedCase(t)
 		withAgent(sc).Script(fake.Step{
-			Text: `{"kind": "chatter", "confidence": 0.95}`, Usage: contracts.LLMUsage{InputTokens: 80, Reported: true},
+			Text:  `{"choice": "none", "confidence": "high"}`,
+			Usage: contracts.LLMUsage{InputTokens: 80, Reported: true},
 		})
-		sc.setRoom(supportRoom, "shared", "ai")
 
 		sc.deliver(message(supportRoom, "U0CUSTOMER", rootTS, "Haha, see you all at the offsite"))
 
@@ -363,7 +363,7 @@ func TestSlackRequestModel(t *testing.T) {
 		assert.Empty(t, llm.Sent())
 	})
 
-	t.Run("without a model the room groups by author instead", func(t *testing.T) {
+	t.Run("without a model every message opens a conversation", func(t *testing.T) {
 		t.Parallel()
 		sc := connectedCase(t)
 		sc.setRoom(supportRoom, "shared", "ai")

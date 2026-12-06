@@ -46,6 +46,7 @@ import {
   type Then,
   threadPage,
 } from "@/lib/api/inbox";
+import { slackDiscussionRoomsQuery } from "@/lib/api/slack-discussions";
 import { callerQuery } from "@/lib/api/workspace";
 import { useMutationId } from "@/lib/realtime/context";
 import { useConversationRealtime } from "@/lib/realtime/use-conversation";
@@ -57,6 +58,7 @@ import { ComposeBridge } from "./compose-bridge";
 import { ConversationMenu } from "./conversation-menu";
 import { customerName, subjectOf, toEntry, useInbox } from "./conversations";
 import { DetailsPanel } from "./customer/details-panel";
+import { DiscussDialog } from "./discuss-dialog";
 import { MergeDialog } from "./merge-dialog";
 import type { Mode } from "./modes";
 import { OperatorPanel } from "./operator-panel";
@@ -308,6 +310,7 @@ export function ConversationView({
   const [snoozing, setSnoozing] = useState(false);
   const [assigning, setAssigning] = useState(false);
   const [merging, setMerging] = useState(false);
+  const [discussing, setDiscussing] = useState(false);
   const toggleRef = useRef<() => void>(() => undefined);
   const settings = useThreadSettings(workspace);
   const { toggleEvents } = settings;
@@ -318,6 +321,7 @@ export function ConversationView({
       openSnooze: () => setSnoozing(true),
       openAssign: () => setAssigning(true),
       openMerge: () => setMerging(true),
+      openDiscuss: () => setDiscussing(true),
       openTicket: () => showTicket("convert"),
       toggleDetails: () => toggleRef.current(),
       toggleEvents,
@@ -325,7 +329,8 @@ export function ConversationView({
     [toggleEvents, showTicket],
   );
   const canTrash = useCanTrash(workspace);
-  const walk = useWalk(view, workspace, conversation, caze, panels, canTrash);
+  const { data: discussionRooms = [] } = useQuery(slackDiscussionRoomsQuery(workspace));
+  const walk = useWalk(view, workspace, conversation, caze, panels, canTrash, discussionRooms.length > 0);
   const timeline = useTimeline(workspace, conversation);
   const customer = customerName(conversation.contact);
   const contactZone = conversation.contact.timezone ?? null;
@@ -436,6 +441,12 @@ export function ConversationView({
         conversation={conversation}
         isOpen={merging}
         onOpenChange={setMerging}
+      />
+      <DiscussDialog
+        workspace={workspace}
+        conversation={conversation}
+        isOpen={discussing}
+        onOpenChange={setDiscussing}
       />
       {original ? (
         <OriginalMessage

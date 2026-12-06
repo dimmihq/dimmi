@@ -160,7 +160,7 @@ const deleteConnectionOperatorThreads = `-- name: DeleteConnectionOperatorThread
 DELETE FROM operator_threads t
 USING operator_slack_threads s
 WHERE t.workspace_id = $1 AND s.workspace_id = t.workspace_id AND s.operator_thread_id = t.id
-  AND s.channel_connection_id = $2
+  AND s.channel_connection_id = $2::uuid
 `
 
 type DeleteConnectionOperatorThreadsParams struct {

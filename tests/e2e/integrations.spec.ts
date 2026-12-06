@@ -139,12 +139,10 @@ it.describe("Integrations", () => {
 
     await page.getByRole("button", { name: "Settings for #acme-support" }).click();
     const dialog = page.getByRole("dialog", { name: "#acme-support" });
-    await dialog.getByRole("button", { name: /Open a conversation for/ }).click();
-    await page.getByRole("option", { name: "Requests the AI spots" }).click();
-    await expect(page.getByRole("listbox")).toBeHidden();
-    await dialog.getByRole("button", { name: /The agent/ }).click();
-    await page.getByRole("option", { name: "Draft for review" }).click();
-    await expect(page.getByRole("listbox")).toBeHidden();
+    await expect(dialog.getByRole("radio", { name: /Shared with a customer/ })).toBeChecked();
+    await dialog.getByRole("radio", { name: /Draft for review/ }).click({ force: true });
+    await expect(dialog.getByRole("radio", { name: /Draft for review/ })).toBeChecked();
+    await expect(dialog.getByRole("combobox", { name: "Post new conversations to" })).toHaveValue("Nowhere");
     await dialog.getByRole("switch", { name: "Automatic reply" }).focus();
     await page.keyboard.press("Space");
     await expect(dialog.getByRole("switch", { name: "Automatic reply" })).toBeChecked();
@@ -152,10 +150,9 @@ it.describe("Integrations", () => {
 
     await expect(page.getByText("#acme-support saved.")).toBeVisible();
     expect(sent.find((call) => call.method === "PATCH")?.body).toEqual({
-      trigger: "ai",
       settings: { agent_mode: "draft", auto_reply_after_seconds: 300 },
     });
-    await expect(page.getByText("Shared with a customer · Requests the AI spots")).toBeVisible();
+    await expect(page.getByText("Shared with a customer · Draft for review")).toBeVisible();
 
     // The channel's dialog covers the page until it has closed, and the
     // toasts may still sit over the button, so it is pressed by keyboard.

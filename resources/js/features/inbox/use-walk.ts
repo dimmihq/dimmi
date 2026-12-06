@@ -51,11 +51,13 @@ export function useWalk(
     openSnooze: () => void;
     openAssign: () => void;
     openMerge: () => void;
+    openDiscuss: () => void;
     openTicket: () => void;
     toggleDetails: () => void;
     toggleEvents: () => void;
   },
   canTrash = false,
+  canDiscuss = false,
 ) {
   const client = useQueryClient();
   const navigate = useNavigate();
@@ -115,6 +117,8 @@ export function useWalk(
       aiOff: conversation.ai_state === "handed_off",
       toggleAI: () => caze.setAI(conversation.ai_state === "handed_off"),
       merge: panels.openMerge,
+      canDiscuss,
+      discuss: panels.openDiscuss,
       ticket: panels.openTicket,
       next: () => open(next),
       previous: () => open(previous),
@@ -132,6 +136,7 @@ export function useWalk(
     view,
     panels,
     canTrash,
+    canDiscuss,
   ]);
 
   useConversationMoves(moves);

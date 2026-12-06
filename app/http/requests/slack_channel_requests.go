@@ -4,8 +4,8 @@
 |--------------------------------------------------------------------------
 |
 | Connecting a workspace's own Slack app: its name, its inbox, how it
-| receives, and its secrets when they are already at hand, or later on
-| their own. Tokens are bounded here and checked for their shape and
+| receives, whether it offers the Workflow Builder step, and its secrets
+| when they are already at hand, or later on their own. Tokens are bounded here and checked for their shape and
 | with Slack by the action; they never come back in any answer.
 |
 */
@@ -31,6 +31,7 @@ type StoreSlackChannelRequest struct {
 		Name             string  `json:"name,omitempty"              validate:"omitempty,max=80"`
 		InboxID          *string `json:"inbox_id,omitempty"`
 		InboundTransport string  `json:"inbound_transport,omitempty" validate:"omitempty,oneof=webhook socket"`
+		WorkflowSteps    bool    `json:"workflow_steps,omitempty"`
 	}
 }
 

@@ -33,15 +33,16 @@ type slackCase struct {
 }
 
 /*
-newSlackCase boots the application with the shared Slack app.
+newSlackCase boots the application with the shared Slack app and any
+other settings.
 */
-func newSlackCase(t *testing.T) slackCase {
+func newSlackCase(t *testing.T, env ...string) slackCase {
 	t.Helper()
 
-	tc := tests.New(t, tests.WithEnv(
+	tc := tests.New(t, tests.WithEnv(append([]string{
 		"DIMMI_SERVICES__SLACK__CLIENT_ID=app-id", "DIMMI_SERVICES__SLACK__CLIENT_SECRET=app-secret",
 		"DIMMI_SERVICES__SLACK__SIGNING_SECRET=app-signing",
-	))
+	}, env...)...))
 
 	return slackCase{tc: tc, fake: tc.App.OAuthClient.Fake(), owner: tc.In(tc.Owner)}
 }

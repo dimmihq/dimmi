@@ -37,8 +37,9 @@ conversation.
 type RoomTrigger string
 
 /*
-The room triggers. Shortcut is no room setting: it names a conversation
-a person opened by hand from a message.
+The room triggers. Shortcut and workflow are no room settings: they
+name a conversation a person opened by hand from a message, or a Slack
+workflow opened with its step.
 */
 const (
 	RoomTriggerAuthorWindow RoomTrigger = "author_window"
@@ -49,6 +50,7 @@ const (
 	RoomTriggerAuto         RoomTrigger = "auto"
 	RoomTriggerOff          RoomTrigger = "off"
 	RoomTriggerShortcut     RoomTrigger = "shortcut"
+	RoomTriggerWorkflow     RoomTrigger = "workflow"
 )
 
 /*

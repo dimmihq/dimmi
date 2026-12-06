@@ -5,14 +5,14 @@
 |
 | A triage card and a discussion each open a thread that belongs to the
 | team. What a linked teammate writes there becomes a note on the
-| conversation, never seen by the customer; a message starting with >>
-| is the one way out, posted to the customer's thread as that teammate.
-| Someone who writes a note under a triage card is reminded of >> once a
-| week. Notes written in dimmi come back into every such thread, and a
-| note that came from Slack never goes back to it.
-|
-| In a channel only the team reads, pasting a dimmi conversation link
-| offers to start a discussion of it right there.
+| conversation, never seen by the customer, with the files they share; a
+| message starting with >> is the one way out, posted to the customer as
+| that teammate. In a discussion, a colleague of the team's Slack who
+| never linked an account is heard too: their message becomes a note
+| under their Slack name. Someone who writes a note under a triage card
+| is reminded of >> once a week. Notes written in dimmi come back into
+| every such thread, and a note that came from Slack never goes back to
+| it.
 |
 | Nothing a customer room's rules say applies inside these threads, and
 | nothing else in an internal room is ever stored.
@@ -26,19 +26,15 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"regexp"
 	"strings"
 	"time"
 
 	"github.com/dimmihq/dimmi/framework/database"
 	"github.com/dimmihq/dimmi/framework/ids"
-	"github.com/dimmihq/dimmi/framework/tenancy"
 
 	"github.com/dimmihq/dimmi/app/actions/conversations"
-	"github.com/dimmihq/dimmi/app/auth/authz"
 	slackdriver "github.com/dimmihq/dimmi/app/drivers/channel/slack"
 	"github.com/dimmihq/dimmi/app/enums"
-	"github.com/dimmihq/dimmi/app/exceptions"
 	"github.com/dimmihq/dimmi/app/models"
 )
 
@@ -52,10 +48,10 @@ const (
 )
 
 /*
-conversationLinkPattern finds a dimmi conversation's public id in a
-pasted link.
+echoMemory is how long a note remembers the threads it reached, so a
+retry posts it only where it has not been.
 */
-var conversationLinkPattern = regexp.MustCompile(`/d/inbox/[a-z0-9_-]+/(conv_[A-Za-z0-9]+)`)
+const echoMemory = 7 * 24 * time.Hour
 
 /*
 teamMessage reads a message in the team's own places: a thread under a
@@ -68,9 +64,11 @@ func (s *Slack) teamMessage(ctx context.Context, ev SlackEvent, room models.Chan
 ) {
 	if ev.Event.InThread() {
 		post, found, err := s.postAt(ctx, ev.Connection, ev.Event.ChannelID(), ev.Event.ThreadTS)
-		if err != nil || found {
+		if err == nil && found {
 			handled, err = s.teamThreadReply(ctx, ev, post)
+		}
 
+		if err != nil || found {
 			return handled, true, err
 		}
 	}
@@ -112,18 +110,25 @@ func (s *Slack) postAt(ctx context.Context, conn models.ChannelConnection, chann
 }
 
 /*
-teamThreadReply records a teammate's message in the team's thread: a
-note, or with >> a reply to the customer.
+teamThreadReply records a message in the team's thread: a note, or
+with >> a teammate's reply to the customer.
 */
 func (s *Slack) teamThreadReply(ctx context.Context, ev SlackEvent, post models.ChannelConversationPost) (
 	bool, error,
 ) {
+	if live, err := s.liveDiscussion(ctx, post); err != nil || !live {
+		return false, err
+	}
+
 	a, err := s.classify(ctx, ev.Connection, nil, ev.Event.User)
 	if err != nil || a.kind == authorIgnored {
 		return false, err
 	}
 
-	if a.memberID == nil {
+	text := slackdriver.ToMarkdown(ev.Event.Text, ev.Event.Blocks, s.names(ctx, ev.Connection))
+	rest, toCustomer := strings.CutPrefix(strings.TrimSpace(text), customerPrefix)
+
+	if a.memberID == nil && (toCustomer || post.Kind != "discussion" || !colleague(ev.Connection, a)) {
 		s.promptLink(ctx, ev.Connection, ev.Event, a)
 
 		return false, nil
@@ -134,11 +139,9 @@ func (s *Slack) teamThreadReply(ctx context.Context, ev SlackEvent, post models.
 		return false, ignoreMissing(err)
 	}
 
-	who := teammate{memberID: *a.memberID, name: a.memberName, userID: ev.Event.User}
-	text := slackdriver.ToMarkdown(ev.Event.Text, ev.Event.Blocks, s.names(ctx, ev.Connection))
-
-	if rest, ok := strings.CutPrefix(strings.TrimSpace(text), customerPrefix); ok {
-		reply := teamReply{conv: conv, body: strings.TrimSpace(rest), meta: fromSlack(ev.Event)}
+	if a.memberID != nil && toCustomer {
+		who := teammate{memberID: *a.memberID, name: a.memberName, userID: ev.Event.User}
+		reply := teamReply{conv: conv, body: strings.TrimSpace(rest), meta: fromSlack(ev.Event, "")}
 
 		return true, s.replyAs(ctx, who, reply)
 	}
@@ -147,22 +150,93 @@ func (s *Slack) teamThreadReply(ctx context.Context, ev SlackEvent, post models.
 		s.tip(ctx, ev, a)
 	}
 
-	return true, s.asTeammate(ctx, who, func(ctx context.Context, w *conversations.Writer) error {
-		_, _, err := w.Append(ctx, conv, conversations.NewMessage{
-			Type: string(enums.MessageTypeNote), Body: text, BodyFormat: new(string(enums.BodyFormatMarkdown)),
-			Metadata: fromSlack(ev.Event),
-		})
+	return true, s.threadNote(ctx, ev, threadNote{conv: conv, author: a, text: text})
+}
 
+/*
+threadNote is a message in the team's thread on its way to the
+conversation as a note: who wrote it and what.
+*/
+type threadNote struct {
+	conv   models.Conversation
+	author author
+	text   string
+}
+
+/*
+colleague reports whether the Slack user belongs to the team's own
+Slack, not a guest or someone from another organization.
+*/
+func colleague(conn models.ChannelConnection, a author) bool {
+	return a.user.TeamID != "" && a.user.TeamID == FactsOf(conn).TeamID && !a.user.Guest()
+}
+
+/*
+threadNote records the message as a note with its files: as the
+linked teammate, else under the colleague's Slack name.
+*/
+func (s *Slack) threadNote(ctx context.Context, ev SlackEvent, n threadNote) error {
+	conv, a, text := n.conv, n.author, n.text
+
+	shared, skipped, err := s.files(ctx, ev.Connection, ev.Event.Files)
+	if err != nil {
 		return err
+	}
+
+	if len(skipped) > 0 {
+		text = strings.TrimSpace(text + "\n\n" + strings.Join(skipped, "\n"))
+	}
+
+	var stored conversations.StoredFiles
+	if len(shared) > 0 && s.Files != nil {
+		if stored, err = s.Files.StoreFiles(ctx, conv.WorkspaceID, shared); err != nil {
+			return err
+		}
+	}
+
+	return s.DB.Transaction(ctx, func(ctx context.Context, tx *database.Tx) error {
+		w := &conversations.Writer{Q: models.New(tx), Tx: tx, Events: s.Events, Now: s.Clock.Now()}
+		name := ""
+
+		if a.memberID != nil {
+			w = w.AsMember(*a.memberID, a.memberName)
+		} else {
+			w = w.As(conversations.Actor{Type: string(enums.AuthorTypeIntegration), Name: a.user.Name})
+			name = a.user.Name
+		}
+
+		note, _, err := w.Append(ctx, conv, conversations.NewMessage{
+			Type: string(enums.MessageTypeNote), Body: text, BodyFormat: new(string(enums.BodyFormatMarkdown)),
+			Metadata: fromSlack(ev.Event, name),
+		})
+		if err != nil || len(shared) == 0 || s.Files == nil {
+			return err
+		}
+
+		return s.Files.AttachFiles(ctx, w, note, stored)
 	})
 }
 
 /*
 fromSlack marks what came from a Slack message, so it never echoes
-back into Slack.
+back into Slack, with the name of the Slack user who wrote it when no
+teammate is linked to them.
 */
-func fromSlack(ev slackdriver.Event) json.RawMessage {
-	raw, _ := json.Marshal(map[string]any{"slack": map[string]string{"channel": ev.ChannelID(), "ts": ev.TS}})
+func fromSlack(ev slackdriver.Event, authorName string) json.RawMessage {
+	return slackMeta(ev.ChannelID(), ev.TS, authorName)
+}
+
+/*
+slackMeta is the metadata of a message written in Slack, at the
+channel and timestamp.
+*/
+func slackMeta(channel, ts, authorName string) json.RawMessage {
+	meta := map[string]any{"slack": map[string]string{"channel": channel, "ts": ts}}
+	if authorName != "" {
+		meta["author_name"] = authorName
+	}
+
+	raw, _ := json.Marshal(meta)
 
 	return raw
 }
@@ -188,131 +262,11 @@ func (s *Slack) tip(ctx context.Context, ev SlackEvent, a author) {
 }
 
 /*
-offerDiscussion offers a teammate who pasted a dimmi conversation link
-to discuss it in the thread.
-*/
-func (s *Slack) offerDiscussion(ctx context.Context, ev SlackEvent) bool {
-	match := conversationLinkPattern.FindStringSubmatch(ev.Event.Text)
-	if match == nil || !strings.Contains(ev.Event.Text, s.AppURL) {
-		return false
-	}
-
-	if _, ok, err := s.conversationByPublicID(ctx, ev.Connection, match[1]); err != nil || !ok {
-		return false
-	}
-
-	api, err := s.api(ctx, ev.Connection)
-	if err != nil {
-		return false
-	}
-
-	offer := slackdriver.DiscussionOffer(ev.Event.ChannelID(), ev.Event.RootTS(), match[1])
-
-	return api.EphemeralTeamCard(ctx, ev.Event.User, offer) == nil
-}
-
-/*
-onDiscussionStart starts the discussion a teammate accepted.
-*/
-func (s *Slack) onDiscussionStart(ctx context.Context, in SlackInteraction) (bool, error) {
-	publicID, _, ok := slackdriver.ParseTeamActionID(slackdriver.DiscussionPrefix(), in.Action.ActionID)
-	if !ok {
-		return false, nil
-	}
-
-	conv, ok, err := s.conversationByPublicID(ctx, in.Connection, publicID)
-	if err != nil || !ok {
-		return ok, err
-	}
-
-	if _, allowed, err := s.teammateFor(ctx, in, conv); err != nil || !allowed {
-		return true, err
-	}
-
-	return true, s.openDiscussion(ctx, in.Connection, conv, in.Interaction.ChannelID())
-}
-
-/*
-StartDiscussion opens a discussion of the conversation in a Slack
-channel of its connection: a summary posted there, whose thread's
-messages become notes.
-
-Errors: [exceptions.ErrForbidden] without conversations:write, and
-[exceptions.ErrNotFound] for a conversation that is not on Slack.
-*/
-func (s *Slack) StartDiscussion(ctx context.Context, m authz.Membership, conversationID ids.UUID,
-	channel string,
-) error {
-	if !m.Can("conversations:write") {
-		return exceptions.ErrForbidden
-	}
-
-	ctx = tenancy.With(ctx, m.Workspace.ID.String())
-
-	conv, err := s.findConversation(ctx, m.Workspace.ID, conversationID)
-	if err != nil {
-		return notFound(err)
-	}
-
-	conn, err := s.connection(ctx, m.Workspace.ID, conv.ChannelConnectionID)
-	if err != nil || conn.Type != slackdriver.Type {
-		return notFound(errors.Join(err, exceptions.ErrNotFound))
-	}
-
-	return s.openDiscussion(ctx, conn, conv, channel)
-}
-
-/*
-notFound turns a missing row into the not found error.
-*/
-func notFound(err error) error {
-	if errors.Is(err, database.ErrNotFound) || errors.Is(err, exceptions.ErrNotFound) {
-		return exceptions.ErrNotFound
-	}
-
-	return err
-}
-
-/*
-openDiscussion posts the conversation's summary in the channel and
-remembers the thread.
-*/
-func (s *Slack) openDiscussion(ctx context.Context, conn models.ChannelConnection, conv models.Conversation,
-	channel string,
-) error {
-	card, err := s.triageCard(ctx, conv, models.ChannelRoom{})
-	if err != nil {
-		return err
-	}
-
-	api, err := s.api(ctx, conn)
-	if err != nil {
-		return err
-	}
-
-	ts, err := api.PostTeamCard(ctx, slackdriver.DiscussionCard(channel, card.Customer+": "+card.Excerpt,
-		s.conversationLink(conv.ID)))
-	if err != nil {
-		return err
-	}
-
-	return s.read(ctx, func(q *models.Queries) error {
-		_, err := q.CreateChannelConversationPost(ctx, models.CreateChannelConversationPostParams{
-			WorkspaceID: conv.WorkspaceID, ChannelConnectionID: conn.ID, ConversationID: conv.ID,
-			Kind: "discussion", ExternalChannel: channel, ExternalTs: ts, Now: s.Clock.Now(),
-		})
-
-		return err
-	})
-}
-
-/*
 echoNote posts a note written in dimmi into the team's threads of its
-conversation, under its writer's name.
+conversation, under its writer's name, each through the connection its
+thread is on.
 */
-func (s *Slack) echoNote(ctx context.Context, conn models.ChannelConnection, conv models.Conversation,
-	messageID *ids.UUID,
-) error {
+func (s *Slack) echoNote(ctx context.Context, conv models.Conversation, messageID *ids.UUID) error {
 	if messageID == nil {
 		return nil
 	}
@@ -322,22 +276,83 @@ func (s *Slack) echoNote(ctx context.Context, conn models.ChannelConnection, con
 		return err
 	}
 
-	api, err := s.api(ctx, conn)
-	if err != nil {
-		return err
-	}
+	apis := map[ids.UUID]*slackdriver.API{}
 
 	for _, post := range echo.posts {
-		_, err := api.PostText(ctx, slackdriver.TeamText{
-			Channel: post.ExternalChannel, ThreadTS: post.ExternalTs, Markdown: body(echo.note),
-			Name: echo.author + " (note)",
-		})
-		if err != nil {
+		if err := s.echoTo(ctx, apis, echo, post); err != nil {
 			return err
 		}
 	}
 
 	return nil
+}
+
+/*
+echoTo posts the note in one thread, once: a thread it already reached
+is skipped on a retry, as is a thread on a connection that ended or a
+discussion whose room is no longer the team's alone.
+*/
+func (s *Slack) echoTo(ctx context.Context, apis map[ids.UUID]*slackdriver.API, echo echoed,
+	post models.ChannelConversationPost,
+) error {
+	key := "slack:echoed:" + echo.note.ID.String() + ":" + post.ID.String()
+	if _, err := s.Cache.Get(ctx, key); err == nil {
+		return nil
+	}
+
+	live, err := s.liveDiscussion(ctx, post)
+	if err != nil || !live {
+		return err
+	}
+
+	api, ok, err := s.postAPI(ctx, apis, post)
+	if err != nil || !ok {
+		return err
+	}
+
+	_, err = api.PostText(ctx, slackdriver.TeamText{
+		Channel: post.ExternalChannel, ThreadTS: post.ExternalTs, Markdown: body(echo.note),
+		Name: echo.author + " (note)",
+	})
+	if err != nil {
+		return err
+	}
+
+	_ = s.Cache.Set(ctx, key, []byte{1}, echoMemory)
+
+	return nil
+}
+
+/*
+postAPI returns the Web API of the connection the post is on, once per
+connection, reporting false for a connection that ended.
+*/
+func (s *Slack) postAPI(ctx context.Context, apis map[ids.UUID]*slackdriver.API,
+	post models.ChannelConversationPost,
+) (*slackdriver.API, bool, error) {
+	if api, ok := apis[post.ChannelConnectionID]; ok {
+		return api, api != nil, nil
+	}
+
+	conn, err := s.connection(ctx, post.WorkspaceID, post.ChannelConnectionID)
+	if err != nil {
+		return nil, false, ignoreMissing(err)
+	}
+
+	if conn.Type != slackdriver.Type || conn.Status == "disconnected" || conn.DeletedAt != nil {
+		apis[post.ChannelConnectionID] = nil
+
+		return nil, false, nil
+	}
+
+	api, err := s.api(ctx, conn)
+	if err != nil {
+		return nil, false, err
+	}
+
+	apis[post.ChannelConnectionID] = api
+
+	return api, true, nil
 }
 
 /*

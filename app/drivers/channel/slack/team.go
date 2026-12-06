@@ -5,8 +5,9 @@
 |
 | The calls the team's own work in Slack makes: posting and updating the
 | cards the team acts on, a notice with a button, the agent's session
-| status in a thread, the App Home a requester sees, joining a channel
-| and listing the public ones a rule may join. Like every other call,
+| status in a thread, the prompts offered in the agent container, the
+| App Home a requester sees, joining a channel and listing the public
+| ones a rule may join. Like every other call,
 | results come back in plain shapes and errors as the channel
 | contract's.
 |
@@ -121,6 +122,29 @@ func (a *API) SetSession(ctx context.Context, channel, threadTS, status string) 
 }
 
 /*
+Prompt is a question Slack offers a user to send to the app in one
+click: what the button says and the message it sends.
+*/
+type Prompt struct {
+	Title   string
+	Message string
+}
+
+/*
+SuggestPrompts offers the prompts in the agent container's thread, or
+in the app's direct message with the user when no thread is named.
+*/
+func (a *API) SuggestPrompts(ctx context.Context, channel, threadTS string, prompts []Prompt) error {
+	params := slack.AssistantThreadsSetSuggestedPromptsParameters{ChannelID: channel, ThreadTS: threadTS}
+	for _, p := range prompts {
+		params.AddPrompt(p.Title, p.Message)
+	}
+
+	return MapError("assistant.threads.setSuggestedPrompts",
+		a.client.SetAssistantThreadsSuggestedPromptsContext(ctx, params))
+}
+
+/*
 PublishHome shows the user their App Home.
 */
 func (a *API) PublishHome(ctx context.Context, user string, home Home) error {
@@ -171,4 +195,28 @@ func (a *API) ChannelPage(ctx context.Context, cursor string, limit int) ([]Chan
 	}
 
 	return out, next, nil
+}
+
+/*
+ChannelMembers returns the ids of everyone in the channel, every page
+of them.
+*/
+func (a *API) ChannelMembers(ctx context.Context, channel string) ([]string, error) {
+	var (
+		out    []string
+		cursor string
+	)
+	for {
+		page, next, err := a.client.GetUsersInConversationContext(ctx, &slack.GetUsersInConversationParameters{
+			ChannelID: channel, Cursor: cursor, Limit: 200,
+		})
+		if err != nil {
+			return nil, MapError("conversations.members", err)
+		}
+		out = append(out, page...)
+		if next == "" {
+			return out, nil
+		}
+		cursor = next
+	}
 }

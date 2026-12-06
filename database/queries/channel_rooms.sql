@@ -63,9 +63,12 @@ WHERE workspace_id = @workspace_id AND channel_connection_id = @channel_connecti
 -- name: ShareChannelRoom :one
 -- ShareChannelRoom records whether the place is shared with another
 -- organization. Any change in who it is shared with unlinks its company,
--- so a second organization never reads the first one's data.
+-- so a second organization never reads the first one's data. An internal
+-- room that becomes shared stops being internal: people of another
+-- organization read it now.
 UPDATE channel_rooms
-SET is_shared_external = @is_shared_external, company_id = NULL, updated_at = @now::timestamptz
+SET is_shared_external = @is_shared_external, company_id = NULL, updated_at = @now::timestamptz,
+    mode = CASE WHEN @is_shared_external::boolean AND mode = 'internal' THEN 'shared' ELSE mode END
 WHERE workspace_id = @workspace_id AND channel_connection_id = @channel_connection_id
   AND external_id = @external_id
 RETURNING *;
@@ -93,3 +96,13 @@ SET mode = coalesce(sqlc.narg(mode), mode), trigger = coalesce(sqlc.narg(trigger
     settings = (settings || @set::jsonb) - @unset::text[], updated_at = @now::timestamptz
 WHERE workspace_id = @workspace_id AND channel_connection_id = @channel_connection_id AND id = @id
 RETURNING *;
+
+-- name: ListDiscussionRooms :many
+-- ListDiscussionRooms returns the rooms the team may discuss
+-- conversations in: active internal rooms of live connections of the
+-- type, never one shared with another organization.
+SELECT r.* FROM channel_rooms r
+JOIN channel_connections c ON c.workspace_id = r.workspace_id AND c.id = r.channel_connection_id
+WHERE r.workspace_id = @workspace_id AND c.type = @type AND c.deleted_at IS NULL AND c.status <> 'disconnected'
+  AND r.status = 'active' AND r.mode = 'internal' AND NOT r.is_shared_external
+ORDER BY r.name, r.id;

@@ -14,18 +14,23 @@ import (
 
 const createOperatorSlackThread = `-- name: CreateOperatorSlackThread :one
 INSERT INTO operator_slack_threads (
-    workspace_id, operator_thread_id, channel_connection_id, slack_channel, thread_ts, created_at
-) VALUES ($1, $2, $3, $4, $5, $6)
-RETURNING id, workspace_id, operator_thread_id, channel_connection_id, slack_channel, thread_ts, created_at
+    workspace_id, operator_thread_id, channel_connection_id, integration_installation_id, slack_channel, thread_ts,
+    created_at
+) VALUES (
+    $1, $2, $3, $4,
+    $5, $6, $7
+)
+RETURNING id, workspace_id, operator_thread_id, channel_connection_id, slack_channel, thread_ts, created_at, integration_installation_id
 `
 
 type CreateOperatorSlackThreadParams struct {
-	WorkspaceID         ids.UUID  `json:"workspace_id"`
-	OperatorThreadID    ids.UUID  `json:"operator_thread_id"`
-	ChannelConnectionID ids.UUID  `json:"channel_connection_id"`
-	SlackChannel        string    `json:"slack_channel"`
-	ThreadTs            string    `json:"thread_ts"`
-	Now                 time.Time `json:"now"`
+	WorkspaceID               ids.UUID  `json:"workspace_id"`
+	OperatorThreadID          ids.UUID  `json:"operator_thread_id"`
+	ChannelConnectionID       *ids.UUID `json:"channel_connection_id"`
+	IntegrationInstallationID *ids.UUID `json:"integration_installation_id"`
+	SlackChannel              string    `json:"slack_channel"`
+	ThreadTs                  string    `json:"thread_ts"`
+	Now                       time.Time `json:"now"`
 }
 
 // CreateOperatorSlackThread ties a Slack thread to an Operator thread.
@@ -34,6 +39,7 @@ func (q *Queries) CreateOperatorSlackThread(ctx context.Context, arg CreateOpera
 		arg.WorkspaceID,
 		arg.OperatorThreadID,
 		arg.ChannelConnectionID,
+		arg.IntegrationInstallationID,
 		arg.SlackChannel,
 		arg.ThreadTs,
 		arg.Now,
@@ -47,28 +53,57 @@ func (q *Queries) CreateOperatorSlackThread(ctx context.Context, arg CreateOpera
 		&i.SlackChannel,
 		&i.ThreadTs,
 		&i.CreatedAt,
+		&i.IntegrationInstallationID,
 	)
 	return i, err
 }
 
+const deleteInstallationOperatorThreads = `-- name: DeleteInstallationOperatorThreads :execrows
+DELETE FROM operator_threads t
+USING operator_slack_threads s
+WHERE t.workspace_id = $1 AND s.workspace_id = t.workspace_id AND s.operator_thread_id = t.id
+  AND s.integration_installation_id = $2::uuid
+`
+
+type DeleteInstallationOperatorThreadsParams struct {
+	WorkspaceID               ids.UUID `json:"workspace_id"`
+	IntegrationInstallationID ids.UUID `json:"integration_installation_id"`
+}
+
+// DeleteInstallationOperatorThreads deletes the talks with Operator held
+// in Slack on an installation made without channels, and with them which
+// Slack threads they were.
+func (q *Queries) DeleteInstallationOperatorThreads(ctx context.Context, arg DeleteInstallationOperatorThreadsParams) (int64, error) {
+	result, err := q.db.Exec(ctx, deleteInstallationOperatorThreads, arg.WorkspaceID, arg.IntegrationInstallationID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const findOperatorSlackThread = `-- name: FindOperatorSlackThread :one
-SELECT id, workspace_id, operator_thread_id, channel_connection_id, slack_channel, thread_ts, created_at FROM operator_slack_threads
-WHERE workspace_id = $1 AND channel_connection_id = $2
-  AND slack_channel = $3 AND thread_ts = $4
+SELECT id, workspace_id, operator_thread_id, channel_connection_id, slack_channel, thread_ts, created_at, integration_installation_id FROM operator_slack_threads
+WHERE workspace_id = $1
+  AND channel_connection_id IS NOT DISTINCT FROM $2::uuid
+  AND integration_installation_id IS NOT DISTINCT FROM $3::uuid
+  AND slack_channel = $4 AND thread_ts = $5
 `
 
 type FindOperatorSlackThreadParams struct {
-	WorkspaceID         ids.UUID `json:"workspace_id"`
-	ChannelConnectionID ids.UUID `json:"channel_connection_id"`
-	SlackChannel        string   `json:"slack_channel"`
-	ThreadTs            string   `json:"thread_ts"`
+	WorkspaceID               ids.UUID  `json:"workspace_id"`
+	ChannelConnectionID       *ids.UUID `json:"channel_connection_id"`
+	IntegrationInstallationID *ids.UUID `json:"integration_installation_id"`
+	SlackChannel              string    `json:"slack_channel"`
+	ThreadTs                  string    `json:"thread_ts"`
 }
 
-// FindOperatorSlackThread returns the Operator thread of a Slack thread.
+// FindOperatorSlackThread returns the Operator thread of a Slack thread,
+// on a channel connection or, without one, on the installation.
 func (q *Queries) FindOperatorSlackThread(ctx context.Context, arg FindOperatorSlackThreadParams) (OperatorSlackThread, error) {
 	row := q.db.QueryRow(ctx, findOperatorSlackThread,
 		arg.WorkspaceID,
 		arg.ChannelConnectionID,
+		arg.IntegrationInstallationID,
 		arg.SlackChannel,
 		arg.ThreadTs,
 	)
@@ -81,6 +116,7 @@ func (q *Queries) FindOperatorSlackThread(ctx context.Context, arg FindOperatorS
 		&i.SlackChannel,
 		&i.ThreadTs,
 		&i.CreatedAt,
+		&i.IntegrationInstallationID,
 	)
 	return i, err
 }

@@ -154,6 +154,7 @@ func schemaTextPartsFromMessageAIConfirmation() []map[string]map[string]string {
 		schemaTextsFromOperatorUsage(),
 		schemaTextsFromOperatorUsagePurpose(),
 		schemaTextsFromOrganizationDomain(),
+		schemaTextsFromPendingIntegration(),
 		schemaTextsFromPersonalAccessToken(),
 		schemaTextsFromProcedureActionFigure(),
 		schemaTextsFromProcedureMetrics(),

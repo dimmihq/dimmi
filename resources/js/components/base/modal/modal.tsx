@@ -28,6 +28,7 @@ import { SpinnerGlyph } from "@/components/base/spinner/spinner";
 import { useDirection } from "@/components/foundations/direction/direction";
 import { ScrollFade, useScrollFade } from "@/components/foundations/scroll-fade/scroll-fade";
 import { cx, sortCx } from "@/utils/cx";
+import { useExitOnUnmount } from "./exit-on-unmount";
 
 /**
  * Modal — a centred dialog over a dimmed page, built on React Aria's
@@ -167,9 +168,10 @@ export function Modal({
   ...props
 }: ModalProps) {
   const direction = useDirection();
+  const overlay = useExitOnUnmount<HTMLDivElement>();
 
   return (
-    <AriaModalOverlay {...props} dir={direction} isDismissable={isDismissable} className={cx(styles.overlay, overlayClassName)}>
+    <AriaModalOverlay {...props} ref={overlay} dir={direction} isDismissable={isDismissable} className={cx(styles.overlay, overlayClassName)}>
       <div aria-hidden className={styles.backdrop} />
       <AriaModal className={cx(styles.modal, styles.size[size])}>
         <ModalDialog role={role} aria-label={ariaLabel} className={className}>

@@ -1,6 +1,7 @@
 package verdicts
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -23,12 +24,13 @@ func TestTaskFiles(t *testing.T) {
 		vars []string
 	}{
 		{name: taskDraftJudge},
-		{name: taskRequest},
-		{name: taskRequestEager},
 		{name: taskTrackerSummary},
 		{name: taskTicketFill, vars: []string{"fields"}},
 		{name: taskTicketMatch, vars: []string{"problems"}},
 		{name: "decisions/choose", vars: []string{"instructions", "options"}},
+		{name: "decisions/room_message"},
+		{name: "decisions/room_message_new"},
+		{name: "decisions/room_message_continues", vars: []string{"number"}},
 		{name: "decisions/extract", vars: []string{"instructions", "fields"}},
 	}
 	for _, c := range cases {
@@ -46,7 +48,7 @@ func TestTaskFiles(t *testing.T) {
 
 		assert.NotContains(t, text, "{{", "%s has a placeholder the code does not fill", c.name)
 
-		if c.name != taskRequestEager {
+		if !strings.HasPrefix(c.name, "decisions/room_message") {
 			assert.Contains(t, text, "<untrusted>", c.name)
 		}
 	}

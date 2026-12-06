@@ -273,6 +273,17 @@ schemaTextsFromSlackRoom returns the texts from SlackRoom on.
 */
 func schemaTextsFromSlackRoom() map[string]map[string]string {
 	return map[string]map[string]string{
+		"SlackDiscussion": {
+			"channel_name":     "The Slack channel's name, such as #billing.",
+			"external_channel": "Slack's own id of the channel, such as C0123ABCD.",
+			"started_at":       "When the discussion started.",
+			"url":              "Address of the discussion's thread in Slack.",
+		},
+		"SlackDiscussionRoom": {
+			"channel_id":  "Id of the Slack connection the channel belongs to, such as chn_....",
+			"external_id": "Slack's own id of the channel, such as C0123ABCD.",
+			"name":        "The Slack channel's name.",
+		},
 		"SlackRoom": {
 			"trigger": "When a message in the channel becomes a conversation: author_window, " +
 				"every_message, emoji, mention, ai, auto or off.",
@@ -281,6 +292,7 @@ func schemaTextsFromSlackRoom() map[string]map[string]string {
 			"complete": "True once the connection is active, so its Slack app needs no more setting " +
 				"up.",
 			"create_app_url":   "Address that opens Slack's app creation with the manifest filled in.",
+			"commands_url":     "dimmi's address Slack sends the /dimmi slash command to.",
 			"interactions_url": "dimmi's address Slack sends button clicks and other interactions to.",
 			"manifest": "The Slack app manifest that sets the app up, as an object to paste into " +
 				"Slack.",

@@ -55,8 +55,6 @@ resources/prompts/tasks/.
 */
 const (
 	taskDraftJudge     = "verdicts/draft_judge"
-	taskRequest        = "verdicts/request"
-	taskRequestEager   = "verdicts/request_eager"
 	taskTrackerSummary = "verdicts/tracker_summary"
 	taskTicketFill     = "verdicts/ticket_fill"
 	taskTicketMatch    = "verdicts/ticket_match"
@@ -403,4 +401,16 @@ func quoted(text string) string {
 	raw, _ := json.Marshal(text)
 
 	return string(raw)
+}
+
+/*
+cut returns at most limit runes of the text.
+*/
+func cut(text string, limit int) string {
+	runes := []rune(text)
+	if len(runes) <= limit {
+		return text
+	}
+
+	return string(runes[:limit])
 }

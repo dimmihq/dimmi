@@ -44,7 +44,7 @@ func TestSlackRoomsAPI(t *testing.T) {
 			"settings": map[string]any{
 				"agent_mode": "draft", "agent_delay_seconds": 120, "agent_delay_when": "inside_hours",
 				"triage_channel_id": communityRoom, "auto_reply_after_seconds": 300, "auto_join": true,
-				"request_sensitivity": "aggressive",
+				"request_sensitivity": "aggressive", "auto_reply_message": "Seen it, back soon.",
 			},
 		}).AssertOK().AssertJSONPath("data.mode", "helpdesk").AssertJSONPath("data.settings.agent_mode", "draft")
 
@@ -60,7 +60,19 @@ func TestSlackRoomsAPI(t *testing.T) {
 		assert.Equal(t, map[string]any{
 			"agent_mode": "auto", "agent_delay_seconds": float64(120), "agent_delay_when": "inside_hours",
 			"auto_reply_after_seconds": float64(300), "auto_join": true, "request_sensitivity": "aggressive",
+			"auto_reply_message": "Seen it, back soon.",
 		}, settings)
+	})
+
+	t.Run("a team-only room serving customers again lets the model decide", func(t *testing.T) {
+		t.Parallel()
+		sc := connectedCase(t)
+		path := "/api/v1/channels/" + sc.publicID() + "/rooms/" + sc.roomID(supportRoom)
+		owner := sc.ActingAsOwner()
+
+		owner.PatchJSON(path, map[string]any{"mode": "internal"}).AssertOK().AssertJSONPath("data.trigger", "off")
+		owner.PatchJSON(path, map[string]any{"mode": "community"}).AssertOK().
+			AssertJSONPath("data.trigger", "author_window")
 	})
 
 	t.Run("keeps an internal room's trigger off", func(t *testing.T) {
@@ -83,10 +95,11 @@ func TestSlackRoomsAPI(t *testing.T) {
 			"mode": "everyone", "trigger": "sometimes",
 			"settings": map[string]any{
 				"agent_mode": "maybe", "agent_delay_seconds": 901, "agent_delay_when": "never",
-				"auto_reply_after_seconds": -1, "request_sensitivity": "wild",
+				"auto_reply_after_seconds": -1, "request_sensitivity": "wild", "auto_reply_message": "",
 			},
 		}).AssertValidationError("mode", "trigger", "settings.agent_mode", "settings.agent_delay_seconds",
-			"settings.agent_delay_when", "settings.auto_reply_after_seconds", "settings.request_sensitivity")
+			"settings.agent_delay_when", "settings.auto_reply_after_seconds", "settings.request_sensitivity",
+			"settings.auto_reply_message")
 	})
 
 	t.Run("lists removed rooms with their status", func(t *testing.T) {

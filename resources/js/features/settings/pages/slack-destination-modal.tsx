@@ -5,13 +5,15 @@
  * count, and whether customers' words show in the post.
  */
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useId, useState } from "react";
+import { type ReactNode, useId, useState } from "react";
 
+import { SlackChannelComboBox } from "@/components/application/slack-channel-combobox/slack-channel-combobox";
 import { Button } from "@/components/base/buttons/button";
 import { Checkbox } from "@/components/base/checkbox/checkbox";
-import { Label } from "@/components/base/input/label";
+import { Divider } from "@/components/base/divider/divider";
 import { Modal, ModalBody, ModalFooter, ModalHeader } from "@/components/base/modal/modal";
 import { Select, SelectItem } from "@/components/base/select/select";
+import { Switch } from "@/components/base/switch/switch";
 import { inboxesQuery } from "@/lib/api/inboxes";
 import {
   createChannelDestination,
@@ -46,22 +48,53 @@ function ChannelPicker({
   const { data: channels = [], isPending, error } = useQuery(slackPostablesQuery(workspace, integration));
 
   return (
-    <div className="flex flex-col gap-1">
-      <Select
-        label="Channel"
-        placeholder={isPending ? "Loading channels" : "Pick a channel"}
-        selectedKey={value}
-        onSelectionChange={(next) => next !== null && onChange(String(next))}
-      >
-        {channels.map((channel) => (
-          <SelectItem key={channel.id} id={channel.id} textValue={`#${channel.name}`}>
-            {`#${channel.name}${channel.is_private ? " (private)" : ""}`}
-          </SelectItem>
-        ))}
-      </Select>
-      <p className="text-body-2-regular text-text-tertiary">
-        {error ? error.message : "Missing a private channel? Invite @dimmi to it in Slack first."}
-      </p>
+    <SlackChannelComboBox
+      label="Channel"
+      channels={channels}
+      loading={isPending}
+      value={value}
+      onChange={(id) => id && onChange(id)}
+      hint={error ? error.message : "Missing a private channel? Invite @dimmi to it in Slack first."}
+    />
+  );
+}
+
+/*
+ * Section is a titled group of the form, with a line on what it sets.
+ */
+function Section({ title, detail, children }: { title: string; detail: string; children: ReactNode }) {
+  return (
+    <section className="flex flex-col gap-3">
+      <div className="flex flex-col">
+        <h3 className="text-body-medium text-text-primary">{title}</h3>
+        <p className="text-body-2-regular text-text-tertiary">{detail}</p>
+      </div>
+      <div className="flex flex-col gap-3">{children}</div>
+    </section>
+  );
+}
+
+/*
+ * Option is one setting the channel can have on or off.
+ */
+function Option({
+  label,
+  detail,
+  on,
+  onChange,
+}: {
+  label: string;
+  detail: string;
+  on: boolean;
+  onChange: (on: boolean) => void;
+}) {
+  return (
+    <div className="flex items-start justify-between gap-4">
+      <div className="flex min-w-0 flex-col">
+        <span className="text-body-regular text-text-primary">{label}</span>
+        <span className="text-body-2-regular text-text-tertiary">{detail}</span>
+      </div>
+      <Switch aria-label={label} size="sm" isSelected={on} onChange={onChange} />
     </div>
   );
 }
@@ -81,14 +114,16 @@ function InboxPicker({
   const { data: inboxes = [] } = useQuery(inboxesQuery(workspace));
 
   return (
-    <fieldset className="flex flex-col gap-2">
-      <Label>Inboxes</Label>
-      <Checkbox size="sm" isSelected={value === null} onChange={(all) => onChange(all ? null : [])}>
-        Every inbox
-      </Checkbox>
-      {value === null
-        ? null
-        : inboxes.map((inbox) => (
+    <>
+      <Option
+        label="Every inbox"
+        detail="Turn off to pick the inboxes this channel hears about."
+        on={value === null}
+        onChange={(all) => onChange(all ? null : [])}
+      />
+      {value === null ? null : (
+        <div className="flex flex-col gap-2 border-l border-separator-border pl-4">
+          {inboxes.map((inbox) => (
             <Checkbox
               key={inbox.id}
               size="sm"
@@ -98,7 +133,9 @@ function InboxPicker({
               {inbox.name}
             </Checkbox>
           ))}
-    </fieldset>
+        </div>
+      )}
+    </>
   );
 }
 
@@ -116,56 +153,58 @@ function HearingFields({
 }) {
   return (
     <>
-      <fieldset className="flex flex-col gap-2">
-        <Label>Post when</Label>
+      <Section title="Post when" detail="Each of these posts the conversation's card in the channel.">
         {destinationTriggers.map((trigger) => (
-          <Checkbox
+          <Option
             key={trigger.id}
-            size="sm"
-            isSelected={hearing.triggers.includes(trigger.id)}
+            label={trigger.label}
+            detail={trigger.detail}
+            on={hearing.triggers.includes(trigger.id)}
             onChange={(on) => set({ triggers: toggled(hearing.triggers, trigger.id, on) })}
-          >
-            {trigger.label}
-          </Checkbox>
+          />
         ))}
-        <Checkbox
-          size="sm"
-          isSelected={hearing.include_ai_handled}
+        <Option
+          label="Conversations the agent is answering"
+          detail="Off, the channel hears only about what the team handles."
+          on={hearing.include_ai_handled}
           onChange={(include_ai_handled) => set({ include_ai_handled })}
-        >
-          Include conversations the agent is answering
-        </Checkbox>
-      </fieldset>
-      <fieldset className="flex flex-col gap-2">
-        <Label>Digests</Label>
+        />
+      </Section>
+      <Divider />
+      <Section title="Digests" detail="Round-ups posted once a day or once a week.">
         {destinationDigests.map((digest) => (
-          <Checkbox
+          <Option
             key={digest.id}
-            size="sm"
-            isSelected={hearing.digests.includes(digest.id)}
+            label={digest.label}
+            detail={digest.detail}
+            on={hearing.digests.includes(digest.id)}
             onChange={(on) => set({ digests: toggled(hearing.digests, digest.id, on) })}
-          >
-            {`${digest.label}: ${digest.detail}`}
-          </Checkbox>
+          />
         ))}
-      </fieldset>
-      {hearing.digests.length > 0 ? (
-        <Select
-          label="Send digests at"
-          selectedKey={hearing.digest_time}
-          onSelectionChange={(next) => next !== null && set({ digest_time: String(next) })}
-        >
-          {halfHours.map((time) => (
-            <SelectItem key={time} id={time} textValue={time}>
-              {time}
-            </SelectItem>
-          ))}
-        </Select>
-      ) : null}
-      <InboxPicker workspace={workspace} value={hearing.inbox_ids} onChange={(inbox_ids) => set({ inbox_ids })} />
-      <Checkbox size="sm" isSelected={hearing.show_previews} onChange={(show_previews) => set({ show_previews })}>
-        Show the customer's message in the post
-      </Checkbox>
+        {hearing.digests.length > 0 ? (
+          <Select
+            label="Send digests at"
+            selectedKey={hearing.digest_time}
+            onSelectionChange={(next) => next !== null && set({ digest_time: String(next) })}
+          >
+            {halfHours.map((time) => (
+              <SelectItem key={time} id={time} textValue={time}>
+                {time}
+              </SelectItem>
+            ))}
+          </Select>
+        ) : null}
+      </Section>
+      <Divider />
+      <Section title="What reaches the channel" detail="Which conversations count, and what a post shows.">
+        <InboxPicker workspace={workspace} value={hearing.inbox_ids} onChange={(inbox_ids) => set({ inbox_ids })} />
+        <Option
+          label="Show the customer's message"
+          detail="Off, posts name the conversation without the customer's words."
+          on={hearing.show_previews}
+          onChange={(show_previews) => set({ show_previews })}
+        />
+      </Section>
     </>
   );
 }
@@ -219,7 +258,7 @@ export function SlackDestinationModal({
       <ModalBody className="pb-4">
         <form
           id={formId}
-          className="flex flex-col gap-4"
+          className="flex flex-col gap-5"
           onSubmit={(event) => {
             event.preventDefault();
             if (ready) {

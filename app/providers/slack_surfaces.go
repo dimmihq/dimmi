@@ -6,10 +6,14 @@
 | What teammates get from the workspace's Slack installation besides the
 | customer channel: alerts posted to the channels the team picked and to
 | their own direct messages, the buttons on those alerts, the daily and
-| weekly digests, and Operator answering in internal rooms and direct
-| messages. Each claims its own share of Slack's deliveries on the
-| channel's router, before the channel's own claims see what is left.
-| When the installation is removed, its destinations stop at once.
+| weekly digests, and Operator answering in internal rooms, direct
+| messages, the agent container, its own channel and the App Home of an
+| installation made without channels. Each claims its own share of
+| Slack's deliveries on the channel's router: a message by the kind of
+| place it was written in, before the channel's own claim on every
+| message sees what is left.
+| When the installation is removed, its destinations stop at once and
+| the talks with Operator held on it are deleted.
 |
 */
 
@@ -54,6 +58,10 @@ func bootSlackSurfaces(a *app.App) error {
 
 	a.Actions.NotificationDestinations = &notifications.ManageDestinations{
 		DB: a.DB, Clock: a.Clock, Tokens: a.Actions.Integrations.Tokens, API: driver.API, Channel: channel,
+	}
+
+	a.Actions.OperatorAgent.SlackChannels = &operatorslack.Channels{
+		DB: a.DB, Clock: a.Clock, Tokens: a.Actions.Integrations.Tokens, API: driver.API,
 	}
 
 	claimSlack(a, slackBot(driver), links)
@@ -101,15 +109,22 @@ func claimSlack(a *app.App, bot func(context.Context, models.ChannelConnection) 
 	router.OnAction(notifications.SlackActionPrefix, pressAlert)
 
 	op := &operatorslack.Operator{
-		DB: a.DB, Clock: a.Clock, IDs: a.IDs, Threads: a.Actions.OperatorAgent.Threads,
+		DB: a.DB, Cache: a.Cache, Clock: a.Clock, IDs: a.IDs, Threads: a.Actions.OperatorAgent.Threads,
 		Changesets: a.Actions.OperatorAgent.Changesets, Bot: bot, AppURL: appURL,
 	}
-	router.OnEvent("app_mention", func(ctx context.Context, ev channels.SlackEvent) (bool, error) {
-		return op.OnMention(ctx, operatorslack.Asked{Connection: ev.Connection, Event: ev.Event})
-	})
-	router.OnEvent("message.im", func(ctx context.Context, ev channels.SlackEvent) (bool, error) {
-		return op.OnDirect(ctx, operatorslack.Asked{Connection: ev.Connection, Event: ev.Event})
-	})
+	asks := map[string]func(context.Context, operatorslack.Asked) (bool, error){
+		"app_mention":              op.OnMention,
+		"message.im":               op.OnDirect,
+		"message.channels":         op.OnChannelMessage,
+		"assistant_thread_started": op.OnThreadStarted,
+		"app_context_changed":      op.OnContextChanged,
+		"app_home_opened":          op.OnHome,
+	}
+	for kind, handle := range asks {
+		router.OnEvent(kind, func(ctx context.Context, ev channels.SlackEvent) (bool, error) {
+			return handle(ctx, operatorslack.Asked{Connection: ev.Connection, Event: ev.Event})
+		})
+	}
 	pressChangeset := func(ctx context.Context, in channels.SlackInteraction) (bool, error) {
 		return op.OnAction(ctx, operatorslack.Pressed{
 			Connection: in.Connection, Interaction: in.Interaction, Action: in.Action,
@@ -131,7 +146,21 @@ func listenForUninstalls(a *app.App) {
 		scoped := tenancy.With(ctx, e.WorkspaceID.String())
 
 		return a.DB.Transaction(scoped, func(ctx context.Context, tx *database.Tx) error {
-			return notifications.Uninstalled(ctx, models.New(tx), notifications.Removal{
+			q := models.New(tx)
+			if _, err := q.DeleteInstallationOperatorThreads(ctx, models.DeleteInstallationOperatorThreadsParams{
+				WorkspaceID: e.WorkspaceID, IntegrationInstallationID: e.InstallationID,
+			}); err != nil {
+				return err
+			}
+
+			if _, err := q.DeleteInstallationOperatorSlackChannel(ctx,
+				models.DeleteInstallationOperatorSlackChannelParams{
+					WorkspaceID: e.WorkspaceID, IntegrationInstallationID: e.InstallationID,
+				}); err != nil {
+				return err
+			}
+
+			return notifications.Uninstalled(ctx, q, notifications.Removal{
 				WorkspaceID: e.WorkspaceID, InstallationID: e.InstallationID, At: a.Clock.Now(),
 			})
 		})

@@ -7,6 +7,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/dimmihq/dimmi/app/actions/channels"
 	slackdriver "github.com/dimmihq/dimmi/app/drivers/channel/slack"
 	"github.com/dimmihq/dimmi/app/enums"
 )
@@ -52,9 +53,14 @@ func TestSlackMessages(t *testing.T) {
 		assert.Len(t, sc.messages(convs[0]), 1)
 	})
 
-	t.Run("a customer's messages within the window join their unanswered conversation", func(t *testing.T) {
+	t.Run("a customer's message the model ties to their open conversation joins it", func(t *testing.T) {
 		t.Parallel()
 		sc := connectedCase(t)
+		sc.App.Actions.Slack.Channel.Decider = &decider{decisions: []channels.Decision{
+			{Kind: channels.DecisionNew},
+			{Kind: channels.DecisionContinues, Continues: 1},
+			{Kind: channels.DecisionNew},
+		}}
 
 		sc.deliver(message(supportRoom, "U0CUSTOMER", "1793000000.000100", "The export fails"))
 		sc.deliver(message(supportRoom, "U0CUSTOMER", "1793000010.000100", "with error 500"))
@@ -65,10 +71,9 @@ func TestSlackMessages(t *testing.T) {
 		assert.Len(t, sc.messages(convs[0]), 2)
 	})
 
-	t.Run("every message opens its own conversation when the room asks for that", func(t *testing.T) {
+	t.Run("without a model every message opens its own conversation", func(t *testing.T) {
 		t.Parallel()
 		sc := connectedCase(t)
-		sc.setRoom(supportRoom, "shared", "every_message")
 
 		sc.deliver(message(supportRoom, "U0CUSTOMER", "1793000000.000100", "The export fails"))
 		sc.deliver(message(supportRoom, "U0CUSTOMER", "1793000010.000100", "with error 500"))

@@ -9,7 +9,8 @@
 | kind of place it was written in, such as message.im for a direct
 | message, before plain message; anything else by its event type. Button
 | presses are claimed by the prefix of their action id, the longest
-| prefix winning, and shortcuts and form submissions by callback id.
+| prefix winning, shortcuts and form submissions by callback id, and
+| slash commands by the command typed.
 |
 | Handlers of one kind are asked in the order they registered. The first
 | that says it handled the delivery ends the search, so a feature can
@@ -102,6 +103,7 @@ type Router struct {
 	actions   []prefixed
 	shortcuts map[string][]InteractionHandler
 	views     map[string][]InteractionHandler
+	commands  map[string][]CommandHandler
 }
 
 /*
@@ -110,7 +112,7 @@ NewRouter returns a router nothing has claimed anything on yet.
 func NewRouter() *Router {
 	return &Router{
 		events: map[string][]EventHandler{}, shortcuts: map[string][]InteractionHandler{},
-		views: map[string][]InteractionHandler{},
+		views: map[string][]InteractionHandler{}, commands: map[string][]CommandHandler{},
 	}
 }
 

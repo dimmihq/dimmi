@@ -168,6 +168,11 @@ func schemaTextsFromOperatorRoutineTemplate() map[string]map[string]string {
 				"procedures, actions): auto to apply on its own, ask to propose for review, off to never.",
 			"triage_on_arrival": "True when Operator triages each new conversation as it arrives.",
 		},
+		"OperatorSlackChannel": {
+			"channel_id":     "Slack's own id of the public channel where Operator answers, such as C0123ABCDEF.",
+			"channel_name":   "Name of the channel in Slack, without the #.",
+			"integration_id": "Id of the Slack installation the channel is on.",
+		},
 		"OperatorSkill": {
 			"skill_name": "Name of the skill; use it to read the skill with its steps.",
 			"steps": "The skill's full steps to follow. Left out when skills are listed; read one " +

@@ -196,6 +196,7 @@ func bootSurfaces(ctx context.Context, a *app.App) error {
 		return err
 	}
 	bootSlackTickets(a)
+	bootSlackCommands(a)
 	if err := bootRatings(a); err != nil {
 		return err
 	}

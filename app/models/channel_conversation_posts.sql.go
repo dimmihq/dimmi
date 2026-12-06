@@ -12,6 +12,28 @@ import (
 	"github.com/dimmihq/dimmi/framework/ids"
 )
 
+const conversationHasDiscussion = `-- name: ConversationHasDiscussion :one
+SELECT EXISTS (
+    SELECT 1 FROM channel_conversation_posts
+    WHERE workspace_id = $1 AND conversation_id = $2 AND kind = 'discussion'
+      AND status = 'active'
+)
+`
+
+type ConversationHasDiscussionParams struct {
+	WorkspaceID    ids.UUID `json:"workspace_id"`
+	ConversationID ids.UUID `json:"conversation_id"`
+}
+
+// ConversationHasDiscussion reports whether the team discusses the
+// conversation in Slack.
+func (q *Queries) ConversationHasDiscussion(ctx context.Context, arg ConversationHasDiscussionParams) (bool, error) {
+	row := q.db.QueryRow(ctx, conversationHasDiscussion, arg.WorkspaceID, arg.ConversationID)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
+}
+
 const createChannelConversationPost = `-- name: CreateChannelConversationPost :one
 INSERT INTO channel_conversation_posts (
     workspace_id, channel_connection_id, conversation_id, kind, external_channel, external_ts, run_id,
@@ -165,9 +187,65 @@ func (q *Queries) FindTriagePost(ctx context.Context, arg FindTriagePostParams) 
 	return i, err
 }
 
+const listConversationDiscussions = `-- name: ListConversationDiscussions :many
+SELECT p.id, p.workspace_id, p.channel_connection_id, p.conversation_id, p.kind, p.external_channel, p.external_ts, p.run_id, p.status, p.created_at, p.updated_at, coalesce(r.name, '')::text AS room_name
+FROM channel_conversation_posts p
+LEFT JOIN channel_rooms r ON r.workspace_id = p.workspace_id
+    AND r.channel_connection_id = p.channel_connection_id AND r.external_id = p.external_channel
+WHERE p.workspace_id = $1 AND p.conversation_id = $2 AND p.kind = 'discussion'
+  AND p.status = 'active'
+ORDER BY p.created_at, p.id
+`
+
+type ListConversationDiscussionsParams struct {
+	WorkspaceID    ids.UUID `json:"workspace_id"`
+	ConversationID ids.UUID `json:"conversation_id"`
+}
+
+type ListConversationDiscussionsRow struct {
+	ChannelConversationPost ChannelConversationPost `json:"channel_conversation_post"`
+	RoomName                string                  `json:"room_name"`
+}
+
+// ListConversationDiscussions returns the open discussions of the
+// conversation, oldest first, with the name of the room each is in.
+func (q *Queries) ListConversationDiscussions(ctx context.Context, arg ListConversationDiscussionsParams) ([]ListConversationDiscussionsRow, error) {
+	rows, err := q.db.Query(ctx, listConversationDiscussions, arg.WorkspaceID, arg.ConversationID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListConversationDiscussionsRow
+	for rows.Next() {
+		var i ListConversationDiscussionsRow
+		if err := rows.Scan(
+			&i.ChannelConversationPost.ID,
+			&i.ChannelConversationPost.WorkspaceID,
+			&i.ChannelConversationPost.ChannelConnectionID,
+			&i.ChannelConversationPost.ConversationID,
+			&i.ChannelConversationPost.Kind,
+			&i.ChannelConversationPost.ExternalChannel,
+			&i.ChannelConversationPost.ExternalTs,
+			&i.ChannelConversationPost.RunID,
+			&i.ChannelConversationPost.Status,
+			&i.ChannelConversationPost.CreatedAt,
+			&i.ChannelConversationPost.UpdatedAt,
+			&i.RoomName,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listConversationThreadPosts = `-- name: ListConversationThreadPosts :many
 SELECT id, workspace_id, channel_connection_id, conversation_id, kind, external_channel, external_ts, run_id, status, created_at, updated_at FROM channel_conversation_posts
 WHERE workspace_id = $1 AND conversation_id = $2 AND kind IN ('triage', 'discussion')
+  AND status = 'active'
 ORDER BY created_at, id
 `
 
@@ -177,7 +255,7 @@ type ListConversationThreadPostsParams struct {
 }
 
 // ListConversationThreadPosts returns the threads the team works the
-// conversation in: its triage post and its discussions.
+// conversation in: its triage post and its open discussions.
 func (q *Queries) ListConversationThreadPosts(ctx context.Context, arg ListConversationThreadPostsParams) ([]ChannelConversationPost, error) {
 	rows, err := q.db.Query(ctx, listConversationThreadPosts, arg.WorkspaceID, arg.ConversationID)
 	if err != nil {
@@ -273,7 +351,8 @@ type SetChannelConversationPostStatusParams struct {
 }
 
 // SetChannelConversationPostStatus settles a draft, once: sent or
-// discarded.
+// discarded. A discussion is discarded when its room stops being the
+// team's alone.
 func (q *Queries) SetChannelConversationPostStatus(ctx context.Context, arg SetChannelConversationPostStatusParams) (int64, error) {
 	result, err := q.db.Exec(ctx, setChannelConversationPostStatus,
 		arg.Status,

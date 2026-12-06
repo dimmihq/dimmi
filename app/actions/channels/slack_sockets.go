@@ -11,7 +11,10 @@
 | renewing, and another takes its sockets over within the lease's life.
 |
 | Deliveries down a socket are kept exactly as webhook deliveries are,
-| for the socket's own connection, and acknowledged only once kept.
+| for the socket's own connection, and acknowledged only once kept. A
+| slash command is acknowledged at once and answered off the socket's
+| loop, through its response address, so a slow answer never holds up
+| the deliveries behind it.
 |
 */
 
@@ -190,10 +193,18 @@ func (sv *SocketSupervisor) socket(ctx context.Context, r routed) error {
 }
 
 /*
-keepSocket keeps one socket delivery for its connection.
+keepSocket keeps one socket delivery for its connection, or starts
+answering a slash command.
 */
 func (s *Slack) keepSocket(ctx context.Context, r routed, kind string, payload []byte) error {
-	if kind == slackdriver.SocketInteraction {
+	switch kind {
+	case slackdriver.SocketCommand:
+		if cmd, ok := slackdriver.ReadCommandJSON(payload); ok {
+			s.answerLater(ctx, &r, cmd)
+		}
+
+		return nil
+	case slackdriver.SocketInteraction:
 		in, ok := readInteraction(payload)
 		if !ok {
 			return nil

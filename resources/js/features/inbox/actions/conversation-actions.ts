@@ -1,8 +1,8 @@
 /*
  * The moves on the open conversation: walking the list, closing,
  * reopening, snoozing, taking it, marking it unread or as spam, merging
- * it into another, turning it into a ticket, moving it to the trash, and
- * how the thread reads.
+ * it into another, discussing it in Slack, turning it into a ticket,
+ * moving it to the trash, and how the thread reads.
  */
 import {
   RiAlarmLine,
@@ -16,6 +16,7 @@ import {
   RiMailUnreadLine,
   RiMergeCellsHorizontal,
   RiRefreshLine,
+  RiSlackFill,
   RiSpam2Line,
   RiUserAddLine,
   RiUserReceivedLine,
@@ -129,6 +130,14 @@ export const conversationActions: InboxAction[] = [
     icon: RiMergeCellsHorizontal,
     when: (ctx) => ctx.conversation !== null,
     run: (ctx) => ctx.conversation?.merge(),
+  },
+  {
+    id: "conversation.discuss",
+    label: "Discuss in Slack…",
+    group: "Conversation",
+    icon: RiSlackFill,
+    when: (ctx) => ctx.conversation?.canDiscuss === true,
+    run: (ctx) => ctx.conversation?.discuss(),
   },
   {
     id: "conversation.ticket",

@@ -13,7 +13,9 @@
 |
 | Each change is applied by a job after it committed, and only for
 | conversations that live on Slack, so the inbox never waits on Slack
-| and nothing else pays for it.
+| and nothing else pays for it. Notes and discussion cards are the
+| exception: a conversation on any channel may be discussed in Slack,
+| so they go through the connection each thread is on.
 |
 */
 
@@ -126,12 +128,26 @@ func (s *Slack) Apply(ctx context.Context, args jobs.ApplySlackEffectArgs) error
 		return ignoreMissing(err)
 	}
 
+	switch args.Effect {
+	case jobs.SlackEffectNote:
+		return permanently(s.echoNote(ctx, conv, args.MessageID))
+	case jobs.SlackEffectDiscussions:
+		return permanently(s.syncDiscussions(ctx, conv))
+	}
+
 	conn, err := s.connection(ctx, conv.WorkspaceID, conv.ChannelConnectionID)
 	if err != nil || conn.Type != slackdriver.Type || conn.Status == "disconnected" || conn.DeletedAt != nil {
 		return err
 	}
 
-	err = s.applyOn(ctx, conn, conv, args)
+	return permanently(s.applyOn(ctx, conn, conv, args))
+}
+
+/*
+permanently cancels the job of a change Slack refuses for good, and
+passes any other error on to be tried again.
+*/
+func permanently(err error) error {
 	if errors.Is(err, contracts.ErrPermanent) {
 		return queue.Cancel(err)
 	}

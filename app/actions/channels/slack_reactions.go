@@ -3,11 +3,12 @@
 | Trigger Emoji
 |--------------------------------------------------------------------------
 |
-| In a room whose trigger is an emoji, nothing becomes a conversation
-| when it is posted. Anyone in the room marks a customer's top-level
+| Anyone in a room that serves customers marks a customer's top-level
 | message with the trigger emoji, ticket unless the room names another,
-| and that message opens a conversation. Marking it twice, or by two
-| people, opens it once. Other reactions are left for other features.
+| and that message opens a conversation: the way to catch a request the
+| model took for chatter, and the only way in a room whose trigger is
+| the emoji. Marking it twice, or by two people, opens it once. Other
+| reactions are left for other features.
 |
 */
 
@@ -24,7 +25,7 @@ import (
 
 /*
 onTriggerEmoji opens a conversation from a message marked with the
-room's trigger emoji.
+room's trigger emoji, in any room that opens conversations.
 */
 func (s *Slack) onTriggerEmoji(ctx context.Context, ev SlackEvent) (bool, error) {
 	item := ev.Event.Item
@@ -33,7 +34,7 @@ func (s *Slack) onTriggerEmoji(ctx context.Context, ev SlackEvent) (bool, error)
 	}
 
 	room, ok, err := s.watchedRoom(ctx, ev.Connection, item.Channel)
-	if err != nil || !ok || room.Trigger != string(enums.RoomTriggerEmoji) {
+	if err != nil || !ok || room.Trigger == string(enums.RoomTriggerOff) {
 		return false, err
 	}
 

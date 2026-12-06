@@ -37,6 +37,7 @@ import (
 	"github.com/dimmihq/dimmi/app/ai/aidecision"
 	aijobs "github.com/dimmihq/dimmi/app/ai/jobs"
 	"github.com/dimmihq/dimmi/app/ai/pipeline"
+	"github.com/dimmihq/dimmi/app/ai/roommessages"
 	"github.com/dimmihq/dimmi/app/ai/verdicts"
 	"github.com/dimmihq/dimmi/app/contracts"
 	"github.com/dimmihq/dimmi/app/drivers/decision/clef"
@@ -63,9 +64,10 @@ func bootAI(ctx context.Context, a *app.App) error {
 	runner.Delivery = &conversations.Delivery{Channels: a.Channels, Queue: a.Queue}
 	runner.Drafts = a.Actions.Slack.Channel
 	cheap := &verdicts.Verdicts{DB: a.DB, Clock: a.Clock, LLM: a.LLM, Prices: runner.Prices}
-	a.Actions.Slack.Channel.Classifier = &verdicts.Requests{Verdicts: cheap}
+	decisions := aidecision.New(runner.Decider, cheap)
+	a.Actions.Slack.Channel.Decider = &roommessages.Decider{Decisions: decisions}
 	a.Actions.Slack.Channel.Judge = &verdicts.Judge{Verdicts: cheap}
-	bootDecisions(a, aidecision.New(runner.Decider, cheap))
+	bootDecisions(a, decisions)
 	if a.Actions.Tickets != nil {
 		a.Actions.Tickets.Filler = &verdicts.Tickets{Verdicts: cheap}
 		runner.Tickets = a.Actions.Tickets

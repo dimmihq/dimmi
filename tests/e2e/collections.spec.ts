@@ -103,6 +103,7 @@ it.describe("collections", () => {
     await page.getByRole("option", { name: "Cards" }).click();
     await expect(settings.getByRole("button", { name: /Collection/ })).toContainText("Billing / Refunds / Cards");
     await settings.getByRole("button", { name: "Done" }).click();
+    await expect(settings).toBeHidden();
     await expect(page.getByRole("button", { name: "Billing / Refunds / Cards" })).toBeVisible();
   });
 });

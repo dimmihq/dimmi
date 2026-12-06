@@ -11,7 +11,9 @@
 | kept and queued, and Slack answered well within its three seconds.
 |
 | An interaction arrives as a form with one payload field; the signature
-| covers the whole form as sent.
+| covers the whole form as sent. A slash command arrives as a form of
+| its own fields at /webhooks/slack/commands, and its answer goes back
+| in the response.
 |
 */
 
@@ -53,6 +55,13 @@ func (c *SlackController) Interactions(w fhttp.ResponseWriter, r *fhttp.Request)
 }
 
 /*
+Commands receives the shared app's slash commands.
+*/
+func (c *SlackController) Commands(w fhttp.ResponseWriter, r *fhttp.Request) {
+	c.serve(w, r, slackAddress{command: true})
+}
+
+/*
 ConnectionEvents receives the events of a workspace's own app.
 */
 func (c *SlackController) ConnectionEvents(w fhttp.ResponseWriter, r *fhttp.Request) {
@@ -65,6 +74,14 @@ app.
 */
 func (c *SlackController) ConnectionInteractions(w fhttp.ResponseWriter, r *fhttp.Request) {
 	c.serveConnection(w, r, slackAddress{interaction: true})
+}
+
+/*
+ConnectionCommands receives the slash commands of a workspace's own
+app.
+*/
+func (c *SlackController) ConnectionCommands(w fhttp.ResponseWriter, r *fhttp.Request) {
+	c.serveConnection(w, r, slackAddress{command: true})
 }
 
 /*
@@ -85,11 +102,12 @@ func (c *SlackController) serveConnection(w fhttp.ResponseWriter, r *fhttp.Reque
 
 /*
 slackAddress is what a delivery was sent to: a connection's own address
-or the shared one, for events or interactions.
+or the shared one, for events, interactions or slash commands.
 */
 type slackAddress struct {
 	connectionID *ids.UUID
 	interaction  bool
+	command      bool
 }
 
 /*
@@ -111,7 +129,7 @@ func (c *SlackController) serve(w fhttp.ResponseWriter, r *fhttp.Request, to sla
 	}
 
 	d := channels.Delivery{
-		ConnectionID: to.connectionID, Interaction: to.interaction, Body: body,
+		ConnectionID: to.connectionID, Interaction: to.interaction, Command: to.command, Body: body,
 		Timestamp: r.Header.Get("X-Slack-Request-Timestamp"), Signature: r.Header.Get("X-Slack-Signature"),
 	}
 
@@ -137,10 +155,19 @@ func (c *SlackController) serve(w fhttp.ResponseWriter, r *fhttp.Request, to sla
 }
 
 /*
-respond writes the answer, echoing an address check's challenge.
+respond writes the answer, echoing an address check's challenge or
+sending a slash command's reply.
 */
 func respond(w fhttp.ResponseWriter, answer channels.Answer) {
 	status := statusOf(answer.Outcome)
+	if answer.Reply != nil {
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(status)
+		_, _ = w.Write(answer.Reply)
+
+		return
+	}
+
 	if answer.Challenge == "" {
 		w.WriteHeader(status)
 

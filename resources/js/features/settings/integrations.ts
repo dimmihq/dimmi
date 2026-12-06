@@ -19,7 +19,7 @@ import {
   RootlyMark,
 } from "@/features/tickets/issues/tool-logos";
 
-import type { Integration, RoomChange, RoomMode, RoomSettings, RoomTrigger, SlackRoom } from "@/lib/api/integrations";
+import type { Integration, RoomChange, RoomMode, RoomSettings, SlackRoom } from "@/lib/api/integrations";
 
 export interface ProviderLook {
   label: string;
@@ -99,6 +99,10 @@ const featureLabels: Record<string, { label: string; detail: string }> = {
   operator: { label: "Operator", detail: "Ask dimmi's operator questions from your team's Slack." },
   issues: { label: "Linked issues", detail: "Create and link issues from tickets; their status moves the ticket." },
   incidents: { label: "Linked incidents", detail: "Declare and link incidents from tickets and follow their status." },
+  links: {
+    label: "Link previews",
+    detail: "Show a preview card when someone pastes a dimmi link in an internal Slack channel.",
+  },
 };
 
 export function featureLabel(name: string): { label: string; detail: string } {
@@ -191,45 +195,9 @@ export const roomModes: Option<RoomMode>[] = [
   },
 ];
 
-export const roomTriggers: Option<RoomTrigger>[] = [
-  {
-    id: "author_window",
-    label: "Each new question",
-    detail: "A person's messages close together become one conversation.",
-  },
-  { id: "every_message", label: "Every message", detail: "Each top-level message opens its own conversation." },
-  {
-    id: "ai",
-    label: "Requests the AI spots",
-    detail: "AI tells real requests from chatter. Without an AI key, each new question.",
-  },
-  {
-    id: "emoji",
-    label: "When someone reacts",
-    detail: "Only messages that get the ticket emoji become conversations.",
-  },
-  {
-    id: "mention",
-    label: "When the app is mentioned",
-    detail: "Only messages that mention the app become conversations.",
-  },
-  { id: "auto", label: "Every post", detail: "Every post becomes a conversation." },
-  { id: "off", label: "Never", detail: "Watch the channel without opening conversations." },
-];
-
 export const agentModes: Option<NonNullable<RoomSettings["agent_mode"]>>[] = [
   { id: "auto", label: "Answer in the thread", detail: "The agent replies to the customer itself." },
   { id: "draft", label: "Draft for review", detail: "The agent drafts its answer and a teammate sends it." },
-];
-
-export const delayWhens: Option<NonNullable<RoomSettings["agent_delay_when"]>>[] = [
-  { id: "always", label: "Always", detail: "Wait before every answer." },
-  { id: "inside_hours", label: "During office hours", detail: "Wait only while your team is around to answer first." },
-];
-
-export const sensitivities: Option<NonNullable<RoomSettings["request_sensitivity"]>>[] = [
-  { id: "conservative", label: "Only clear requests", detail: "Fewer conversations; casual questions may be missed." },
-  { id: "aggressive", label: "Anything that might be one", detail: "More conversations; some chatter may slip in." },
 ];
 
 export function optionLabel<T extends string>(options: Option<T>[], id: T): string {
@@ -239,35 +207,35 @@ export function optionLabel<T extends string>(options: Option<T>[], id: T): stri
 /*
  * RoomDraft is a room's settings as its form holds them: every value
  * filled, with the default where the room has none. An automatic reply
- * of null is off.
+ * of null is off; its message left empty says the default.
  */
 export interface RoomDraft {
   mode: RoomMode;
-  trigger: RoomTrigger;
   agent_mode: NonNullable<RoomSettings["agent_mode"]>;
-  agent_delay_seconds: number;
-  agent_delay_when: NonNullable<RoomSettings["agent_delay_when"]>;
   triage_channel_id: string | null;
   auto_reply_after_seconds: number | null;
-  request_sensitivity: NonNullable<RoomSettings["request_sensitivity"]>;
+  auto_reply_message: string;
 }
+
+/*
+ * defaultAutoReply is what the automatic reply says when the room sets
+ * nothing; the server sends the same words.
+ */
+export const defaultAutoReply = "Thanks for reaching out. Someone from the team will reply here soon.";
 
 export function draftOf(room: SlackRoom): RoomDraft {
   const s = room.settings;
 
   return {
     mode: room.mode,
-    trigger: room.trigger,
     agent_mode: s.agent_mode ?? "auto",
-    agent_delay_seconds: s.agent_delay_seconds ?? 0,
-    agent_delay_when: s.agent_delay_when ?? "always",
     triage_channel_id: s.triage_channel_id ?? null,
     auto_reply_after_seconds: s.auto_reply_after_seconds ?? null,
-    request_sensitivity: s.request_sensitivity ?? "conservative",
+    auto_reply_message: s.auto_reply_message ?? defaultAutoReply,
   };
 }
 
-type SettingKey = Exclude<keyof RoomDraft, "mode" | "trigger">;
+type SettingKey = Exclude<keyof RoomDraft, "mode">;
 
 /*
  * defaults are the settings a room follows when it holds none; a value
@@ -275,17 +243,15 @@ type SettingKey = Exclude<keyof RoomDraft, "mode" | "trigger">;
  */
 const defaults: Record<SettingKey, unknown> = {
   agent_mode: "auto",
-  agent_delay_seconds: 0,
-  agent_delay_when: "always",
   triage_channel_id: null,
   auto_reply_after_seconds: null,
-  request_sensitivity: "conservative",
+  auto_reply_message: defaultAutoReply,
 };
 
 /*
- * roomChange is what saving the draft sends: the mode and trigger when
- * they changed, and each changed setting, null when it went back to its
- * default. Nothing changed gives null.
+ * roomChange is what saving the draft sends: the mode when it changed,
+ * and each changed setting, null when it went back to its default.
+ * Nothing changed gives null.
  */
 export function roomChange(room: SlackRoom, draft: RoomDraft): RoomChange | null {
   const before = draftOf(room);
@@ -296,13 +262,11 @@ export function roomChange(room: SlackRoom, draft: RoomDraft): RoomChange | null
     change.mode = draft.mode;
   }
 
-  if (draft.trigger !== before.trigger && draft.mode !== "internal") {
-    change.trigger = draft.trigger;
-  }
+  const after = { ...draft, auto_reply_message: draft.auto_reply_message.trim() || defaultAutoReply };
 
   for (const key of Object.keys(defaults) as SettingKey[]) {
-    if (draft[key] !== before[key]) {
-      settings[key] = draft[key] === defaults[key] ? null : draft[key];
+    if (after[key] !== before[key]) {
+      settings[key] = after[key] === defaults[key] ? null : after[key];
     }
   }
 
@@ -315,13 +279,17 @@ export function roomChange(room: SlackRoom, draft: RoomDraft): RoomChange | null
 
 /*
  * roomLine is the line under a room's name: who its customers are and
- * when a message becomes a conversation, or how to bring it back once
- * the app was removed from it.
+ * what the agent does there, or how to bring it back once the app was
+ * removed from it.
  */
 export function roomLine(room: SlackRoom): string {
   if (room.status === "removed") {
     return "Invite @dimmi to the channel again to keep watching it.";
   }
 
-  return `${optionLabel(roomModes, room.mode)} · ${optionLabel(roomTriggers, room.trigger)}`;
+  if (room.mode === "internal") {
+    return optionLabel(roomModes, room.mode);
+  }
+
+  return `${optionLabel(roomModes, room.mode)} · ${optionLabel(agentModes, room.settings.agent_mode ?? "auto")}`;
 }

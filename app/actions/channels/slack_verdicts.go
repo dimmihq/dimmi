@@ -4,10 +4,10 @@
 |--------------------------------------------------------------------------
 |
 | Two questions the channel cannot answer by rules alone go to a model
-| behind these interfaces: whether a chat message asks for support, and
-| whether a draft the agent wrote gives the same answer as the reply a
-| teammate sent. Without one, the channel falls back to rules that need
-| no model.
+| behind these interfaces: what a customer's new message in a room is,
+| chatter, a new request or the continuation of an open conversation,
+| and whether a draft the agent wrote gives the same answer as the reply
+| a teammate sent.
 |
 */
 
@@ -15,41 +15,70 @@ package channels
 
 import (
 	"context"
+	"errors"
 
 	"github.com/dimmihq/dimmi/framework/ids"
 )
 
 /*
-RequestClassifier decides whether a top-level message in a room asks
-for support. Rooms whose trigger is ai ask it; without one, they fall
-back to grouping by author.
+ErrNoVerdict is a model's verdict that cannot come: the workspace has no
+model to ask, or its month reached the spend cap. Asking again does not
+help.
 */
-type RequestClassifier interface {
+var ErrNoVerdict = errors.New("channels: no model to ask")
+
+/*
+MessageDecider reads a top-level message a customer posted in a room,
+with the room's recent conversations nobody has answered yet, and
+decides what it is: chatter nobody needs to answer, a new request, or
+the continuation of one of those conversations.
+*/
+type MessageDecider interface {
 	/*
-		Classify returns the verdict on the message.
+		Decide returns the decision on the message.
 	*/
-	Classify(ctx context.Context, in ClassifyInput) (RequestVerdict, error)
+	Decide(ctx context.Context, in DecideInput) (Decision, error)
 }
 
 /*
-ClassifyInput is a message to classify: where it was written and what it
-says, as untrusted text, with how eagerly the room wants requests found.
+DecideInput is a new message, as untrusted text, how eagerly the room
+wants requests found, and the room's open conversations, newest first.
 */
-type ClassifyInput struct {
+type DecideInput struct {
 	WorkspaceID  ids.UUID
 	ConnectionID ids.UUID
 	RoomID       ids.UUID
 	Text         string
 	Sensitivity  string
+	Open         []OpenConversation
 }
 
 /*
-RequestVerdict is a classifier's verdict: request, chatter or followup,
-and how sure it is, from 0 to 1.
+OpenConversation is a candidate conversation: what its customers wrote
+first, as untrusted text, and whether the new message's author started
+it.
 */
-type RequestVerdict struct {
-	Kind       string
-	Confidence float64
+type OpenConversation struct {
+	Opening    string
+	SameAuthor bool
+}
+
+/*
+The kinds of decision.
+*/
+const (
+	DecisionChatter   = "chatter"
+	DecisionNew       = "new"
+	DecisionContinues = "continues"
+)
+
+/*
+Decision is a decider's verdict: its kind and, for a continuation, the
+position in the open conversations, from 1, of the one it continues.
+*/
+type Decision struct {
+	Kind      string
+	Continues int
 }
 
 /*

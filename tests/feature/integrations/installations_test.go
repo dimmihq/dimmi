@@ -61,7 +61,7 @@ func TestInstallation(t *testing.T) {
 			AssertJSONPath("data.#", float64(1)).AssertJSONPath("data.0.provider", "slack")
 		s.owner.GetJSON("/api/v1/integration-providers").AssertOK().
 			AssertJSONPath("data.0.name", "slack").AssertJSONPath("data.0.installable", true).
-			AssertJSONPath("data.0.features.#", float64(3))
+			AssertJSONPath("data.0.features.#", float64(4))
 	})
 
 	t.Run("lands straight back when the installation holds every scope", func(t *testing.T) {

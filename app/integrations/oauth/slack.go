@@ -14,12 +14,17 @@
 | bots.info then names the app. An Enterprise Grid organization install
 | is refused: the product connects one Slack workspace at a time.
 |
+| Someone may install the app from Slack before they have an account
+| here; users.info then names the person who approved, so signing up can
+| start from their name and email.
+|
 */
 
 package oauth
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"net/url"
 	"strings"
@@ -39,6 +44,7 @@ const (
 	FeatureChannels      = "channels"
 	FeatureNotifications = "notifications"
 	FeatureOperator      = "operator"
+	FeatureLinks         = "links"
 )
 
 /*
@@ -56,7 +62,8 @@ func RegisterSlack(r *Registry, client *httpclient.Client) {
 
 	r.Register(Provider{
 		Name: name, Label: "Slack", Check: check.check, Metadata: slackMetadata, Validate: slackValidate,
-		Hint: func(account string) map[string]string { return map[string]string{"team": account} },
+		Hint:     func(account string) map[string]string { return map[string]string{"team": account} },
+		Approver: check.approver,
 	})
 
 	r.RegisterScopes(name, FeatureChannels, Scopes{
@@ -75,8 +82,12 @@ func RegisterSlack(r *Registry, client *httpclient.Client) {
 		},
 	})
 	r.RegisterScopes(name, FeatureOperator, Scopes{
-		Bot: []string{"app_mentions:read", "im:history", "assistant:write"},
+		Bot: []string{
+			"app_mentions:read", "im:history", "assistant:write", "chat:write", "channels:read", "channels:join",
+			"channels:history", "users:read", "users:read.email",
+		},
 	})
+	r.RegisterScopes(name, FeatureLinks, Scopes{Bot: []string{"links:read", "links:write"}})
 }
 
 /*
@@ -119,14 +130,15 @@ type slackCheck struct {
 slackAnswer is what auth.test and bots.info answer.
 */
 type slackAnswer struct {
-	OK           bool   `json:"ok"`
-	Error        string `json:"error"`
-	URL          string `json:"url"`
-	Team         string `json:"team"`
-	TeamID       string `json:"team_id"`
-	UserID       string `json:"user_id"`
-	BotID        string `json:"bot_id"`
-	EnterpriseID string `json:"enterprise_id"`
+	OK           bool            `json:"ok"`
+	Error        string          `json:"error"`
+	URL          string          `json:"url"`
+	Team         string          `json:"team"`
+	TeamID       string          `json:"team_id"`
+	UserID       string          `json:"user_id"`
+	BotID        string          `json:"bot_id"`
+	EnterpriseID string          `json:"enterprise_id"`
+	User         json.RawMessage `json:"user"`
 	Bot          struct {
 		AppID string `json:"app_id"`
 	} `json:"bot"`
@@ -162,6 +174,38 @@ func (c slackCheck) check(ctx context.Context, token string) (Health, error) {
 	health.App = bot.Bot.AppID
 
 	return health, nil
+}
+
+/*
+slackUser is the person users.info answers with.
+*/
+type slackUser struct {
+	Profile struct {
+		RealName string `json:"real_name"`
+		Email    string `json:"email"`
+	} `json:"profile"`
+}
+
+/*
+approver asks users.info, with the install's bot token, who approved
+the install.
+*/
+func (c slackCheck) approver(ctx context.Context, grant oauthclient.Grant) (Person, error) {
+	if grant.Access == nil || grant.UserID == "" {
+		return Person{}, nil
+	}
+
+	answer, _, err := c.call(ctx, grant.Access.Value, "users.info", url.Values{"user": {grant.UserID}})
+	if err != nil {
+		return Person{}, err
+	}
+
+	var who slackUser
+	if err := json.Unmarshal(answer.User, &who); err != nil {
+		return Person{}, fmt.Errorf("slack users.info: %w: %w", oauthclient.ErrProvider, err)
+	}
+
+	return Person{Name: who.Profile.RealName, Email: who.Profile.Email}, nil
 }
 
 /*

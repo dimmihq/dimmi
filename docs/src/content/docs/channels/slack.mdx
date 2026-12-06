@@ -3,27 +3,36 @@ title: "Connect Slack"
 description: "Connect Slack channels to dimmi so customer threads become conversations, replies sync both ways, and your team can triage from Slack."
 ---
 
+import { Callout } from "~docs/components/mdx";
+
 Connect your Slack workspace in **Settings → Integrations**. Threads that need help become conversations in your default inbox, and replies flow both ways between Slack and dimmi.
 
-One dimmi workspace connects to one Slack workspace. dimmi only watches channels you invite the dimmi app into, and each channel has its own [room mode](/channels/slack-room-modes/), trigger, and AI settings.
+One dimmi workspace connects to one Slack workspace. dimmi only watches channels you invite the dimmi app into, and each channel has its own [room mode](/channels/slack-room-modes/) and AI settings.
 
-## Triggers
+## Install from Slack
 
-Each channel's trigger decides which top-level customer messages open a new conversation.
+You can also start in Slack: click **Add to Slack** on the Slack Marketplace or on trydimmi.com. After you approve the app, dimmi asks you to sign up or sign in, with your name, email and workspace name filled in from Slack. If you manage several dimmi workspaces, pick the one to connect.
 
-| Trigger | Opens a conversation when |
+- **The install waits an hour.** Finish in the same browser within an hour, or install again. Where sign-up needs a verified email, verify it first.
+- **One dimmi workspace per Slack workspace.** dimmi refuses a Slack workspace that another dimmi workspace already connects. Ask someone there to invite you instead.
+- **Install on a single workspace.** dimmi doesn't accept an org-wide Enterprise Grid install.
+
+## Which messages become conversations
+
+You don't set rules for this. dimmi reads each top-level customer message alongside the channel's unanswered conversations, then does one of three things:
+
+| The message is | dimmi |
 | --- | --- |
-| **Each new question** | A customer posts a message. Follow-ups within 2 minutes join the same thread while no one has answered (default). |
-| **Every message**, **Every post** | Every single customer message. |
-| **Requests the AI spots** | Messages the AI recognizes as support requests. |
-| **When someone reacts** | Anyone reacts to a message with `:ticket:`. |
-| **When the app is mentioned** | Someone mentions the dimmi app. |
-| **Never** | Never opens new conversations from top-level posts. |
+| **A new request** | Opens a conversation. |
+| **More on an open request** | Adds it to that conversation, whoever wrote it. "Same here, export fails for me too" joins the export conversation. |
+| **Chatter** | Leaves it alone. Greetings, jokes and people talking among themselves stay in Slack. |
 
-Across every trigger:
+- **A reply closes the door:** once a teammate or the agent answers a conversation, new messages open a fresh one.
+- **Missed one?** React with `:ticket:` to a customer's message to open a conversation for it.
+- **Without an AI model,** or when the model fails, every top-level message opens its own conversation, so nobody goes unheard.
+- **Thread replies** always continue their thread's conversation, and short "thanks" messages and bot posts never open one.
 
-- **Noise stays out:** short "thanks" replies do not open conversations, and bot messages are ignored.
-- **Thread replies:** a customer reply inside a thread continues its conversation (or opens one, unless the trigger is **Never**).
+dimmi weighs the 5 newest unanswered conversations from the last 2 hours. The call goes to dimmi's decision model. A self-hosted server without one uses your cheapest AI model, one call per message.
 
 ## Use the dimmi agent in Slack
 
@@ -32,9 +41,23 @@ Tick **Slack** under **Settings → dimmi agent → Where & when → Channels** 
 - **Answer in the thread:** the agent replies to the customer in Slack (default).
 - **Draft for review:** the agent posts a suggested reply under the conversation's triage card for a teammate to approve and send. Without a triage channel, linked teammates see the draft privately in the channel.
 
-You can set a delay of up to 900 seconds before the agent answers. It always steps back if a teammate replies in the thread or if the customer mentions a teammate.
+The agent waits a few seconds before answering, so a customer's follow-up messages land in the same answer. It always steps back if a teammate replies in the thread or if the customer mentions a teammate.
 
 Under each agent reply, only the customer who asked can click **Solved** to close the conversation.
+
+Turn on **Automatic reply** in a channel's settings to tell customers the team saw their message when nobody answers in time. Write your own words under **Reply**, or leave it empty for the default. Any reply sent first cancels it.
+
+## Open conversations from Slack workflows
+
+A Slack app your workspace creates itself can add a **Create dimmi conversation** step to Slack's Workflow Builder. Use it to turn a form, a scheduled check, or any other workflow into a support conversation without anyone posting in the channel first.
+
+The step takes a **Channel** dimmi watches, the **Customer**, a **Message**, and an optional **Title** that becomes the conversation's subject. The dimmi app posts the request in that channel and opens the conversation on its thread for that customer, so replies flow both ways like any other conversation. The step returns **Conversation link** for later steps, such as a message to the requester.
+
+The step fails with a reason Slack shows in the workflow's activity when dimmi does not watch the channel, when the customer is on your team in that channel, or when the message is empty.
+
+<Callout type="note">
+Slack only allows workflow steps in apps nobody outside your organization installs, and only on paid Slack plans. The dimmi app you add from **Settings → Integrations** cannot offer the step. Turn on `workflow_steps` when you connect your own Slack app, then create the app from the manifest dimmi returns.
+</Callout>
 
 ## Work from Slack as a teammate
 
@@ -43,6 +66,74 @@ dimmi links a Slack user to a dimmi teammate automatically when their Slack emai
 - **Reply in a customer's thread:** dimmi records your Slack reply as your public answer in the inbox.
 - **Reply under a triage card:** saves as an internal note the customer never sees. Start a message with `>>` to send it as a public reply to the customer. Choose your triage channel under **Post new conversations to**.
 - **Emoji shortcuts on the first message:** react with `:white_check_mark:` to close, `:eyes:` to assign to yourself, or `:rotating_light:` to mark urgent.
+
+## Ask Operator from Slack
+
+[Operator](/operator/work-with-operator/), your team's AI teammate, answers in Slack as the teammate who asked, with their permissions and only the conversations they can open. You can connect Slack for Operator alone, without bringing any customer channels into dimmi.
+
+Your team reaches Operator four ways:
+
+- **Direct message:** write to the dimmi app. Works on every Slack plan.
+- **Mention:** mention the app in a channel dimmi watches as **Team only**, or in the Ask Operator channel. Works on every Slack plan.
+- **Agent sidebar:** open dimmi from Slack's agent sidebar and pick a suggested question, such as **What's waiting for me?** The sidebar needs a paid Slack plan.
+- **Ask Operator channel:** pick a public channel, like `#ask-dimmi`, in **Settings → Operator → Slack**. The app joins it on save and answers every new message there in a thread, no mention needed.
+
+In the Ask Operator channel, anyone whose Slack email matches the verified email of an active member gets an answer. Anyone else gets a private note, at most once an hour, that Operator answers the team. A Slack guest is never matched by email. You cannot pick a private channel, a channel shared with another organization or across an Enterprise Grid, or a channel customers write in.
+
+Answers in a channel are private. The thread only says the teammate was answered privately. The answer shows to them alone, and any change Operator proposes goes to their direct messages, where only they can apply it. Direct messages and the agent sidebar answer in the open, since only the asker reads them.
+
+When a channel is shared with another organization through Slack Connect, Operator stops answering there. A shared Ask Operator channel stops being Operator's channel, so pick a new one.
+
+Operator writes each answer with AI, and the app's home tab says answers can be wrong. dimmi never trains AI models on your Slack messages.
+
+On a Slack install made for Operator alone, Operator knows a teammate by the Slack account they connect in **Settings → Integrations**, or by a Slack email that matches their verified dimmi email. The app's **Home** tab shows them the open conversations assigned to them. Disconnecting that install deletes the Operator chats held on it right away.
+
+## Slash commands
+
+Type `/dimmi` in any channel or direct message. Only you see the answer.
+
+| Command | What you get |
+| --- | --- |
+| `/dimmi ticket <title>` | A form to make a ticket, with your title filled in. |
+| `/dimmi search <words>` | Up to 5 matching conversations and 5 matching tickets, with links. |
+| `/dimmi status` | The channel's room mode, linked company, up to 5 open conversations with who holds each, and the company's open tickets. |
+| `/dimmi help` | The list of commands. Bare `/dimmi` shows it too. |
+
+Commands run as your dimmi teammate, so they show what the inbox would show you. If your Slack user isn't linked to a teammate, dimmi asks you to connect your Slack account and shows nothing else. Commands also need Slack channels turned on in dimmi's Slack settings.
+
+In a watched channel linked to a company, the ticket form also lists that company's people. Customer ticket types need one of them, so elsewhere the form offers back-office and tracker types only. The list, the customer types and the customer line in `/dimmi status` all need a role that can read contacts. After you send the form, dimmi replies with a link to the new ticket, or with the reason it couldn't make one.
+
+## Discuss a conversation in Slack
+
+Sometimes you need billing or engineering to weigh in on a customer's question, and they live in Slack. Pick **Discuss in Slack…** from the conversation's menu, choose a channel, and add a note for the team if you like. This works for conversations from any channel, email and chat included.
+
+dimmi posts a card in that channel with the customer, subject, status, assignee, first message and a link back. The thread under the card holds the discussion:
+
+- **Replies in the thread** save as internal notes on the conversation, files included. Linked teammates appear as themselves; other people from your own Slack workspace appear under their Slack name.
+- **Notes you write in dimmi** post into the thread under your name.
+- **Start a reply with `>>`** to send it to the customer as your public reply. Only linked teammates can do this.
+- **The card stays current:** assign, close or reopen the conversation and the card updates.
+
+The conversation's details panel lists its discussions with a link to each Slack thread. Pasting a conversation's dimmi link into a **Team only** channel also offers to start a discussion right there.
+
+<Callout type="note">
+Only channels set to **Team only**, shared with no other company and with no Slack guests in them, appear in the channel picker. Set a channel's mode in [room modes](/channels/slack-room-modes/). dimmi never posts a discussion card in a Slack Connect channel or a customer channel.
+</Callout>
+
+If a channel stops qualifying (shared with another company, switched to another mode, archived, or a guest joins), its discussions end. dimmi stops updating their cards and stops posting or saving notes there.
+
+## Link previews
+
+When someone pastes a link to a dimmi conversation, ticket or customer into a **Team only** channel, dimmi adds a small card under the message: title, status, assignee, customer and last update.
+
+dimmi previews a link only when:
+
+- the channel is set to **Team only**, no other company shares it and no Slack guest is in it,
+- the person who posted is linked to a dimmi teammate,
+- that teammate can open the conversation, ticket or customer in dimmi,
+- the link points to something in the dimmi workspace connected to that Slack.
+
+Slack Connect channels, customer channels and direct messages never get a preview.
 
 ## What happens when Slack is disconnected
 

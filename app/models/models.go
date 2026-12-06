@@ -2631,14 +2631,24 @@ type OperatorSetting struct {
 	Effort          string          `json:"effort"`
 }
 
+type OperatorSlackChannel struct {
+	WorkspaceID               ids.UUID  `json:"workspace_id"`
+	IntegrationInstallationID ids.UUID  `json:"integration_installation_id"`
+	SlackChannel              string    `json:"slack_channel"`
+	SlackChannelName          string    `json:"slack_channel_name"`
+	CreatedAt                 time.Time `json:"created_at"`
+	UpdatedAt                 time.Time `json:"updated_at"`
+}
+
 type OperatorSlackThread struct {
-	ID                  ids.UUID  `json:"id"`
-	WorkspaceID         ids.UUID  `json:"workspace_id"`
-	OperatorThreadID    ids.UUID  `json:"operator_thread_id"`
-	ChannelConnectionID ids.UUID  `json:"channel_connection_id"`
-	SlackChannel        string    `json:"slack_channel"`
-	ThreadTs            string    `json:"thread_ts"`
-	CreatedAt           time.Time `json:"created_at"`
+	ID                        ids.UUID  `json:"id"`
+	WorkspaceID               ids.UUID  `json:"workspace_id"`
+	OperatorThreadID          ids.UUID  `json:"operator_thread_id"`
+	ChannelConnectionID       *ids.UUID `json:"channel_connection_id"`
+	SlackChannel              string    `json:"slack_channel"`
+	ThreadTs                  string    `json:"thread_ts"`
+	CreatedAt                 time.Time `json:"created_at"`
+	IntegrationInstallationID *ids.UUID `json:"integration_installation_id"`
 }
 
 type OperatorThread struct {
