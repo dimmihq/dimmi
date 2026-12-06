@@ -67,7 +67,17 @@ const SLOP_RE = new RegExp(
   "gi",
 );
 
-const APP_ROUTE_PREFIXES = ["/signup", "/login", "/logout", "/d", "/api", "/widget", "/mcp", "/oauth", "/slack/install"];
+const APP_ROUTE_PREFIXES = [
+  "/signup",
+  "/login",
+  "/logout",
+  "/d",
+  "/api",
+  "/widget",
+  "/mcp",
+  "/oauth",
+  "/slack/install",
+];
 
 const MONTHS_SHORT = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const MONTHS_LONG = [
