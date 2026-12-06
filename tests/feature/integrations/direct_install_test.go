@@ -94,6 +94,72 @@ func TestDirectInstall(t *testing.T) {
 		s.tc.Table("integration_installations").AssertCount(1)
 	})
 
+	t.Run("gives the approver's own token back when someone else attaches", func(t *testing.T) {
+		t.Parallel()
+		s := newSlackCase(t)
+		s.slackKnowsInstaller()
+		require.NotEqual(t, "ada@example.com", s.tc.Owner.Email)
+
+		authURL, browser := s.startDirect(t, s.owner)
+		s.approveDirect(t, browser, authURL, s.directGrant())
+		browser.PostJSON("/api/v1/integrations/slack/pending/attachments", testkit.JSON{}).AssertOK()
+
+		s.tc.Table("integration_installations").AssertCount(1)
+		s.tc.Table("integration_member_grants").AssertCount(0)
+		assert.Equal(t, []string{"xoxp-U9"}, s.fake.Revoked())
+	})
+
+	t.Run("keeps the install waiting when attaching fails", func(t *testing.T) {
+		t.Parallel()
+		s := newSlackCase(t)
+		s.slackKnowsInstaller()
+		s.quietInstall(t, slackGrant("T9", s.allScopes()))
+		second, err := factories.Workspace(t.Context(), s.tc.App, s.tc.Owner)
+		require.NoError(t, err)
+		_, err = s.tc.Operator().Exec(t.Context(), `UPDATE workspaces SET deleted_at = now() WHERE id = $1`,
+			s.tc.Workspace.Workspace.ID)
+		require.NoError(t, err)
+
+		authURL, browser := s.startDirect(t, s.owner)
+		s.approveDirect(t, browser, authURL, s.directGrant())
+		browser = browser.WithHeader("Dimmi-Workspace", models.PublicID(models.PrefixWorkspace, second.Workspace.ID))
+
+		browser.PostJSON("/api/v1/integrations/slack/pending/attachments", testkit.JSON{}).
+			AssertStatus(fhttp.StatusConflict).AssertJSONPath("code", "integration_account_taken")
+		browser.GetJSON("/api/v1/integrations/slack/pending").AssertOK().AssertJSONPath("data.account_name", "Team T9")
+		assert.Empty(t, s.fake.Revoked())
+
+		_, err = s.tc.Operator().Exec(t.Context(),
+			`UPDATE integration_installations SET status = 'disconnected' WHERE workspace_id = $1`,
+			s.tc.Workspace.Workspace.ID)
+		require.NoError(t, err)
+
+		browser.PostJSON("/api/v1/integrations/slack/pending/attachments", testkit.JSON{}).AssertOK()
+		s.tc.Table("integration_installations").AssertHas(map[string]any{"workspace_id": second.Workspace.ID})
+		browser.GetJSON("/api/v1/integrations/slack/pending").AssertNotFound()
+		browser.PostJSON("/api/v1/integrations/slack/pending/attachments", testkit.JSON{}).AssertNotFound()
+	})
+
+	t.Run("keeps a waiting install when another site links to the install address", func(t *testing.T) {
+		t.Parallel()
+		s := newSlackCase(t)
+		s.slackKnowsInstaller()
+
+		authURL, browser := s.startDirect(t, s.tc.Client())
+		s.approveDirect(t, browser, authURL, s.directGrant())
+
+		res := browser.WithHeader("Sec-Fetch-Site", "cross-site").Send(fhttp.MethodGet, "/slack/install", nil).
+			AssertStatus(fhttp.StatusFound)
+		assert.Equal(t, "/slack/finish", res.Header.Get("Location"))
+		assert.Empty(t, res.Header.Values("Set-Cookie"))
+
+		res = browser.WithHeader("Sec-Fetch-Site", "same-origin").Send(fhttp.MethodGet, "/slack/install", nil).
+			AssertStatus(fhttp.StatusFound)
+		assert.Contains(t, res.Header.Get("Location"), "oauth")
+		assert.Empty(t, res.Header.Values("Set-Cookie"))
+		browser.GetJSON("/api/v1/integrations/slack/pending").AssertOK()
+	})
+
 	t.Run("lists every workspace the user manages integrations in", func(t *testing.T) {
 		t.Parallel()
 		s := newSlackCase(t)
