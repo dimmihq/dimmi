@@ -109,6 +109,29 @@ func TestDirectInstall(t *testing.T) {
 		assert.Equal(t, []string{"xoxp-U9"}, s.fake.Revoked())
 	})
 
+	t.Run("keeps the approver's token when it is the one their own grant already holds", func(t *testing.T) {
+		t.Parallel()
+		s := newSlackCase(t)
+		s.slackKnowsInstaller()
+
+		authURL, browser := s.startDirect(t, s.owner)
+		s.approveDirect(t, browser, authURL, s.directGrant())
+		browser.PostJSON("/api/v1/integrations/slack/pending/attachments", testkit.JSON{}).AssertOK()
+
+		public := s.owner.GetJSON("/api/v1/integrations").AssertOK().String("data.0.id")
+		own := userGrant("T9", "U9")
+		own.UserAccess = &oauthclient.Token{Value: "xoxp-U9"}
+		s.grantAs(t, s.owner, public, own)
+		s.tc.Table("integration_member_grants").AssertCount(1, testkit.Row{"status": "active"})
+
+		authURL, browser = s.startDirect(t, s.owner)
+		s.approveDirect(t, browser, authURL, s.directGrant())
+		browser.PostJSON("/api/v1/integrations/slack/pending/attachments", testkit.JSON{}).AssertOK()
+
+		s.tc.Table("integration_member_grants").AssertCount(1, testkit.Row{"status": "active"})
+		assert.Equal(t, []string{"xoxp-U9"}, s.fake.Revoked(), "only the first, unlinked, approval is given back")
+	})
+
 	t.Run("keeps the install waiting when attaching fails", func(t *testing.T) {
 		t.Parallel()
 		s := newSlackCase(t)

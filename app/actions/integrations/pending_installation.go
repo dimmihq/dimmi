@@ -347,7 +347,44 @@ func (a *PendingInstallations) link(ctx context.Context, m authz.Membership, id 
 		log.From(ctx).WarnContext(ctx, "link the approver of a pending installation", log.Err(err))
 	}
 
+	if a.linked(ctx, m.Workspace.ID, id, grant.UserID) {
+		return
+	}
+
 	a.revokeQuietly(ctx, record.Provider, value(grant.UserAccess))
+}
+
+/*
+linked reports whether the provider user already has a working grant
+on the installation. A provider such as Slack hands the same token back
+when that person approves again, so giving it back would cut the grant
+they already have.
+*/
+func (a *PendingInstallations) linked(ctx context.Context, workspaceID, id ids.UUID, user string) bool {
+	if user == "" {
+		return false
+	}
+
+	found := false
+
+	err := a.inWorkspace(ctx, workspaceID, func(ctx context.Context, q *models.Queries, _ *database.Tx) error {
+		row, err := findInstallation(ctx, q, workspaceID, id)
+		if err != nil {
+			return err
+		}
+
+		grants, err := activeGrants(ctx, q, row, []string{user})
+		found = len(grants) > 0
+
+		return err
+	})
+	if err != nil {
+		log.From(ctx).WarnContext(ctx, "check the approver's grant", log.Err(err))
+
+		return true
+	}
+
+	return found
 }
 
 /*
