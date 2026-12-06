@@ -72,7 +72,7 @@ func TestDirectInstall(t *testing.T) {
 		events := connected.All()
 		require.Len(t, events, 1)
 		assert.Equal(t, "T9", events[0].ExternalAccountID)
-		assert.ElementsMatch(t, []string{"channels", "notifications", "operator"}, events[0].Features)
+		assert.ElementsMatch(t, []string{"channels", "notifications", "operator", "links"}, events[0].Features)
 		s.tc.Table("integration_member_grants").AssertHas(map[string]any{"external_user_id": "U9"})
 		s.tc.Table("channel_connections").AssertHas(map[string]any{"type": "slack"})
 
