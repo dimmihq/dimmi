@@ -380,7 +380,12 @@ func (q *Queries) ListControlledAnswers(ctx context.Context, arg ListControlledA
 }
 
 const listRoomOpenConversations = `-- name: ListRoomOpenConversations :many
-SELECT c.id, c.external_thread_key, coalesce(o.opening, '')::text AS opening
+SELECT c.id, c.external_thread_key, coalesce(o.opening, '')::text AS opening,
+  EXISTS (
+    SELECT 1 FROM contact_identities AS i
+    WHERE i.workspace_id = c.workspace_id AND i.contact_id = c.contact_id
+      AND i.type = $1 AND i.value = $2
+  ) AS same_author
 FROM conversations AS c
 LEFT JOIN LATERAL (
     SELECT string_agg(coalesce(m.body, ''), E'\n' ORDER BY m.created_at) AS opening
@@ -392,15 +397,17 @@ LEFT JOIN LATERAL (
         LIMIT 3
     ) AS m
 ) AS o ON true
-WHERE c.workspace_id = $1 AND c.channel_connection_id = $2
-  AND c.external_thread_key LIKE $3::text || '%'
-  AND c.created_at >= $4::timestamptz AND c.first_reply_at IS NULL AND c.status <> 'closed'
+WHERE c.workspace_id = $3 AND c.channel_connection_id = $4
+  AND c.external_thread_key LIKE $5::text || '%'
+  AND c.created_at >= $6::timestamptz AND c.first_reply_at IS NULL AND c.status <> 'closed'
   AND c.deleted_at IS NULL
 ORDER BY c.created_at DESC
-LIMIT $5
+LIMIT $7
 `
 
 type ListRoomOpenConversationsParams struct {
+	IdentityType        string    `json:"identity_type"`
+	IdentityValue       string    `json:"identity_value"`
 	WorkspaceID         ids.UUID  `json:"workspace_id"`
 	ChannelConnectionID ids.UUID  `json:"channel_connection_id"`
 	KeyPrefix           string    `json:"key_prefix"`
@@ -412,14 +419,18 @@ type ListRoomOpenConversationsRow struct {
 	ID                ids.UUID `json:"id"`
 	ExternalThreadKey *string  `json:"external_thread_key"`
 	Opening           string   `json:"opening"`
+	SameAuthor        bool     `json:"same_author"`
 }
 
 // ListRoomOpenConversations returns the newest open conversations of the
 // connection whose thread key starts with the prefix, started since the
 // time by anyone and still unanswered, with what their customers wrote
-// first, so a new message can join the one it continues.
+// first and whether the person named by the identity started them, so a
+// new message can join the one it continues.
 func (q *Queries) ListRoomOpenConversations(ctx context.Context, arg ListRoomOpenConversationsParams) ([]ListRoomOpenConversationsRow, error) {
 	rows, err := q.db.Query(ctx, listRoomOpenConversations,
+		arg.IdentityType,
+		arg.IdentityValue,
 		arg.WorkspaceID,
 		arg.ChannelConnectionID,
 		arg.KeyPrefix,
@@ -433,7 +444,12 @@ func (q *Queries) ListRoomOpenConversations(ctx context.Context, arg ListRoomOpe
 	var items []ListRoomOpenConversationsRow
 	for rows.Next() {
 		var i ListRoomOpenConversationsRow
-		if err := rows.Scan(&i.ID, &i.ExternalThreadKey, &i.Opening); err != nil {
+		if err := rows.Scan(
+			&i.ID,
+			&i.ExternalThreadKey,
+			&i.Opening,
+			&i.SameAuthor,
+		); err != nil {
 			return nil, err
 		}
 		items = append(items, i)

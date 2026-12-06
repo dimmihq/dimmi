@@ -45,21 +45,9 @@ import (
 )
 
 /*
-Timing of the reminders to link an account and of the window a
-follow-up joins its author's last conversation in.
+linkPromptEvery is how often a teammate is reminded to link an account.
 */
-const (
-	linkPromptEvery = 7 * 24 * time.Hour
-	followupWindow  = 24 * time.Hour
-)
-
-/*
-The confidence a request must reach, by how eagerly a room wants them.
-*/
-const (
-	conservativeThreshold = 0.75
-	aggressiveThreshold   = 0.45
-)
+const linkPromptEvery = 7 * 24 * time.Hour
 
 /*
 onMessage reads a message event: an edit or deletion of a message, or
@@ -195,8 +183,10 @@ func (s *Slack) teammateReply(ctx context.Context, in ingestion) (bool, error) {
 }
 
 /*
-onTopLevel reads a top-level message of a room: its trigger says
-whether it opens a conversation, its grouping which one it joins.
+onTopLevel reads a top-level message of a room. A room that waits for a
+mention opens a conversation of the mention alone; every other watched
+room lets the decider say whether the message is chatter, a new request
+or the continuation of an open conversation.
 */
 func (s *Slack) onTopLevel(ctx context.Context, ev SlackEvent, room models.ChannelRoom, a author) (bool, error) {
 	if a.kind != authorContact || s.Pleasantries.Is(ev.Event.Text) {
@@ -215,115 +205,15 @@ func (s *Slack) onTopLevel(ctx context.Context, ev SlackEvent, room models.Chann
 		if !slices.Contains(ev.Event.Mentions(), FactsOf(ev.Connection).BotUserID) {
 			return false, nil
 		}
-	case enums.RoomTriggerEveryMessage, enums.RoomTriggerAuto, enums.RoomTriggerShortcut,
-		enums.RoomTriggerWorkflow, enums.RoomTriggerAuthorWindow:
-	case enums.RoomTriggerAI:
-		return s.requestOrChatter(ctx, in)
-	}
-
-	if err := s.group(ctx, &in); err != nil {
-		return false, err
-	}
-
-	_, ok, err := s.ingest(ctx, in)
-
-	return ok, err
-}
-
-/*
-joinWindow points the message at its author's open conversation in the
-room when they started one within the window and nobody answered it.
-*/
-func (s *Slack) joinWindow(ctx context.Context, in *ingestion, window time.Duration) error {
-	return s.read(ctx, func(q *models.Queries) error {
-		conv, err := q.FindWindowConversation(ctx, models.FindWindowConversationParams{
-			WorkspaceID: in.conn.WorkspaceID, ChannelConnectionID: in.conn.ID,
-			IdentityType: string(enums.IdentityTypeSlackUser), IdentityValue: in.author.identity,
-			KeyPrefix: slackdriver.RoomThreadPrefix(in.room.ID), Since: s.Clock.Now().Add(-window),
-		})
-		if errors.Is(err, database.ErrNotFound) {
-			return nil
-		}
-
-		if err != nil {
-			return fmt.Errorf("find window conversation: %w", err)
-		}
-
-		if conv.ExternalThreadKey != nil {
-			in.threadKey = *conv.ExternalThreadKey
-		}
-
-		return nil
-	})
-}
-
-/*
-requestOrChatter asks the request classifier about the message. Without
-a classifier, or when it fails, the room groups by author instead. A
-room that chose a grouping groups what the classifier lets through by
-it.
-*/
-func (s *Slack) requestOrChatter(ctx context.Context, in ingestion) (bool, error) {
-	window := s.Config.GroupWindow
-
-	verdict, err := s.classifyRequest(ctx, in)
-	switch {
-	case err != nil || verdict.Kind == "":
-		in.trigger = enums.RoomTriggerAuthorWindow
-	case verdict.Kind == "chatter":
-		return false, nil
-	case verdict.Kind == "followup":
-		window = followupWindow
-	case verdict.Confidence < thresholdOf(in.room):
-		return false, nil
-	default:
-		window = 0
-	}
-
-	if chosenGrouping(in.room) {
-		if err := s.group(ctx, &in); err != nil {
-			return false, err
-		}
 
 		_, ok, err := s.ingest(ctx, in)
 
 		return ok, err
+	case enums.RoomTriggerEveryMessage, enums.RoomTriggerAuto, enums.RoomTriggerShortcut,
+		enums.RoomTriggerWorkflow, enums.RoomTriggerAuthorWindow, enums.RoomTriggerAI:
 	}
 
-	if window > 0 {
-		if err := s.joinWindow(ctx, &in, window); err != nil {
-			return false, err
-		}
-	}
-
-	_, ok, err := s.ingest(ctx, in)
-
-	return ok, err
-}
-
-/*
-classifyRequest returns the classifier's verdict, empty without one.
-*/
-func (s *Slack) classifyRequest(ctx context.Context, in ingestion) (RequestVerdict, error) {
-	if s.Classifier == nil {
-		return RequestVerdict{}, nil
-	}
-
-	return s.Classifier.Classify(ctx, ClassifyInput{
-		WorkspaceID: in.conn.WorkspaceID, ConnectionID: in.conn.ID, RoomID: in.room.ID, Text: in.ev.Text,
-		Sensitivity: settingOf(in.room, "request_sensitivity"),
-	})
-}
-
-/*
-thresholdOf is the confidence a request must reach in the room.
-*/
-func thresholdOf(room *models.ChannelRoom) float64 {
-	if settingOf(room, "request_sensitivity") == "aggressive" {
-		return aggressiveThreshold
-	}
-
-	return conservativeThreshold
+	return s.decideAndIngest(ctx, in)
 }
 
 /*

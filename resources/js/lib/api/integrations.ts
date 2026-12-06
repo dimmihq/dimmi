@@ -68,8 +68,6 @@ export type RoomMode = "shared" | "community" | "internal" | "helpdesk";
 
 export type RoomTrigger = "author_window" | "every_message" | "emoji" | "mention" | "ai" | "auto" | "off";
 
-export type RoomGrouping = "time_window" | "meaning" | "per_message";
-
 /*
  * RoomSettings are the settings a room's page changes. Every one is
  * optional: a room without one follows the default.
@@ -82,9 +80,6 @@ export interface RoomSettings {
   auto_reply_after_seconds?: number;
   auto_join?: boolean;
   request_sensitivity?: "conservative" | "aggressive";
-  grouping?: RoomGrouping;
-  group_window_seconds?: number;
-  group_any_author_seconds?: number;
 }
 
 export interface SlackRoom {

@@ -7,7 +7,7 @@ import { Callout } from "~docs/components/mdx";
 
 Connect your Slack workspace in **Settings → Integrations**. Threads that need help become conversations in your default inbox, and replies flow both ways between Slack and dimmi.
 
-One dimmi workspace connects to one Slack workspace. dimmi only watches channels you invite the dimmi app into, and each channel has its own [room mode](/channels/slack-room-modes/), trigger, grouping, and AI settings.
+One dimmi workspace connects to one Slack workspace. dimmi only watches channels you invite the dimmi app into, and each channel has its own [room mode](/channels/slack-room-modes/) and AI settings.
 
 ## Install from Slack
 
@@ -17,38 +17,22 @@ You can also start in Slack: click **Add to Slack** on the Slack Marketplace or 
 - **One dimmi workspace per Slack workspace.** dimmi refuses a Slack workspace that another dimmi workspace already connects. Ask someone there to invite you instead.
 - **Install on a single workspace.** dimmi doesn't accept an org-wide Enterprise Grid install.
 
-## Triggers
+## Which messages become conversations
 
-Each channel's trigger decides which top-level customer messages open a new conversation.
+You don't set rules for this. dimmi reads each top-level customer message alongside the channel's unanswered conversations, then does one of three things:
 
-| Trigger | Opens a conversation when |
+| The message is | dimmi |
 | --- | --- |
-| **Each new question** | A customer posts a message (default). Messages close together join one conversation, as set under [grouping](#grouping). |
-| **Every message**, **Every post** | Every single customer message. |
-| **Requests the AI spots** | Messages the AI recognizes as support requests. |
-| **When someone reacts** | Anyone reacts to a message with `:ticket:`. |
-| **When the app is mentioned** | Someone mentions the dimmi app. |
-| **Never** | Never opens new conversations from top-level posts. |
+| **A new request** | Opens a conversation. |
+| **More on an open request** | Adds it to that conversation, whoever wrote it. "Same here, export fails for me too" joins the export conversation. |
+| **Chatter** | Leaves it alone. Greetings, jokes and people talking among themselves stay in Slack. |
 
-Across every trigger:
+- **A reply closes the door:** once a teammate or the agent answers a conversation, new messages open a fresh one.
+- **Missed one?** React with `:ticket:` to a customer's message to open a conversation for it.
+- **Without an AI model,** or when the model fails twice in a row, every top-level message opens its own conversation, so nobody goes unheard.
+- **Thread replies** always continue their thread's conversation, and short "thanks" messages and bot posts never open one.
 
-- **Noise stays out:** short "thanks" replies do not open conversations, and bot messages are ignored.
-- **Thread replies:** a customer reply inside a thread continues its conversation (or opens one, unless the trigger is **Never**).
-
-## Grouping
-
-The trigger decides whether a top-level message opens a conversation. **Group messages** decides which conversation it lands in. Picture a customer who posts "the export fails", then "error 500" a minute later, then a colleague of theirs adds "same for us". With grouping by time and a 2-minute window for different people, your team gets one conversation with all three messages, not three.
-
-| Grouping | A new top-level message joins |
-| --- | --- |
-| **By time** | The same person's unanswered conversation started within their window (2 minutes unless you change it, up to 1,440 minutes). Turn on **Join different people's messages too** to also join anyone's newest unanswered conversation within a second window. |
-| **By meaning** | The unanswered conversation it continues, as the AI reads it. dimmi weighs the 5 newest unanswered conversations from the last 2 hours, whoever started them. |
-| **One per message** | Nothing. Each top-level message opens its own conversation. |
-
-- **A reply ends the group:** once a teammate or the agent answers a conversation, new messages open a fresh one.
-- **By meaning needs an AI model:** it uses the default agent's model, like **Requests the AI spots**. Without one, or when the model fails twice in a row, the channel groups by time.
-- **No choice yet:** a channel that never picked a grouping follows its trigger. **Each new question** groups by time, **Requests the AI spots** joins a follow-up to the same person's conversation, and every other trigger opens one conversation per message.
-- **Triggers that wait:** **When someone reacts** and **Never** open nothing at post time, so the setting stays hidden for them.
+dimmi weighs the 5 newest unanswered conversations from the last 2 hours. Each message costs one call to your cheapest AI model.
 
 ## Use the dimmi agent in Slack
 
@@ -57,7 +41,7 @@ Tick **Slack** under **Settings → dimmi agent → Where & when → Channels** 
 - **Answer in the thread:** the agent replies to the customer in Slack (default).
 - **Draft for review:** the agent posts a suggested reply under the conversation's triage card for a teammate to approve and send. Without a triage channel, linked teammates see the draft privately in the channel.
 
-You can set a delay of up to 900 seconds before the agent answers. It always steps back if a teammate replies in the thread or if the customer mentions a teammate.
+The agent waits a few seconds before answering, so a customer's follow-up messages land in the same answer. It always steps back if a teammate replies in the thread or if the customer mentions a teammate.
 
 Under each agent reply, only the customer who asked can click **Solved** to close the conversation.
 

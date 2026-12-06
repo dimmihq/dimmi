@@ -3,11 +3,11 @@
 | Verdicts The Slack Channel Asks For
 |--------------------------------------------------------------------------
 |
-| Three questions the channel cannot answer by rules alone go to a
-| model behind these interfaces: whether a chat message asks for
-| support, which open conversation a new message continues, and whether
-| a draft the agent wrote gives the same answer as the reply a teammate
-| sent. Without one, the channel falls back to rules that need no model.
+| Two questions the channel cannot answer by rules alone go to a model
+| behind these interfaces: what a customer's new message in a room is,
+| chatter, a new request or the continuation of an open conversation,
+| and whether a draft the agent wrote gives the same answer as the reply
+| a teammate sent.
 |
 */
 
@@ -28,67 +28,56 @@ help.
 var ErrNoVerdict = errors.New("channels: no model to ask")
 
 /*
-RequestClassifier decides whether a top-level message in a room asks
-for support. Rooms whose trigger is ai ask it; without one, they fall
-back to grouping by author.
+MessageDecider reads a top-level message a customer posted in a room,
+with the room's recent conversations nobody has answered yet, and
+decides what it is: chatter nobody needs to answer, a new request, or
+the continuation of one of those conversations.
 */
-type RequestClassifier interface {
+type MessageDecider interface {
 	/*
-		Classify returns the verdict on the message.
+		Decide returns the decision on the message.
 	*/
-	Classify(ctx context.Context, in ClassifyInput) (RequestVerdict, error)
+	Decide(ctx context.Context, in DecideInput) (Decision, error)
 }
 
 /*
-ClassifyInput is a message to classify: where it was written and what it
-says, as untrusted text, with how eagerly the room wants requests found.
+DecideInput is a new message, as untrusted text, how eagerly the room
+wants requests found, and the room's open conversations, newest first.
 */
-type ClassifyInput struct {
+type DecideInput struct {
 	WorkspaceID  ids.UUID
 	ConnectionID ids.UUID
 	RoomID       ids.UUID
 	Text         string
 	Sensitivity  string
+	Open         []OpenConversation
 }
 
 /*
-RequestVerdict is a classifier's verdict: request, chatter or followup,
-and how sure it is, from 0 to 1.
+OpenConversation is a candidate conversation: what its customers wrote
+first, as untrusted text, and whether the new message's author started
+it.
 */
-type RequestVerdict struct {
-	Kind       string
-	Confidence float64
+type OpenConversation struct {
+	Opening    string
+	SameAuthor bool
 }
 
 /*
-ThreadMatcher decides which of a room's recent open conversations a new
-top-level message continues. Rooms that group by meaning ask it; without
-one, they group by time instead.
+The kinds of decision.
 */
-type ThreadMatcher interface {
-	/*
-		Match returns the verdict on the message.
-	*/
-	Match(ctx context.Context, in MatchInput) (MatchVerdict, error)
-}
+const (
+	DecisionChatter   = "chatter"
+	DecisionNew       = "new"
+	DecisionContinues = "continues"
+)
 
 /*
-MatchInput is a new message and what each candidate conversation's
-customers wrote first, newest conversation first, all untrusted text.
+Decision is a decider's verdict: its kind and, for a continuation, the
+position in the open conversations, from 1, of the one it continues.
 */
-type MatchInput struct {
-	WorkspaceID  ids.UUID
-	ConnectionID ids.UUID
-	RoomID       ids.UUID
-	Text         string
-	Openings     []string
-}
-
-/*
-MatchVerdict is a matcher's verdict: the position in the openings, from
-1, of the conversation the message continues, or 0 for none.
-*/
-type MatchVerdict struct {
+type Decision struct {
+	Kind      string
 	Continues int
 }
 

@@ -1,10 +1,10 @@
 /*
- * One Slack channel's settings: who counts as the customer there, when
- * a message becomes a conversation and which conversation it joins, how
- * the agent answers and how long it waits, where new conversations are
- * posted for the team and when an automatic reply goes out.
- * A team-only channel never opens conversations, so its trigger and
- * agent settings step aside. Saving sends only what changed.
+ * One Slack channel's settings: who counts as the customer there, how
+ * the agent answers, where new conversations are posted for the team
+ * and when an automatic reply goes out. Which messages become
+ * conversations, and which conversation each joins, the model decides
+ * on its own. A team-only channel never opens conversations, so the
+ * rest steps aside. Saving sends only what changed.
  */
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useId, useState } from "react";
@@ -17,19 +17,7 @@ import { Switch } from "@/components/base/switch/switch";
 import { toast } from "@/components/base/toast/toast";
 import { type SlackRoom, slackRoomsQuery, updateSlackRoom } from "@/lib/api/integrations";
 
-import {
-  agentModes,
-  delayWhens,
-  draftOf,
-  groupings,
-  groups,
-  impliedGrouping,
-  type RoomDraft,
-  roomChange,
-  roomModes,
-  roomTriggers,
-  sensitivities,
-} from "../integrations";
+import { agentModes, draftOf, type RoomDraft, roomChange, roomModes } from "../integrations";
 
 /*
  * OptionSelect picks one of the options, with the picked one explained
@@ -145,50 +133,6 @@ function TriageSelect({
 }
 
 /*
- * AgentFields are how the agent answers in the channel and how long it
- * waits for a teammate first.
- */
-function AgentFields({
-  draft,
-  disabled,
-  set,
-}: {
-  draft: RoomDraft;
-  disabled: boolean;
-  set: (change: Partial<RoomDraft>) => void;
-}) {
-  return (
-    <>
-      <OptionSelect
-        label="The agent"
-        options={agentModes}
-        value={draft.agent_mode}
-        disabled={disabled}
-        onChange={(agent_mode) => set({ agent_mode })}
-      />
-      <NumberField
-        label="Wait before the agent answers (seconds)"
-        hint="0 answers at once. A teammate who replies first stops it. Up to 900."
-        minValue={0}
-        maxValue={900}
-        isDisabled={disabled}
-        value={draft.agent_delay_seconds}
-        onChange={(seconds) => set({ agent_delay_seconds: Number.isNaN(seconds) ? 0 : seconds })}
-      />
-      {draft.agent_delay_seconds > 0 ? (
-        <OptionSelect
-          label="Wait"
-          options={delayWhens}
-          value={draft.agent_delay_when}
-          disabled={disabled}
-          onChange={(agent_delay_when) => set({ agent_delay_when })}
-        />
-      ) : null}
-    </>
-  );
-}
-
-/*
  * ReplyFields are the automatic reply sent when nobody answers in time.
  */
 function ReplyFields({
@@ -227,80 +171,6 @@ function ReplyFields({
 }
 
 /*
- * minutesOf shows a number of seconds in minutes.
- */
-function minutesOf(seconds: number): number {
-  return Math.round(seconds / 60);
-}
-
-/*
- * GroupingFields are which conversation a new message joins: by time,
- * with how long one person's messages and, when on, anyone's join one
- * conversation; by meaning; or one per message. Picking what the
- * trigger already does follows the trigger.
- */
-function GroupingFields({
-  draft,
-  disabled,
-  set,
-}: {
-  draft: RoomDraft;
-  disabled: boolean;
-  set: (change: Partial<RoomDraft>) => void;
-}) {
-  const implied = impliedGrouping(draft.trigger);
-  const grouping = draft.grouping ?? implied;
-  const anyone = draft.group_any_author_seconds !== null;
-
-  return (
-    <>
-      <OptionSelect
-        label="Group messages"
-        options={groupings}
-        value={grouping}
-        disabled={disabled}
-        onChange={(next) => set({ grouping: next === implied ? null : next })}
-      />
-      {grouping === "time_window" ? (
-        <>
-          <NumberField
-            label="Join one person's messages within (minutes)"
-            hint="0 gives each of their messages its own conversation. Up to 1440, a day."
-            minValue={0}
-            maxValue={1440}
-            isDisabled={disabled}
-            value={minutesOf(draft.group_window_seconds)}
-            onChange={(minutes) =>
-              set({ group_window_seconds: Number.isNaN(minutes) ? 120 : Math.round(minutes * 60) })
-            }
-          />
-          <Toggle
-            label="Join different people's messages too"
-            detail="Anyone's message joins the newest open conversation nobody has answered yet."
-            on={anyone}
-            disabled={disabled}
-            onChange={(next) => set({ group_any_author_seconds: next ? 3600 : null })}
-          />
-          {anyone ? (
-            <NumberField
-              label="Within (minutes)"
-              hint="Up to 1440, a day."
-              minValue={1}
-              maxValue={1440}
-              isDisabled={disabled}
-              value={minutesOf(draft.group_any_author_seconds ?? 3600)}
-              onChange={(minutes) =>
-                set({ group_any_author_seconds: Number.isNaN(minutes) ? 3600 : Math.round(minutes * 60) })
-              }
-            />
-          ) : null}
-        </>
-      ) : null}
-    </>
-  );
-}
-
-/*
  * CustomerFields are the settings of a channel that opens
  * conversations.
  */
@@ -320,23 +190,12 @@ function CustomerFields({
   return (
     <>
       <OptionSelect
-        label="Open a conversation for"
-        options={roomTriggers}
-        value={draft.trigger}
+        label="The agent"
+        options={agentModes}
+        value={draft.agent_mode}
         disabled={disabled}
-        onChange={(trigger) => set({ trigger })}
+        onChange={(agent_mode) => set({ agent_mode })}
       />
-      {draft.trigger === "ai" ? (
-        <OptionSelect
-          label="Count as a request"
-          options={sensitivities}
-          value={draft.request_sensitivity}
-          disabled={disabled}
-          onChange={(request_sensitivity) => set({ request_sensitivity })}
-        />
-      ) : null}
-      {groups(draft.trigger) ? <GroupingFields draft={draft} disabled={disabled} set={set} /> : null}
-      <AgentFields draft={draft} disabled={disabled} set={set} />
       <TriageSelect
         room={room}
         rooms={rooms}

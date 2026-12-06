@@ -176,8 +176,7 @@ func slackRoomDocs() map[string]Doc {
 					"emoji, mention, ai, auto or off.",
 				"settings": "agent_mode (auto or draft), agent_delay_seconds and auto_reply_after_seconds (0 to " +
 					"900), agent_delay_when (always or inside_hours), triage_channel_id, auto_join and " +
-					"request_sensitivity (conservative or aggressive), grouping (time_window, meaning or " +
-					"per_message), group_window_seconds and group_any_author_seconds (0 to 86400).",
+					"request_sensitivity (conservative or aggressive).",
 			},
 		},
 	}

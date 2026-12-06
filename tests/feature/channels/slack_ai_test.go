@@ -335,9 +335,8 @@ func TestSlackRequestModel(t *testing.T) {
 		t.Parallel()
 		sc := connectedCase(t)
 		withAgent(sc).Script(fake.Step{
-			Text: `{"kind": "chatter", "confidence": 0.95}`, Usage: contracts.LLMUsage{InputTokens: 80, Reported: true},
+			Text: `{"kind": "chatter", "continues": 0}`, Usage: contracts.LLMUsage{InputTokens: 80, Reported: true},
 		})
-		sc.setRoom(supportRoom, "shared", "ai")
 
 		sc.deliver(message(supportRoom, "U0CUSTOMER", rootTS, "Haha, see you all at the offsite"))
 

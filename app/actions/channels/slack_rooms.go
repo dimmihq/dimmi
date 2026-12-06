@@ -4,8 +4,8 @@
 |--------------------------------------------------------------------------
 |
 | A channel becomes a room the moment the app is invited to it: shared
-| when it is shared with another organization, community otherwise, and
-| grouping a customer's messages by default. The channel the team picked
+| when it is shared with another organization, community otherwise, with the
+| model deciding which messages become conversations. The channel the team picked
 | for Operator becomes an internal room instead, so nothing said there
 | turns into a customer conversation. Settings an admin chose are
 | kept when the app leaves and comes back. A room follows its channel's

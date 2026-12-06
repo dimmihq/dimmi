@@ -56,8 +56,14 @@ LIMIT 1;
 -- ListRoomOpenConversations returns the newest open conversations of the
 -- connection whose thread key starts with the prefix, started since the
 -- time by anyone and still unanswered, with what their customers wrote
--- first, so a new message can join the one it continues.
-SELECT c.id, c.external_thread_key, coalesce(o.opening, '')::text AS opening
+-- first and whether the person named by the identity started them, so a
+-- new message can join the one it continues.
+SELECT c.id, c.external_thread_key, coalesce(o.opening, '')::text AS opening,
+  EXISTS (
+    SELECT 1 FROM contact_identities AS i
+    WHERE i.workspace_id = c.workspace_id AND i.contact_id = c.contact_id
+      AND i.type = @identity_type AND i.value = @identity_value
+  ) AS same_author
 FROM conversations AS c
 LEFT JOIN LATERAL (
     SELECT string_agg(coalesce(m.body, ''), E'\n' ORDER BY m.created_at) AS opening

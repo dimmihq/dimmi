@@ -26,10 +26,7 @@ SlackRoomSettingsBody are the room settings a change may send: whether
 the agent answers or drafts, how long it waits and when, the channel
 new conversations are posted to for triage, how long before an
 automatic reply, whether matching channels are joined on their own,
-how eagerly messages count as requests, and how top-level messages
-group into conversations: by time, with a window for one person's
-messages and an optional one for anyone's, by meaning, or one per
-message.
+and how eagerly messages count as requests.
 */
 type SlackRoomSettingsBody struct {
 	AgentMode             *string `enum:"auto,draft"                json:"agent_mode,omitempty"`
@@ -39,9 +36,6 @@ type SlackRoomSettingsBody struct {
 	AutoReplyAfterSeconds *int    `json:"auto_reply_after_seconds,omitempty" maximum:"900" minimum:"0"`
 	AutoJoin              *bool   `json:"auto_join,omitempty"`
 	RequestSensitivity    *string `enum:"conservative,aggressive" json:"request_sensitivity,omitempty"`
-	Grouping              *string `enum:"time_window,meaning,per_message" json:"grouping,omitempty"`
-	GroupWindowSeconds    *int    `json:"group_window_seconds,omitempty" maximum:"86400" minimum:"0"`
-	GroupAnyAuthorSeconds *int    `json:"group_any_author_seconds,omitempty" maximum:"86400" minimum:"0"`
 }
 
 /*
@@ -72,7 +66,7 @@ roomSettingKeys are the settings a change may set or clear.
 func roomSettingKeys() []string {
 	return []string{
 		"agent_mode", "agent_delay_seconds", "agent_delay_when", "triage_channel_id", "auto_reply_after_seconds",
-		"auto_join", "request_sensitivity", "grouping", "group_window_seconds", "group_any_author_seconds",
+		"auto_join", "request_sensitivity",
 	}
 }
 

@@ -22,10 +22,9 @@ func TestTaskFiles(t *testing.T) {
 		name string
 		vars []string
 	}{
-		{name: taskContinuation},
 		{name: taskDraftJudge},
-		{name: taskRequest},
-		{name: taskRequestEager},
+		{name: taskRoomMessage},
+		{name: taskRoomEager},
 		{name: taskTrackerSummary},
 		{name: taskTicketFill, vars: []string{"fields"}},
 		{name: taskTicketMatch, vars: []string{"problems"}},
@@ -47,7 +46,7 @@ func TestTaskFiles(t *testing.T) {
 
 		assert.NotContains(t, text, "{{", "%s has a placeholder the code does not fill", c.name)
 
-		if c.name != taskRequestEager {
+		if c.name != taskRoomEager {
 			assert.Contains(t, text, "<untrusted>", c.name)
 		}
 	}

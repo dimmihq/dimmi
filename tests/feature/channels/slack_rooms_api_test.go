@@ -63,30 +63,15 @@ func TestSlackRoomsAPI(t *testing.T) {
 		}, settings)
 	})
 
-	t.Run("sets and clears how the room groups messages", func(t *testing.T) {
+	t.Run("a team-only room serving customers again lets the model decide", func(t *testing.T) {
 		t.Parallel()
 		sc := connectedCase(t)
 		path := "/api/v1/channels/" + sc.publicID() + "/rooms/" + sc.roomID(supportRoom)
 		owner := sc.ActingAsOwner()
 
-		owner.PatchJSON(path, map[string]any{
-			"settings": map[string]any{
-				"grouping": "time_window", "group_window_seconds": 7200, "group_any_author_seconds": 3600,
-			},
-		}).AssertOK().AssertJSONPath("data.settings.grouping", "time_window").
-			AssertJSONPath("data.settings.group_window_seconds", float64(7200))
-
-		owner.PatchJSON(path, map[string]any{
-			"settings": map[string]any{"grouping": nil, "group_any_author_seconds": nil},
-		}).AssertOK()
-
-		var settings map[string]any
-		require.NoError(t, json.Unmarshal(sc.room(supportRoom).Settings, &settings))
-		assert.Equal(t, map[string]any{"group_window_seconds": float64(7200)}, settings)
-
-		owner.PatchJSON(path, map[string]any{
-			"settings": map[string]any{"grouping": "sometimes", "group_window_seconds": 86401},
-		}).AssertValidationError("settings.grouping", "settings.group_window_seconds")
+		owner.PatchJSON(path, map[string]any{"mode": "internal"}).AssertOK().AssertJSONPath("data.trigger", "off")
+		owner.PatchJSON(path, map[string]any{"mode": "community"}).AssertOK().
+			AssertJSONPath("data.trigger", "author_window")
 	})
 
 	t.Run("keeps an internal room's trigger off", func(t *testing.T) {

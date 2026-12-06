@@ -8,9 +8,8 @@
 | people, in a community room everyone but linked teammates, in a
 | helpdesk room the team's own colleagues, and in an internal room
 | nobody, since the team talks among itself there. Its trigger says
-| when a message becomes a conversation, its grouping which
-| conversation a new top-level message joins, and its status whether it
-| is watched at all.
+| when a message becomes a conversation, and its status whether it is
+| watched at all.
 |
 */
 
@@ -52,22 +51,6 @@ const (
 	RoomTriggerOff          RoomTrigger = "off"
 	RoomTriggerShortcut     RoomTrigger = "shortcut"
 	RoomTriggerWorkflow     RoomTrigger = "workflow"
-)
-
-/*
-RoomGrouping says which conversation a top-level message that opens
-one joins: a recent one by time, one it continues by meaning, or a new
-one of its own. A room without one follows its trigger.
-*/
-type RoomGrouping string
-
-/*
-The room groupings.
-*/
-const (
-	RoomGroupingTimeWindow RoomGrouping = "time_window"
-	RoomGroupingMeaning    RoomGrouping = "meaning"
-	RoomGroupingPerMessage RoomGrouping = "per_message"
 )
 
 /*

@@ -98,13 +98,6 @@ func moreNestedTextsFromUpdateBroadcast() map[string]map[string]string {
 				"reply is posted, from 0 to 900; 0 sends no automatic reply. Such as 60.",
 			"settings.request_sensitivity": "How readily a message counts as a request: conservative needs " +
 				"more confidence, aggressive accepts less.",
-			"settings.grouping": "Which conversation a new top-level message joins: time_window joins a " +
-				"recent unanswered one by time, meaning lets AI pick the one it continues, per_message opens " +
-				"one for every message. Unset follows the trigger.",
-			"settings.group_window_seconds": "Seconds within which one person's top-level messages join their " +
-				"unanswered conversation when grouping by time, from 0 to 86400. Such as 7200.",
-			"settings.group_any_author_seconds": "Seconds within which anyone's top-level message joins the " +
-				"newest unanswered conversation when grouping by time, from 0 to 86400; unset or 0 is off.",
 			"settings.triage_channel_id": "Slack's own id of the channel where this room's new conversations " +
 				"are posted for triage, 1 to 40 characters, such as C0123ABCD.",
 		},

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { Integration, SlackRoom } from "@/lib/api/integrations";
 
-import { draftOf, impliedGrouping, integrationHealth, landingOf, roomChange, roomLine } from "./integrations";
+import { draftOf, integrationHealth, landingOf, roomChange, roomLine } from "./integrations";
 
 const room: SlackRoom = {
   id: "chr_1",
@@ -25,42 +25,15 @@ describe("roomChange", () => {
   });
 
   it("sends only what changed and clears settings put back to their default", () => {
-    const draft = { ...draftOf(room), trigger: "ai" as const, agent_mode: "auto" as const, agent_delay_seconds: 60 };
+    const draft = { ...draftOf(room), agent_mode: "auto" as const, auto_reply_after_seconds: 300 };
 
     expect(roomChange(room, draft)).toEqual({
-      trigger: "ai",
-      settings: { agent_mode: null, agent_delay_seconds: 60 },
+      settings: { agent_mode: null, auto_reply_after_seconds: 300 },
     });
   });
 
-  it("sends a chosen grouping and its windows, and follows the trigger again when put back", () => {
-    const draft = {
-      ...draftOf(room),
-      grouping: "time_window" as const,
-      group_window_seconds: 7200,
-      group_any_author_seconds: 3600,
-    };
-
-    expect(roomChange(room, draft)).toEqual({
-      settings: { grouping: "time_window", group_window_seconds: 7200, group_any_author_seconds: 3600 },
-    });
-
-    const grouped = { ...room, settings: { grouping: "meaning" as const, group_any_author_seconds: 600 } };
-    expect(roomChange(grouped, { ...draftOf(grouped), grouping: null, group_any_author_seconds: null })).toEqual({
-      settings: { grouping: null, group_any_author_seconds: null },
-    });
-  });
-
-  it("names the grouping a trigger implies", () => {
-    expect(impliedGrouping("author_window")).toBe("time_window");
-    expect(impliedGrouping("ai")).toBe("meaning");
-    expect(impliedGrouping("every_message")).toBe("per_message");
-  });
-
-  it("leaves the trigger to the server when the room becomes team only", () => {
-    const draft = { ...draftOf(room), mode: "internal" as const, trigger: "every_message" as const };
-
-    expect(roomChange(room, draft)).toEqual({ mode: "internal" });
+  it("sends the mode alone when the room becomes team only", () => {
+    expect(roomChange(room, { ...draftOf(room), mode: "internal" as const })).toEqual({ mode: "internal" });
   });
 });
 
@@ -92,8 +65,9 @@ describe("integrationHealth", () => {
 });
 
 describe("roomLine", () => {
-  it("asks for the app to be invited back to a removed room", () => {
-    expect(roomLine(room)).toBe("Shared with a customer · Each new question");
+  it("says who the customer is and what the agent does, or asks for the app back", () => {
+    expect(roomLine(room)).toBe("Shared with a customer · Draft for review");
+    expect(roomLine({ ...room, mode: "internal" })).toBe("Team only");
     expect(roomLine({ ...room, status: "removed" })).toContain("Invite @dimmi to the channel again");
   });
 });

@@ -54,10 +54,9 @@ The task files the verdicts read their instructions from, under
 resources/prompts/tasks/.
 */
 const (
-	taskContinuation   = "verdicts/continuation"
 	taskDraftJudge     = "verdicts/draft_judge"
-	taskRequest        = "verdicts/request"
-	taskRequestEager   = "verdicts/request_eager"
+	taskRoomMessage    = "verdicts/room_message"
+	taskRoomEager      = "verdicts/room_message_eager"
 	taskTrackerSummary = "verdicts/tracker_summary"
 	taskTicketFill     = "verdicts/ticket_fill"
 	taskTicketMatch    = "verdicts/ticket_match"

@@ -10,6 +10,7 @@ import (
 
 	"github.com/dimmihq/dimmi/framework/ids"
 
+	"github.com/dimmihq/dimmi/app/actions/channels"
 	"github.com/dimmihq/dimmi/app/enums"
 )
 
@@ -208,6 +209,22 @@ func TestSlackTriggerEmoji(t *testing.T) {
 		convs := sc.conversations()
 		require.Len(t, convs, 1)
 		assert.Equal(t, "The export **keeps** failing", body(sc.messages(convs[0])[0]))
+	})
+
+	t.Run("the trigger emoji opens a conversation for a message the model took for chatter", func(t *testing.T) {
+		t.Parallel()
+		sc := connectedCase(t)
+		sc.App.Actions.Slack.Channel.Decider = &decider{decisions: []channels.Decision{{Kind: channels.DecisionChatter}}}
+
+		sc.deliver(message(supportRoom, "U0CUSTOMER", "1730000300.000100", "hmm the export is odd today"))
+		assert.Empty(t, sc.conversations())
+
+		sc.deliver(map[string]any{
+			"type": "reaction_added", "user": "U0TEAMMATE", "reaction": "ticket",
+			"item": map[string]any{"type": "message", "channel": supportRoom, "ts": "1730000300.000100"},
+		})
+
+		assert.Len(t, sc.conversations(), 1)
 	})
 
 	t.Run("other reactions are left for other features", func(t *testing.T) {

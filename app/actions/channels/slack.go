@@ -53,10 +53,8 @@ type SharedApp struct {
 
 /*
 Slack runs the Slack channel. Shared is the install's shared app,
-Classifier the request classifier rooms with the ai trigger use, nil
-when none is set, Matcher the judge of which conversation a message
-continues for rooms that group by meaning, nil when none is set, and
-Judge the comparison of drafts with sent replies,
+Decider the model that says what a customer's message in a room is and
+which conversation it belongs to, nil when none is set, and Judge the comparison of drafts with sent replies,
 nil when none is set. Articles drafts help articles from conversations
 the team solved. Files keeps the files of a note a teammate writes in
 Slack. Revocations reports an uninstall or revoked tokens of
@@ -81,8 +79,7 @@ type Slack struct {
 	Router       *Router
 	Config       appconfig.SlackChannelConfig
 	Shared       *SharedApp
-	Classifier   RequestClassifier
-	Matcher      ThreadMatcher
+	Decider      MessageDecider
 	Judge        DraftJudge
 	Articles     *helpcenters.Articles
 	Revocations  *integrations.ApplyProviderRevocation
