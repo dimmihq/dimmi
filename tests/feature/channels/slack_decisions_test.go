@@ -164,7 +164,7 @@ func TestSlackRoomDecisions(t *testing.T) {
 		assert.Len(t, sc.conversations(), 2)
 	})
 
-	t.Run("a failing model is asked again, then the message opens its own conversation", func(t *testing.T) {
+	t.Run("a failing decider leaves the message to open its own conversation", func(t *testing.T) {
 		t.Parallel()
 		sc := connectedCase(t)
 		d := &decider{errs: []error{errors.New("timeout")}}
@@ -172,11 +172,11 @@ func TestSlackRoomDecisions(t *testing.T) {
 
 		sc.deliver(message(supportRoom, "U0CUSTOMER", ts(1), "CSV export fails"))
 
-		assert.Equal(t, 2, d.calls())
+		assert.Equal(t, 1, d.calls())
 		assert.Len(t, sc.conversations(), 1)
 	})
 
-	t.Run("a workspace without a model is asked once and every message opens a conversation", func(t *testing.T) {
+	t.Run("a workspace without a model opens a conversation for every message", func(t *testing.T) {
 		t.Parallel()
 		sc := connectedCase(t)
 		d := &decider{errs: []error{channels.ErrNoVerdict}}
@@ -215,13 +215,16 @@ func TestSlackRoomDecisions(t *testing.T) {
 		assert.Equal(t, "aggressive", d.asked[0].Sensitivity)
 	})
 
-	t.Run("the workspace's model decides and records a classify run", func(t *testing.T) {
+	t.Run("without a decision model the workspace's model decides and records a classify run", func(t *testing.T) {
 		t.Parallel()
 		sc := connectedCase(t)
 		withAgent(sc).Script(
-			fake.Step{Text: `{"kind": "new", "continues": 0}`, Usage: contracts.LLMUsage{InputTokens: 90, Reported: true}},
 			fake.Step{
-				Text: `{"kind": "continues", "continues": 1}`, Usage: contracts.LLMUsage{InputTokens: 120, Reported: true},
+				Text: `{"choice": "new", "confidence": "high"}`, Usage: contracts.LLMUsage{InputTokens: 90, Reported: true},
+			},
+			fake.Step{
+				Text:  `{"choice": "continues_1", "confidence": "high"}`,
+				Usage: contracts.LLMUsage{InputTokens: 120, Reported: true},
 			},
 		)
 

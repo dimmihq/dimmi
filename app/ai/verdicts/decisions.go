@@ -18,6 +18,7 @@ package verdicts
 import (
 	"context"
 	"errors"
+	"fmt"
 
 	"github.com/dimmihq/dimmi/framework/tenancy"
 
@@ -48,6 +49,10 @@ func (v *Verdicts) AskModel(ctx context.Context, q aidecision.ModelQuestion, out
 	}
 
 	all, err := v.chooseAll(ctx, ask)
+	if errors.Is(err, ErrNoModel) || errors.Is(err, ErrCapped) {
+		return fmt.Errorf("%w: %w", aidecision.ErrNoModel, err)
+	}
+
 	if err != nil {
 		return err
 	}

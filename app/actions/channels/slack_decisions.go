@@ -3,19 +3,16 @@
 | Deciding What A Room's Message Is
 |--------------------------------------------------------------------------
 |
-| A customer's top-level message in a watched room goes to the decision
-| model, or the cheap model on an install without one, with the room's
-| recent conversations nobody has answered yet. It says whether the
-| message is chatter, which opens nothing, a new request, which opens a
-| conversation of its own, or the continuation of one of those
-| conversations, which it then joins. The room sets nothing
-| about it; a team reply ends a conversation's chance to be joined, since
-| only unanswered ones are offered.
+| A customer's top-level message in a watched room goes to the
+| MessageDecider with the room's recent conversations nobody has
+| answered yet. It says whether the message is chatter, which opens
+| nothing, a new request, which opens a conversation of its own, or the
+| continuation of one of those conversations, which it then joins. The
+| room sets nothing about it; a team reply ends a conversation's chance
+| to be joined, since only unanswered ones are offered.
 |
-| A call that fails is tried once more. When the model still fails, or
-| the workspace has no model or no spend left, the message opens a
-| conversation of its own, so no customer goes unheard, and a real
-| failure is logged.
+| When no decision comes, the message opens a conversation of its own,
+| so no customer goes unheard, and a real failure is logged.
 |
 */
 
@@ -71,8 +68,9 @@ func (s *Slack) decideAndIngest(ctx context.Context, in ingestion) (bool, error)
 }
 
 /*
-decide returns the decider's answer, retried once, or a new
-conversation when there is no decider or no answer.
+decide returns the decider's answer, or a new conversation when there
+is no decider or no answer, so no customer goes unheard. An answer that
+names no open conversation is a new one.
 */
 func (s *Slack) decide(ctx context.Context, in ingestion, open []models.ListRoomOpenConversationsRow) Decision {
 	if s.Decider == nil {
@@ -88,56 +86,42 @@ func (s *Slack) decide(ctx context.Context, in ingestion, open []models.ListRoom
 		ask.Open = append(ask.Open, OpenConversation{Opening: conv.Opening, SameAuthor: conv.SameAuthor})
 	}
 
-	decision, err := s.decideOnce(ctx, ask)
-	if retryable(err) {
-		decision, err = s.decideOnce(ctx, ask)
-	}
-
-	if err != nil && s.Log != nil {
-		if retryable(err) {
-			s.Log.ErrorContext(ctx, "slack message decision failed", log.String("room", in.room.ID.String()),
-				log.Err(err))
-		} else {
-			s.Log.DebugContext(ctx, "slack message decision skipped", log.String("room", in.room.ID.String()),
-				log.Err(err))
-		}
-	}
-
+	decision, err := s.Decider.Decide(ctx, ask)
 	if err != nil {
+		s.decisionFailed(ctx, in, err)
+
 		return Decision{Kind: DecisionNew}
-	}
-
-	return decision
-}
-
-/*
-decideOnce asks the decider once, reading an answer that names no open
-conversation as a new one.
-*/
-func (s *Slack) decideOnce(ctx context.Context, in DecideInput) (Decision, error) {
-	decision, err := s.Decider.Decide(ctx, in)
-	if err != nil {
-		return Decision{}, err
 	}
 
 	switch decision.Kind {
 	case DecisionChatter, DecisionNew:
-		return Decision{Kind: decision.Kind}, nil
+		return Decision{Kind: decision.Kind}
 	case DecisionContinues:
-		if decision.Continues >= 1 && decision.Continues <= len(in.Open) {
-			return decision, nil
+		if decision.Continues >= 1 && decision.Continues <= len(open) {
+			return decision
 		}
 	}
 
-	return Decision{Kind: DecisionNew}, nil
+	return Decision{Kind: DecisionNew}
 }
 
 /*
-retryable reports whether a decider's failure may pass on a second try:
-any failure but a workspace with no model or no spend left.
+decisionFailed logs why no decision came: quietly for a workspace with
+no model to ask, as an error otherwise.
 */
-func retryable(err error) bool {
-	return err != nil && !errors.Is(err, ErrNoVerdict)
+func (s *Slack) decisionFailed(ctx context.Context, in ingestion, err error) {
+	if s.Log == nil {
+		return
+	}
+
+	attrs := []any{log.String("room", in.room.ID.String()), log.Err(err)}
+	if errors.Is(err, ErrNoVerdict) {
+		s.Log.DebugContext(ctx, "slack message decision skipped", attrs...)
+
+		return
+	}
+
+	s.Log.ErrorContext(ctx, "slack message decision failed", attrs...)
 }
 
 /*

@@ -31,6 +31,14 @@ spend cap was reached, or every model failed.
 var ErrUnavailable = errors.New("aidecision: no model answered")
 
 /*
+ErrNoModel says no model could be asked at all: none is set up, or the
+month's spend cap was reached. A [Model] returns it, and [ErrUnavailable]
+then wraps it, so a caller can tell a workspace without AI from a
+failure.
+*/
+var ErrNoModel = errors.New("aidecision: no model to ask")
+
+/*
 The value types an extraction may ask for.
 */
 const (

@@ -29,7 +29,7 @@ You don't set rules for this. dimmi reads each top-level customer message alongs
 
 - **A reply closes the door:** once a teammate or the agent answers a conversation, new messages open a fresh one.
 - **Missed one?** React with `:ticket:` to a customer's message to open a conversation for it.
-- **Without an AI model,** or when the model fails twice in a row, every top-level message opens its own conversation, so nobody goes unheard.
+- **Without an AI model,** or when the model fails, every top-level message opens its own conversation, so nobody goes unheard.
 - **Thread replies** always continue their thread's conversation, and short "thanks" messages and bot posts never open one.
 
 dimmi weighs the 5 newest unanswered conversations from the last 2 hours. The call goes to dimmi's decision model. A self-hosted server without one uses your cheapest AI model, one call per message.
