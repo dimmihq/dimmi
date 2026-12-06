@@ -1,6 +1,7 @@
 package channels_test
 
 import (
+	"context"
 	"encoding/json"
 	"net/url"
 	"testing"
@@ -15,206 +16,6 @@ import (
 	slackdriver "github.com/dimmihq/dimmi/app/drivers/channel/slack"
 	"github.com/dimmihq/dimmi/app/models"
 )
-
-/*
-responseURL is the response address the tests' commands carry.
-*/
-const responseURL = "https://hooks.slack.com/commands/T0ACME/1/secret"
-
-/*
-commandForm is /dimmi with the text, typed by the user in the channel.
-*/
-func commandForm(channel, user, text string) []byte {
-	return []byte(url.Values{
-		"team_id": {installTeam}, "channel_id": {channel}, "channel_name": {"support"}, "user_id": {user},
-		"command": {slackdriver.CommandName}, "text": {text}, "response_url": {responseURL},
-		"trigger_id": {"trig-cmd"}, "api_app_id": {appID},
-	}.Encode())
-}
-
-/*
-command posts /dimmi with the text to the connection's own address,
-signed, and returns what the user sees, empty when nothing is shown.
-*/
-func (sc *slackCase) command(channel, user, text string) string {
-	sc.T.Helper()
-
-	res := sc.signed("/webhooks/slack/commands/"+sc.publicID(), slackSigning, "application/x-www-form-urlencoded",
-		commandForm(channel, user, text)).AssertOK()
-
-	return replyText(sc.T, res)
-}
-
-/*
-replyText reads the text of a command's answer, empty for none.
-*/
-func replyText(tb testing.TB, res *testkit.Response) string {
-	tb.Helper()
-
-	if len(res.Body) == 0 {
-		return ""
-	}
-
-	var reply struct {
-		ResponseType string `json:"response_type"`
-		Text         string `json:"text"`
-	}
-	require.NoError(tb, json.Unmarshal(res.Body, &reply))
-	assert.Equal(tb, "ephemeral", reply.ResponseType)
-
-	return reply.Text
-}
-
-/*
-linkTeammate links the Slack user U0TEAMMATE to the workspace's owner.
-*/
-func (sc *slackCase) linkTeammate() {
-	sc.T.Helper()
-
-	_, err := sc.Operator().Exec(sc.T.Context(),
-		"INSERT INTO channel_member_links (workspace_id, channel_connection_id, workspace_member_id, "+
-			"external_user_id, source) VALUES ($1, $2, $3, $4, 'manual') ON CONFLICT DO NOTHING",
-		sc.Workspace.Workspace.ID, sc.conn.ID, sc.Workspace.Owner.ID,
-		slackdriver.UserIdentity(installTeam, "U0TEAMMATE"))
-	require.NoError(sc.T, err)
-}
-
-/*
-companyRoom links the support room to a new company, Globex, with one
-person, returning the company's and the person's public ids.
-*/
-func (sc *slackCase) companyRoom() (string, string) {
-	sc.T.Helper()
-
-	owner := sc.ActingAsOwner()
-	company := owner.PostJSON("/api/v1/companies", testkit.JSON{"name": "Globex"}).AssertCreated().String("data.id")
-	companyID, err := sc.App.IDs.Decode(string(models.PrefixCompany), company)
-	require.NoError(sc.T, err)
-
-	_, err = sc.Operator().Exec(sc.T.Context(), "UPDATE channel_rooms SET company_id = $1 WHERE id = $2",
-		companyID, sc.room(supportRoom).ID)
-	require.NoError(sc.T, err)
-
-	contact := owner.PostJSON("/api/v1/contacts", testkit.JSON{"name": "Ada Lovelace", "email": "ada@globex.test"}).
-		AssertCreated().String("data.id")
-	owner.PostJSON("/api/v1/contacts/"+contact+"/companies", testkit.JSON{"company_id": company, "default": true}).
-		AssertOK()
-
-	return company, contact
-}
-
-/*
-ticketEntry is what a teammate enters in the ticket form: the type, the
-title and the customer, if any.
-*/
-type ticketEntry struct {
-	typeID   string
-	title    string
-	customer string
-}
-
-/*
-chosen is a menu's choice as a submitted form carries it.
-*/
-func chosen(value string) map[string]any {
-	option := map[string]any{"selected_option": map[string]any{"value": value}}
-
-	return map[string]any{slackdriver.TicketFormValue: option}
-}
-
-/*
-typed is a text input's value as a submitted form carries it.
-*/
-func typed(value string) map[string]any {
-	return map[string]any{slackdriver.TicketFormValue: map[string]any{"value": value}}
-}
-
-/*
-submitTicket sends the ticket form opened in the support room as the
-user, with the entry.
-*/
-func (sc *slackCase) submitTicket(user string, e ticketEntry) {
-	sc.T.Helper()
-
-	meta, err := json.Marshal(map[string]string{"channel": supportRoom, "response_url": responseURL})
-	require.NoError(sc.T, err)
-
-	values := map[string]any{
-		slackdriver.TicketFormType: chosen(e.typeID), slackdriver.TicketFormTitle: typed(e.title),
-		slackdriver.TicketFormDescription: typed("Raised from Slack"),
-	}
-	if e.customer != "" {
-		values[slackdriver.TicketFormCustomer] = chosen(e.customer)
-	}
-
-	sc.interact(map[string]any{
-		"type": "view_submission", "api_app_id": appID, "trigger_id": "trig-" + e.title,
-		"team": map[string]any{"id": installTeam}, "user": map[string]any{"id": user, "team_id": installTeam},
-		"view": map[string]any{
-			"callback_id": slackdriver.TicketFormID, "private_metadata": string(meta),
-			"state": map[string]any{"values": values},
-		},
-	})
-}
-
-/*
-madeTicket is a ticket the form made, with what the test checks.
-*/
-type madeTicket struct {
-	Kind        string
-	Title       string
-	Description string
-	CompanyID   *ids.UUID
-	ContactID   *ids.UUID
-	CreatedBy   string
-}
-
-/*
-madeTickets returns the workspace's tickets, oldest first.
-*/
-func (sc *slackCase) madeTickets() []madeTicket {
-	sc.T.Helper()
-
-	rows, err := sc.Operator().Query(sc.T.Context(),
-		"SELECT kind, title, description, company_id, contact_id, created_by_type FROM tickets "+
-			"WHERE workspace_id = $1 ORDER BY number", sc.Workspace.Workspace.ID)
-	require.NoError(sc.T, err)
-
-	defer rows.Close()
-
-	var out []madeTicket
-
-	for rows.Next() {
-		var tk madeTicket
-		require.NoError(sc.T, rows.Scan(&tk.Kind, &tk.Title, &tk.Description, &tk.CompanyID, &tk.ContactID,
-			&tk.CreatedBy))
-		out = append(out, tk)
-	}
-
-	return out
-}
-
-/*
-responses returns the texts posted to the command's response address.
-*/
-func (sc *slackCase) responses() []string {
-	sc.T.Helper()
-
-	var out []string
-
-	for _, call := range sc.slack.called("response_url") {
-		var body struct {
-			ResponseType string `json:"response_type"`
-			Text         string `json:"text"`
-		}
-		require.NoError(sc.T, json.Unmarshal([]byte(call.Body), &body))
-		assert.Equal(sc.T, "ephemeral", body.ResponseType)
-		assert.Equal(sc.T, "/commands/T0ACME/1/secret", call.Form.Get("path"))
-		out = append(out, body.Text)
-	}
-
-	return out
-}
 
 func TestSlackCommandHelp(t *testing.T) {
 	t.Parallel()
@@ -282,8 +83,13 @@ func TestSlackCommandDelivery(t *testing.T) {
 		sc.deliver(message(supportRoom, "U0CUSTOMER", rootTS, "The export fails"))
 		require.Len(t, sc.conversations(), 1)
 
-		for _, text := range []string{"search export", "status", "ticket Export broken"} {
-			answer := sc.command(supportRoom, "U0CUSTOMER", text)
+		answers := []string{
+			sc.commandLater(supportRoom, "U0CUSTOMER", "search export"),
+			sc.commandLater(supportRoom, "U0CUSTOMER", "status"),
+			sc.command(supportRoom, "U0CUSTOMER", "ticket Export broken"),
+		}
+
+		for _, answer := range answers {
 			assert.Contains(t, answer, "Connect your Slack account")
 			assert.Contains(t, answer, "/d/settings/integrations")
 			assert.NotContains(t, answer, "export")
@@ -291,6 +97,38 @@ func TestSlackCommandDelivery(t *testing.T) {
 		}
 
 		assert.Empty(t, sc.slack.called("views.open"))
+	})
+
+	t.Run("an install without Slack channels is told to turn them on, not to connect", func(t *testing.T) {
+		t.Parallel()
+		sc := newSlackCase(t)
+		sc.App.Actions.Slack.Channel.Secrets.Installations = grants{}
+		*sc.App.Actions.Slack.Channel.Shared = channels.SharedApp{AppID: appID, SigningSecret: "shared"}
+		ws := sc.Workspace.Workspace.ID
+
+		query(sc, func(ctx context.Context, q *models.Queries) (models.IntegrationInstallation, error) {
+			return q.CreateIntegrationInstallation(ctx, models.CreateIntegrationInstallationParams{
+				ID: ids.New(), WorkspaceID: ws, Provider: "slack", ExternalAccountID: new(installTeam),
+				ExternalAppID: new(appID), Name: "Acme", Source: "oauth", Scopes: []string{},
+				CredentialsEncrypted: []byte{1}, Metadata: json.RawMessage(`{"bot_user_id": "U0BOT"}`),
+				Now: sc.Clock.Now(),
+			})
+		})
+
+		for _, text := range []string{"status", "search export", "ticket Export broken"} {
+			res := sc.signed("/webhooks/slack/commands", "shared", "application/x-www-form-urlencoded",
+				commandForm(supportRoom, "U0TEAMMATE", text)).AssertOK()
+			answer := replyText(t, res)
+			assert.Contains(t, answer, "/dimmi needs Slack channels turned on in dimmi")
+			assert.Contains(t, answer, "/d/settings/integrations/slack|Turn them on in Slack settings>")
+			assert.NotContains(t, answer, "Connect your Slack account")
+		}
+
+		help := sc.signed("/webhooks/slack/commands", "shared", "application/x-www-form-urlencoded",
+			commandForm(supportRoom, "U0TEAMMATE", "help")).AssertOK()
+		assert.Contains(t, replyText(t, help), "`/dimmi status`")
+		assert.Empty(t, sc.slack.called("views.open"))
+		assert.Empty(t, sc.slack.called("response_url"))
 	})
 }
 
@@ -306,7 +144,7 @@ func TestSlackCommandSearch(t *testing.T) {
 		sc.submitTicket("U0TEAMMATE", ticketEntry{typeID: sc.ticketType("Back-office task"), title: "Export audit"})
 		require.Len(t, sc.madeTickets(), 1)
 
-		answer := sc.command(supportRoom, "U0TEAMMATE", "search export")
+		answer := sc.commandLater(supportRoom, "U0TEAMMATE", "search export")
 		assert.Contains(t, answer, "*Conversations*")
 		assert.Contains(t, answer, "/d/inbox/all/conv_")
 		assert.Contains(t, answer, "Carol · open · unassigned")
@@ -314,10 +152,10 @@ func TestSlackCommandSearch(t *testing.T) {
 		assert.Contains(t, answer, "/d/inbox/tickets/tkt_")
 		assert.Contains(t, answer, "T-1 Export audit>")
 
-		none := sc.command(supportRoom, "U0TEAMMATE", "search zebra")
+		none := sc.commandLater(supportRoom, "U0TEAMMATE", "search zebra")
 		assert.Contains(t, none, "Nothing in dimmi matches")
 
-		empty := sc.command(supportRoom, "U0TEAMMATE", "search")
+		empty := sc.commandLater(supportRoom, "U0TEAMMATE", "search")
 		assert.Contains(t, empty, "/dimmi search refund")
 	})
 }
@@ -333,7 +171,7 @@ func TestSlackCommandStatus(t *testing.T) {
 		sc.deliver(message(supportRoom, "U0CUSTOMER", rootTS, "The export fails"))
 		sc.linkTeammate()
 
-		answer := sc.command(supportRoom, "U0TEAMMATE", "status")
+		answer := sc.commandLater(supportRoom, "U0TEAMMATE", "status")
 		assert.Contains(t, answer, "customer channel")
 		assert.Contains(t, answer, "Customer: *Globex*")
 		assert.Contains(t, answer, "*Open conversations*")
@@ -342,12 +180,26 @@ func TestSlackCommandStatus(t *testing.T) {
 		assert.Contains(t, answer, "No open tickets.")
 	})
 
+	t.Run("status leaves the customer out for a teammate who may not read contacts", func(t *testing.T) {
+		t.Parallel()
+		sc := connectedCase(t)
+		sc.setRoom(supportRoom, "shared", "every_message")
+		sc.companyRoom()
+		sc.linkNoContacts()
+
+		answer := sc.commandLater(supportRoom, "U0NARROW", "status")
+		assert.Contains(t, answer, "customer channel")
+		assert.NotContains(t, answer, "Customer:")
+		assert.NotContains(t, answer, "Globex")
+		assert.NotContains(t, answer, "No company is linked")
+	})
+
 	t.Run("status in a channel dimmi does not watch says so", func(t *testing.T) {
 		t.Parallel()
 		sc := connectedCase(t)
 		sc.linkTeammate()
 
-		answer := sc.command("C0NOTWATCHED", "U0TEAMMATE", "status")
+		answer := sc.commandLater("C0NOTWATCHED", "U0TEAMMATE", "status")
 		assert.Contains(t, answer, "dimmi isn't watching this channel")
 	})
 }
@@ -388,6 +240,33 @@ func TestSlackCommandTicket(t *testing.T) {
 		sent := opened[0].Form.Get("view") + opened[0].Body
 		assert.NotContains(t, sent, "(customer)")
 		assert.Contains(t, sent, "Back-office task (back-office)")
+	})
+
+	t.Run("a teammate who may not read contacts gets no company, customers or customer types", func(t *testing.T) {
+		t.Parallel()
+		sc := connectedCase(t)
+		sc.setRoom(supportRoom, "shared", "every_message")
+		_, contact := sc.companyRoom()
+		sc.linkNoContacts()
+
+		assert.Empty(t, sc.command(supportRoom, "U0NARROW", "ticket Printer on fire"))
+
+		opened := sc.slack.called("views.open")
+		require.Len(t, opened, 1)
+		sent := opened[0].Form.Get("view") + opened[0].Body
+		assert.Contains(t, sent, "Back-office task (back-office)")
+		assert.NotContains(t, sent, "Globex")
+		assert.NotContains(t, sent, "Ada Lovelace")
+		assert.NotContains(t, sent, "(customer)")
+
+		sc.submitTicket("U0NARROW", ticketEntry{
+			typeID: sc.ticketType("Back-office task"), title: "Sneaky pick", customer: contact,
+		})
+
+		assert.Empty(t, sc.madeTickets())
+		said := sc.responses()
+		require.Len(t, said, 1)
+		assert.Contains(t, said[0], "doesn't allow choosing a customer")
 	})
 
 	t.Run("a failure to open the form asks to try again", func(t *testing.T) {

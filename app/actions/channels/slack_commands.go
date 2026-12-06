@@ -8,7 +8,13 @@
 | is only for them, and a modal it opens must open within three
 | seconds. So a command is checked like any delivery, routed to the
 | connection or installation of its team, and handed straight to the
-| feature that claims it, whose answer goes back in the response.
+| feature that claims it. A quick answer goes back in the response; a
+| feature with slower work acknowledges at once and posts the answer
+| to the command's response address later, within its own deadline.
+|
+| Down a socket nothing may hold up the loop, so a command is
+| acknowledged at once and answered off it, through the response
+| address.
 |
 | A command from a team nobody connected, or a workspace that is
 | suspended, is told so. A failure is logged and the person is asked to
@@ -21,6 +27,7 @@ package channels
 import (
 	"context"
 	"net/url"
+	"time"
 
 	"github.com/dimmihq/dimmi/framework/ids"
 	"github.com/dimmihq/dimmi/framework/log"
@@ -63,6 +70,54 @@ const (
 	commandFailed      = "Something went wrong running that command. Try again in a moment."
 	commandUnknown     = "dimmi doesn't know that command."
 )
+
+/*
+CommandDeadline bounds the work of answering a command later.
+*/
+const CommandDeadline = 20 * time.Second
+
+/*
+RespondLater runs the work off the request, within CommandDeadline,
+and posts its answer to the command's response address. A failure is
+logged and the person asked to try again.
+*/
+func (s *Slack) RespondLater(
+	ctx context.Context, cmd slackdriver.Command, work func(ctx context.Context) (slackdriver.Reply, error),
+) {
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), CommandDeadline)
+
+	go func() {
+		defer cancel()
+
+		reply, err := work(ctx)
+		if err != nil {
+			reply = s.commandFailed(ctx, cmd, err)
+		}
+
+		s.respond(ctx, cmd, reply)
+	}()
+}
+
+/*
+answerLater answers a command off the socket's loop, through its
+response address.
+*/
+func (s *Slack) answerLater(ctx context.Context, own *routed, cmd slackdriver.Command) {
+	s.RespondLater(ctx, cmd, func(ctx context.Context) (slackdriver.Reply, error) {
+		return s.answerCommand(ctx, own, cmd), nil
+	})
+}
+
+/*
+respond posts the reply to the command's response address, logging a
+failure.
+*/
+func (s *Slack) respond(ctx context.Context, cmd slackdriver.Command, reply slackdriver.Reply) {
+	err := slackdriver.Respond(ctx, s.Driver.HTTP, cmd.ResponseURL, reply)
+	if err != nil && s.Log != nil {
+		s.Log.WarnContext(ctx, "slack command answer failed", log.String("command", cmd.Command), log.Err(err))
+	}
+}
 
 /*
 OnCommand claims the slash command, such as /dimmi.

@@ -10,6 +10,9 @@
 | types are only offered where there is someone to choose; a
 | back-office ticket can go without and still belongs to the company.
 | The type starts as the channel's ticket type, else the first one.
+| The company and its people show only to a teammate who may read
+| contacts. The lookups get two seconds, so the form opens while the
+| trigger is still good.
 |
 | What the form carries back names only the channel and where to answer.
 | On submit the teammate, the channel's company and the customer chosen
@@ -34,6 +37,7 @@ import (
 	"github.com/dimmihq/dimmi/app/actions/channels"
 	"github.com/dimmihq/dimmi/app/actions/slackteam"
 	"github.com/dimmihq/dimmi/app/actions/tickets"
+	"github.com/dimmihq/dimmi/app/auth/authz"
 	slackdriver "github.com/dimmihq/dimmi/app/drivers/channel/slack"
 	"github.com/dimmihq/dimmi/app/models"
 )
@@ -63,7 +67,10 @@ func (c *Commands) openTicketForm(
 		return slackdriver.Reply{Text: "Your role in dimmi doesn't allow making tickets."}, nil
 	}
 
-	setup, _, err := c.Tickets.Settings(ctx, who.Membership)
+	lookups, cancel := context.WithTimeout(ctx, lookupDeadline)
+	defer cancel()
+
+	setup, _, err := c.Tickets.Settings(lookups, who.Membership)
 	if text, ok := refusal(err); ok {
 		return slackdriver.Reply{Text: text}, nil
 	}
@@ -72,10 +79,12 @@ func (c *Commands) openTicketForm(
 		return slackdriver.Reply{}, err
 	}
 
-	form, err := c.ticketForm(ctx, sc, setup, title)
+	form, err := c.ticketForm(lookups, sc, who.Membership, setup)
 	if err != nil {
 		return slackdriver.Reply{}, err
 	}
+
+	form.Title = title
 
 	if len(form.Types) == 0 {
 		return slackdriver.Reply{Text: "There's no ticket type to use here. Customer tickets need a channel " +
@@ -92,18 +101,20 @@ func (c *Commands) openTicketForm(
 
 /*
 ticketForm fills the form in for the channel the command was typed in.
+The company and its people show only to a teammate who may read
+contacts.
 */
 func (c *Commands) ticketForm(
-	ctx context.Context, sc channels.SlackCommand, setup tickets.Setup, title string,
+	ctx context.Context, sc channels.SlackCommand, m authz.Membership, setup tickets.Setup,
 ) (slackdriver.TicketForm, error) {
-	form := slackdriver.TicketForm{Title: title}
+	var form slackdriver.TicketForm
 
 	at, err := c.placeOf(ctx, sc.Connection, sc.Command.ChannelID)
 	if err != nil {
 		return form, err
 	}
 
-	if at.company != nil {
+	if at.company != nil && m.Can(contactsRead) {
 		form.Company = at.company.Name
 		if form.Customers, err = c.customers(ctx, at.company); err != nil {
 			return form, err
@@ -295,7 +306,7 @@ returns what to tell them.
 func (c *Commands) makeTicket(
 	ctx context.Context, in channels.SlackInteraction, who slackteam.Teammate, channel string,
 ) (string, error) {
-	input, problem, err := c.ticketInput(ctx, in.Connection, channel, *in.Interaction.View)
+	input, problem, err := c.ticketInput(ctx, in, who.Membership, channel)
 	if err != nil || problem != "" {
 		return problem, err
 	}
@@ -320,12 +331,20 @@ notTheirs tells the teammate the customer chosen is not the channel's.
 const notTheirs = "That customer isn't one of this channel's company."
 
 /*
+noCustomers tells a teammate who may not read contacts that they cannot
+choose a customer.
+*/
+const noCustomers = "Your role in dimmi doesn't allow choosing a customer."
+
+/*
 ticketInput reads the submitted form into a ticket, with a sentence for
-the teammate when it cannot be one.
+the teammate when it cannot be one. Only a teammate who may read
+contacts can choose a customer.
 */
 func (c *Commands) ticketInput(
-	ctx context.Context, conn models.ChannelConnection, channel string, view slackdriver.View,
+	ctx context.Context, sent channels.SlackInteraction, m authz.Membership, channel string,
 ) (tickets.CreateInput, string, error) {
+	conn, view := sent.Connection, *sent.Interaction.View
 	value := slackdriver.TicketFormValue
 
 	typeID, ok := c.decode(models.PrefixTicketType, view.Selected(slackdriver.TicketFormType, value))
@@ -348,6 +367,10 @@ func (c *Commands) ticketInput(
 	picked := view.Selected(slackdriver.TicketFormCustomer, value)
 	if picked == "" {
 		return in, "", nil
+	}
+
+	if !m.Can(contactsRead) {
+		return in, noCustomers, nil
 	}
 
 	contactID, ok := c.decode(models.PrefixContact, picked)
