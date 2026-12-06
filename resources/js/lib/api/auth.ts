@@ -223,6 +223,7 @@ export function signUp(input: {
   name: string;
   email: string;
   password: string;
+  workspace_name?: string;
   captcha_token?: string;
   terms_accepted?: boolean;
 }): Promise<Me> {

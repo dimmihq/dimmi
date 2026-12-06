@@ -25,6 +25,8 @@ type IntegrationActions struct {
 	List              *integrations.ListInstallations
 	StartInstallation *integrations.StartInstallation
 	CompleteCallback  *integrations.CompleteCallback
+	StartDirect       *integrations.StartDirectInstall
+	Pending           *integrations.PendingInstallations
 	CreateManual      *integrations.CreateManualInstallation
 	StartMemberGrant  *integrations.StartMemberGrant
 	RevokeMemberGrant *integrations.RevokeMemberGrant

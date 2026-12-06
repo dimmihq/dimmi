@@ -76,7 +76,9 @@ AuthParams are added to every authorization URL. Separate providers
 connect each account through its own consent, so a workspace can hold
 several, such as two help desks, instead of reusing the one it has.
 Key marks a tool that connects with an API key the workspace pastes
-rather than through OAuth.
+rather than through OAuth. Approver names the person who approved a
+grant, from the provider, for a tool people can install from its own
+site before they have an account here.
 */
 type Provider struct {
 	Name       string
@@ -86,6 +88,7 @@ type Provider struct {
 	Validate   func(grant oauthclient.Grant) error
 	Hint       func(account string) map[string]string
 	Identify   func(ctx context.Context, token string) (Health, error)
+	Approver   func(ctx context.Context, grant oauthclient.Grant) (Person, error)
 	AuthParams map[string]string
 	Separate   bool
 	Key        bool

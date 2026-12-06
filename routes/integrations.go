@@ -11,15 +11,23 @@
 | counts only in the session that started. Installing also needs a
 | verified email where the install requires one.
 |
+| An install can also start from the provider's own site, such as the
+| Slack Marketplace, signed in or not, at /slack/install. Its grant waits
+| as the browser's pending installation, which that browser reads while
+| still signed out and, once signed in, attaches to a workspace.
+|
 */
 
 package routes
 
 import (
+	"sync"
+
 	fhttp "github.com/dimmihq/dimmi/framework/http"
 	"github.com/dimmihq/dimmi/framework/routing"
 
 	"github.com/dimmihq/dimmi/app"
+	"github.com/dimmihq/dimmi/app/enums"
 	v1 "github.com/dimmihq/dimmi/app/http/controllers/api/v1"
 	"github.com/dimmihq/dimmi/app/http/controllers/web"
 )
@@ -60,20 +68,69 @@ func integrationRoutes(api *routing.Router, a *app.App) {
 		routing.Delete(r, "/integrations/{integration}/member-grants/{grant}",
 			"integrations.member-grants.destroy", grants.Destroy).Internal().Status(fhttp.StatusNoContent)
 	})
+
+	pendingRoutes(api, a)
 }
 
 /*
-Integrations declares the page providers send the browser back to.
+pendingRoutes declares the routes of the browser's pending installation:
+reading it needs only the install cookie that names it, listing where
+it can go a signed-in user, and attaching it what an install from the
+app needs.
+*/
+func pendingRoutes(api *routing.Router, a *app.App) {
+	acts := a.Actions.Integrations
+	pending := &v1.PendingIntegrationController{Pending: acts.Pending, List: acts.List, Cookies: a.Cookies}
+
+	api.Group("", func(r *routing.Router) {
+		r.Middleware("csrf", "session")
+
+		routing.Get(r, "/integrations/{provider}/pending", "integrations.pending.show", pending.Show).Internal()
+	})
+
+	api.Group("", func(r *routing.Router) {
+		r.Middleware("csrf", "session", "auth:user", "api.throttle")
+
+		routing.Get(r, "/integrations/{provider}/pending/workspaces", "integrations.pending.workspaces.index",
+			pending.Workspaces).Internal()
+	})
+
+	api.Group("", func(r *routing.Router) {
+		r.Middleware("csrf", "session", "auth:user", "workspace", "access.policy", "api.throttle")
+
+		routing.Post(r, "/integrations/{provider}/pending/attachments",
+			"integrations.pending.attachments.store", pending.Attach).
+			Internal().Middleware("verified").Status(fhttp.StatusOK)
+	})
+}
+
+/*
+Integrations declares the page providers send the browser back to, and
+the address installs from Slack's own site start at. Every callback but
+an install from the provider's site, which its install cookie proves,
+runs through the signed-in user's guard, as it always has.
 */
 func Integrations(a *app.App) {
 	callback := &web.IntegrationOAuthCallbackController{
-		Complete: a.Actions.Integrations.CompleteCallback, Errors: a.Errors,
+		Complete: a.Actions.Integrations.CompleteCallback, Cookies: a.Cookies, Errors: a.Errors,
+		SignedIn: sync.OnceValues(func() ([]fhttp.Middleware, error) { return a.Kernel.Resolve("auth:user") }),
+	}
+	direct := &web.DirectInstallController{
+		Start: a.Actions.Integrations.StartDirect, Provider: string(enums.IntegrationProviderSlack),
+		Cookies: a.Cookies, Errors: a.Errors,
 	}
 
 	a.Router.Group("", func(browser *routing.Router) {
-		browser.Middleware("csp", "session", "auth:user")
+		browser.Middleware("csp", "session")
 
 		browser.Handle(fhttp.MethodGet, "/integrations/{provider}/callback", "integrations.callback",
 			fhttp.HandlerFunc(callback.Invoke))
+	})
+
+	a.Router.Group("", func(browser *routing.Router) {
+		browser.Middleware("csp")
+
+		browser.Handle(fhttp.MethodGet, "/slack/install", "integrations.slack.install",
+			fhttp.HandlerFunc(direct.Invoke))
 	})
 }

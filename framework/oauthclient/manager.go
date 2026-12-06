@@ -194,6 +194,28 @@ func (m *Manager) Callback(ctx context.Context, provider, binding string, query 
 }
 
 /*
+Bound reports whether the state names an open attempt with the named
+provider that the binding started, without spending it, so a caller
+with more than one way to name the browser can tell which one the
+attempt belongs to before finishing it.
+*/
+func (m *Manager) Bound(ctx context.Context, provider, binding, state string) bool {
+	if state == "" || binding == "" {
+		return false
+	}
+
+	raw, err := m.store.Get(ctx, attemptKey(state))
+	if err != nil {
+		return false
+	}
+
+	var record attemptRecord
+
+	return json.Unmarshal(raw, &record) == nil && record.Provider == provider &&
+		subtle.ConstantTimeCompare([]byte(record.Binding), []byte(binding)) == 1
+}
+
+/*
 Refresh trades a refresh token for a fresh grant from the named
 provider.
 */

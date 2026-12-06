@@ -40,14 +40,17 @@ func bootIntegrations(a *app.App) error {
 		Registry: registry, Audit: a.Actions.RecordAuditLog, Config: a.Config.Integrations,
 	}
 	grants := &integrations.CompleteMemberGrant{Services: s}
+	callback := &integrations.CompleteCallback{Services: s, Resolve: a.Actions.ResolveWorkspace, Grants: grants}
 
 	acts := &app.IntegrationActions{
 		Registry:          registry,
 		Tokens:            &integrations.Tokens{Services: s},
 		List:              &integrations.ListInstallations{Services: s},
 		StartInstallation: &integrations.StartInstallation{Services: s},
-		CompleteCallback: &integrations.CompleteCallback{
-			Services: s, Resolve: a.Actions.ResolveWorkspace, Grants: grants,
+		CompleteCallback:  callback,
+		StartDirect:       &integrations.StartDirectInstall{Services: s},
+		Pending: &integrations.PendingInstallations{
+			Services: s, Install: callback, Grants: grants, Resolve: a.Actions.ResolveWorkspace,
 		},
 		CreateManual:      &integrations.CreateManualInstallation{Services: s},
 		StartMemberGrant:  &integrations.StartMemberGrant{Services: s},
