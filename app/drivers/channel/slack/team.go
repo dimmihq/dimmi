@@ -172,3 +172,27 @@ func (a *API) ChannelPage(ctx context.Context, cursor string, limit int) ([]Chan
 
 	return out, next, nil
 }
+
+/*
+ChannelMembers returns the ids of everyone in the channel, every page
+of them.
+*/
+func (a *API) ChannelMembers(ctx context.Context, channel string) ([]string, error) {
+	var (
+		out    []string
+		cursor string
+	)
+	for {
+		page, next, err := a.client.GetUsersInConversationContext(ctx, &slack.GetUsersInConversationParameters{
+			ChannelID: channel, Cursor: cursor, Limit: 200,
+		})
+		if err != nil {
+			return nil, MapError("conversations.members", err)
+		}
+		out = append(out, page...)
+		if next == "" {
+			return out, nil
+		}
+		cursor = next
+	}
+}

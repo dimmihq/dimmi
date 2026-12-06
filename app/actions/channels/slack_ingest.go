@@ -42,6 +42,12 @@ maxInboundFileBytes is the largest Slack file the inbox downloads.
 const maxInboundFileBytes = 25 << 20
 
 /*
+maxInboundFiles is how many files of one Slack message the inbox
+imports, as many as dimmi sends to Slack in one message.
+*/
+const maxInboundFiles = 10
+
+/*
 ingestion is one Slack message on its way into the inbox: the
 connection, the room it was written in, nil for a direct message, the
 message, who wrote it, the thread key it belongs to and the trigger
@@ -194,7 +200,8 @@ func metadataOf(in ingestion, channel string) map[string]any {
 
 /*
 files returns the message's files to store and a line for each file
-too large to download.
+not imported: too large to download, or past the first
+maxInboundFiles.
 */
 func (s *Slack) files(ctx context.Context, conn models.ChannelConnection, shared []slackdriver.File) (
 	[]contracts.InboundAttachment, []string, error,
@@ -213,7 +220,13 @@ func (s *Slack) files(ctx context.Context, conn models.ChannelConnection, shared
 		skipped []string
 	)
 
-	for _, file := range shared {
+	for i, file := range shared {
+		if i >= maxInboundFiles {
+			skipped = append(skipped, "["+file.Name+", not imported: over "+strconv.Itoa(maxInboundFiles)+" files]")
+
+			continue
+		}
+
 		if file.Size > maxInboundFileBytes || file.DownloadURL == "" {
 			skipped = append(skipped, "["+file.Name+", too large to import]")
 

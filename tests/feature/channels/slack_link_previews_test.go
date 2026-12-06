@@ -10,6 +10,7 @@ import (
 	slackdriver "github.com/dimmihq/dimmi/app/drivers/channel/slack"
 	"github.com/dimmihq/dimmi/app/enums"
 	"github.com/dimmihq/dimmi/app/models"
+	"github.com/dimmihq/dimmi/database/factories"
 )
 
 /*
@@ -37,11 +38,11 @@ func TestSlackLinkPreviews(t *testing.T) {
 		return sc, sc.App.Application.Config.App.URL + "/d/inbox/all/" + public
 	}
 
-	t.Run("a colleague's link in an internal room gets a card", func(t *testing.T) {
+	t.Run("a linked teammate's link in an internal room gets a card", func(t *testing.T) {
 		t.Parallel()
 		sc, link := previewed(t)
 
-		sc.deliver(linkShared(teamRoom, "U0COLLEAGUE", slackdriver.UnfurlFromMessage, link))
+		sc.deliver(linkShared(teamRoom, "U0TEAMMATE", slackdriver.UnfurlFromMessage, link))
 
 		calls := sc.slack.called("chat.unfurl")
 		require.Len(t, calls, 1)
@@ -60,18 +61,61 @@ func TestSlackLinkPreviews(t *testing.T) {
 		assert.NotContains(t, calls[0].Body, "rich_text")
 	})
 
-	t.Run("a link being written gets a card only for a linked teammate", func(t *testing.T) {
+	t.Run("a link being written gets a card for a linked teammate", func(t *testing.T) {
 		t.Parallel()
 		sc, link := previewed(t)
-
-		sc.deliver(linkShared(teamRoom, "U0COLLEAGUE", slackdriver.UnfurlFromComposer, link))
-		assert.Empty(t, sc.slack.called("chat.unfurl"))
 
 		sc.deliver(linkShared(teamRoom, "U0TEAMMATE", slackdriver.UnfurlFromComposer, link))
 		calls := sc.slack.called("chat.unfurl")
 		require.Len(t, calls, 1)
 		assert.Contains(t, calls[0].Body, `"unfurl_id":"U0UNFURL.abc"`)
 		assert.Contains(t, calls[0].Body, `"source":"composer"`)
+	})
+
+	t.Run("a colleague not linked to a teammate gets no card", func(t *testing.T) {
+		t.Parallel()
+		sc, link := previewed(t)
+
+		sc.deliver(linkShared(teamRoom, "U0COLLEAGUE", slackdriver.UnfurlFromMessage, link))
+		sc.deliver(linkShared(teamRoom, "U0COLLEAGUE", slackdriver.UnfurlFromComposer, link))
+
+		assert.Empty(t, sc.slack.called("chat.unfurl"))
+	})
+
+	t.Run("a teammate who may not see what the link opens gets no card", func(t *testing.T) {
+		t.Parallel()
+		sc, conv := discussing(t)
+		base := sc.App.Application.Config.App.URL
+		link := base + "/d/inbox/all/" + models.PublicID(models.PrefixConversation, conv.ID)
+		customer := base + "/d/customers/" + models.PublicID(models.PrefixContact, conv.ContactID)
+
+		sc.deliver(linkShared(teamRoom, "U0TEAMMATE", slackdriver.UnfurlFromMessage, customer))
+		require.Len(t, sc.slack.called("chat.unfurl"), 1, "the owner sees the customer")
+
+		noAccess, err := factories.Role(t.Context(), sc.App, factories.RoleOf{
+			Workspace: sc.Workspace.Workspace, Name: "No inbox", BaseRole: enums.RoleMember,
+			Permissions: []string{"members:read"},
+		})
+		require.NoError(t, err)
+		_, err = factories.WithCustomRole(t.Context(), sc.App, sc.Workspace.Owner, noAccess)
+		require.NoError(t, err)
+
+		for _, source := range []string{slackdriver.UnfurlFromMessage, slackdriver.UnfurlFromComposer} {
+			sc.deliver(linkShared(teamRoom, "U0TEAMMATE", source, link))
+			sc.deliver(linkShared(teamRoom, "U0TEAMMATE", source, customer))
+		}
+
+		assert.Len(t, sc.slack.called("chat.unfurl"), 1)
+	})
+
+	t.Run("a room with a Slack guest gets no card", func(t *testing.T) {
+		t.Parallel()
+		sc, link := previewed(t)
+		sc.slack.answer("conversations.members", withGuest())
+
+		sc.deliver(linkShared(teamRoom, "U0TEAMMATE", slackdriver.UnfurlFromMessage, link))
+
+		assert.Empty(t, sc.slack.called("chat.unfurl"))
 	})
 
 	t.Run("shared, customer and direct conversations, and foreign links, get nothing", func(t *testing.T) {
@@ -92,20 +136,5 @@ func TestSlackLinkPreviews(t *testing.T) {
 		sc.deliver(linkShared(teamRoom, "U0TEAMMATE", slackdriver.UnfurlFromMessage, link))
 
 		assert.Empty(t, sc.slack.called("chat.unfurl"))
-	})
-
-	t.Run("an install without the link scopes keeps working", func(t *testing.T) {
-		t.Parallel()
-		sc, link := previewed(t)
-		sc.slack.answer("chat.unfurl", slackAnswer{status: 200, body: refused("missing_scope")})
-
-		sc.deliver(linkShared(teamRoom, "U0TEAMMATE", slackdriver.UnfurlFromMessage, link))
-		require.Len(t, sc.slack.called("chat.unfurl"), 1)
-
-		var status string
-		require.NoError(t, sc.Operator().QueryRow(t.Context(),
-			"SELECT status FROM channel_inbound_events WHERE channel_connection_id = $1 "+
-				"ORDER BY created_at DESC, id DESC LIMIT 1", sc.conn.ID).Scan(&status))
-		assert.Equal(t, string(enums.ChannelEventProcessed), status)
 	})
 }

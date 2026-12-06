@@ -11,10 +11,16 @@
 | written in dimmi go there (see the team's threads). The card follows
 | the conversation: assigned, closed or reopened, it says so.
 |
-| Only internal rooms take a discussion: a room the team marked as its
-| own and that no other organization shares, so nothing about a
-| customer reaches anyone outside the team. Pasting a conversation's
-| link in such a room offers to discuss it right there.
+| Only rooms the team alone reads take a discussion: a room the team
+| marked as its own, that no other organization shares and no Slack
+| guest is in, so nothing about a customer reaches anyone outside the
+| team. Pasting a conversation's link in such a room offers to discuss
+| it right there.
+|
+| Once the card is posted the discussion exists. The teammate's opening
+| words become their note, which reaches the thread like any other
+| note, retried on its own, so a failure there never posts a second
+| card.
 |
 */
 
@@ -103,8 +109,33 @@ func (s *Slack) DiscussionRooms(ctx context.Context, m authz.Membership) ([]mode
 
 		return err
 	})
+	if err != nil {
+		return nil, err
+	}
 
-	return rooms, err
+	return s.teamOnlyRooms(ctx, m.Workspace.ID, rooms), nil
+}
+
+/*
+teamOnlyRooms keeps the rooms the team alone reads, leaving out any
+whose members cannot be read now.
+*/
+func (s *Slack) teamOnlyRooms(ctx context.Context, workspaceID ids.UUID, rooms []models.ChannelRoom,
+) []models.ChannelRoom {
+	out := make([]models.ChannelRoom, 0, len(rooms))
+
+	for _, room := range rooms {
+		conn, err := s.connection(ctx, workspaceID, room.ChannelConnectionID)
+		if err != nil {
+			continue
+		}
+
+		if only, err := s.teamOnly(ctx, conn, room); err == nil && only {
+			out = append(out, room)
+		}
+	}
+
+	return out
 }
 
 /*
@@ -154,9 +185,10 @@ type StartDiscussionInput struct {
 }
 
 /*
-StartDiscussion opens a discussion of the conversation in an internal
-room. The teammate's words go into the thread under their name and
-onto the conversation as their note.
+StartDiscussion opens a discussion of the conversation in a room the
+team alone reads. The teammate's words become their note, which goes
+into the thread under their name like any other note. Once the card is
+posted the discussion is returned, whatever becomes of the note.
 
 Errors: [exceptions.ErrForbidden] without conversations:write, and
 [exceptions.ErrNotFound] for a conversation the member cannot see or a
@@ -178,8 +210,11 @@ func (s *Slack) StartDiscussion(ctx context.Context, in StartDiscussionInput) (D
 	conv, room := start.conv, start.room
 
 	conn, err := s.connection(ctx, m.Workspace.ID, room.ChannelConnectionID)
-	if err != nil || !discussable(room) || conn.Type != slackdriver.Type || conn.DeletedAt != nil ||
-		conn.Status == "disconnected" {
+	if err != nil || conn.Type != slackdriver.Type || conn.DeletedAt != nil || conn.Status == "disconnected" {
+		return Discussion{}, notFound(errors.Join(err, exceptions.ErrNotFound))
+	}
+
+	if only, err := s.teamOnly(ctx, conn, room); err != nil || !only {
 		return Discussion{}, notFound(errors.Join(err, exceptions.ErrNotFound))
 	}
 
@@ -188,12 +223,12 @@ func (s *Slack) StartDiscussion(ctx context.Context, in StartDiscussionInput) (D
 		return Discussion{}, err
 	}
 
-	open := openingWords{
-		conn: conn, post: post, conv: conv, message: strings.TrimSpace(in.Message),
-		who: teammate{memberID: m.Member.ID, name: start.memberName},
+	if message := strings.TrimSpace(in.Message); message != "" {
+		who := teammate{memberID: m.Member.ID, name: start.memberName}
+		s.quietly(ctx, "note the discussion's opening words", s.opening(ctx, who, conv, message))
 	}
 
-	return Discussion{Post: post, RoomName: room.Name}, s.opening(ctx, open)
+	return Discussion{Post: post, RoomName: room.Name}, nil
 }
 
 /*
@@ -239,44 +274,13 @@ func (s *Slack) discussionStart(ctx context.Context, in StartDiscussionInput) (s
 }
 
 /*
-openingWords are what a teammate says as they start a discussion, and
-where: the connection, the discussion's post and the conversation.
+opening keeps the teammate's opening words as their note; the note
+reaches the discussion's thread like any other.
 */
-type openingWords struct {
-	conn    models.ChannelConnection
-	post    models.ChannelConversationPost
-	conv    models.Conversation
-	who     teammate
-	message string
-}
-
-/*
-opening posts the teammate's words in the discussion's thread under
-their name, and keeps them as their note.
-*/
-func (s *Slack) opening(ctx context.Context, o openingWords) error {
-	if o.message == "" {
-		return nil
-	}
-
-	conn, post, conv, who, message := o.conn, o.post, o.conv, o.who, o.message
-
-	api, err := s.api(ctx, conn)
-	if err != nil {
-		return err
-	}
-
-	ts, err := api.PostText(ctx, slackdriver.TeamText{
-		Channel: post.ExternalChannel, ThreadTS: post.ExternalTs, Markdown: message, Name: who.name,
-	})
-	if err != nil {
-		return err
-	}
-
+func (s *Slack) opening(ctx context.Context, who teammate, conv models.Conversation, message string) error {
 	return s.asTeammate(ctx, who, func(ctx context.Context, w *conversations.Writer) error {
 		_, _, err := w.Append(ctx, conv, conversations.NewMessage{
 			Type: string(enums.MessageTypeNote), Body: message, BodyFormat: new(string(enums.BodyFormatMarkdown)),
-			Metadata: slackMeta(post.ExternalChannel, ts, ""),
 		})
 
 		return err
@@ -323,7 +327,11 @@ func (s *Slack) onDiscussionStart(ctx context.Context, in SlackInteraction) (boo
 	}
 
 	room, watched, err := s.watchedRoom(ctx, in.Connection, in.Interaction.ChannelID())
-	if err != nil || !watched || !discussable(room) {
+	if err != nil || !watched {
+		return true, err
+	}
+
+	if only, err := s.teamOnly(ctx, in.Connection, room); err != nil || !only {
 		return true, err
 	}
 
@@ -467,7 +475,8 @@ func (s *Slack) discussed(ctx context.Context, workspaceID, conversationID ids.U
 
 /*
 syncDiscussions brings every discussion card of the conversation up to
-date. A card someone deleted, or a room gone, is left alone.
+date. A card someone deleted, or a room gone, is left alone; a room no
+longer the team's alone closes its discussion instead.
 */
 func (s *Slack) syncDiscussions(ctx context.Context, conv models.Conversation) error {
 	var rows []models.ListConversationDiscussionsRow
@@ -495,12 +504,17 @@ func (s *Slack) syncDiscussions(ctx context.Context, conv models.Conversation) e
 	for _, row := range rows {
 		post := row.ChannelConversationPost
 
+		live, err := s.liveDiscussion(ctx, post)
+		if err != nil {
+			return err
+		}
+
 		api, ok, err := s.postAPI(ctx, apis, post)
 		if err != nil {
 			return err
 		}
 
-		if !ok {
+		if !live || !ok {
 			continue
 		}
 

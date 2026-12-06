@@ -39,9 +39,12 @@ import (
 )
 
 /*
-onMemberJoined starts watching a channel the app was invited to.
+onMemberJoined starts watching a channel the app was invited to. Anyone
+joining makes the room's guest check read its members again.
 */
 func (s *Slack) onMemberJoined(ctx context.Context, ev SlackEvent) (bool, error) {
+	s.forgetMembers(ctx, ev.Connection, ev.Event.ChannelID())
+
 	if ev.Event.User == "" || ev.Event.User != FactsOf(ev.Connection).BotUserID {
 		return false, nil
 	}
