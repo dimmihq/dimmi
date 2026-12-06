@@ -7,8 +7,10 @@
  * kind of change, whether Operator's changes apply on their own, wait
  * for a teammate, or are never offered; article and procedure changes
  * always wait. Each teammate sees what they asked Operator to remember
- * and can make it forget. Settings change only when Save is pressed in
- * the bar at the bottom; leaving with unsaved changes asks first.
+ * and can make it forget. Admins also pick the Slack channel where
+ * Operator answers the whole team. Settings change only when Save is
+ * pressed in the bar at the bottom; leaving with unsaved changes asks
+ * first.
  */
 import { RiDeleteBin6Line } from "@remixicon/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -41,6 +43,8 @@ import { Empty, Row, Section, SettingsPage } from "../layout";
 import { SaveBar } from "../save-bar";
 import { failureText } from "../teams";
 import { useAccount } from "../use-account";
+import { useSlackChannelDraft } from "../use-operator-slack-channel";
+import { SlackSection } from "./operator-slack";
 
 const groupLabels: Record<OperatorGroup, { label: string; description: string }> = {
   conversations: { label: "Conversations", description: "Tags, assignment, priority, status and subject." },
@@ -230,9 +234,8 @@ function useOperatorDraft(workspace: string, settings: OperatorSettings | undefi
     mutationFn: () => updateOperatorSettings(workspace, pending),
     onSuccess: async (saved) => {
       client.setQueryData(operatorKeys.settings(workspace), saved);
-      await client.invalidateQueries({ queryKey: operatorKeys.settings(workspace) });
+      await client.invalidateQueries({ queryKey: operatorKeys.settings(workspace), exact: true });
       setPending({});
-      toast.success("Operator saved");
     },
   });
   const shown = settings
@@ -269,17 +272,44 @@ function useOperatorSettings() {
   const { data: caller } = useQuery(callerQuery(workspace));
   const canManage = (caller?.member?.permissions ?? []).includes("ai_agent:manage");
   const draft = useOperatorDraft(workspace, data);
+  const slack = useSlackChannelDraft(workspace);
+  const dirty = draft.dirty || slack.dirty;
+  const save = useMutation({
+    mutationFn: async () => {
+      if (draft.dirty) {
+        await draft.save.mutateAsync();
+      }
+
+      if (slack.dirty) {
+        await slack.save.mutateAsync();
+      }
+    },
+    onSuccess: () => toast.success("Operator saved"),
+  });
   useBlocker({
-    shouldBlockFn: () => draft.dirty && !window.confirm("Leave without saving your changes?"),
-    enableBeforeUnload: () => draft.dirty,
+    shouldBlockFn: () => dirty && !window.confirm("Leave without saving your changes?"),
+    enableBeforeUnload: () => dirty,
   });
 
-  return { workspace, canManage, draft };
+  return {
+    workspace,
+    canManage,
+    draft,
+    slack,
+    bar: {
+      dirty,
+      save,
+      discard: () => {
+        draft.discard();
+        slack.discard();
+      },
+    },
+  };
 }
 
 type Held = ReturnType<typeof useOperatorSettings>;
 
-function Sections({ workspace, canManage, draft }: Held) {
+function Sections({ workspace, canManage, draft, slack }: Held) {
   const settings = draft.shown;
 
   return (
@@ -341,19 +371,20 @@ function Sections({ workspace, canManage, draft }: Held) {
           onChange={(instructions) => draft.change({ instructions })}
         />
       ) : null}
+      {settings ? <SlackSection workspace={workspace} canManage={canManage} draft={slack} /> : null}
       <Memories workspace={workspace} />
     </>
   );
 }
 
-function Bar({ draft }: { draft: Held["draft"] }) {
+function Bar({ bar }: { bar: Held["bar"] }) {
   return (
     <SaveBar
-      dirty={draft.dirty}
-      saving={draft.save.isPending}
-      error={draft.save.error ? failureText(draft.save.error) : null}
-      onSave={() => draft.save.mutate()}
-      onDiscard={draft.discard}
+      dirty={bar.dirty}
+      saving={bar.save.isPending}
+      error={bar.save.error ? failureText(bar.save.error) : null}
+      onSave={() => bar.save.mutate()}
+      onDiscard={bar.discard}
     />
   );
 }
@@ -365,7 +396,7 @@ export function OperatorSettingsView() {
     <SettingsPage
       title="Operator"
       description="Your team's own agent. It answers teammates, never customers, and every change it makes can be undone."
-      footer={<Bar draft={held.draft} />}
+      footer={<Bar bar={held.bar} />}
     >
       <Sections {...held} />
     </SettingsPage>
@@ -385,7 +416,7 @@ export function OperatorSettingsBody() {
       <Sections {...held} />
       <div className="pointer-events-none sticky bottom-4 z-10">
         <div className="pointer-events-auto mx-auto w-full max-w-[632px]">
-          <Bar draft={held.draft} />
+          <Bar bar={held.bar} />
         </div>
       </div>
     </>

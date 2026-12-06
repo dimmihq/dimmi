@@ -128,7 +128,7 @@ func TestSlackInstallationOnlyRouting(t *testing.T) {
 
 			return true, nil
 		})
-		router.OnEvent("message.im", func(_ context.Context, ev channels.SlackEvent) (bool, error) {
+		router.OnEvent("message.mpim", func(_ context.Context, ev channels.SlackEvent) (bool, error) {
 			direct = append(direct, ev)
 
 			return true, nil
@@ -144,7 +144,7 @@ func TestSlackInstallationOnlyRouting(t *testing.T) {
 			[]byte(url.Values{"payload": {string(raw)}}.Encode())).AssertOK()
 
 		im := message("D0DIRECT", "U0TEAMMATE", rootTS, "hello Operator")
-		im["channel_type"] = "im"
+		im["channel_type"] = "mpim"
 		sc.signed("/webhooks/slack/events", "shared", "application/json", envelope("Ev1", im)).AssertOK()
 		sc.Drain()
 

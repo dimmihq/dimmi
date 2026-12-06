@@ -234,3 +234,13 @@ DELETE FROM channel_member_links l
 USING channel_connections c
 WHERE c.workspace_id = @workspace_id AND c.integration_installation_id = @integration_installation_id
   AND l.channel_connection_id = c.id AND l.workspace_member_id = @member_id AND l.source = 'oauth';
+
+-- name: FindIntegrationGrantMember :one
+-- FindIntegrationGrantMember returns the active member whose active
+-- grant on the installation is the provider user, with their name.
+SELECT g.member_id, u.name AS member_name
+FROM integration_member_grants AS g
+JOIN workspace_members AS m ON m.id = g.member_id AND m.workspace_id = g.workspace_id
+JOIN users AS u ON u.id = m.user_id
+WHERE g.workspace_id = @workspace_id AND g.integration_installation_id = @integration_installation_id
+  AND g.external_user_id = @external_user_id AND g.status = 'active' AND m.status = 'active';

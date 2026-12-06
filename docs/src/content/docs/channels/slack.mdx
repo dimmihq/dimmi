@@ -44,6 +44,23 @@ dimmi links a Slack user to a dimmi teammate automatically when their Slack emai
 - **Reply under a triage card:** saves as an internal note the customer never sees. Start a message with `>>` to send it as a public reply to the customer. Choose your triage channel under **Post new conversations to**.
 - **Emoji shortcuts on the first message:** react with `:white_check_mark:` to close, `:eyes:` to assign to yourself, or `:rotating_light:` to mark urgent.
 
+## Ask Operator from Slack
+
+[Operator](/operator/work-with-operator/), your team's AI teammate, answers in Slack as the teammate who asked, with their permissions and only the conversations they can open. You can connect Slack for Operator alone, without bringing any customer channels into dimmi.
+
+Your team reaches Operator four ways:
+
+- **Direct message:** write to the dimmi app. Works on every Slack plan.
+- **Mention:** mention the app in a channel dimmi watches as **Team only**, or in the Ask Operator channel. Works on every Slack plan.
+- **Agent sidebar:** open dimmi from Slack's agent sidebar and pick a suggested question, such as **What's waiting for me?** The sidebar needs a paid Slack plan.
+- **Ask Operator channel:** pick a public channel, like `#ask-dimmi`, in **Settings → Operator → Slack**. The app joins it on save and answers every new message there in a thread, no mention needed.
+
+In the Ask Operator channel, anyone whose Slack email matches the verified email of an active member gets an answer. Anyone else gets a private note that Operator answers the team. You cannot pick a private channel, a channel shared with another organization, or a channel customers write in.
+
+Operator writes each answer with AI, so every answer carries a line saying it can be wrong. dimmi never trains AI models on your Slack messages.
+
+On a Slack install made for Operator alone, Operator knows a teammate by the Slack account they connect in **Settings → Integrations**, or by a Slack email that matches their verified dimmi email. The app's **Home** tab shows them the open conversations assigned to them.
+
 ## What happens when Slack is disconnected
 
 dimmi only keeps Slack data while its app is installed. The connection ends when someone uninstalls the dimmi app in Slack, Slack revokes its token, or a teammate disconnects Slack in **Settings → Integrations**.

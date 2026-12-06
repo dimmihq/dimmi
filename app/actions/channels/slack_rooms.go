@@ -5,7 +5,9 @@
 |
 | A channel becomes a room the moment the app is invited to it: shared
 | when it is shared with another organization, community otherwise, and
-| grouping a customer's messages by default. Settings an admin chose are
+| grouping a customer's messages by default. The channel the team picked
+| for Operator becomes an internal room instead, so nothing said there
+| turns into a customer conversation. Settings an admin chose are
 | kept when the app leaves and comes back. A room follows its channel's
 | life: renamed with it, moved when Slack gives it a new id, removed
 | when it is archived or deleted or the app leaves, and its sharing
@@ -39,6 +41,31 @@ import (
 )
 
 /*
+operatorChannel reports whether the channel is the workspace's Operator
+channel on the connection's installation.
+*/
+func operatorChannel(ctx context.Context, q *models.Queries, conn models.ChannelConnection, channel string,
+) (bool, error) {
+	if conn.IntegrationInstallationID == nil {
+		return false, nil
+	}
+
+	_, err := q.FindOperatorSlackChannelOf(ctx, models.FindOperatorSlackChannelOfParams{
+		WorkspaceID: conn.WorkspaceID, IntegrationInstallationID: *conn.IntegrationInstallationID,
+		SlackChannel: channel,
+	})
+	if errors.Is(err, database.ErrNotFound) {
+		return false, nil
+	}
+
+	if err != nil {
+		return false, fmt.Errorf("find operator channel: %w", err)
+	}
+
+	return true, nil
+}
+
+/*
 onMemberJoined starts watching a channel the app was invited to.
 */
 func (s *Slack) onMemberJoined(ctx context.Context, ev SlackEvent) (bool, error) {
@@ -65,9 +92,18 @@ upsertRoom watches the channel, keeping a known room's settings.
 func (s *Slack) upsertRoom(ctx context.Context, q *models.Queries, conn models.ChannelConnection,
 	channel slackdriver.Channel,
 ) error {
-	mode := enums.RoomModeCommunity
+	mode, trigger := enums.RoomModeCommunity, enums.RoomTriggerAuthorWindow
 	if channel.IsExtShared {
 		mode = enums.RoomModeShared
+	}
+
+	operator, err := operatorChannel(ctx, q, conn, channel.ID)
+	if err != nil {
+		return err
+	}
+
+	if operator && !channel.IsExtShared {
+		mode, trigger = enums.RoomModeInternal, enums.RoomTriggerOff
 	}
 
 	name := channel.Name
@@ -75,9 +111,9 @@ func (s *Slack) upsertRoom(ctx context.Context, q *models.Queries, conn models.C
 		name = channel.ID
 	}
 
-	_, err := q.UpsertChannelRoom(ctx, models.UpsertChannelRoomParams{
+	_, err = q.UpsertChannelRoom(ctx, models.UpsertChannelRoomParams{
 		WorkspaceID: conn.WorkspaceID, ChannelConnectionID: conn.ID, Kind: enums.RoomKindSlackChannel,
-		ExternalID: channel.ID, Name: "#" + name, Mode: string(mode), Trigger: string(enums.RoomTriggerAuthorWindow),
+		ExternalID: channel.ID, Name: "#" + name, Mode: string(mode), Trigger: string(trigger),
 		IsSharedExternal: channel.IsExtShared, Now: s.Clock.Now(),
 	})
 	if err != nil {

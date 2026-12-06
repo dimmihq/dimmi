@@ -328,6 +328,7 @@ func agentTables() []ArchiveTable {
 			Omit: []string{"credentials_encrypted", "secret_hint"},
 		},
 		{Name: "operator_settings", About: "The Operator's instructions and settings."},
+		{Name: "operator_slack_channels", About: "The Slack channel where the Operator answers teammates."},
 		{Name: "operator_memories", About: "What the Operator was told to remember.", Key: byID()},
 		{Name: "operator_threads", About: "Members' threads with the Operator.", Key: byID()},
 		{Name: "operator_messages", About: "Messages in Operator threads.", Key: byID(), Omit: []string{"steps"}},
