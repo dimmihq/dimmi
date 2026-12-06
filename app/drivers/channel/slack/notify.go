@@ -138,6 +138,21 @@ func (a *API) PostCard(ctx context.Context, channel, threadTS string, c Card) (s
 }
 
 /*
+EphemeralCard shows the card to the notice's user alone, in its channel
+and in its thread when one is named. The notice's text is not used.
+*/
+func (a *API) EphemeralCard(ctx context.Context, n Notice, c Card) error {
+	opts := c.options()
+	if n.ThreadTS != "" {
+		opts = append(opts, slack.MsgOptionTS(n.ThreadTS))
+	}
+
+	_, err := a.client.PostEphemeralContext(ctx, n.Channel, n.User, opts...)
+
+	return MapError("chat.postEphemeral", err)
+}
+
+/*
 UpdateCard replaces a message the token posted with the card.
 */
 func (a *API) UpdateCard(ctx context.Context, channel, ts string, c Card) error {

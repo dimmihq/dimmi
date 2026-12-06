@@ -92,11 +92,15 @@ Your team reaches Operator four ways:
 - **Agent sidebar:** open dimmi from Slack's agent sidebar and pick a suggested question, such as **What's waiting for me?** The sidebar needs a paid Slack plan.
 - **Ask Operator channel:** pick a public channel, like `#ask-dimmi`, in **Settings → Operator → Slack**. The app joins it on save and answers every new message there in a thread, no mention needed.
 
-In the Ask Operator channel, anyone whose Slack email matches the verified email of an active member gets an answer. Anyone else gets a private note that Operator answers the team. You cannot pick a private channel, a channel shared with another organization, or a channel customers write in.
+In the Ask Operator channel, anyone whose Slack email matches the verified email of an active member gets an answer. Anyone else gets a private note, at most once an hour, that Operator answers the team. A Slack guest is never matched by email. You cannot pick a private channel, a channel shared with another organization or across an Enterprise Grid, or a channel customers write in.
+
+Answers in a channel are private. The thread only says the teammate was answered privately. The answer shows to them alone, and any change Operator proposes goes to their direct messages, where only they can apply it. Direct messages and the agent sidebar answer in the open, since only the asker reads them.
+
+When a channel is shared with another organization through Slack Connect, Operator stops answering there. A shared Ask Operator channel stops being Operator's channel, so pick a new one.
 
 Operator writes each answer with AI, so every answer carries a line saying it can be wrong. dimmi never trains AI models on your Slack messages.
 
-On a Slack install made for Operator alone, Operator knows a teammate by the Slack account they connect in **Settings → Integrations**, or by a Slack email that matches their verified dimmi email. The app's **Home** tab shows them the open conversations assigned to them.
+On a Slack install made for Operator alone, Operator knows a teammate by the Slack account they connect in **Settings → Integrations**, or by a Slack email that matches their verified dimmi email. The app's **Home** tab shows them the open conversations assigned to them. Disconnecting that install deletes the Operator chats held on it right away.
 
 ## Slash commands
 

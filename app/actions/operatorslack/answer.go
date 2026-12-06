@@ -12,6 +12,12 @@
 | may be wrong, as Slack asks of AI apps. In a direct message, where the
 | agent container lives, the thread shows Operator working while it does.
 |
+| Anywhere others read, a room or Operator's channel, the answer is for
+| the asker alone: the thread says only that they were answered
+| privately, the answer shows to them alone, and the changes Operator
+| proposes come to their direct messages, since what Operator sees as
+| them is not for everyone in the channel.
+|
 */
 
 package operatorslack
@@ -36,7 +42,8 @@ import (
 )
 
 /*
-answer asks Operator as the teammate and answers in the Slack thread.
+answer asks Operator as the teammate and answers in the Slack thread:
+in the open in a direct message, to the asker alone anywhere else.
 */
 func (o *Operator) answer(ctx context.Context, in Asked, who slackteam.Teammate) error {
 	api, err := o.Bot(ctx, in.Connection)
@@ -44,12 +51,14 @@ func (o *Operator) answer(ctx context.Context, in Asked, who slackteam.Teammate)
 		return err
 	}
 
+	if in.Event.ChannelType != "im" {
+		return o.answerPrivately(ctx, api, in, who)
+	}
+
 	channel, root := in.Event.ChannelID(), rootOf(in.Event)
 
-	if in.Event.ChannelType == "im" {
-		_ = api.SetSession(ctx, channel, root, slackdriver.SessionProcessing)
-		defer func() { _ = api.SetSession(ctx, channel, root, slackdriver.SessionActive) }()
-	}
+	_ = api.SetSession(ctx, channel, root, slackdriver.SessionProcessing)
+	defer func() { _ = api.SetSession(ctx, channel, root, slackdriver.SessionActive) }()
 
 	ts, err := api.PostReply(ctx, channel, root, placeholder)
 	if err != nil {
@@ -65,12 +74,87 @@ func (o *Operator) answer(ctx context.Context, in Asked, who slackteam.Teammate)
 		return fmt.Errorf("post operator answer: %w", err)
 	}
 
+	return delivery{api: api, channel: channel, root: root, who: who}.changesets(ctx, reply)
+}
+
+/*
+answerPrivately answers where others read: the thread says once that
+the asker was answered privately, the answer shows to them alone and
+the changes Operator proposes go to their direct messages.
+*/
+func (o *Operator) answerPrivately(ctx context.Context, api *slackdriver.API, in Asked,
+	who slackteam.Teammate,
+) error {
+	channel, root, user := in.Event.ChannelID(), rootOf(in.Event), in.Event.User
+	asker := slackdriver.Notice{Channel: channel, User: user, ThreadTS: root}
+
+	ongoing, err := o.hasThread(ctx, in)
+	if err != nil {
+		return err
+	}
+
+	if !ongoing {
+		said := "Answered privately for <@" + user + ">."
+		if _, err := api.PostCard(ctx, channel, root, slackdriver.Card{Text: said, Lines: []string{said}}); err != nil {
+			return fmt.Errorf("post operator notice: %w", err)
+		}
+	}
+
+	reply, err := o.ask(ctx, in, who)
+	if err != nil {
+		return api.EphemeralCard(ctx, asker, slackdriver.Card{Text: failure(err), Lines: []string{failure(err)}})
+	}
+
+	if err := api.EphemeralCard(ctx, asker, answerCard(reply.Message)); err != nil {
+		return fmt.Errorf("post operator answer: %w", err)
+	}
+
+	if !hasPending(reply) {
+		return nil
+	}
+
+	dm, err := api.OpenDirect(ctx, user)
+	if err != nil {
+		return fmt.Errorf("open direct message: %w", err)
+	}
+
+	return delivery{api: api, channel: dm, who: who}.changesets(ctx, reply)
+}
+
+/*
+hasPending reports whether the answer proposes changes still to decide.
+*/
+func hasPending(reply operator.Answer) bool {
+	for _, c := range reply.Changesets {
+		if c.Status == "pending" {
+			return true
+		}
+	}
+
+	return false
+}
+
+/*
+delivery is where the changes Operator proposed to the teammate go: the
+channel, and the thread in it when one is named.
+*/
+type delivery struct {
+	api     *slackdriver.API
+	channel string
+	root    string
+	who     slackteam.Teammate
+}
+
+/*
+changesets posts a card for each change the answer proposes.
+*/
+func (d delivery) changesets(ctx context.Context, reply operator.Answer) error {
 	for _, c := range reply.Changesets {
 		if c.Status != "pending" {
 			continue
 		}
 
-		if _, err := api.PostCard(ctx, channel, root, ChangesetCard(c, who.Name)); err != nil {
+		if _, err := d.api.PostCard(ctx, d.channel, d.root, ChangesetCard(c, d.who.Name)); err != nil {
 			return fmt.Errorf("post operator changeset: %w", err)
 		}
 	}

@@ -9,7 +9,7 @@
 | Operator answers in the thread as it would in the app: as that
 | teammate, with their permissions and only the conversations they may
 | see. Rooms where customers read, shared, community and helpdesk ones,
-| never get an answer. Only a Slack user who is a teammate is answered;
+| and any room shared with another organization never get an answer. Only a Slack user who is a teammate is answered;
 | anyone else is told how to connect, while on a channel connection
 | their direct messages stay with the Slack channel, where a customer's
 | are support requests.
@@ -35,6 +35,7 @@ import (
 	"regexp"
 	"strings"
 
+	"github.com/dimmihq/dimmi/framework/cache"
 	"github.com/dimmihq/dimmi/framework/clock"
 	"github.com/dimmihq/dimmi/framework/database"
 	"github.com/dimmihq/dimmi/framework/ids"
@@ -60,10 +61,12 @@ var conversationLink = regexp.MustCompile(`\bconv_[0-9A-Za-z]+`)
 
 /*
 Operator answers teammates in Slack. Bot opens Slack with the
-connection's bot token, and AppURL is the install's address.
+connection's bot token, AppURL is the install's address and Cache
+keeps how often someone was told Operator is not for them.
 */
 type Operator struct {
 	DB         *database.DB
+	Cache      *cache.Store
 	Clock      clock.Clock
 	IDs        *ids.Registry
 	Threads    *operatorchat.Threads
@@ -186,7 +189,7 @@ func fromPerson(in Asked) bool {
 
 /*
 internalRoom reports whether the message was written in a watched room
-of the team's own.
+of the team's own, shared with no other organization.
 */
 func (o *Operator) internalRoom(ctx context.Context, in Asked) (bool, error) {
 	room, found, err := o.room(ctx, in)
@@ -194,7 +197,8 @@ func (o *Operator) internalRoom(ctx context.Context, in Asked) (bool, error) {
 		return false, err
 	}
 
-	return room.Status == string(enums.RoomStatusActive) && room.Mode == string(enums.RoomModeInternal), nil
+	return room.Status == string(enums.RoomStatusActive) && room.Mode == string(enums.RoomModeInternal) &&
+		!room.IsSharedExternal, nil
 }
 
 /*

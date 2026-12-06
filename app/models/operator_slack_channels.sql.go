@@ -45,6 +45,29 @@ func (q *Queries) DeleteOperatorSlackChannel(ctx context.Context, workspaceID id
 	return result.RowsAffected(), nil
 }
 
+const deleteOperatorSlackChannelOf = `-- name: DeleteOperatorSlackChannelOf :execrows
+DELETE FROM operator_slack_channels
+WHERE workspace_id = $1 AND integration_installation_id = $2
+  AND slack_channel = $3
+`
+
+type DeleteOperatorSlackChannelOfParams struct {
+	WorkspaceID               ids.UUID `json:"workspace_id"`
+	IntegrationInstallationID ids.UUID `json:"integration_installation_id"`
+	SlackChannel              string   `json:"slack_channel"`
+}
+
+// DeleteOperatorSlackChannelOf stops Operator answering in the Slack
+// channel on the installation, once it is shared with another
+// organization.
+func (q *Queries) DeleteOperatorSlackChannelOf(ctx context.Context, arg DeleteOperatorSlackChannelOfParams) (int64, error) {
+	result, err := q.db.Exec(ctx, deleteOperatorSlackChannelOf, arg.WorkspaceID, arg.IntegrationInstallationID, arg.SlackChannel)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const findOperatorSlackChannel = `-- name: FindOperatorSlackChannel :one
 SELECT workspace_id, integration_installation_id, slack_channel, slack_channel_name, created_at, updated_at FROM operator_slack_channels WHERE workspace_id = $1
 `

@@ -15,6 +15,9 @@ CREATE UNIQUE INDEX operator_slack_threads_installation_channel_thread_key
     WHERE integration_installation_id IS NOT NULL;
 
 -- +goose Down
+DELETE FROM operator_threads t
+USING operator_slack_threads s
+WHERE s.operator_thread_id = t.id AND s.workspace_id = t.workspace_id AND s.channel_connection_id IS NULL;
 DELETE FROM operator_slack_threads WHERE channel_connection_id IS NULL;
 DROP INDEX operator_slack_threads_installation_channel_thread_key;
 ALTER TABLE operator_slack_threads

@@ -190,6 +190,7 @@ type Channel struct {
 	IsPrivate   bool
 	IsArchived  bool
 	IsExtShared bool
+	IsOrgShared bool
 	IsIM        bool
 }
 
@@ -199,7 +200,8 @@ channelOf reads the SDK's channel.
 func channelOf(c slack.Channel) Channel {
 	return Channel{
 		ID: c.ID, Name: c.Name, IsPrivate: c.IsPrivate, IsArchived: c.IsArchived, IsExtShared: c.IsExtShared,
-		IsIM: c.IsIM,
+		IsOrgShared: c.IsOrgShared,
+		IsIM:        c.IsIM,
 	}
 }
 

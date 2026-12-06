@@ -12,7 +12,8 @@
 | Slack's deliveries on the channel's router: a message by the kind of
 | place it was written in, before the channel's own claim on every
 | message sees what is left.
-| When the installation is removed, its destinations stop at once.
+| When the installation is removed, its destinations stop at once and
+| the talks with Operator held on it are deleted.
 |
 */
 
@@ -108,7 +109,7 @@ func claimSlack(a *app.App, bot func(context.Context, models.ChannelConnection) 
 	router.OnAction(notifications.SlackActionPrefix, pressAlert)
 
 	op := &operatorslack.Operator{
-		DB: a.DB, Clock: a.Clock, IDs: a.IDs, Threads: a.Actions.OperatorAgent.Threads,
+		DB: a.DB, Cache: a.Cache, Clock: a.Clock, IDs: a.IDs, Threads: a.Actions.OperatorAgent.Threads,
 		Changesets: a.Actions.OperatorAgent.Changesets, Bot: bot, AppURL: appURL,
 	}
 	asks := map[string]func(context.Context, operatorslack.Asked) (bool, error){
@@ -146,6 +147,12 @@ func listenForUninstalls(a *app.App) {
 
 		return a.DB.Transaction(scoped, func(ctx context.Context, tx *database.Tx) error {
 			q := models.New(tx)
+			if _, err := q.DeleteInstallationOperatorThreads(ctx, models.DeleteInstallationOperatorThreadsParams{
+				WorkspaceID: e.WorkspaceID, IntegrationInstallationID: e.InstallationID,
+			}); err != nil {
+				return err
+			}
+
 			if _, err := q.DeleteInstallationOperatorSlackChannel(ctx,
 				models.DeleteInstallationOperatorSlackChannelParams{
 					WorkspaceID: e.WorkspaceID, IntegrationInstallationID: e.InstallationID,

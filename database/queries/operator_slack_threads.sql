@@ -17,3 +17,12 @@ INSERT INTO operator_slack_threads (
     @slack_channel, @thread_ts, @now
 )
 RETURNING *;
+
+-- name: DeleteInstallationOperatorThreads :execrows
+-- DeleteInstallationOperatorThreads deletes the talks with Operator held
+-- in Slack on an installation made without channels, and with them which
+-- Slack threads they were.
+DELETE FROM operator_threads t
+USING operator_slack_threads s
+WHERE t.workspace_id = @workspace_id AND s.workspace_id = t.workspace_id AND s.operator_thread_id = t.id
+  AND s.integration_installation_id = @integration_installation_id::uuid;

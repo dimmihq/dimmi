@@ -147,6 +147,27 @@ func operatorSettingsDocs() map[string]Doc {
 				"model":             "A model the agent's provider key offers; empty uses the agent's own.",
 			},
 		},
+		"operator.slack-channel.show": {
+			Title:   "Get Operator's Slack channel",
+			Use:     "Reads the public Slack channel where Operator answers teammates without a mention.",
+			Returns: "the channel and the Slack installation it is on.",
+		},
+		"operator.slack-channel.update": {
+			Title: "Set Operator's Slack channel",
+			Use: "Makes a public Slack channel Operator's and has the app join it. Private channels, channels " +
+				"shared with another organization and rooms customers write in are refused.",
+			Returns: "the channel as it now is.",
+			Risk:    new(RiskWrite),
+			Params: map[string]string{
+				"integration_id": "Id of the Slack installation the channel is on.",
+				"channel_id":     "Slack's own id of the public channel, such as C0123ABCDEF.",
+			},
+		},
+		"operator.slack-channel.destroy": {
+			Title: "Clear Operator's Slack channel",
+			Use:   "Stops Operator answering in its Slack channel. The app stays in the channel.",
+			Risk:  new(RiskWrite),
+		},
 	}
 }
 

@@ -63,9 +63,12 @@ WHERE workspace_id = @workspace_id AND channel_connection_id = @channel_connecti
 -- name: ShareChannelRoom :one
 -- ShareChannelRoom records whether the place is shared with another
 -- organization. Any change in who it is shared with unlinks its company,
--- so a second organization never reads the first one's data.
+-- so a second organization never reads the first one's data. An internal
+-- room that becomes shared stops being internal: people of another
+-- organization read it now.
 UPDATE channel_rooms
-SET is_shared_external = @is_shared_external, company_id = NULL, updated_at = @now::timestamptz
+SET is_shared_external = @is_shared_external, company_id = NULL, updated_at = @now::timestamptz,
+    mode = CASE WHEN @is_shared_external::boolean AND mode = 'internal' THEN 'shared' ELSE mode END
 WHERE workspace_id = @workspace_id AND channel_connection_id = @channel_connection_id
   AND external_id = @external_id
 RETURNING *;
