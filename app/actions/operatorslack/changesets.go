@@ -162,7 +162,8 @@ func (o *Operator) presser(ctx context.Context, p Pressed, id ids.UUID) (slackte
 
 /*
 asked reports whether the teammate is the one Operator proposed the
-changeset to.
+changeset to. A changeset nobody asked for, such as a routine's, is any
+teammate's to decide, as in the app.
 */
 func (o *Operator) asked(ctx context.Context, ws, id ids.UUID, who slackteam.Teammate) (bool, error) {
 	var c models.OperatorChangeset
@@ -181,7 +182,7 @@ func (o *Operator) asked(ctx context.Context, ws, id ids.UUID, who slackteam.Tea
 		return false, fmt.Errorf("find operator changeset: %w", err)
 	}
 
-	return c.MemberID != nil && *c.MemberID == who.Membership.Member.ID, nil
+	return c.MemberID == nil || *c.MemberID == who.Membership.Member.ID, nil
 }
 
 /*
