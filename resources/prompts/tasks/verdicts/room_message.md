@@ -1,6 +1,7 @@
 <!--
-Who reads this: the workspace's cheapest model that keeps to a JSON schema
-(app/ai/verdicts/room_messages.go). It runs on every top-level message a customer posts in a
+Who reads this: the workspace's cheapest model that keeps to a JSON schema, on an install with no
+decision model (app/ai/verdicts/room_messages.go); the decision model reads
+room_message_question.md instead. It runs on every top-level message a customer posts in a
 watched chat room, such as a Slack channel a company shares with its customers.
 
 What it must get right: tell chatter from messages the team must see, and put each message the

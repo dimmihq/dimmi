@@ -3,11 +3,12 @@
 | Deciding What A Room's Message Is
 |--------------------------------------------------------------------------
 |
-| A customer's top-level message in a watched room goes to the cheap
-| model with the room's recent conversations nobody has answered yet. It
-| says whether the message is chatter, which opens nothing, a new
-| request, which opens a conversation of its own, or the continuation of
-| one of those conversations, which it then joins. The room sets nothing
+| A customer's top-level message in a watched room goes to the decision
+| model, or the cheap model on an install without one, with the room's
+| recent conversations nobody has answered yet. It says whether the
+| message is chatter, which opens nothing, a new request, which opens a
+| conversation of its own, or the continuation of one of those
+| conversations, which it then joins. The room sets nothing
 | about it; a team reply ends a conversation's chance to be joined, since
 | only unanswered ones are offered.
 |

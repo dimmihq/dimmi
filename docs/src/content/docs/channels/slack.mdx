@@ -32,7 +32,7 @@ You don't set rules for this. dimmi reads each top-level customer message alongs
 - **Without an AI model,** or when the model fails twice in a row, every top-level message opens its own conversation, so nobody goes unheard.
 - **Thread replies** always continue their thread's conversation, and short "thanks" messages and bot posts never open one.
 
-dimmi weighs the 5 newest unanswered conversations from the last 2 hours. Each message costs one call to your cheapest AI model.
+dimmi weighs the 5 newest unanswered conversations from the last 2 hours. The call goes to dimmi's decision model. A self-hosted server without one uses your cheapest AI model, one call per message.
 
 ## Use the dimmi agent in Slack
 
@@ -82,7 +82,7 @@ Answers in a channel are private. The thread only says the teammate was answered
 
 When a channel is shared with another organization through Slack Connect, Operator stops answering there. A shared Ask Operator channel stops being Operator's channel, so pick a new one.
 
-Operator writes each answer with AI, so every answer carries a line saying it can be wrong. dimmi never trains AI models on your Slack messages.
+Operator writes each answer with AI, and the app's home tab says answers can be wrong. dimmi never trains AI models on your Slack messages.
 
 On a Slack install made for Operator alone, Operator knows a teammate by the Slack account they connect in **Settings → Integrations**, or by a Slack email that matches their verified dimmi email. The app's **Home** tab shows them the open conversations assigned to them. Disconnecting that install deletes the Operator chats held on it right away.
 

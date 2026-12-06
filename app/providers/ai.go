@@ -63,7 +63,7 @@ func bootAI(ctx context.Context, a *app.App) error {
 	runner.Delivery = &conversations.Delivery{Channels: a.Channels, Queue: a.Queue}
 	runner.Drafts = a.Actions.Slack.Channel
 	cheap := &verdicts.Verdicts{DB: a.DB, Clock: a.Clock, LLM: a.LLM, Prices: runner.Prices}
-	a.Actions.Slack.Channel.Decider = &verdicts.RoomMessages{Verdicts: cheap}
+	a.Actions.Slack.Channel.Decider = &verdicts.RoomMessages{Decision: runner.Decider, Verdicts: cheap}
 	a.Actions.Slack.Channel.Judge = &verdicts.Judge{Verdicts: cheap}
 	bootDecisions(a, aidecision.New(runner.Decider, cheap))
 	if a.Actions.Tickets != nil {

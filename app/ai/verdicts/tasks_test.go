@@ -1,6 +1,7 @@
 package verdicts
 
 import (
+	"slices"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -25,6 +26,10 @@ func TestTaskFiles(t *testing.T) {
 		{name: taskDraftJudge},
 		{name: taskRoomMessage},
 		{name: taskRoomEager},
+		{name: taskRoomQuestion},
+		{name: taskRoomChatter},
+		{name: taskRoomNew},
+		{name: taskRoomContinues, vars: []string{"number"}},
 		{name: taskTrackerSummary},
 		{name: taskTicketFill, vars: []string{"fields"}},
 		{name: taskTicketMatch, vars: []string{"problems"}},
@@ -46,7 +51,9 @@ func TestTaskFiles(t *testing.T) {
 
 		assert.NotContains(t, text, "{{", "%s has a placeholder the code does not fill", c.name)
 
-		if c.name != taskRoomEager {
+		// The eager addition and the options are read beside a file that
+		// says it.
+		if !slices.Contains([]string{taskRoomEager, taskRoomChatter, taskRoomNew, taskRoomContinues}, c.name) {
 			assert.Contains(t, text, "<untrusted>", c.name)
 		}
 	}
