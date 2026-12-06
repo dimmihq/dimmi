@@ -3,8 +3,8 @@
 | Slack Webhook Routes
 |--------------------------------------------------------------------------
 |
-| Where Slack delivers events and interactions: the shared addresses for
-| the install's own app, and per connection for a workspace's own app,
+| Where Slack delivers events, interactions and slash commands: the
+| shared addresses for the install's own app, and per connection for a workspace's own app,
 | each signed with that app's secret. They carry no session and no
 | cookie; the signature is checked before anything is read.
 |
@@ -35,4 +35,8 @@ func slackWebhookRoutes(a *app.App) {
 		fhttp.HandlerFunc(c.Interactions))
 	a.Router.Handle(fhttp.MethodPost, "/webhooks/slack/interactions/{channel}",
 		"webhooks.slack.connection-interactions", fhttp.HandlerFunc(c.ConnectionInteractions))
+	a.Router.Handle(fhttp.MethodPost, "/webhooks/slack/commands", "webhooks.slack.commands",
+		fhttp.HandlerFunc(c.Commands))
+	a.Router.Handle(fhttp.MethodPost, "/webhooks/slack/commands/{channel}", "webhooks.slack.connection-commands",
+		fhttp.HandlerFunc(c.ConnectionCommands))
 }

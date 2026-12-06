@@ -104,7 +104,8 @@ func newSlackCase(t *testing.T, opts ...tests.Option) *slackCase {
 
 	httpclienttest.New(tc.App.HTTP).
 		Serve("https://slack.com/api/*", fhttp.HandlerFunc(fake.serve)).
-		Serve("https://files.slack.com/*", fhttp.HandlerFunc(fake.serveFile))
+		Serve("https://files.slack.com/*", fhttp.HandlerFunc(fake.serveFile)).
+		Serve("https://hooks.slack.com/*", fhttp.HandlerFunc(fake.serveHook))
 
 	return &slackCase{TestCase: tc, slack: fake}
 }
@@ -200,6 +201,22 @@ func (f *fakeSlack) serveFile(w fhttp.ResponseWriter, r *fhttp.Request) {
 	f.mu.Unlock()
 
 	_, _ = io.WriteString(w, "file contents")
+}
+
+/*
+serveHook accepts a post to a command's response address, recorded as
+the method response_url.
+*/
+func (f *fakeSlack) serveHook(w fhttp.ResponseWriter, r *fhttp.Request) {
+	raw, _ := io.ReadAll(r.Body)
+
+	f.mu.Lock()
+	f.calls = append(f.calls, slackCall{
+		Method: "response_url", Body: string(raw), Form: url.Values{"path": {r.URL.Path}},
+	})
+	f.mu.Unlock()
+
+	_, _ = io.WriteString(w, "ok")
 }
 
 /*

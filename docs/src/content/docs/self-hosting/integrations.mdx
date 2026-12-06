@@ -29,7 +29,7 @@ EOF
 
 ## Provider-specific notes
 
-- **Slack:** point Events to `https://<app_domain>/webhooks/slack/events` and Interactivity to `https://<app_domain>/webhooks/slack/interactions`. dimmi refuses to start if `CLIENT_ID` and `CLIENT_SECRET` are set without `SIGNING_SECRET`.
+- **Slack:** point Events to `https://<app_domain>/webhooks/slack/events`, Interactivity to `https://<app_domain>/webhooks/slack/interactions`, and a `/dimmi` slash command to `https://<app_domain>/webhooks/slack/commands`. dimmi refuses to start if `CLIENT_ID` and `CLIENT_SECRET` are set without `SIGNING_SECRET`.
 - **Linear:** set `WEBHOOK_SECRET` to your Linear app's webhook signing secret.
 - **WhatsApp:** no OAuth redirect URL needed. Point webhooks to `https://<app_domain>/webhooks/whatsapp` using a random `VERIFY_TOKEN` you choose, and set `CONFIG_ID` to your Embedded Signup config ID. Without these, workspaces can still [connect numbers](/channels/whatsapp/) using their own Meta app tokens.
 - **Instagram and Messenger:** one Meta app can serve Instagram, Messenger, and WhatsApp (omit `META__*` to reuse your WhatsApp app credentials). Set each `CONFIG_ID` to a Facebook Login for Business config with a system-user token (Instagram assets for one, Pages for the other). Point the `instagram` webhook to `https://<app_domain>/webhooks/instagram`, the `page` webhook to `https://<app_domain>/webhooks/facebook`, and add `https://<app_domain>/d/whatsapp-return` as a valid OAuth redirect URI. Meta only delivers messages once the app is live.

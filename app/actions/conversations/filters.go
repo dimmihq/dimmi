@@ -16,6 +16,7 @@ package conversations
 
 import (
 	"encoding/json"
+	"fmt"
 	"time"
 
 	"github.com/dimmihq/dimmi/framework/ids"
@@ -48,7 +49,8 @@ NoTeam narrows to those no team holds. AssignmentWaiting narrows to
 those automatic assignment could not place yet. Definition is a view's
 conditions not saved yet, narrowing whatever view the list shows. The
 pointers and lists narrow only when set. Search is what the caller
-typed.
+typed. ThreadKeyPrefix narrows to conversations whose channel thread
+key starts with it, such as every thread of one Slack channel.
 */
 type Filters struct {
 	View          string
@@ -78,6 +80,7 @@ type Filters struct {
 	AssignmentWaiting bool
 	Ai                []string
 	Definition        json.RawMessage
+	ThreadKeyPrefix   string
 }
 
 /*
@@ -97,6 +100,10 @@ func listOf(m authz.Membership, f Filters, s querybuilder.Sort) (querybuilder.Co
 
 	if f.AssignmentWaiting {
 		l.Extra = append(l.Extra, assignmentWaiting)
+	}
+
+	if f.ThreadKeyPrefix != "" {
+		l.Extra = append(l.Extra, threadKeyPrefix(f.ThreadKeyPrefix))
 	}
 
 	if clause := aiClause(f.Ai); clause != "" {
@@ -241,4 +248,14 @@ automatic assignment.
 */
 func assignmentWaiting(int) (string, []any) {
 	return "c.assignment_wait_reason IS NOT NULL", nil
+}
+
+/*
+threadKeyPrefix narrows a list to the conversations whose channel
+thread key starts with the prefix.
+*/
+func threadKeyPrefix(prefix string) querybuilder.Fragment {
+	return func(next int) (string, []any) {
+		return fmt.Sprintf("starts_with(c.external_thread_key, $%d)", next), []any{prefix}
+	}
 }

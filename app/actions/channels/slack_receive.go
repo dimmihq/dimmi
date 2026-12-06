@@ -39,11 +39,13 @@ import (
 /*
 Delivery is one request from Slack. ConnectionID names the connection
 of a connection's own address, nil on the shared one. Body is the raw
-body Slack signed; Payload is an interaction's payload field.
+body Slack signed; Payload is an interaction's payload field. Command
+marks a slash command, whose form is the body itself.
 */
 type Delivery struct {
 	ConnectionID *ids.UUID
 	Interaction  bool
+	Command      bool
 	Timestamp    string
 	Signature    string
 	Body         []byte
@@ -52,11 +54,12 @@ type Delivery struct {
 
 /*
 Answer is what Slack is told: the outcome and, for an address check,
-the challenge to echo.
+the challenge to echo, or for a slash command the reply to show.
 */
 type Answer struct {
 	Outcome   Outcome
 	Challenge string
+	Reply     []byte
 }
 
 /*
@@ -109,6 +112,10 @@ func (s *Slack) Receive(ctx context.Context, d Delivery) (Answer, error) {
 		return s.receiveInteraction(ctx, own, d.Payload)
 	}
 
+	if d.Command {
+		return s.receiveCommand(ctx, own, d.Body)
+	}
+
 	env, ok := readEnvelope(d.Body)
 	if !ok {
 		return Answer{Outcome: Unreadable}, nil
@@ -137,7 +144,7 @@ known: Slack's address check, and nothing else.
 */
 func (s *Slack) unverified(d Delivery) Answer {
 	env, ok := readEnvelope(d.Body)
-	if d.Interaction || !ok || env.Type != slackdriver.EnvelopeURLVerification {
+	if d.Interaction || d.Command || !ok || env.Type != slackdriver.EnvelopeURLVerification {
 		return Answer{Outcome: Unsigned}
 	}
 

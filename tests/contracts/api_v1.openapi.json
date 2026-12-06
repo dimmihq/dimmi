@@ -39094,6 +39094,10 @@
       "SlackSetup": {
         "additionalProperties": false,
         "properties": {
+          "commands_url": {
+            "description": "dimmi's address Slack sends the /dimmi slash command to.",
+            "type": "string"
+          },
           "complete": {
             "description": "True once the connection is active, so its Slack app needs no more setting up.",
             "type": "boolean"
@@ -39121,7 +39125,8 @@
           "manifest",
           "create_app_url",
           "request_url",
-          "interactions_url"
+          "interactions_url",
+          "commands_url"
         ],
         "type": "object"
       },
