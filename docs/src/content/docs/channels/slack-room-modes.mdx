@@ -15,5 +15,6 @@ A room mode tells dimmi who counts as a customer in a Slack channel. Set it unde
 A few defaults and safeguards:
 
 - **Smart defaults:** Slack Connect channels shared with another org start as **Shared with a customer**; all other channels start as **Community**. dimmi never changes the mode after you connect a channel.
+- **Grouping:** which conversation a new message joins is a separate per-channel setting. See [grouping](/channels/slack/#grouping).
 - **Linked teammate:** any Slack user whose Slack email matches the verified sign-in email of an active workspace member.
 - **Org swap protection:** if the external organization in a shared channel changes, dimmi unlinks the channel's company so the new org never sees the old org's data.

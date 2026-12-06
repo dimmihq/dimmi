@@ -45,14 +45,16 @@ import (
 /*
 ConnectSlackInput is a workspace's own Slack app to connect: a name,
 the inbox its conversations land in, the default inbox when nil, how it
-receives, and, when already at hand, its secrets.
+receives, whether its manifest offers the Workflow Builder step, and,
+when already at hand, its secrets.
 */
 type ConnectSlackInput struct {
-	Membership authz.Membership
-	Name       string
-	InboxID    *ids.UUID
-	Transport  string
-	Secrets    Secrets
+	Membership    authz.Membership
+	Name          string
+	InboxID       *ids.UUID
+	Transport     string
+	WorkflowSteps bool
+	Secrets       Secrets
 }
 
 /*
@@ -121,7 +123,9 @@ create stores the connection, waiting for its secrets.
 func (s *Slack) create(ctx context.Context, ws ids.UUID, in ConnectSlackInput, transport string) (
 	models.ChannelConnection, error,
 ) {
-	config, err := json.Marshal(ConnectionFacts{Mode: ModeCustom, InboundTransport: transport})
+	config, err := json.Marshal(ConnectionFacts{
+		Mode: ModeCustom, InboundTransport: transport, WorkflowSteps: in.WorkflowSteps,
+	})
 	if err != nil {
 		return models.ChannelConnection{}, fmt.Errorf("encode slack config: %w", err)
 	}
@@ -370,10 +374,10 @@ func (s *Slack) goLive(ctx context.Context, conn models.ChannelConnection, facts
 SetupOf returns how to create the connection's app in Slack.
 */
 func (s *Slack) SetupOf(conn models.ChannelConnection) Setup {
-	public := models.PublicID(models.PrefixChannelConnection, conn.ID)
+	public, facts := models.PublicID(models.PrefixChannelConnection, conn.ID), FactsOf(conn)
 	opts := slackdriver.ManifestOptions{
 		Name: conn.Name, AppURL: s.AppURL, ConnectionID: public,
-		Socket: FactsOf(conn).InboundTransport == TransportSocket,
+		Socket: facts.InboundTransport == TransportSocket, WorkflowSteps: facts.WorkflowSteps,
 	}
 
 	if s.Scopes != nil {

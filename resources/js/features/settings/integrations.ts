@@ -19,7 +19,15 @@ import {
   RootlyMark,
 } from "@/features/tickets/issues/tool-logos";
 
-import type { Integration, RoomChange, RoomMode, RoomSettings, RoomTrigger, SlackRoom } from "@/lib/api/integrations";
+import type {
+  Integration,
+  RoomChange,
+  RoomGrouping,
+  RoomMode,
+  RoomSettings,
+  RoomTrigger,
+  SlackRoom,
+} from "@/lib/api/integrations";
 
 export interface ProviderLook {
   label: string;
@@ -221,6 +229,40 @@ export const roomTriggers: Option<RoomTrigger>[] = [
   { id: "off", label: "Never", detail: "Watch the channel without opening conversations." },
 ];
 
+export const groupings: Option<RoomGrouping>[] = [
+  {
+    id: "time_window",
+    label: "By time",
+    detail: "Messages posted close together join one conversation until your team replies.",
+  },
+  {
+    id: "meaning",
+    label: "By meaning",
+    detail: "AI joins a message to the open conversation it continues. Without an AI key, by time.",
+  },
+  { id: "per_message", label: "One per message", detail: "Every top-level message opens its own conversation." },
+];
+
+/*
+ * impliedGrouping is how a room that never chose a grouping groups
+ * messages: its trigger decides.
+ */
+export function impliedGrouping(trigger: RoomTrigger): RoomGrouping {
+  if (trigger === "author_window") {
+    return "time_window";
+  }
+
+  return trigger === "ai" ? "meaning" : "per_message";
+}
+
+/*
+ * groups says whether messages a room lets in are grouped at all: rooms
+ * that open nothing at post time have nothing to group.
+ */
+export function groups(trigger: RoomTrigger): boolean {
+  return trigger !== "off" && trigger !== "emoji";
+}
+
 export const agentModes: Option<NonNullable<RoomSettings["agent_mode"]>>[] = [
   { id: "auto", label: "Answer in the thread", detail: "The agent replies to the customer itself." },
   { id: "draft", label: "Draft for review", detail: "The agent drafts its answer and a teammate sends it." },
@@ -243,7 +285,8 @@ export function optionLabel<T extends string>(options: Option<T>[], id: T): stri
 /*
  * RoomDraft is a room's settings as its form holds them: every value
  * filled, with the default where the room has none. An automatic reply
- * of null is off.
+ * of null is off, a grouping of null follows the trigger, and an
+ * any-author window of null is off.
  */
 export interface RoomDraft {
   mode: RoomMode;
@@ -254,6 +297,9 @@ export interface RoomDraft {
   triage_channel_id: string | null;
   auto_reply_after_seconds: number | null;
   request_sensitivity: NonNullable<RoomSettings["request_sensitivity"]>;
+  grouping: RoomGrouping | null;
+  group_window_seconds: number;
+  group_any_author_seconds: number | null;
 }
 
 export function draftOf(room: SlackRoom): RoomDraft {
@@ -268,10 +314,13 @@ export function draftOf(room: SlackRoom): RoomDraft {
     triage_channel_id: s.triage_channel_id ?? null,
     auto_reply_after_seconds: s.auto_reply_after_seconds ?? null,
     request_sensitivity: s.request_sensitivity ?? "conservative",
+    grouping: s.grouping ?? null,
+    group_window_seconds: s.group_window_seconds ?? 120,
+    group_any_author_seconds: s.group_any_author_seconds ?? null,
   };
 }
 
-type SettingKey = Exclude<keyof RoomDraft, "mode" | "trigger">;
+type SettingKey = Exclude<keyof RoomDraft, "mode" | "trigger" | "grouping">;
 
 /*
  * defaults are the settings a room follows when it holds none; a value
@@ -284,6 +333,8 @@ const defaults: Record<SettingKey, unknown> = {
   triage_channel_id: null,
   auto_reply_after_seconds: null,
   request_sensitivity: "conservative",
+  group_window_seconds: 120,
+  group_any_author_seconds: null,
 };
 
 /*
@@ -308,6 +359,10 @@ export function roomChange(room: SlackRoom, draft: RoomDraft): RoomChange | null
     if (draft[key] !== before[key]) {
       settings[key] = draft[key] === defaults[key] ? null : draft[key];
     }
+  }
+
+  if (draft.grouping !== before.grouping) {
+    settings.grouping = draft.grouping;
   }
 
   if (Object.keys(settings).length > 0) {

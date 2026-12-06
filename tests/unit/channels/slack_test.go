@@ -199,6 +199,46 @@ func TestSlackManifest(t *testing.T) {
 		assert.Contains(t, string(socket), `"command":"/dimmi"`)
 		assert.NotContains(t, string(socket), "/webhooks/slack/commands")
 	})
+
+	t.Run("offers the workflow step only when asked", func(t *testing.T) {
+		t.Parallel()
+		plain := slackdriver.Manifest(slackdriver.ManifestOptions{AppURL: "https://d.test", ConnectionID: "chn_1"})
+		steps := slackdriver.Manifest(slackdriver.ManifestOptions{
+			AppURL: "https://d.test", ConnectionID: "chn_1", WorkflowSteps: true,
+		})
+
+		raw, _ := json.Marshal(plain)
+		assert.NotContains(t, string(raw), "function_executed")
+		assert.NotContains(t, string(raw), "functions")
+		assert.Contains(t, string(raw), `"org_deploy_enabled":false`)
+
+		raw, _ = json.Marshal(steps)
+		assert.Contains(t, string(raw), `"function_executed"`)
+		assert.Contains(t, string(raw), `"function_runtime":"remote"`)
+		assert.Contains(t, string(raw), `"org_deploy_enabled":true`)
+
+		var read struct {
+			Functions map[string]struct {
+				Inputs struct {
+					Properties map[string]struct {
+						Type string `json:"type"`
+					} `json:"properties"`
+					Required []string `json:"required"`
+				} `json:"input_parameters"`
+				Outputs struct {
+					Properties map[string]any `json:"properties"`
+				} `json:"output_parameters"`
+			} `json:"functions"`
+		}
+		require.NoError(t, json.Unmarshal(raw, &read))
+
+		fn := read.Functions["create_dimmi_conversation"]
+		assert.Equal(t, []string{"channel_id", "user", "message"}, fn.Inputs.Required)
+		assert.Equal(t, "slack#/types/channel_id", fn.Inputs.Properties["channel_id"].Type)
+		assert.Equal(t, "slack#/types/user_id", fn.Inputs.Properties["user"].Type)
+		assert.Contains(t, fn.Outputs.Properties, "conversation_url")
+		assert.NotContains(t, slackdriver.BotEvents(), "function_executed")
+	})
 }
 
 func TestSlackCommandReply(t *testing.T) {

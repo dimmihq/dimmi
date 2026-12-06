@@ -5,8 +5,8 @@
 |
 | The channel's own share of Slack's deliveries: messages and their
 | edits, the life of channels and of the install, the trigger emoji,
-| the answer controls and the shortcut that opens a conversation, and
-| the team's own work in Slack. It
+| the answer controls, the shortcut and the workflow step that open a
+| conversation, and the team's own work in Slack. It
 | claims them last, after any feature registered for a narrower kind,
 | so a feature that takes a direct message from a teammate gets it
 | first and the channel only sees what nobody else wanted.
@@ -45,5 +45,6 @@ func (s *Slack) Claim(r *Router) {
 	r.OnEvent("reaction_added", onConnection(s.onTriggerEmoji))
 	r.OnAction(slackdriver.ControlActionPrefix(), pressOnConnection(s.onControl))
 	r.OnShortcut(slackdriver.ShortcutCreate, pressOnConnection(s.onCreateShortcut))
+	r.OnEvent("function_executed", onConnection(s.onFunctionExecuted))
 	s.claimTeam(r)
 }

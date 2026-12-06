@@ -1,8 +1,8 @@
 /*
  * One Slack channel's settings: who counts as the customer there, when
- * a message becomes a conversation, how the agent answers and how long
- * it waits, where new conversations are posted for the team and when an
- * automatic reply goes out.
+ * a message becomes a conversation and which conversation it joins, how
+ * the agent answers and how long it waits, where new conversations are
+ * posted for the team and when an automatic reply goes out.
  * A team-only channel never opens conversations, so its trigger and
  * agent settings step aside. Saving sends only what changed.
  */
@@ -21,6 +21,9 @@ import {
   agentModes,
   delayWhens,
   draftOf,
+  groupings,
+  groups,
+  impliedGrouping,
   type RoomDraft,
   roomChange,
   roomModes,
@@ -224,6 +227,80 @@ function ReplyFields({
 }
 
 /*
+ * minutesOf shows a number of seconds in minutes.
+ */
+function minutesOf(seconds: number): number {
+  return Math.round(seconds / 60);
+}
+
+/*
+ * GroupingFields are which conversation a new message joins: by time,
+ * with how long one person's messages and, when on, anyone's join one
+ * conversation; by meaning; or one per message. Picking what the
+ * trigger already does follows the trigger.
+ */
+function GroupingFields({
+  draft,
+  disabled,
+  set,
+}: {
+  draft: RoomDraft;
+  disabled: boolean;
+  set: (change: Partial<RoomDraft>) => void;
+}) {
+  const implied = impliedGrouping(draft.trigger);
+  const grouping = draft.grouping ?? implied;
+  const anyone = draft.group_any_author_seconds !== null;
+
+  return (
+    <>
+      <OptionSelect
+        label="Group messages"
+        options={groupings}
+        value={grouping}
+        disabled={disabled}
+        onChange={(next) => set({ grouping: next === implied ? null : next })}
+      />
+      {grouping === "time_window" ? (
+        <>
+          <NumberField
+            label="Join one person's messages within (minutes)"
+            hint="0 gives each of their messages its own conversation. Up to 1440, a day."
+            minValue={0}
+            maxValue={1440}
+            isDisabled={disabled}
+            value={minutesOf(draft.group_window_seconds)}
+            onChange={(minutes) =>
+              set({ group_window_seconds: Number.isNaN(minutes) ? 120 : Math.round(minutes * 60) })
+            }
+          />
+          <Toggle
+            label="Join different people's messages too"
+            detail="Anyone's message joins the newest open conversation nobody has answered yet."
+            on={anyone}
+            disabled={disabled}
+            onChange={(next) => set({ group_any_author_seconds: next ? 3600 : null })}
+          />
+          {anyone ? (
+            <NumberField
+              label="Within (minutes)"
+              hint="Up to 1440, a day."
+              minValue={1}
+              maxValue={1440}
+              isDisabled={disabled}
+              value={minutesOf(draft.group_any_author_seconds ?? 3600)}
+              onChange={(minutes) =>
+                set({ group_any_author_seconds: Number.isNaN(minutes) ? 3600 : Math.round(minutes * 60) })
+              }
+            />
+          ) : null}
+        </>
+      ) : null}
+    </>
+  );
+}
+
+/*
  * CustomerFields are the settings of a channel that opens
  * conversations.
  */
@@ -258,6 +335,7 @@ function CustomerFields({
           onChange={(request_sensitivity) => set({ request_sensitivity })}
         />
       ) : null}
+      {groups(draft.trigger) ? <GroupingFields draft={draft} disabled={disabled} set={set} /> : null}
       <AgentFields draft={draft} disabled={disabled} set={set} />
       <TriageSelect
         room={room}

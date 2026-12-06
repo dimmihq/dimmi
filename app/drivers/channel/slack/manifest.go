@@ -12,6 +12,9 @@
 | socket the app needs no public URL, so its request URLs are left out.
 | The agent view puts Operator in Slack's agent container, which needs a
 | paid Slack plan; direct messages and mentions work on any plan.
+| An app may also offer a Workflow Builder step that opens a
+| conversation; Slack allows that only in apps nobody else installs, so
+| it is asked for, never given by default.
 |
 */
 
@@ -102,16 +105,19 @@ func agentView() map[string]any {
 ManifestOptions shape a manifest. AppURL is the install's address and
 ConnectionID the public id of the connection the app feeds. Socket
 leaves the request URLs out. BotScopes and UserScopes default to the
-channel's own.
+channel's own. WorkflowSteps adds the Workflow Builder step that opens a
+conversation, which runs on the install and must be deployable to the
+whole organization.
 */
 type ManifestOptions struct {
-	Name         string
-	BotName      string
-	AppURL       string
-	ConnectionID string
-	Socket       bool
-	BotScopes    []string
-	UserScopes   []string
+	Name          string
+	BotName       string
+	AppURL        string
+	ConnectionID  string
+	Socket        bool
+	BotScopes     []string
+	UserScopes    []string
+	WorkflowSteps bool
 }
 
 /*
@@ -119,24 +125,9 @@ Manifest returns the app manifest as Slack reads it.
 */
 func Manifest(opts ManifestOptions) map[string]any {
 	name := Truncate(cmp.Or(opts.Name, "dimmi Support"), manifestNameLimit)
-	settings := map[string]any{
-		"event_subscriptions":    map[string]any{"bot_events": BotEvents()},
-		"interactivity":          map[string]any{"is_enabled": true},
-		"socket_mode_enabled":    opts.Socket,
-		"token_rotation_enabled": false,
-		"org_deploy_enabled":     false,
-	}
+	settings := manifestSettings(opts)
 
-	if !opts.Socket {
-		settings["event_subscriptions"] = map[string]any{
-			"bot_events": BotEvents(), "request_url": opts.AppURL + "/webhooks/slack/events/" + opts.ConnectionID,
-		}
-		settings["interactivity"] = map[string]any{
-			"is_enabled": true, "request_url": opts.AppURL + "/webhooks/slack/interactions/" + opts.ConnectionID,
-		}
-	}
-
-	return map[string]any{
+	manifest := map[string]any{
 		"_metadata":           map[string]any{"major_version": 2, "minor_version": 1},
 		"display_information": map[string]any{"name": name, "description": "Customer support by dimmi"},
 		"features":            manifestFeatures(opts, name),
@@ -149,6 +140,49 @@ func Manifest(opts ManifestOptions) map[string]any {
 		},
 		"settings": settings,
 	}
+
+	if opts.WorkflowSteps {
+		manifest["functions"] = workflowFunctions()
+	}
+
+	return manifest
+}
+
+/*
+manifestSettings are the app's settings: the events it receives and
+where, interactivity, and, with the workflow step, its remote runtime
+and the organization-wide deploy Slack requires for it.
+*/
+func manifestSettings(opts ManifestOptions) map[string]any {
+	events := BotEvents()
+
+	if opts.WorkflowSteps {
+		events = append(events, functionExecutedEvent)
+	}
+
+	settings := map[string]any{
+		"event_subscriptions":    map[string]any{"bot_events": events},
+		"interactivity":          map[string]any{"is_enabled": true},
+		"socket_mode_enabled":    opts.Socket,
+		"token_rotation_enabled": false,
+		"org_deploy_enabled":     false,
+	}
+
+	if !opts.Socket {
+		settings["event_subscriptions"] = map[string]any{
+			"bot_events": events, "request_url": opts.AppURL + "/webhooks/slack/events/" + opts.ConnectionID,
+		}
+		settings["interactivity"] = map[string]any{
+			"is_enabled": true, "request_url": opts.AppURL + "/webhooks/slack/interactions/" + opts.ConnectionID,
+		}
+	}
+
+	if opts.WorkflowSteps {
+		settings["function_runtime"] = "remote"
+		settings["org_deploy_enabled"] = true
+	}
+
+	return settings
 }
 
 /*

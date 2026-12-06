@@ -195,7 +195,8 @@ func (s *Slack) teammateReply(ctx context.Context, in ingestion) (bool, error) {
 }
 
 /*
-onTopLevel reads a top-level message of a room by the room's trigger.
+onTopLevel reads a top-level message of a room: its trigger says
+whether it opens a conversation, its grouping which one it joins.
 */
 func (s *Slack) onTopLevel(ctx context.Context, ev SlackEvent, room models.ChannelRoom, a author) (bool, error) {
 	if a.kind != authorContact || s.Pleasantries.Is(ev.Event.Text) {
@@ -214,13 +215,14 @@ func (s *Slack) onTopLevel(ctx context.Context, ev SlackEvent, room models.Chann
 		if !slices.Contains(ev.Event.Mentions(), FactsOf(ev.Connection).BotUserID) {
 			return false, nil
 		}
-	case enums.RoomTriggerEveryMessage, enums.RoomTriggerAuto, enums.RoomTriggerShortcut:
+	case enums.RoomTriggerEveryMessage, enums.RoomTriggerAuto, enums.RoomTriggerShortcut,
+		enums.RoomTriggerWorkflow, enums.RoomTriggerAuthorWindow:
 	case enums.RoomTriggerAI:
 		return s.requestOrChatter(ctx, in)
-	case enums.RoomTriggerAuthorWindow:
-		if err := s.joinWindow(ctx, &in, s.Config.GroupWindow); err != nil {
-			return false, err
-		}
+	}
+
+	if err := s.group(ctx, &in); err != nil {
+		return false, err
 	}
 
 	_, ok, err := s.ingest(ctx, in)
@@ -257,7 +259,9 @@ func (s *Slack) joinWindow(ctx context.Context, in *ingestion, window time.Durat
 
 /*
 requestOrChatter asks the request classifier about the message. Without
-a classifier, or when it fails, the room groups by author instead.
+a classifier, or when it fails, the room groups by author instead. A
+room that chose a grouping groups what the classifier lets through by
+it.
 */
 func (s *Slack) requestOrChatter(ctx context.Context, in ingestion) (bool, error) {
 	window := s.Config.GroupWindow
@@ -274,6 +278,16 @@ func (s *Slack) requestOrChatter(ctx context.Context, in ingestion) (bool, error
 		return false, nil
 	default:
 		window = 0
+	}
+
+	if chosenGrouping(in.room) {
+		if err := s.group(ctx, &in); err != nil {
+			return false, err
+		}
+
+		_, ok, err := s.ingest(ctx, in)
+
+		return ok, err
 	}
 
 	if window > 0 {

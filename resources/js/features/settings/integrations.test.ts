@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { Integration, SlackRoom } from "@/lib/api/integrations";
 
-import { draftOf, integrationHealth, landingOf, roomChange, roomLine } from "./integrations";
+import { draftOf, impliedGrouping, integrationHealth, landingOf, roomChange, roomLine } from "./integrations";
 
 const room: SlackRoom = {
   id: "chr_1",
@@ -31,6 +31,30 @@ describe("roomChange", () => {
       trigger: "ai",
       settings: { agent_mode: null, agent_delay_seconds: 60 },
     });
+  });
+
+  it("sends a chosen grouping and its windows, and follows the trigger again when put back", () => {
+    const draft = {
+      ...draftOf(room),
+      grouping: "time_window" as const,
+      group_window_seconds: 7200,
+      group_any_author_seconds: 3600,
+    };
+
+    expect(roomChange(room, draft)).toEqual({
+      settings: { grouping: "time_window", group_window_seconds: 7200, group_any_author_seconds: 3600 },
+    });
+
+    const grouped = { ...room, settings: { grouping: "meaning" as const, group_any_author_seconds: 600 } };
+    expect(roomChange(grouped, { ...draftOf(grouped), grouping: null, group_any_author_seconds: null })).toEqual({
+      settings: { grouping: null, group_any_author_seconds: null },
+    });
+  });
+
+  it("names the grouping a trigger implies", () => {
+    expect(impliedGrouping("author_window")).toBe("time_window");
+    expect(impliedGrouping("ai")).toBe("meaning");
+    expect(impliedGrouping("every_message")).toBe("per_message");
   });
 
   it("leaves the trigger to the server when the room becomes team only", () => {
