@@ -10,7 +10,9 @@
 | wrote to the account, and its picture addresses stop working within
 | days, so a profile is asked for when it is shown and remembered for a
 | day. On Messenger, until Meta grants profile reading, the name comes
-| from the Page's conversation with the customer. A customer Meta says
+| from the Page's conversation with the customer. On Instagram, Meta
+| answers only the Page the account is linked to, so that Page's token
+| asks. A customer Meta says
 | nothing about has no profile, and is asked about again next time; a
 | refusal is logged with Meta's own reason.
 |
@@ -73,7 +75,7 @@ func (s *Social) Profile(ctx context.Context, conn models.ChannelConnection, cus
 		return profile
 	}
 
-	token, err := s.Token(ctx, conn)
+	token, err := s.profileToken(ctx, conn)
 	if err != nil {
 		s.Log.WarnContext(ctx, "social profile token not read",
 			log.String("platform", string(s.Platform)), log.Err(err))
@@ -95,6 +97,86 @@ func (s *Social) Profile(ctx context.Context, conn models.ChannelConnection, cus
 	}
 
 	return profile
+}
+
+/*
+errNoLinkedPage says an Instagram account's linked Page was not shared
+with the install, so Meta tells it nothing about who wrote.
+*/
+var errNoLinkedPage = errors.New("instagram profile: the account's linked Page was not shared")
+
+/*
+profileToken returns the token Meta tells who a customer is to: the
+connection's own on Messenger, and on Instagram the token of the Page
+the account is linked to. A connection made before that token was kept
+draws it from the business's token once and keeps it.
+*/
+func (s *Social) profileToken(ctx context.Context, conn models.ChannelConnection) (string, error) {
+	if s.Platform != social.Instagram {
+		return s.Token(ctx, conn)
+	}
+
+	secrets, err := s.open(ctx, conn)
+	if err != nil || secrets.PageToken != "" {
+		return secrets.PageToken, err
+	}
+
+	secrets.PageToken = s.linkedPageToken(ctx, SocialFactsOf(conn).AccountID, secrets.BusinessToken)
+	if secrets.PageToken == "" {
+		return "", errNoLinkedPage
+	}
+
+	sealed, err := s.seal(ctx, conn, secrets)
+	if err != nil {
+		return "", err
+	}
+
+	err = s.read(ctx, func(q *models.Queries) error {
+		return q.SealChannelConnectionCredentials(ctx, models.SealChannelConnectionCredentialsParams{
+			CredentialsEncrypted: sealed, Now: s.Clock.Now(), WorkspaceID: conn.WorkspaceID, ID: conn.ID,
+		})
+	})
+
+	return secrets.PageToken, err
+}
+
+/*
+linkedPageToken returns the token of the Page the Instagram account is
+linked to, among the Pages the business shared, empty when it shared
+none of them.
+*/
+func (s *Social) linkedPageToken(ctx context.Context, account, business string) string {
+	if business == "" {
+		return ""
+	}
+
+	var out struct {
+		Data []struct {
+			Token     string `json:"access_token"`
+			Instagram struct {
+				ID string `json:"id"`
+			} `json:"instagram_business_account"`
+		} `json:"data"`
+	}
+
+	err := s.graph(business).Get(ctx, "me/assigned_pages", url.Values{
+		"fields": {"access_token,instagram_business_account"}, "limit": {"100"},
+	}, &out)
+	if err != nil {
+		s.Log.WarnContext(ctx, "instagram linked page not read", log.Err(err))
+
+		return ""
+	}
+
+	for _, page := range out.Data {
+		if page.Instagram.ID == account && page.Token != "" {
+			return page.Token
+		}
+	}
+
+	s.Log.WarnContext(ctx, "instagram linked page not shared", log.String("account", account))
+
+	return ""
 }
 
 /*

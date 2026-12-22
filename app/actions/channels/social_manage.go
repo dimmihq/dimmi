@@ -83,6 +83,10 @@ func (s *Social) Connect(ctx context.Context, in ConnectSocialInput) (models.Cha
 		}
 	}
 
+	if s.Platform == social.Instagram {
+		secrets.PageToken = s.linkedPageToken(ctx, account.ID, secret.Token)
+	}
+
 	kept := s.keepPicture(ctx, account.PictureURL)
 
 	conn, err := s.store(ctx, in, social.Facts{
