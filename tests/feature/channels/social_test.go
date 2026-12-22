@@ -47,7 +47,7 @@ type fakeMeta struct {
 	mu    sync.Mutex
 	calls []graphCall
 	sent  int
-	// unlinked hides which Instagram account the Page is linked to, as
+	// Unlinked hides which Instagram account the Page is linked to, as
 	// when a business shares the account without its Page.
 	unlinked bool
 }
