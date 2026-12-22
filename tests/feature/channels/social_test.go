@@ -47,6 +47,9 @@ type fakeMeta struct {
 	mu    sync.Mutex
 	calls []graphCall
 	sent  int
+	// unlinked hides which Instagram account the Page is linked to, as
+	// when a business shares the account without its Page.
+	unlinked bool
 }
 
 func (f *fakeMeta) serve(w fhttp.ResponseWriter, r *fhttp.Request) {
@@ -80,8 +83,15 @@ func (f *fakeMeta) serve(w fhttp.ResponseWriter, r *fhttp.Request) {
 	case path == igID && r.URL.Query().Get("fields") == "profile_picture_url":
 		_, _ = io.WriteString(w, `{"profile_picture_url":"https://scontent.cdninstagram.com/acme.jpg"}`)
 	case path == "me/assigned_pages":
+		f.mu.Lock()
+		linked := `,"instagram_business_account":{"id":"` + igID + `"}`
+		if f.unlinked {
+			linked = ""
+		}
+		f.mu.Unlock()
+
 		_, _ = io.WriteString(w, `{"data":[{"id":"`+pageID+`","name":"Acme Page","access_token":"`+pageToken+`",`+
-			`"picture":{"data":{"url":"https://scontent.xx.fbcdn.net/page.jpg"}}}]}`)
+			`"picture":{"data":{"url":"https://scontent.xx.fbcdn.net/page.jpg"}}`+linked+`}]}`)
 	case path == "me/assigned_instagram_accounts":
 		_, _ = io.WriteString(w, `{"data":[{"id":"`+igID+`","username":"acme","name":"Acme",`+
 			`"profile_picture_url":"https://scontent.cdninstagram.com/acme.jpg"}]}`)
@@ -97,6 +107,9 @@ func (f *fakeMeta) serve(w fhttp.ResponseWriter, r *fhttp.Request) {
 	case path == psid:
 		w.WriteHeader(fhttp.StatusBadRequest)
 		_, _ = io.WriteString(w, `{"error":{"code":100,"message":"Unsupported get request."}}`)
+	case path == igsid && r.Header.Get("Authorization") != "Bearer "+pageToken:
+		w.WriteHeader(fhttp.StatusBadRequest)
+		_, _ = io.WriteString(w, `{"error":{"code":36103,"message":"Insufficient permissions to access this data"}}`)
 	case path == igsid:
 		_, _ = io.WriteString(w, `{"name":"Ada Lovelace","username":"ada","follower_count":1234,`+
 			`"is_verified_user":true,"is_user_follow_business":true}`)
@@ -130,6 +143,12 @@ func servePicture(w fhttp.ResponseWriter, _ *fhttp.Request) {
 /*
 sends returns the messages a channel sent to customers.
 */
+func (f *fakeMeta) unlink(unlinked bool) {
+	f.mu.Lock()
+	f.unlinked = unlinked
+	f.mu.Unlock()
+}
+
 func (f *fakeMeta) sends() []graphCall {
 	f.mu.Lock()
 	defer f.mu.Unlock()
@@ -173,7 +192,7 @@ type socialCase struct {
 	customer string
 }
 
-func newSocialCase(t *testing.T, platform string) *socialCase {
+func newSocialCase(t *testing.T, platform string, setup ...func(*fakeMeta)) *socialCase {
 	t.Helper()
 
 	tc := tests.New(t, tests.WithEnv(
@@ -183,6 +202,9 @@ func newSocialCase(t *testing.T, platform string) *socialCase {
 	))
 
 	fake := &fakeMeta{}
+	for _, fn := range setup {
+		fn(fake)
+	}
 	httpclienttest.New(tc.App.HTTP).Serve("https://graph.facebook.com/*", fhttp.HandlerFunc(fake.serve)).
 		Serve("https://scontent.xx.fbcdn.net/*", fhttp.HandlerFunc(servePicture)).
 		Serve("https://scontent.cdninstagram.com/*", fhttp.HandlerFunc(servePicture))
@@ -441,4 +463,30 @@ func TestSocialChannels(t *testing.T) {
 			assert.Contains(t, string(unsent.Metadata), `"source_deleted"`)
 		})
 	}
+
+	t.Run("instagram asks who wrote with the token of the account's linked Page", func(t *testing.T) {
+		t.Parallel()
+
+		sc := newSocialCase(t, "instagram", func(f *fakeMeta) { f.unlink(true) })
+
+		sc.deliverEvents(sc.wrote("m_1", map[string]any{"text": "hi"}))
+		conv := sc.conversations()[0]
+		convID := models.PublicID(models.PrefixConversation, conv.ID)
+		state := sc.ActingAsOwner().GetJSON("/api/v1/conversations/" + convID + "/instagram").AssertOK()
+		assert.Empty(t, state.String("data.profile.name"), "Meta names nobody to a token that is not the Page's")
+
+		sc.meta.unlink(false)
+
+		state = sc.ActingAsOwner().GetJSON("/api/v1/conversations/" + convID + "/instagram").AssertOK()
+		assert.Equal(t, "Ada Lovelace", state.String("data.profile.name"),
+			"a connection made without the Page's token draws it once the Page is shared")
+
+		sc.deliverEvents(sc.wrote("m_2", map[string]any{"text": "still there?"}))
+
+		var name *string
+		require.NoError(t, sc.Operator().QueryRow(t.Context(),
+			`SELECT name FROM contacts WHERE id = $1`, conv.ContactID).Scan(&name))
+		require.NotNil(t, name, "the customer's next message names the contact")
+		assert.Equal(t, "Ada Lovelace", *name)
+	})
 }

@@ -84,11 +84,14 @@ func SocialFactsOf(conn models.ChannelConnection) social.Facts {
 SocialSecrets are the tokens a connection calls Meta with. AccessToken
 sends and reads: a Page's own token on Messenger, the business's on
 Instagram. BusinessToken is the business's token a Page's is drawn from
-again when Meta stops taking it.
+again when Meta stops taking it. PageToken is, on Instagram, the token
+of the Page the account is linked to: Meta tells only that Page who
+wrote to the account.
 */
 type SocialSecrets struct {
 	AccessToken   string `json:"access_token,omitempty"`
 	BusinessToken string `json:"business_token,omitempty"`
+	PageToken     string `json:"page_token,omitempty"`
 }
 
 /*
