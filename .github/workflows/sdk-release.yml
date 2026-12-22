@@ -67,9 +67,12 @@ jobs:
           node-version: 24
           cache: pnpm
           registry-url: https://registry.npmjs.org
+      # roave/backward-compatibility-check needs PHP 8.4; the SDK itself
+      # still supports 8.2, which contracts.yml tests.
       - uses: shivammathur/setup-php@v2
         with:
-          php-version: "8.2"
+          php-version: "8.4"
+          extensions: intl
           tools: composer
       - uses: astral-sh/setup-uv@v6
       - run: pnpm install --frozen-lockfile
