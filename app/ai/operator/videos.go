@@ -193,20 +193,6 @@ const withoutVideo = "Leave it out, and say nothing in the article about a video
 	"never knew of one. Tell the teammate why in your reply, with what they can do about it."
 
 /*
-insteadOf is what the writer does when a video was not made. A kind that
-can do without the product is worth another try.
-*/
-func insteadOf(row models.ArticleVideo) string {
-	kind, _ := videos.FindKind(row.Kind)
-	if kind.NeedsProduct || videos.BriefOf(row).Slides || row.Status != videos.StatusFailed {
-		return withoutVideo
-	}
-
-	return "This kind can be told on slides alone: call make_video once more without \"shows\", with all the " +
-		"\"facts\", and tell the teammate that the product is not in it and why. If that fails too: " + withoutVideo
-}
-
-/*
 readVideos waits for every video asked for so far and says what each
 shows.
 */
@@ -222,7 +208,7 @@ func (e *Engine) readVideos(ctx context.Context, s *session, _ json.RawMessage) 
 		}
 		fmt.Fprintf(&b, "::embed[%s]{src=\"%s%s\"}\n", r.title, videoReference, r.id)
 		if r.row.Status != videos.StatusReady {
-			fmt.Fprintf(&b, "NOT made: %s\n%s\n\n", videoFailure(r.row), insteadOf(r.row))
+			fmt.Fprintf(&b, "NOT made: %s\n%s\n\n", videoFailure(r.row), withoutVideo)
 
 			continue
 		}
@@ -316,6 +302,10 @@ func toldVideo(row models.ArticleVideo) string {
 	fmt.Fprintf(&out, "Length: %.0f seconds\n", row.Seconds)
 	if recipe, err := videos.RecipeOf(row); err == nil {
 		fmt.Fprintf(&out, "Starts on: %s\nSteps in it: %s\n", recipe.Start, stepsInWords(recipe.Steps))
+	}
+	if why := videos.BriefOf(row).Missing; why != "" {
+		out.WriteString("Told on slides, because the product could not be shown: " + untrusted(why) +
+			"\nTell the teammate so, with what they can do about it. The article does not mention it.\n")
 	}
 	out.WriteString("The narrator says: " + untrusted(strings.Join(plan.Narration(), " ")))
 

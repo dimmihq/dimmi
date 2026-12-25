@@ -92,3 +92,9 @@ RETURNING *;
 -- name: DeleteVideoPreset :exec
 -- DeleteVideoPreset forgets how a workspace wants one kind of video.
 DELETE FROM video_presets WHERE workspace_id = @workspace_id AND kind = @kind;
+
+-- name: BriefArticleVideo :one
+-- BriefArticleVideo stores another brief, to be made next.
+UPDATE article_videos SET status = 'waiting', failure = NULL, brief = @brief, updated_at = @now::timestamptz
+WHERE workspace_id = @workspace_id AND id = @id
+RETURNING *;

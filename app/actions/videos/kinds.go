@@ -127,13 +127,16 @@ func (l Look) On(s Settings) (Settings, error) {
 /*
 Brief is what a video is made from besides a recording: the facts it may
 tell, how this one is wanted, and how it looks. Slides is set for a video
-that shows no product, so there is nothing to record.
+that shows no product, so there is nothing to record, and Missing says
+why when it was meant to show one.
 */
 type Brief struct {
 	Facts  string `json:"facts,omitempty"`
 	Wishes string `json:"wishes,omitempty"`
 	Look   Look   `json:"look"`
 	Slides bool   `json:"slides,omitempty"`
+
+	Missing string `json:"missing,omitempty"`
 }
 
 /*

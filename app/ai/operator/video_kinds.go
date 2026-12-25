@@ -119,7 +119,7 @@ func (e *Engine) wishTools() []tool {
 					"in make_video's wishes. It takes the place of what was kept for that kind, so send all of it.",
 				Schema: schema(`{"type":"object","required":["kind","wishes"],"properties":{
 "kind":{"type":"string","enum":` + jsonList(append(kindKeys(), videos.KindEvery)...) + `,"description":"The kind of ` +
-					`video this is about, or every when it holds for all videos."},
+					`video they spoke of. every only when they said all videos, or named no kind."},
 "wishes":{"type":"string","maxLength":2000,"description":"Everything the workspace wants for this kind, as short ` +
 					`plain instructions, one a line: length, how it opens and ends, what to show or leave out, tone, ` +
 					`words to use. Empty forgets it."},
@@ -185,9 +185,17 @@ func (e *Engine) saveWishes(ctx context.Context, s *session, args json.RawMessag
 				"it again with what still holds and what is new, in one:\n%s", errBadArguments, presetInWords(saved[i]))
 		}
 	}
+	if kept := s.wishesKept; in.Kind == videos.KindEvery && kept != "" && kept != in.Kind {
+		s.wishesKept = in.Kind
+
+		return result{}, fmt.Errorf("%w: you just kept something for %s videos, and this would hold for all kinds. "+
+			"Leave it when the teammate only spoke of %s videos. Send it again when they said all videos",
+			errBadArguments, kept, kept)
+	}
 	if _, err := settings.SavePreset(ctx, s.m, in); err != nil {
 		return result{}, err
 	}
+	s.wishesKept = in.Kind
 
 	return result{
 		text: "Kept. Every next video of this kind follows it.",

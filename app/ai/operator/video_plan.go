@@ -22,6 +22,7 @@ import (
 
 	"github.com/dimmihq/dimmi/app/actions/videos"
 	"github.com/dimmihq/dimmi/app/contracts"
+	"github.com/dimmihq/dimmi/app/enums"
 	"github.com/dimmihq/dimmi/app/integrations/browser"
 	"github.com/dimmihq/dimmi/app/integrations/film"
 	"github.com/dimmihq/dimmi/app/integrations/voice"
@@ -102,6 +103,7 @@ func (e *Engine) script(ctx context.Context, s *session, row models.ArticleVideo
 
 			break
 		}
+		began := e.Clock.Now()
 		plan, err := scriptOf(out, on.take)
 		if errors.Is(err, errNoResult) {
 			return plan, err
@@ -112,6 +114,10 @@ func (e *Engine) script(ctx context.Context, s *session, row models.ArticleVideo
 		said := prompts.Task(taskPlanVideoCheck, nil)
 		if err != nil {
 			wrong = errors.Join(errNoScript, err)
+			/* The run shows what was wrong with a script, not only that there were more tries. */
+			e.record(ctx, s, step{
+				kind: enums.AIRunStepKindToolCall, name: toolScript, started: began, response: err.Error(), err: err,
+			})
 			said = "Not usable yet: " + err.Error() + ". Correct this and call " + toolScript + " again."
 		} else {
 			best = plan
@@ -136,11 +142,22 @@ func scriptPrompt(row models.ArticleVideo, on filming, in voice.Language) prompt
 		messages: []contracts.ChatMessage{{Role: contracts.ChatRoleUser, Parts: textParts(
 			prompts.Task(taskPlanVideoQuestion, prompts.Vars{
 				"product": cmp.Or(on.conn.Name, "Named in the facts."), "title": row.Title,
-				"request":   cmp.Or(row.Request, "Slides only. Tell what the facts say about the title."),
+				"request":   requestOf(row, on.brief),
 				"facts":     factsInWords(on.brief.Facts),
 				"recording": recorded(on.take, on.recipe),
 			}))}},
 	}
+}
+
+/*
+requestOf is what a video must show.
+*/
+func requestOf(row models.ArticleVideo, brief videos.Brief) string {
+	if brief.Slides {
+		return "Slides only. Tell what the facts say about the title."
+	}
+
+	return row.Request
 }
 
 /*

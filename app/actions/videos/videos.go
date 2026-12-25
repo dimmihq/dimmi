@@ -156,6 +156,37 @@ func (v *Videos) Rehearsed(
 }
 
 /*
+OnSlides has a video whose product could not be shown told on slides
+instead. It reports false for one that makes no sense without.
+*/
+func (v *Videos) OnSlides(ctx context.Context, row models.ArticleVideo, why string, push Push) (bool, error) {
+	brief := BriefOf(row)
+	if kind, ok := FindKind(row.Kind); !ok || kind.NeedsProduct || brief.Facts == "" {
+		return false, nil
+	}
+
+	brief.Slides, brief.Missing = true, why
+
+	scoped := tenancy.With(ctx, row.WorkspaceID.String())
+
+	err := v.DB.Transaction(scoped, func(ctx context.Context, tx *database.Tx) error {
+		_, err := models.New(tx).BriefArticleVideo(ctx, models.BriefArticleVideoParams{
+			WorkspaceID: row.WorkspaceID, ID: row.ID, Brief: encode(brief), Now: v.Clock.Now(),
+		})
+		if err != nil {
+			return err
+		}
+
+		return push(ctx, tx, row.WorkspaceID, row.ID)
+	})
+	if err != nil {
+		return false, fmt.Errorf("queue a video of slides: %w", err)
+	}
+
+	return true, nil
+}
+
+/*
 Again queues a new recording of a video's steps. The one it has stays
 until the new one is there.
 */
@@ -192,7 +223,7 @@ func RecipeOf(row models.ArticleVideo) (Recipe, error) {
 		return out, fmt.Errorf("read a video's recipe: %w", err)
 	}
 
-	if out.Start == "" || len(out.Steps) == 0 {
+	if out.Start == "" {
 		return out, ErrNoRecipe
 	}
 

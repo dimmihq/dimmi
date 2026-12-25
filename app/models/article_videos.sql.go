@@ -13,6 +13,53 @@ import (
 	"github.com/dimmihq/dimmi/framework/ids"
 )
 
+const briefArticleVideo = `-- name: BriefArticleVideo :one
+UPDATE article_videos SET status = 'waiting', failure = NULL, brief = $1, updated_at = $2::timestamptz
+WHERE workspace_id = $3 AND id = $4
+RETURNING id, workspace_id, connection_id, ai_run_id, created_by_member_id, status, failure, title, request, recipe, style, plan, captions, paths, seconds, made_at, created_at, updated_at, kind, brief
+`
+
+type BriefArticleVideoParams struct {
+	Brief       json.RawMessage `json:"brief"`
+	Now         time.Time       `json:"now"`
+	WorkspaceID ids.UUID        `json:"workspace_id"`
+	ID          ids.UUID        `json:"id"`
+}
+
+// BriefArticleVideo stores another brief, to be made next.
+func (q *Queries) BriefArticleVideo(ctx context.Context, arg BriefArticleVideoParams) (ArticleVideo, error) {
+	row := q.db.QueryRow(ctx, briefArticleVideo,
+		arg.Brief,
+		arg.Now,
+		arg.WorkspaceID,
+		arg.ID,
+	)
+	var i ArticleVideo
+	err := row.Scan(
+		&i.ID,
+		&i.WorkspaceID,
+		&i.ConnectionID,
+		&i.AiRunID,
+		&i.CreatedByMemberID,
+		&i.Status,
+		&i.Failure,
+		&i.Title,
+		&i.Request,
+		&i.Recipe,
+		&i.Style,
+		&i.Plan,
+		&i.Captions,
+		&i.Paths,
+		&i.Seconds,
+		&i.MadeAt,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.Kind,
+		&i.Brief,
+	)
+	return i, err
+}
+
 const createArticleVideo = `-- name: CreateArticleVideo :one
 INSERT INTO article_videos (
     workspace_id, connection_id, ai_run_id, created_by_member_id, kind, title, request, brief, created_at, updated_at

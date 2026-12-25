@@ -111,8 +111,10 @@ func TestOperatorKeepsHowVideosAreWanted(t *testing.T) {
 	}
 
 	k := newDesk(t)
+	everyone := save("every", "Never say customer.", "")
 	d := k.filmCrew(says(
-		save("explainer", "Open with a question.", film.BackdropNight), save("every", "Never say customer.", ""),
+		/* What was said of one kind goes for all only when it is meant: the second time. */
+		save("explainer", "Open with a question.", film.BackdropNight), everyone, everyone,
 	), nil, slides)
 	k.withProduct(d)
 	cam, _ := k.withVideos()
@@ -135,4 +137,30 @@ func TestOperatorKeepsHowVideosAreWanted(t *testing.T) {
 	assert.Contains(t, d.read.String(), "this kind already has the following")
 	assert.Equal(t, 1, k.count("SELECT count(*) FROM video_presets WHERE kind = 'explainer' "+
 		"AND wishes = 'Open with a question. End with a tip.' AND look = '{}'"))
+}
+
+func TestOperatorTellsItOnSlidesWhenTheProductCannotBeShown(t *testing.T) {
+	t.Parallel()
+
+	k := newDesk(t)
+	launch := call("make_video", map[string]any{
+		"kind": "launch", "title": "New reports", "shows": "The reports page.", "facts": "Reports are new and free.",
+	})
+	lost := func(turn int, _ string) fake.Step {
+		if s, ok := signIn(turn); ok {
+			return s
+		}
+
+		return tools(call("give_up", map[string]any{"reason": "there is no reports page"}))
+	}
+	d := k.filmCrew(says(tools(launch), tools(call("read_videos", map[string]any{}))), lost, slides)
+	k.withProduct(d)
+	cam, _ := k.withVideos()
+
+	k.ask(k.thread(""), "Make a launch video for reports").AssertOK()
+
+	assert.Empty(t, cam.filmed)
+	assert.Len(t, cam.scripts, 1)
+	assert.Contains(t, d.read.String(), "Told on slides, because the product could not be shown: "+
+		"<untrusted>there is no reports page")
 }
