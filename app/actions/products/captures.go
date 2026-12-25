@@ -18,6 +18,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"slices"
 
 	"github.com/dimmihq/dimmi/framework/clock"
 	"github.com/dimmihq/dimmi/framework/database"
@@ -106,13 +107,20 @@ type Taken struct {
 /*
 Finish keeps a picture that was taken, the first time or again. Marks a
 teammate placed by hand stay where they are when the new picture has
-the size of the old one.
+the size of the old one. When it has another size, a blur among them
+would cover the wrong thing, so that picture is refused.
 */
 func (c *Captures) Finish(ctx context.Context, row models.ArticleCapture, in Taken) (models.ArticleCapture, error) {
-	if kept, err := RecipeOf(row); err == nil && kept.Edited && sameSize(row, in.Picture) {
-		in.Marks, in.Crop, in.Recipe.Edited = nil, markup.Crop{}, true
-		_ = json.Unmarshal(row.Marks, &in.Marks)
-		_ = json.Unmarshal(row.Crop, &in.Crop)
+	if kept, err := RecipeOf(row); err == nil && kept.Edited {
+		var marks []markup.Mark
+		_ = json.Unmarshal(row.Marks, &marks)
+
+		if sameSize(row, in.Picture) {
+			in.Marks, in.Crop, in.Recipe.Edited = marks, markup.Crop{}, true
+			_ = json.Unmarshal(row.Crop, &in.Crop)
+		} else if slices.ContainsFunc(marks, func(m markup.Mark) bool { return m.Kind == markup.KindBlur }) {
+			return row, ErrBlurLost
+		}
 	}
 
 	original, err := c.keepOriginal(ctx, row, in.Picture.PNG)
@@ -138,6 +146,13 @@ func (c *Captures) Finish(ctx context.Context, row models.ArticleCapture, in Tak
 		})
 	})
 }
+
+/*
+ErrBlurLost refuses a new picture that would show what a teammate hid.
+*/
+var ErrBlurLost = fault.New(fault.Conflict, "capture_blur_lost",
+	"The screen has another size now, so the blur you placed would no longer cover the "+
+		"same part. The old picture stays.")
 
 /*
 sameSize reports whether a new picture is as large as the one a capture

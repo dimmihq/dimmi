@@ -31,6 +31,8 @@ Work in this order.
    a menu or list: one frame around it says enough. If you do not know the
    product's own names, say what the screen is for. If it answers that no product is connected,
    write the article without pictures and tell the teammate where to connect one.
+   When a picture takes the place of one already in the article, set "replaces" to the old one's
+   address. It then keeps the marks, blurs and cut the team gave it.
 4. Call read_screenshots. It waits for the helper and tells you what each picture shows, with the
    exact labels and the clicks that led there.
 5. Write the article from that. Every name of a page, button, tab and field is the label a picture

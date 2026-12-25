@@ -27,6 +27,8 @@ type window struct {
 	trouble string
 	/* The product asks for the username alone first. */
 	emailFirst bool
+	/* How much wider the screen has become. */
+	wider int
 }
 
 /*
@@ -86,8 +88,10 @@ func (w *window) Press(_ context.Context, key string) error {
 
 func (w *window) Capture(_ context.Context, shot browser.Shot) (browser.Picture, error) {
 	var buf bytes.Buffer
-	_ = png.Encode(&buf, image.NewNRGBA(image.Rect(0, 0, 800, 400)))
-	out := browser.Picture{PNG: buf.Bytes(), Width: 400, Height: 200, Scale: 2, Boxes: map[int]browser.Box{}}
+	_ = png.Encode(&buf, image.NewNRGBA(image.Rect(0, 0, 800+2*w.wider, 400)))
+	out := browser.Picture{
+		PNG: buf.Bytes(), Width: float64(400 + w.wider), Height: 200, Scale: 2, Boxes: map[int]browser.Box{},
+	}
 	for _, ref := range shot.Marked {
 		out.Boxes[ref] = browser.Box{X: 100, Y: 80, Width: 90, Height: 30}
 	}

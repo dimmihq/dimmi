@@ -81,8 +81,6 @@ type browsing struct {
 	/* A visit that only signs in, and what the product said when it refused. */
 	onlySignIn        bool
 	refused, unopened string
-	/* The steps kept with a picture that is taken again. */
-	replay *products.Recipe
 }
 
 /*
@@ -121,7 +119,7 @@ func (e *Engine) browse(ctx context.Context, parent *session, b *browsing) int64
 			continue
 		default:
 		}
-		e.giveUp(saved, b, h, cmp.Or(b.missed[i+1], b.earlier[i+1], why,
+		e.giveUp(saved, h, cmp.Or(b.missed[i+1], b.earlier[i+1], why,
 			"the helper ran out of steps before it found this screen"))
 	}
 	return s.tally.cost
@@ -131,10 +129,10 @@ func (e *Engine) browse(ctx context.Context, parent *session, b *browsing) int64
 giveUp marks a picture as not taken. One that was only taken again keeps
 the picture it has.
 */
-func (e *Engine) giveUp(ctx context.Context, b *browsing, h *shot, why string) {
+func (e *Engine) giveUp(ctx context.Context, h *shot, why string) {
 	defer h.settle()
 	h.row.Status, h.row.Failure = products.StatusFailed, &why
-	if b.replay != nil {
+	if h.kept {
 		return
 	}
 	row, err := e.Services.Products.Captures.Fail(ctx, h.row, why)
@@ -281,8 +279,8 @@ func (e *Engine) browseQuestion(ctx context.Context, s *session) (string, error)
 	for _, n := range b.left() {
 		a := b.asks[n-1]
 		fmt.Fprintf(&list, "%d. %s\n", n, strings.TrimSpace(a.Shows))
-		if a.Mark != "" {
-			fmt.Fprintf(&list, "   Mark: %s\n", a.Mark)
+		if mark := cmp.Or(a.Mark, b.shots[n-1].markedAs()); mark != "" {
+			fmt.Fprintf(&list, "   Mark: %s\n", mark)
 		}
 	}
 	signIn := "You are not signing in: the product has no test account, so take what it shows to anyone."
