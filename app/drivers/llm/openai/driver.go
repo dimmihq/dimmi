@@ -39,7 +39,8 @@ when empty. MaxTokensField is "max_tokens" for servers that ignore
 max_completion_tokens. NoStreamUsage stops asking for usage inside a
 stream. Capabilities overrides the static table, and its JSONSchema
 answer decides whether a response schema is sent or refused;
-ModelParams adds per-model request options.
+ModelParams adds per-model request options, and RequestParams options
+that depend on the whole request.
 */
 type Options struct {
 	Provider       contracts.LLMProvider
@@ -52,6 +53,7 @@ type Options struct {
 	NoStreamUsage  bool
 	Capabilities   func(model string) contracts.LLMCapabilities
 	ModelParams    func(model string) []option.RequestOption
+	RequestParams  func(req contracts.ChatRequest) []option.RequestOption
 }
 
 /*
@@ -174,6 +176,9 @@ the legacy field, moves the output bound there.
 */
 func (d *Driver) requestOptions(req contracts.ChatRequest) []option.RequestOption {
 	opts := d.options.ModelParams(req.Model)
+	if d.options.RequestParams != nil {
+		opts = append(opts, d.options.RequestParams(req)...)
+	}
 	if d.options.MaxTokensField == MaxTokensLegacy && req.MaxOutputTokens > 0 {
 		opts = append(opts,
 			option.WithJSONDel("max_completion_tokens"),
@@ -328,15 +333,18 @@ func mapResponse(res *oai.ChatCompletion, latency time.Duration) *contracts.Chat
 
 /*
 usageOf maps the SDK usage. OpenAI counts cached tokens inside
-prompt_tokens, so fresh input is the difference.
+prompt_tokens, so fresh input is the difference. Google leaves its
+reasoning out of completion_tokens and counts it only in the total, so
+what the total has over the two is reasoning, billed as output.
 */
 func usageOf(u oai.CompletionUsage) contracts.LLMUsage {
 	cached := u.PromptTokensDetails.CachedTokens
+	apart := max(u.TotalTokens-u.PromptTokens-u.CompletionTokens, 0)
 	return contracts.LLMUsage{
 		InputTokens:       max(u.PromptTokens-cached, 0),
 		CachedInputTokens: cached,
-		OutputTokens:      u.CompletionTokens,
-		ReasoningTokens:   u.CompletionTokensDetails.ReasoningTokens,
+		OutputTokens:      u.CompletionTokens + apart,
+		ReasoningTokens:   u.CompletionTokensDetails.ReasoningTokens + apart,
 		Reported:          u.PromptTokens > 0 || u.CompletionTokens > 0,
 	}
 }

@@ -8,7 +8,8 @@
 | row's endpoint and config, the subscription source refreshes its own
 | bearer, and the built-in provider fronts whichever upstreams the
 | install configured, the open-weight models on several hosts in turn
-| SubQ's Savant on SubQ alone and Inkling on Thinking Machines alone.
+| and a model with a host of its own on that host. OpenRouter stands in
+| for every upstream the install has no key for.
 |
 */
 
@@ -27,10 +28,13 @@ import (
 	"github.com/dimmihq/dimmi/app/drivers/llm/chatgpt"
 	"github.com/dimmihq/dimmi/app/drivers/llm/engy"
 	"github.com/dimmihq/dimmi/app/drivers/llm/failover"
+	"github.com/dimmihq/dimmi/app/drivers/llm/google"
 	"github.com/dimmihq/dimmi/app/drivers/llm/inkling"
 	"github.com/dimmihq/dimmi/app/drivers/llm/managed"
+	"github.com/dimmihq/dimmi/app/drivers/llm/meta"
 	"github.com/dimmihq/dimmi/app/drivers/llm/openai"
 	"github.com/dimmihq/dimmi/app/drivers/llm/openaicompat"
+	"github.com/dimmihq/dimmi/app/drivers/llm/openrouter"
 	"github.com/dimmihq/dimmi/app/drivers/llm/subq"
 	"github.com/dimmihq/dimmi/app/drivers/llm/wafer"
 	"github.com/dimmihq/dimmi/app/enums"
@@ -61,6 +65,7 @@ func (m *LLMManager) registerBuiltins() {
 	})
 
 	m.registerOpenWeight()
+	m.registerOpenRouter()
 
 	m.Extend(enums.AIProviderOpenAICompatible, func(
 		_ context.Context, m *LLMManager, key models.AiProviderKey, creds Credentials, hc *httpclient.Client,
@@ -126,6 +131,37 @@ func (m *LLMManager) registerOpenWeight() {
 }
 
 /*
+registerOpenRouter registers OpenRouter, which serves every company's
+models, and the two companies whose keys do more than answer: Google and
+Meta.
+*/
+func (m *LLMManager) registerOpenRouter() {
+	m.Extend(enums.AIProviderOpenRouter, func(
+		_ context.Context, m *LLMManager, key models.AiProviderKey, creds Credentials, hc *httpclient.Client,
+	) (contracts.LLM, error) {
+		return openrouter.New(openrouter.Options{
+			BaseURL: str(key.BaseUrl), APIKey: creds.APIKey, HTTP: hc.StdClient(), Clock: m.clock,
+		}), nil
+	})
+
+	m.Extend(enums.AIProviderGoogle, func(
+		_ context.Context, m *LLMManager, key models.AiProviderKey, creds Credentials, hc *httpclient.Client,
+	) (contracts.LLM, error) {
+		return google.New(google.Options{
+			BaseURL: str(key.BaseUrl), APIKey: creds.APIKey, HTTP: hc.StdClient(), Clock: m.clock,
+		}), nil
+	})
+
+	m.Extend(enums.AIProviderMeta, func(
+		_ context.Context, m *LLMManager, key models.AiProviderKey, creds Credentials, hc *httpclient.Client,
+	) (contracts.LLM, error) {
+		return meta.New(meta.Options{
+			BaseURL: str(key.BaseUrl), APIKey: creds.APIKey, HTTP: hc.StdClient(), Clock: m.clock,
+		}), nil
+	})
+}
+
+/*
 managedDriver builds the multiplexer from the instance's managed
 credentials, offering only the models of the configured families.
 */
@@ -147,7 +183,44 @@ func (m *LLMManager) managedDriver(hc *httpclient.Client) (contracts.LLM, error)
 		families[enums.AIModelFamilyOpenWeight] = m.openWeightHosts(hc)
 	}
 
+	hosts := m.managedHosts(hc)
+	if len(families) == 0 && len(hosts) == 0 && cfg.OpenRouter.APIKey == "" {
+		return nil, fmt.Errorf("managed provider not configured")
+	}
+
+	var offered []contracts.LLMModel
+	for _, e := range m.ManagedModels() {
+		offered = append(offered, contracts.LLMModel{
+			ID: e.ID, DisplayName: e.DisplayName, ContextTokens: e.ContextTokens,
+		})
+	}
+
+	drv := managed.New(families, offered).WithHosts(hosts)
+	if cfg.OpenRouter.APIKey != "" {
+		drv = drv.WithRest(openrouter.New(openrouter.Options{
+			BaseURL: cfg.OpenRouter.BaseURL, APIKey: cfg.OpenRouter.APIKey, HTTP: hc.StdClient(), Clock: m.clock,
+		}), openrouter.Serves)
+	}
+	return drv, nil
+}
+
+/*
+managedHosts builds the upstreams of the models only their maker serves,
+for each the install has a key for.
+*/
+func (m *LLMManager) managedHosts(hc *httpclient.Client) map[enums.AIProvider]contracts.LLM {
+	cfg := m.config.Managed
 	hosts := make(map[enums.AIProvider]contracts.LLM)
+	if cfg.Google.APIKey != "" {
+		hosts[enums.AIProviderGoogle] = google.New(google.Options{
+			BaseURL: cfg.Google.BaseURL, APIKey: cfg.Google.APIKey, HTTP: hc.StdClient(), Clock: m.clock,
+		})
+	}
+	if cfg.Meta.APIKey != "" {
+		hosts[enums.AIProviderMeta] = meta.New(meta.Options{
+			BaseURL: cfg.Meta.BaseURL, APIKey: cfg.Meta.APIKey, HTTP: hc.StdClient(), Clock: m.clock,
+		})
+	}
 	if cfg.SubQ.APIKey != "" {
 		hosts[enums.AIProviderSubQ] = subq.New(subq.Options{
 			BaseURL: cfg.SubQ.BaseURL, APIKey: cfg.SubQ.APIKey, HTTP: hc.StdClient(), Clock: m.clock,
@@ -160,18 +233,7 @@ func (m *LLMManager) managedDriver(hc *httpclient.Client) (contracts.LLM, error)
 		})
 	}
 
-	if len(families) == 0 && len(hosts) == 0 {
-		return nil, fmt.Errorf("managed provider not configured")
-	}
-
-	var offered []contracts.LLMModel
-	for _, e := range m.ManagedModels() {
-		offered = append(offered, contracts.LLMModel{
-			ID: e.ID, DisplayName: e.DisplayName, ContextTokens: e.ContextTokens,
-		})
-	}
-
-	return managed.New(families, offered).WithHosts(hosts), nil
+	return hosts
 }
 
 /*

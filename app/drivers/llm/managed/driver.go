@@ -31,6 +31,8 @@ Driver multiplexes calls to one upstream driver per family.
 type Driver struct {
 	families map[enums.AIModelFamily]contracts.LLM
 	hosts    map[enums.AIProvider]contracts.LLM
+	rest     contracts.LLM
+	serves   func(model string) bool
 	models   []contracts.LLMModel
 }
 
@@ -49,6 +51,15 @@ their own; such a model goes only to its host, never to its family's.
 */
 func (d *Driver) WithHosts(hosts map[enums.AIProvider]contracts.LLM) *Driver {
 	d.hosts = hosts
+	return d
+}
+
+/*
+WithRest adds the upstream asked for a model that has no key of its own,
+such as OpenRouter; serves says which models it has.
+*/
+func (d *Driver) WithRest(rest contracts.LLM, serves func(model string) bool) *Driver {
+	d.rest, d.serves = rest, serves
 	return d
 }
 
@@ -112,12 +123,15 @@ func (d *Driver) Capabilities(model string) contracts.LLMCapabilities {
 
 /*
 forModel picks the driver for the model's own host, or else for its
-family.
+family, or else the upstream that stands in for all of them.
 */
 func (d *Driver) forModel(model string) (contracts.LLM, error) {
 	if e := aimodels.Find(aimodels.Managed(), model); e != nil && e.Host != "" {
 		if drv, ok := d.hosts[e.Host]; ok {
 			return drv, nil
+		}
+		if d.stands(model) {
+			return d.rest, nil
 		}
 		return nil, &contracts.LLMError{
 			Kind: contracts.LLMErrorModelNotFound, ProviderCode: "host_not_configured",
@@ -129,8 +143,18 @@ func (d *Driver) forModel(model string) (contracts.LLM, error) {
 	if drv, ok := d.families[family]; ok {
 		return drv, nil
 	}
+	if d.stands(model) {
+		return d.rest, nil
+	}
 	return nil, &contracts.LLMError{
 		Kind: contracts.LLMErrorModelNotFound, ProviderCode: "family_not_configured",
 		Message: "the built-in provider has no upstream for " + model,
 	}
+}
+
+/*
+stands reports whether the stand-in upstream has the model.
+*/
+func (d *Driver) stands(model string) bool {
+	return d.rest != nil && d.serves(model)
 }

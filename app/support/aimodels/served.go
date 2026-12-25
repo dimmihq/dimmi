@@ -5,7 +5,8 @@
 |
 | Whether the install can answer a built-in model: a model with a host
 | of its own needs that host's key, any other needs its family's
-| upstream.
+| upstream. An OpenRouter key stands in for either when OpenRouter has
+| the model.
 |
 */
 
@@ -22,6 +23,9 @@ built-in model has an upstream to answer it.
 */
 func ServedBy(cfg config.AIManagedConfig) func(Entry) bool {
 	return func(e Entry) bool {
+		if cfg.OpenRouter.APIKey != "" && Find(OpenRouter(), e.ID) != nil {
+			return true
+		}
 		if e.Host != "" {
 			return hostKeyed(cfg, e.Host)
 		}
@@ -43,11 +47,9 @@ hostKeyed reports whether the install holds a key for a model's own
 host; a host it has no setting for serves nothing.
 */
 func hostKeyed(cfg config.AIManagedConfig, host enums.AIProvider) bool {
-	if host == enums.AIProviderSubQ {
-		return cfg.SubQ.APIKey != ""
+	held := map[enums.AIProvider]config.AIManagedUpstream{
+		enums.AIProviderSubQ: cfg.SubQ, enums.AIProviderThinkingMachines: cfg.ThinkingMachines,
+		enums.AIProviderGoogle: cfg.Google, enums.AIProviderMeta: cfg.Meta,
 	}
-	if host == enums.AIProviderThinkingMachines {
-		return cfg.ThinkingMachines.APIKey != ""
-	}
-	return false
+	return held[host].APIKey != ""
 }
