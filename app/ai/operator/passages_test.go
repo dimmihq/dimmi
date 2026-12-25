@@ -25,3 +25,23 @@ func TestPassagesKeepTablesWhole(t *testing.T) {
 	_, _, err = applyPassages(body, []passageEdit{{Find: "| **Never** | Nothing |", Replace: ""}})
 	require.NoError(t, err)
 }
+
+/*
+TestPassagesWriteAnEmptyArticle is that an article without a text takes
+its first one, whatever the edits ask to find.
+*/
+func TestPassagesWriteAnEmptyArticle(t *testing.T) {
+	t.Parallel()
+
+	op := Operation{}
+	left := startText(&op, " \n", []passageEdit{
+		{Replace: "Open **Share**.\n"}, {Find: "x", Replace: "Click **Copy**."},
+	})
+	require.Empty(t, left)
+	require.Equal(t, "Open **Share**.\n\nClick **Copy**.", *op.Body)
+
+	op = Operation{}
+	left = startText(&op, "Text.", []passageEdit{{Replace: "More."}})
+	require.Nil(t, op.Body)
+	require.ErrorContains(t, editBody(&op, "Text.", left), "nothing to find")
+}

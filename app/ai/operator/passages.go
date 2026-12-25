@@ -108,6 +108,44 @@ func applyPassages(body string, edits []passageEdit) (string, []string, error) {
 }
 
 /*
+noText is what the model reads in place of an article without a text.
+*/
+const noText = "(This article has no text yet. To write it, suggest an edit of this article with one entry in " +
+	"edits: find empty, and the whole text in replace. Do not suggest a new article for it.)"
+
+/*
+articleText is an article's text as the model reads it.
+*/
+func articleText(body string) string {
+	if strings.TrimSpace(body) == "" {
+		return noText
+	}
+	return truncate(body, 20000)
+}
+
+/*
+startText writes the first text of an article that has none, where there
+is nothing to find, and returns the edits still to make.
+*/
+func startText(op *Operation, current string, edits []passageEdit) []passageEdit {
+	if op.Body != nil || strings.TrimSpace(current) != "" {
+		return edits
+	}
+	var parts []string
+	for _, e := range edits {
+		if text := strings.TrimSpace(e.Replace); text != "" {
+			parts = append(parts, text)
+		}
+	}
+	if len(parts) == 0 {
+		return edits
+	}
+	body := strings.Join(parts, "\n\n")
+	op.Body = &body
+	return nil
+}
+
+/*
 keepsTables refuses an article with more tables without rows than it had.
 */
 func keepsTables(body string, had int) error {

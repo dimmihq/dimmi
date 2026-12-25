@@ -92,7 +92,7 @@ func (r resolver) articleOp(ctx context.Context, in opInput) (Operation, error) 
 	if text, ok := r.s.suggested(a.ID); ok {
 		current = text
 	}
-	if err := editBody(&op, current, in.Edits); err != nil {
+	if err := editBody(&op, current, startText(&op, current, in.Edits)); err != nil {
 		return op, fmt.Errorf("article %q: %w", a.Title, err)
 	}
 	if op.Body != nil {

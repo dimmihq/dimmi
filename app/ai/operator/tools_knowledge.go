@@ -254,7 +254,7 @@ func (e *Engine) getArticle(ctx context.Context, s *session, args json.RawMessag
 	}
 	text := fmt.Sprintf("Article %s (id %s)\nStatus: %s%s\nVisibility: %s\n%sDescription: %s\n\n%s",
 		a.Title, models.PublicID(models.PrefixArticle, a.ID), a.Status, pendingMark(a), a.Visibility,
-		e.articleLinks(ctx, s, a), deref(a.Description), truncate(a.BodyMarkdown, 20000))
+		e.articleLinks(ctx, s, a), deref(a.Description), articleText(a.BodyMarkdown))
 	return result{text: text, step: Step{Tool: "get_article_by_id", Summary: "Read the article " + a.Title}}, nil
 }
 

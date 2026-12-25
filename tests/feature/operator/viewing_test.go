@@ -31,6 +31,31 @@ Operator is told is open, and where a change it makes for them lands.
 func TestOperatorViewing(t *testing.T) {
 	t.Parallel()
 
+	t.Run("writes the first text of an open article that is still empty", func(t *testing.T) {
+		t.Parallel()
+		k := newDesk(t)
+		hc := k.d.Owner.GetJSON("/api/v1/help-centers").AssertOK().String("data.0.id")
+		article := k.d.Owner.PostJSON("/api/v1/help-centers/"+hc+"/articles", testkit.JSON{"title": "Share a board"}).
+			AssertCreated().String("data.id")
+		k.llm.Script(
+			tools(call("propose_article_edits", map[string]any{"fixes": []map[string]any{{
+				"article_id": article, "suggestion_title": "Write the guide", "reason": "It was empty.",
+				"edits": []map[string]any{{"find": "", "replace": "Open the board and click **Share**."}},
+			}}})),
+			reply("Written."),
+		)
+
+		asked := k.askViewing(k.thread(""), "Write a guide to sharing a board", article, "").AssertOK()
+
+		id := asked.String("data.changesets.0.id")
+		sent := k.llm.Sent()[0].Messages
+		parts := sent[len(sent)-1].Parts
+		assert.Contains(t, parts[len(parts)-2].Text, "This article has no text yet.")
+		k.d.Owner.PostJSON("/api/v1/operator/changesets/"+id+"/applications", testkit.JSON{}).AssertOK()
+		k.d.Owner.GetJSON("/api/v1/articles/"+article).AssertOK().
+			AssertJSONPath("data.body_markdown", "Open the board and click **Share**.")
+	})
+
 	t.Run("tells the model what is open and adds its change to the open suggestion in place", func(t *testing.T) {
 		t.Parallel()
 		k := newDesk(t)
