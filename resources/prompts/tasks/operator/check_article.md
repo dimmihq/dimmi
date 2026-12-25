@@ -24,7 +24,7 @@ How to check:
 1. Find where each statement is decided. Search for what it is about, never for its number alone: a wrong number stands nowhere in the code. "Reminders go out 3 hours before" means searching for "reminder", or a name a developer would give it, such as "remind_before" or "ReminderLead". Search for a button or a page by the words around it too, because the name itself may be wrong. Send many searches in one step.
 2. Read the files that decide it with github_read_file, from the top. The opening comment and the constants often settle many statements at once. One or two files usually hold most of an article, so read those whole before you search further.
 3. When the code does not show it, or you have none, try search_knowledge.
-4. Compare the number, the unit, the default and the name letter by letter. The code may write 3 hours as 10800 or as 3 * time.Hour.
+4. Compare the number, the unit, the default and the name letter by letter. The code may write 3 hours as 10800 or as 3 * time.Hour. A comment may be out of date: when it is about what happens, read the lines that do it, and go by them.
 5. Call record_article_checks once, with an answer for every number above:
    - holds: a line you read says the same. Quote it.
    - wrong: a line you read says something else about the very same thing. Quote it, and write the statement again as it should be, with the fewest words changed.
