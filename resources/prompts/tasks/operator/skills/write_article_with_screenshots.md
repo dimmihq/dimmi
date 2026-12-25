@@ -54,8 +54,9 @@ How to write it:
 - Say what a choice does when the screen shows several and the difference is not plain, such as
   who can edit with which permission. Skip what the label already says.
 - Put a picture on a line of its own, right after the step it shows. Copy its line as
-  take_screenshots returned it. Leave out one that was not taken, and write the step so that it
-  works without it.
+  take_screenshots returned it. Leave out one that was not taken, or that shows something else
+  than its step says, such as an older record where the new one should be. Write the step so
+  that it works without it.
 - In a numbered list, indent the picture's line by three spaces so the numbering goes on. The
   line has no number or dash of its own:
 
