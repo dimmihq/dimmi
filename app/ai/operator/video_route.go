@@ -57,7 +57,7 @@ func (r *rehearsal) lookOver(steps []products.Step, shows []shownAt) error {
 		return nil
 	}
 
-	wrong := lacking(steps, shows)
+	wrong := lacking(steps, shows, len(sentences(r.row.Request)))
 	if len(wrong) == 0 {
 		return nil
 	}
@@ -70,13 +70,19 @@ func (r *rehearsal) lookOver(steps []products.Step, shows []shownAt) error {
 }
 
 /*
-lacking is what a tour's route falls short of.
+lacking is what a tour's route falls short of. Each sentence of a request
+asks for something, so a shorter list left one of them out.
 */
-func lacking(steps []products.Step, shows []shownAt) []string {
+func lacking(steps []products.Step, shows []shownAt, asked int) []string {
 	var wrong []string
 
 	if len(shows) == 0 {
 		wrong = append(wrong, "list in shows each thing the video must show, with the step that brings it up")
+	}
+
+	if n := len(shows); n > 0 && n < asked {
+		wrong = append(wrong, fmt.Sprintf("shows lists %d of what the video must show, and that has %d sentences: go "+
+			"through them one by one, and do what each asks for", n, asked))
 	}
 
 	for _, s := range shows {
