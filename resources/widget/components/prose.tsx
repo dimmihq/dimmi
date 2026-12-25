@@ -12,6 +12,7 @@
  * changeable by picking the other face.
  */
 import type { Block as Content, Token } from "../content";
+import { thread } from "../lib/threads";
 import type { Options } from "../options";
 import { ChevronRightIcon, ExternalIcon, ImageIcon, SparkleIcon, VideoIcon } from "./icons";
 
@@ -38,33 +39,6 @@ function OpensElsewhere({ url, title }: { url: string; title: string }) {
       </span>
       <ExternalIcon />
     </a>
-  );
-}
-
-/*
- * Film plays a video dimmi made. The page around the messenger may not
- * allow media from the help center: showFilmLinks then puts the link
- * after it in its place.
- */
-function Film({ url, title }: { url: string; title: string }) {
-  return (
-    <>
-      <video
-        className="film"
-        src={url}
-        poster={url.replace(/mp4$/, "jpg")}
-        aria-label={title}
-        crossOrigin="anonymous"
-        controls
-        playsInline
-        preload="none"
-      >
-        <track kind="captions" src={url.replace(/mp4$/, "vtt")} label="CC" />
-      </video>
-      <div hidden>
-        <OpensElsewhere url={url} title={title} />
-      </div>
-    </>
   );
 }
 
@@ -100,10 +74,11 @@ function Block({ block }: { block: Content }) {
       );
     case "embed": {
       const url = webLink(block.url);
-      if (url && /\/help-videos\/[\w-]+\.mp4$/.test(url)) {
-        return <Film url={url} title={text} />;
+      if (!url) {
+        return <p>{text}</p>;
       }
-      return url ? <OpensElsewhere url={url} title={text} /> : <p>{text}</p>;
+      const link = <OpensElsewhere url={url} title={text} />;
+      return thread()?.Film({ url, title: text, link }) ?? link;
     }
     case "button": {
       const url = webLink(block.url);

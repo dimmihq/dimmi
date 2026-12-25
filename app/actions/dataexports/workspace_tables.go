@@ -153,6 +153,7 @@ func conversationTables() []ArchiveTable {
 			Key: []string{"conversation_id"},
 		},
 		{Name: "conversation_ratings", About: "Satisfaction ratings.", Key: byID()},
+		{Name: "voice_calls", About: "Voice calls from the messenger. What was said is in messages.", Key: byID()},
 		{Name: "conversation_events", About: "Assignments, closes and reopens of conversations.", Key: byID()},
 		{
 			Name: "conversation_sla_policies", About: "The SLA policy each conversation follows.",

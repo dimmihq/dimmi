@@ -98,5 +98,22 @@
   "verify_sent": "{email} に送信した6桁のコードを入力してください",
   "verify_submit": "確認する",
   "welcome_message": "",
-  "more_sources": "他{count}件"
+  "more_sources": "他{count}件",
+  "call_title": "通話で相談",
+  "call_body": "ブラウザから無料で通話できます",
+  "call_start": "通話を始める",
+  "call_connecting": "接続中…",
+  "call_listening": "聞いています",
+  "call_ringing": "担当者を探しています…",
+  "call_on_line": "通話中",
+  "call_notice_ai": "AIエージェントが応対します。通話の内容はこのチャットに記録されます。",
+  "call_notice": "通話の内容はこのチャットに記録されます。",
+  "call_mute": "ミュート",
+  "call_unmute": "ミュート解除",
+  "call_end": "通話を終了",
+  "call_ended": "通話が終了しました",
+  "call_unanswered": "ただいま応答できる担当者がいません。このままチャットでご相談ください。",
+  "call_blocked": "ブラウザでマイクを許可してから、もう一度お試しください。",
+  "call_busy": "ただいま回線が混み合っています。数分後にもう一度お試しください。",
+  "call_lost": "通話が切れました。このままチャットでご相談ください。"
 }

@@ -241,6 +241,7 @@ func schemaTextsFromConfigCompany() map[string]map[string]string {
 			"allow_anonymous": "True when visitors who are not signed in may use the messenger. Always " +
 				"false when identity_mode is required.",
 			"attachments": "True when visitors may attach files to messages.",
+			"calls":       "True when visitors may start a voice call with the AI agent.",
 			"collect_email": "When the messenger asks a visitor for their email: never, offline (only " +
 				"when the team is away) or always.",
 			"help_tab":      "True when the help tab is on and the messenger has a help center to show.",

@@ -77,6 +77,22 @@ Prefix every variable below with `DIMMI_AI__`. See [Add AI provider keys](/self-
 | `TRACES_RETENTION_DAYS` | `30` | Days to retain stored trace payloads. |
 | `RUNS_RETENTION_DAYS` | `400` | Days to retain agent run metadata (`0` keeps forever). |
 
+## Voice calls
+
+Prefix every variable below with `DIMMI_AI__CALLS__`. See [Voice calls](/self-hosting/ai-providers/#voice-calls) for a working setup.
+
+| Variable | Default | Description |
+| --- | --- | --- |
+| `PROVIDER` | Empty | `gemini` or `openai` to use only that one. Empty uses Gemini when there is a Google key, then OpenAI. |
+| `GEMINI__MODEL`, `OPENAI__MODEL` | Built in | Voice model to use in place of the usual one. |
+| `RELAY__CLOUDFLARE_KEY_ID` | Empty | Cloudflare TURN key ID. |
+| `RELAY__CLOUDFLARE_API_TOKEN` | Empty | Token of that TURN key. |
+| `RELAY__URLS` | Empty | Addresses of your own TURN server, separated by commas. |
+| `RELAY__SECRET` | Empty | Shared secret of your own TURN server. |
+| `MAX_LENGTH` | `15m` | Longest a call may last. |
+| `RING_FOR` | `30s` | How long a call rings your team. |
+| `MAX_AT_ONCE` | `20` | Calls going on at once in a workspace. |
+
 ## Limits
 
 | Variable | Default | Description |

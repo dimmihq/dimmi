@@ -54,4 +54,6 @@ The moment a handover triggers, dimmi runs five steps in order:
 4. **Briefs your team:** the agent leaves an internal note with a summary, and dimmi notifies teammates.
 5. **Steps back:** the agent stops replying in that conversation.
 
+On a [voice call](/channels/voice-calls/), dimmi rings the teammates who are online before the visitor goes back to the chat.
+
 A handover also fires any workflow with the **dimmi hands over** [trigger](/workflows/triggers-and-steps/) and sends the `ai.handoff_requested` [webhook event](/developers/webhooks/events/).

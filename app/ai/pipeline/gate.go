@@ -151,13 +151,18 @@ func scheduleGate(e *env) string {
 /*
 availability is what the answer prompt is told about handing off:
 available, later when the team is offline, or unavailable when the
-agent is set to say it does not know without offering a person.
+agent is set to say it does not know without offering a person. A call
+rings whoever is online whatever the office hours, so there the team is
+available until nobody picks up.
 */
 func (e *env) availability() string {
 	switch e.Agent.UnknownBehavior {
 	case "offer_handoff", "handoff":
 	default:
 		return "unavailable"
+	}
+	if e.Spoken {
+		return "available"
 	}
 	if e.Facts.onlineMembers == 0 {
 		return "later"

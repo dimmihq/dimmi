@@ -65,7 +65,7 @@ func schemaTextsFromBillingUsage() map[string]map[string]string {
 				"allowance is negative.",
 			"description": "What the line is for, such as AI conversations, 101–500.",
 			"kind": "What the line counts: conversations_ai, conversations_human, free_conversations, credits, " +
-				"free_credits, videos, email or carried.",
+				"free_credits, videos, email, voice_calls or carried.",
 			"quantity": "How many units the line prices.",
 			"rate":     "The price of one unit, written for a reader, such as $0.15 or ₦100.",
 		},

@@ -70,7 +70,8 @@ type OnlineChecker interface {
 /*
 MessageInput is a visitor's message: the session it comes from, the
 id the browser gave it, its text and uploads, and the page it was sent on.
-Conversation names the conversation it continues; nil starts one.
+Conversation names the conversation it continues; nil starts one. Spoken
+says it was said on a call.
 */
 type MessageInput struct {
 	Auth          Authenticated
@@ -83,6 +84,7 @@ type MessageInput struct {
 	Browser       string
 	OS            string
 	Choice        string
+	Spoken        bool
 }
 
 /*
@@ -158,7 +160,7 @@ func (a *PostWidgetMessage) find(
 
 	err := a.DB.Transaction(ctx, func(ctx context.Context, tx *database.Tx) error {
 		var err error
-		out, err = models.New(tx).FindWidgetConversation(ctx, scopeOf(auth, id))
+		out, err = models.New(tx).FindWidgetConversation(ctx, ScopeOf(auth, id))
 
 		return err
 	})
@@ -235,6 +237,10 @@ func (a *PostWidgetMessage) inbound(
 
 	if in.Choice != "" {
 		msg.Metadata["answer"] = map[string]any{"path_id": in.Choice}
+	}
+
+	if in.Spoken {
+		msg.Metadata["spoken"] = true
 	}
 
 	if s.BotScore >= botBlockScore {
@@ -407,10 +413,10 @@ func messageField(field, message string) error {
 }
 
 /*
-scopeOf returns the lookup of one of the session's conversations on its
+ScopeOf returns the lookup of one of the session's conversations on its
 widget.
 */
-func scopeOf(auth Authenticated, id ids.UUID) models.FindWidgetConversationParams {
+func ScopeOf(auth Authenticated, id ids.UUID) models.FindWidgetConversationParams {
 	return models.FindWidgetConversationParams{
 		WorkspaceID: auth.Session.WorkspaceID, ID: id, ContactID: auth.Session.ContactID,
 		WidgetID: models.PublicID(models.PrefixWidget, auth.Resolved.Widget.ID), InboxID: auth.Resolved.InboxID,

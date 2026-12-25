@@ -295,6 +295,23 @@ export function ratedText(event: TimelineEvent): string | null {
 }
 
 /*
+ * callText says a teammate picked up a voice call, or how one ended; null
+ * for any other event.
+ */
+export function callText(event: TimelineEvent): string | null {
+  if (event.name === "call.answered") {
+    return `${event.actor.name || "A teammate"} picked up the call`;
+  }
+  if (event.name !== "call.ended") {
+    return null;
+  }
+  const seconds = event.duration_seconds ?? 0;
+  const ran = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
+
+  return event.reason === "unanswered" ? `Call ended after ${ran}. Nobody picked up` : `Call ended after ${ran}`;
+}
+
+/*
  * mergedText says which conversation a merge folded into this one, or
  * null for any other event.
  */
@@ -344,7 +361,8 @@ function eventEntry(message: Message, event: TimelineEvent): ThreadEntry {
     id: message.id,
     at,
     iso: message.created_at,
-    text: closed ?? callEventText(event) ?? mergedText(event) ?? ratedText(event) ?? eventText(event),
+    text:
+      closed ?? callEventText(event) ?? callText(event) ?? mergedText(event) ?? ratedText(event) ?? eventText(event),
   };
 }
 

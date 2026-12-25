@@ -89,6 +89,7 @@ const (
 	PrefixConversationRating Prefix = "crt"
 	PrefixImport             Prefix = "imp"
 	PrefixMigration          Prefix = "mig"
+	PrefixVoiceCall          Prefix = "call"
 )
 
 /*
@@ -369,6 +370,7 @@ func platformPublicIDs() []PublicIDEntry {
 		{"impm", "import_mappings"},
 		{"impf", "import_files"},
 		{PrefixMigration, "migrations"},
+		{PrefixVoiceCall, "voice_calls"},
 		{"migr", "migration_records"},
 		{PrefixIntegrationInstallation, "integration_installations"},
 		{PrefixIntegrationMemberGrant, "integration_member_grants"},

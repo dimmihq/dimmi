@@ -76,6 +76,7 @@ Omit `since` on your first `/updates` call. Each response gives you `meta.cursor
 | `POST /conversations/{conversation}/typing-indicators` | Sends a customer typing indicator. |
 | `GET`, `PATCH /conversations/{conversation}/action-calls/{call}` | Reads or resolves a pending [action](/ai/actions/) confirmation (`status`: `confirmed` or `canceled`). |
 | `GET`, `PATCH /conversations/{conversation}/rating` | Reads or submits a conversation rating (`score` 1 to 5, optional `comment`). |
+| `POST /calls` | Starts a [voice call](#voice-calls), in `conversation_id` when you send one. |
 | `POST /attachments` | Requests a presigned upload (`filename`, `content_type`, `size_bytes`), then upload bytes to `data.upload.url`. |
 | `PATCH /attachments/{attachment}` | Finalizes an upload with `status: "uploaded"` so messages can reference it in `attachment_ids`. |
 | `GET /ticket-types`, `GET /tickets`, `GET /tickets/{ticket}` | Lists ticket types and the customer's tickets. |
@@ -87,6 +88,28 @@ Omit `since` on your first `/updates` call. Each response gives you `meta.cursor
 | `POST /pings` | Records the customer's current page. |
 | `POST /realtime-tokens` | Issues a realtime stream token to receive updates without polling. |
 | `GET /updates` | Fetches up to 100 changes since a cursor. |
+
+## Voice calls
+
+`POST /calls` returns `data.url`, `data.protocol`, and a `data.token` that opens one WebSocket. Offer the protocol and the token as subprotocols:
+
+```js
+const socket = new WebSocket(call.url, [call.protocol, call.token]);
+socket.binaryType = "arraybuffer";
+```
+
+Binary frames carry sound both ways: 16-bit little-endian PCM, mono, 24 kHz. Text frames are JSON:
+
+| `type` | Sent by | Meaning |
+| --- | --- | --- |
+| `state` | dimmi | `state` is `agent`, `ringing`, `teammate`, or `ended`, with a `reason` when it ended. |
+| `interrupted` | dimmi | The visitor spoke over the agent. Drop any sound you have not played yet. |
+| `conversation` | dimmi | `conversation_id` of the conversation the call is written in. |
+| `closing` | dimmi | The last words are on their way. Play them, then hang up. |
+| `signal` | Both | WebRTC offer, answer, or candidate in `data`, once a teammate picks up. |
+| `hangup` | You | Ends the call. |
+
+When `state` becomes `teammate`, sound moves to a WebRTC connection through the relay in `ice_servers`. A workspace that does not offer calls returns `503` with `calls_unavailable`. Too many calls at once returns `429` with `calls_busy`.
 
 ## Errors, CORS, and rate limits
 

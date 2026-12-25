@@ -106,6 +106,7 @@ func (a *PreviewWidgetConfig) Handle(ctx context.Context, in PreviewWidgetConfig
 withParams returns the widget as the saved values would leave it.
 */
 func withParams(w models.WidgetSetting, p models.SaveWidgetSettingsParams) models.WidgetSetting {
+	w.CallsEnabled, w.CallsVoice = p.CallsEnabled, p.CallsVoice
 	w.Name, w.Enabled, w.Appearance, w.Texts, w.Locale = p.Name, p.Enabled, p.Appearance, p.Texts, p.Locale
 	w.ReplyTime, w.ShowTeamAvatars, w.ShowAvailability = p.ReplyTime, p.ShowTeamAvatars, p.ShowAvailability
 	w.AllowedOrigins, w.AllowAnonymous, w.CollectEmail = p.AllowedOrigins, p.AllowAnonymous, p.CollectEmail

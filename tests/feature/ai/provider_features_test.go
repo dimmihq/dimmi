@@ -39,6 +39,8 @@ func stubProviders(d tests.Desk) {
 		`{"data":[{"id":"openai/gpt-6-luna"},{"id":"google/gemini-3.8-flash"}]}`))
 	f.Stub("GET https://api.meta.ai/v1/models*", jsonReply(fhttp.StatusOK,
 		`{"object":"list","data":[{"id":"muse-ember-1.1","object":"model"},{"id":"muse-video-2.0","object":"model"}]}`))
+	f.Stub("GET https://api.openai.com/v1/models*", jsonReply(fhttp.StatusOK,
+		`{"object":"list","data":[{"id":"gpt-6-luna","object":"model"}]}`))
 	f.Stub(fishBalance, jsonReply(fhttp.StatusOK, `{"credit":"10"}`))
 }
 
@@ -85,7 +87,7 @@ func coverageOf(t *testing.T, d tests.Desk) map[string]string {
 func TestProviderFeatures(t *testing.T) {
 	t.Parallel()
 
-	t.Run("one openrouter key turns on everything the install does", func(t *testing.T) {
+	t.Run("one openrouter key turns on everything but live calls", func(t *testing.T) {
 		t.Parallel()
 		d := tests.NewDesk(t)
 		stubProviders(d)
@@ -99,9 +101,16 @@ func TestProviderFeatures(t *testing.T) {
 		got := coverageOf(t, d)
 		assert.Len(t, got, len(enums.AIFeatures()))
 		for feature, key := range got {
+			if feature == string(enums.AIFeatureCalls) {
+				assert.Equal(t, "off", key)
+				continue
+			}
 			assert.Equal(t, id, key, feature)
 		}
 		for _, feature := range enums.AIFeatures()[2:] {
+			if feature == enums.AIFeatureCalls {
+				continue
+			}
 			access, err := d.TC.App.AIKeys.For(t.Context(), d.TC.Workspace.Workspace.ID, feature)
 			require.NoError(t, err)
 			assert.Equal(t, enums.AIProviderOpenRouter, access.Provider)
@@ -231,7 +240,7 @@ func TestInstallOnOneKey(t *testing.T) {
 		d := tests.NewDesk(t, tests.WithEnv(routerKeyEnv))
 
 		got := coverageOf(t, d)
-		assert.Equal(t, map[string]string{"answers": "built in", "search": "built in"}, got)
+		assert.Equal(t, map[string]string{"answers": "built in", "search": "built in", "calls": "off"}, got)
 		assert.Equal(t, "dimmi:voyage-4-lite@1024", d.TC.App.Embeddings.BuiltinModelKey())
 
 		text, hosts, err := askBuiltInModel(t, "gpt-6-luna", func(f *httpclienttest.Fake) {

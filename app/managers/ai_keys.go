@@ -7,7 +7,7 @@
 | here which key to use: pictures, voices, music, video clips and live
 | calls. The workspace's own keys come first, then the ones the install
 | holds, and within each the maker of the model before OpenRouter. So a
-| workspace with one OpenRouter key has every feature, one with a Muse
+| workspace with one OpenRouter key has every feature but live calls, one with a Muse
 | key has what Muse does, and dimmi's own cloud runs on direct keys.
 |
 | A feature declares itself with Offer when it starts, so the settings
