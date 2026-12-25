@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import { hearCalls, leaveCalls } from "@/features/calls/desk";
 import { meQuery } from "@/lib/api/auth";
 import { callerQuery } from "@/lib/api/workspace";
+import { useIncomingLink } from "@/lib/incoming-link";
 import { usePush } from "@/lib/push/push";
 import { apply, catchUp, type Envelope, useChannel } from "@/lib/realtime";
 import { chooseWorkspace } from "@/lib/session";
@@ -31,6 +32,7 @@ export function WorkspaceUpdates({ workspace }: { workspace: string }) {
   );
   useEffect(() => () => leaveCalls(workspace), [workspace]);
   usePush();
+  useIncomingLink();
   useChannel(caller?.conversation_access === "all" ? `workspace_conversations:${workspace}` : null, on, missed);
 
   useEffect(() => {

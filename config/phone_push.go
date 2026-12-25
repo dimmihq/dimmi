@@ -46,8 +46,11 @@ func (c ApplePushConfig) Configured() bool { return c.Key != "" && c.KeyID != ""
 
 /*
 GoogleCloudPushConfig signs in to Firebase Cloud Messaging with a service
-account's JSON key.
+account's JSON key. AppID and Certificates, the SHA-256 fingerprints it is
+signed with, name the Android app that may open links to this server.
 */
 type GoogleCloudPushConfig struct {
-	ServiceAccount string `koanf:"service_account" secret:"true"`
+	ServiceAccount string   `koanf:"service_account" secret:"true"`
+	AppID          string   `default:"com.trydimmi.app" koanf:"app_id"`
+	Certificates   []string `koanf:"certificates"`
 }

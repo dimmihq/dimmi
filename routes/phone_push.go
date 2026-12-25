@@ -43,4 +43,8 @@ func PhonePush(a *app.App) {
 
 	a.Router.Handle(fhttp.MethodPost, phonepush.Path+"phones", "phone-push.phones.store", register)
 	a.Router.Handle(fhttp.MethodPost, phonepush.Path+"{address}", "phone-push.send", send)
+
+	links := &web.AppLinksController{Config: a.Config.PhonePush}
+	a.Router.Handle(fhttp.MethodGet, "/.well-known/apple-app-site-association", "app-links.apple", fhttp.HandlerFunc(links.Apple))
+	a.Router.Handle(fhttp.MethodGet, "/.well-known/assetlinks.json", "app-links.google", fhttp.HandlerFunc(links.Google))
 }

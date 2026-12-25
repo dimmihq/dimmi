@@ -11,6 +11,7 @@
     "ios": {
       "bundleIdentifier": "com.trydimmi.app",
       "supportsTablet": false,
+      "associatedDomains": ["applinks:trydimmi.com"],
       "entitlements": { "com.apple.security.application-groups": ["group.com.trydimmi.app"] },
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false,
@@ -22,6 +23,14 @@
     "android": {
       "package": "com.trydimmi.app",
       "allowBackup": false,
+      "intentFilters": [
+        {
+          "action": "VIEW",
+          "autoVerify": true,
+          "data": [{ "scheme": "https", "host": "trydimmi.com", "pathPrefix": "/d/" }],
+          "category": ["BROWSABLE", "DEFAULT"]
+        }
+      ],
       "blockedPermissions": ["android.permission.CAMERA"],
       "permissions": [
         "android.permission.ACCESS_NETWORK_STATE",

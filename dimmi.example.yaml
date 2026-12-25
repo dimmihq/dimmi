@@ -1197,6 +1197,9 @@ phone_push:
     team_id: ""  # DIMMI_PHONE_PUSH__APPLE__TEAM_ID
     app_id: com.trydimmi.app  # DIMMI_PHONE_PUSH__APPLE__APP_ID
   # GoogleCloudPushConfig signs in to Firebase Cloud Messaging with a service
-  # account's JSON key.
+  # account's JSON key. AppID and Certificates, the SHA-256 fingerprints it is
+  # signed with, name the Android app that may open links to this server.
   google:
     service_account: ""  # DIMMI_PHONE_PUSH__GOOGLE__SERVICE_ACCOUNT (secret; or DIMMI_PHONE_PUSH__GOOGLE__SERVICE_ACCOUNT_FILE naming a file)
+    app_id: com.trydimmi.app  # DIMMI_PHONE_PUSH__GOOGLE__APP_ID
+    certificates: []  # DIMMI_PHONE_PUSH__GOOGLE__CERTIFICATES
