@@ -89,6 +89,10 @@ type Look struct {
 	Presenter      string `json:"presenter,omitempty"`
 	PresenterPlace string `json:"presenter_place,omitempty"`
 	PresenterStyle string `json:"presenter_style,omitempty"`
+	CaptionFont    string `json:"caption_font,omitempty"`
+	CaptionSize    string `json:"caption_size,omitempty"`
+	CaptionColor   string `json:"caption_color,omitempty"`
+	CaptionBox     string `json:"caption_box,omitempty"`
 }
 
 /*
@@ -164,6 +168,10 @@ func (l Look) On(s Settings) (Settings, error) {
 		{&next.Music, l.Music},
 		{&next.PresenterPlace, l.PresenterPlace},
 		{&next.PresenterStyle, l.PresenterStyle},
+		{&next.CaptionFont, l.CaptionFont},
+		{&next.CaptionSize, l.CaptionSize},
+		{&next.CaptionColor, l.CaptionColor},
+		{&next.CaptionBox, l.CaptionBox},
 	} {
 		if f.from != "" {
 			*f.to = f.from

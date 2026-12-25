@@ -167,7 +167,7 @@ func (s *stage) render(ctx context.Context, take film.Take, in Script) (Result, 
 
 	r := &rendering{
 		run: s.run, scratch: s.scratch, program: s.programs.Film,
-		line:  film.Cut(take, in.Plan, in.Lines).With(reels),
+		line:  film.Cut(style, take, in.Plan, in.Lines).With(reels),
 		films: in.Plan.Films(),
 	}
 

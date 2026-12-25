@@ -9,6 +9,7 @@ import { request, requestBody, requestFile } from "./client";
 
 export type VideoBackdrop = "soft" | "sunset" | "night" | "paper" | "brand" | "none";
 export type VideoCaptions = "below" | "box" | "off";
+export type VideoCaptionSize = "small" | "medium" | "large";
 
 export interface VideoPronunciation {
   word: string;
@@ -33,6 +34,11 @@ export interface VideoSettings {
   presenter_place: string;
   /* How they appear, by the key of one of the options. */
   presenter_style: string;
+  caption_font: string;
+  caption_size: VideoCaptionSize;
+  /* The color of words on the video, and of the box behind them or none. */
+  caption_color: string;
+  caption_box: string;
 }
 
 export type VideoSettingsChange = Partial<Omit<VideoSettings, "object" | "music_name">>;
@@ -62,6 +68,8 @@ export interface VideoSettingsView {
     presenters: ReadyMadePresenter[];
     presenter_places: VideoChoice[];
     presenter_styles: VideoChoice[];
+    caption_fonts: VideoChoice[];
+    caption_sizes: VideoCaptionSize[];
   };
   /* Whether this install has a recorder and a voice to make videos with. */
   videos_available: boolean;
@@ -192,6 +200,10 @@ export interface VideoPreference {
   presenter: string;
   presenter_place: string;
   presenter_style: string;
+  caption_font: string;
+  caption_size: VideoCaptionSize | "";
+  caption_color: string;
+  caption_box: string;
 }
 
 export function videoPreferencesQuery(workspace: string) {

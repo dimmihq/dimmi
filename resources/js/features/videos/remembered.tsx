@@ -24,7 +24,7 @@ import {
   videoPreferencesQuery,
 } from "@/lib/api/videos";
 
-import { backdropNames, captionNames } from "./look";
+import { backdropNames, captionNames, captionSizeNames } from "./look";
 
 type Options = VideoSettingsView["options"];
 
@@ -39,13 +39,24 @@ const kindNames: Record<VideoPreference["kind"], string> = {
   teaser: "Teasers",
 };
 
+function named(from: { key: string; name: string }[], key: string): string {
+  return from.find((each) => each.key === key)?.name ?? key;
+}
+
+function captionLooks(kept: VideoPreference, options: Options): string[] {
+  return [
+    kept.caption_font && `Caption font: ${named(options.caption_fonts, kept.caption_font)}`,
+    kept.caption_size && `Caption size: ${captionSizeNames[kept.caption_size]}`,
+    kept.caption_color && `Caption text: ${kept.caption_color}`,
+    kept.caption_box && `Caption box: ${kept.caption_box}`,
+  ];
+}
+
 /*
  * looks says in words what a kind of video has different from the
  * settings, such as "Sunset background".
  */
 function looks(kept: VideoPreference, options: Options): string[] {
-  const named = (from: { key: string; name: string }[], key: string) =>
-    from.find((each) => each.key === key)?.name ?? key;
   const music = { none: "No music", [OWN_MUSIC]: "Your own music" }[kept.music] ?? named(options.tracks, kept.music);
 
   const nobody = kept.presenter === "none";
@@ -58,6 +69,7 @@ function looks(kept: VideoPreference, options: Options): string[] {
     kept.voice && `Voice: ${named(options.voices, kept.voice)}`,
     kept.language && `Language: ${named(options.languages, kept.language)}`,
     kept.captions && `Captions: ${captionNames[kept.captions]}`,
+    ...captionLooks(kept, options),
     kept.accent && `Theme color: ${kept.accent}`,
     kept.music && `Music: ${music}`,
   ].filter((each) => typeof each === "string" && each !== "");

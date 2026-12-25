@@ -1,10 +1,12 @@
 /*
  * How a finished video looks, for the preview in the settings. The
  * backdrops and the rules are the recorder's own
- * (app/integrations/film/style.go), so what is shown here is what a video
+ * (app/integrations/film/style.go and caption_page.go), so what is shown here is what a video
  * gets.
  */
-import type { VideoBackdrop, VideoCaptions } from "@/lib/api/videos";
+import type { CSSProperties } from "react";
+
+import type { VideoBackdrop, VideoCaptionSize, VideoCaptions } from "@/lib/api/videos";
 
 export const backdropNames: Record<VideoBackdrop, string> = {
   soft: "Soft",
@@ -16,6 +18,63 @@ export const backdropNames: Record<VideoBackdrop, string> = {
 };
 
 export const captionNames: Record<VideoCaptions, string> = { below: "Below", box: "On the video", off: "Off" };
+
+export const captionSizeNames: Record<VideoCaptionSize, string> = { small: "Small", medium: "Medium", large: "Large" };
+
+export const NO_CAPTION_BOX = "none";
+export const DEFAULT_CAPTION_BOX = "#0a0e18";
+
+const families: Record<string, string> = {
+  poppins: "Poppins",
+  montserrat: "Montserrat Variable",
+  nunito: "Nunito Variable",
+  lora: "Lora Variable",
+};
+
+/* The typeface of a caption font, in front of the dashboard's own. */
+export function fontFamily(font: string): string {
+  return [families[font] && `"${families[font]}"`, '"Inter Variable"', "sans-serif"].filter(Boolean).join(",");
+}
+
+export interface CaptionLook {
+  caption_font: string;
+  caption_size: VideoCaptionSize;
+  caption_color: string;
+  caption_box: string;
+}
+
+/* The size of the letters in percent of the video's width. */
+const letters: Record<VideoCaptionSize, number> = { small: 1.93, medium: 2.29, large: 2.71 };
+
+/*
+ * captionStyle is the CSS of a caption: on the background in a color that
+ * reads there, or over the product in the colors that were picked.
+ */
+export function captionStyle(look: Look, caption: CaptionLook): CSSProperties {
+  const size = letters[look.captions === "below" && caption.caption_size === "large" ? "medium" : caption.caption_size];
+  const words = { fontFamily: fontFamily(caption.caption_font), fontSize: `${size}cqw`, fontWeight: 600 };
+  if (look.captions === "below") {
+    return { ...words, color: look.light ? "#fff" : "#0f172a" };
+  }
+  if (caption.caption_box === NO_CAPTION_BOX) {
+    return {
+      ...words,
+      color: caption.caption_color,
+      fontWeight: 700,
+      letterSpacing: ".015em",
+      paintOrder: "stroke fill",
+      WebkitTextStroke: `${size / 7}cqw ${dark(caption.caption_color) ? "#fff" : "#0a0e18"}`,
+    };
+  }
+
+  return {
+    ...words,
+    color: caption.caption_color,
+    background: `${caption.caption_box}e6`,
+    borderRadius: ".83cqw",
+    padding: ".32em .75em",
+  };
+}
 
 const backgrounds: Record<Exclude<VideoBackdrop, "brand">, string> = {
   soft: "radial-gradient(90% 90% at 100% 0%,#dbe7ff 0%,transparent 70%),radial-gradient(90% 90% at 0% 100%,#ece4ff 0%,transparent 70%),#e6eefb",

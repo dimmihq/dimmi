@@ -207,7 +207,7 @@ func (t Timeline) breath(p Plan, lines []Line, in stretch, began float64) float6
 		latest := min(in.from+shotMost, t.stays(i), in.until-reelLeast)
 
 		for n, w := range lines[i].Words {
-			at := said + fitted(lines[i].Words, n, began-said)
+			at := said + filled(lines[i].Words, n, began-said)
 			if at < in.from+reelLeast || at > latest {
 				continue
 			}
@@ -235,11 +235,11 @@ func (s stretch) began(from float64) float64 {
 }
 
 /*
-fitted is where a cut comes before a word of a line: right before it, or
+filled is where a cut comes before a word of a line: right before it, or
 sooner in the pause when the footage that began at a moment has filled its
 last second there.
 */
-func fitted(words []Word, n int, began float64) float64 {
+func filled(words []Word, n int, began float64) float64 {
 	at := words[n].Start - 0.05
 	if n == 0 {
 		return at

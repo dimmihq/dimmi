@@ -11,7 +11,6 @@ import { Radio as AriaRadio } from "react-aria-components";
 import { Button } from "@/components/base/buttons/button";
 import { IconButton } from "@/components/base/buttons/icon-button";
 import { Radio, RadioGroup } from "@/components/base/radio/radio";
-import { SegmentedControl, SegmentedControlItem } from "@/components/base/segmented-control/segmented-control";
 import { Select, SelectItem } from "@/components/base/select/select";
 import { toast } from "@/components/base/toast/toast";
 import { Colour } from "@/features/settings/controls";
@@ -22,7 +21,6 @@ import {
   MAX_MUSIC_BYTES,
   OWN_MUSIC,
   type VideoBackdrop,
-  type VideoCaptions,
   type VideoChoice,
   type VideoSettings,
   type VideoSettingsView,
@@ -31,7 +29,8 @@ import {
 } from "@/lib/api/videos";
 import { cx } from "@/utils/cx";
 
-import { backdropNames, captionNames, lookOf } from "./look";
+import { CaptionLook } from "./caption-look";
+import { backdropNames, lookOf } from "./look";
 import { Notice, type Part } from "./parts";
 import { PresenterSection } from "./presenters";
 import { Pronunciations } from "./pronunciations";
@@ -203,6 +202,7 @@ function LookSection({ settings, options, disabled, onChange, round }: Part & { 
           captions={settings.captions}
           accent={settings.accent}
           caption={caption}
+          letters={settings}
           language={settings.language}
         />
         <Backdrops settings={settings} options={options} disabled={disabled} onChange={onChange} />
@@ -212,25 +212,7 @@ function LookSection({ settings, options, disabled, onChange, round }: Part & { 
           </p>
         ) : null}
         <div className="flex flex-col rounded-2xl bg-background-secondary-default ps-3">
-          <Row label="Captions" description="Readers can also turn on captions in the player.">
-            <SegmentedControl
-              aria-label="Captions"
-              isDisabled={disabled}
-              selectedKeys={[settings.captions]}
-              onSelectionChange={(keys) => {
-                const [captions] = [...keys];
-                if (captions) {
-                  onChange({ captions: captions as VideoCaptions });
-                }
-              }}
-            >
-              {options.captions.map((place) => (
-                <SegmentedControlItem key={place} id={place}>
-                  {captionNames[place]}
-                </SegmentedControlItem>
-              ))}
-            </SegmentedControl>
-          </Row>
+          <CaptionLook settings={settings} options={options} disabled={disabled} onChange={onChange} round={round} />
           <Row label="Theme color" description="Colors the highlights and the wall behind a presenter at a desk.">
             <Colour
               key={round}

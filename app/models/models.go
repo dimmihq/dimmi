@@ -3520,6 +3520,10 @@ type VideoSetting struct {
 	Presenter         string          `json:"presenter"`
 	PresenterPlace    string          `json:"presenter_place"`
 	PresenterStyle    string          `json:"presenter_style"`
+	CaptionFont       string          `json:"caption_font"`
+	CaptionSize       string          `json:"caption_size"`
+	CaptionColor      string          `json:"caption_color"`
+	CaptionBox        string          `json:"caption_box"`
 }
 
 type VoiceCall struct {

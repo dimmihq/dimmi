@@ -49,7 +49,7 @@ func (p Plan) Aimed(t Take) Plan {
 
 		out := slices.Clone(s.Highlights)
 		for i, h := range out {
-			out[i].Element = t.Screens[at].twin(h.Element, t.Acts[s.Index-1].Target)
+			out[i].Element = t.under(s).twin(h.Element, t.Acts[s.Index-1].Target)
 		}
 
 		return out
@@ -96,7 +96,7 @@ func (p Plan) Mended(t Take) Plan {
 		}
 
 		return slices.DeleteFunc(slices.Clone(s.Highlights), func(h Highlight) bool {
-			_, there := t.Screens[s.screen()].place(h.Element)
+			_, there := t.under(s).place(h.Element)
 
 			return !there || h.Phrase == "" || !strings.Contains(s.Narration, h.Phrase)
 		})

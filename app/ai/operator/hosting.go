@@ -130,7 +130,9 @@ func (e *Engine) host(ctx context.Context, s *session, script *recorder.Script, 
 	if !plan.Hosted() {
 		return false
 	}
-	line := film.Cut(on.take, plan, script.Lines)
+	style := script.Style
+	style.Staging = staging
+	line := film.Cut(style, on.take, plan, script.Lines)
 	reels := line.Reels(plan, script.Lines, staging, presenter.ReelMost)
 	seconds := 0.0
 	for _, r := range reels {

@@ -146,6 +146,17 @@ func (s Style) Beside() Style {
 }
 
 /*
+at is the style while the host has a place.
+*/
+func (s Style) at(host string) Style {
+	if host == HostBeside {
+		return s.Beside()
+	}
+
+	return s
+}
+
+/*
 spot is a place for the host: how close the picture of them is there, and
 how far down its middle, from 0 to 1.
 */
@@ -216,12 +227,7 @@ func (c *cutter) host(s Scene, l Line, lead, tail float64) {
 	c.out.shows = append(c.out.shows, showing{from: c.now, kind: s.Kind, slide: -1, clip: -1, host: HostFull})
 	c.out.Said = append(c.out.Said, said)
 
-	list := captions(s.Narration, l, said)
-	for i := range list {
-		list[i].Over = true
-	}
-
-	c.out.Captions = append(c.out.Captions, list...)
+	c.caption(captions(s.Narration, l, said), HostFull, true)
 	c.elsewhere(lead + l.Seconds + tail)
 }
 

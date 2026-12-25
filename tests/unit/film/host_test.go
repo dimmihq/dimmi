@@ -69,7 +69,7 @@ func TestADeskIsFilmedInShots(t *testing.T) {
 	t.Parallel()
 
 	p, lines := hosting(film.StagingDesk, longLine)
-	cutTo := film.Cut(take(0), p, lines)
+	cutTo := film.Cut(film.Style{}, take(0), p, lines)
 	reels := cutTo.Reels(p, lines, film.StagingDesk, 30)
 
 	require.Len(t, reels, 3)
@@ -121,7 +121,7 @@ func TestFootageIsBoughtForWhatIsSeen(t *testing.T) {
 	}
 
 	lines[0].Seconds += 0.5
-	cutTo := film.Cut(film.Take{}, p, lines)
+	cutTo := film.Cut(film.Style{}, film.Take{}, p, lines)
 
 	paid, seen := 0, 0.0
 	for _, r := range cutTo.Reels(p, lines, film.StagingDesk, 30) {
@@ -136,7 +136,7 @@ func TestAHostComesAndGoes(t *testing.T) {
 	t.Parallel()
 
 	p, lines := hosting(film.StagingDesk, longLine)
-	cutTo := film.Cut(take(0), p, lines)
+	cutTo := film.Cut(film.Style{}, take(0), p, lines)
 
 	var cues []film.Cue
 	for _, r := range cutTo.Reels(p, lines, film.StagingDesk, 30) {
@@ -182,7 +182,7 @@ func TestReelsChangeBetweenScenes(t *testing.T) {
 	}
 
 	p = p.Staged(film.StagingBeside, lines)
-	cutTo := film.Cut(film.Take{}, p, lines)
+	cutTo := film.Cut(film.Style{}, film.Take{}, p, lines)
 	reels := cutTo.Reels(p, lines, film.StagingBeside, 30)
 	require.Greater(t, len(reels), 1)
 
@@ -241,7 +241,7 @@ func TestAHostIsCutOutOfTheirWall(t *testing.T) {
 	require.NoError(t, err)
 
 	host := film.Scene{Kind: film.SceneHost, Host: film.HostFull, Narration: "Hello."}
-	line := film.Cut(film.Take{}, film.Plan{Scenes: []film.Scene{host}}, []film.Line{line("Hello.")})
+	line := film.Cut(film.Style{}, film.Take{}, film.Plan{Scenes: []film.Scene{host}}, []film.Line{line("Hello.")})
 	footage := film.Picture{Width: film.Width, Height: film.Height, Pix: make([]byte, film.Width*film.Height*3)}
 
 	/* The wall, a brown jacket from the middle on, and a column between them that is half of each. */

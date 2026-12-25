@@ -146,7 +146,7 @@ func (c *cutter) slide(s Scene, l Line, lead, tail float64) {
 
 	c.out.Said = append(c.out.Said, said)
 	c.elsewhere(lead + l.Seconds + tail)
-	c.out.Captions = append(c.out.Captions, captions(s.Narration, l, said)...)
+	c.caption(captions(s.Narration, l, said), s.Host, false)
 }
 
 /*
@@ -157,12 +157,7 @@ func (c *cutter) clip(s Scene, number int, l Line, tail float64) {
 	c.out.shows = append(c.out.shows, showing{from: c.now, kind: s.Kind, slide: -1, clip: number})
 	c.out.Said = append(c.out.Said, c.now)
 
-	list := captions(s.Narration, l, c.now)
-	for i := range list {
-		list[i].Over = true
-	}
-
-	c.out.Captions = append(c.out.Captions, list...)
+	c.caption(captions(s.Narration, l, c.now), "", true)
 	c.elsewhere(l.Seconds + tail)
 }
 
