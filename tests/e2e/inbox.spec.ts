@@ -219,6 +219,36 @@ it.describe("the inbox", () => {
     await expect(operator).toBeVisible();
   });
 
+  it("keeps what was typed to Operator while its chat was still loading", async ({ page }) => {
+    const id = await startConversation(page, emily);
+    let open!: () => void;
+    const opened = new Promise<void>((resolve) => {
+      open = resolve;
+    });
+    await page.route("**/api/v1/operator/threads", async (route) => {
+      await opened;
+      await route.continue();
+    });
+    await page.goto(`/d/inbox/unassigned/${id}`);
+    const operator = page.getByRole("region", { name: "Operator" });
+    const box = operator.getByRole("textbox", { name: "Ask Operator about this conversation" });
+
+    await box.fill("Which mail app?");
+    await box.press("Enter");
+    await expect(box).toHaveValue("Which mail app?");
+
+    const loaded = page.waitForResponse((response) => response.url().endsWith("/operator/threads"));
+    open();
+    await loaded;
+    await expect(operator.getByRole("button", { name: /Draft a reply/ })).toBeEnabled();
+    await expect(box).toHaveValue("Which mail app?");
+    await expect(box).toBeFocused();
+
+    await box.press("Enter");
+    await expect(box).toHaveValue("");
+    await expect(operator).toContainText("Which mail app?");
+  });
+
   it("toggles the details and remembers the choice", async ({ page }) => {
     const id = await startConversation(page, emily);
     await page.goto(`/d/inbox/unassigned/${id}`);

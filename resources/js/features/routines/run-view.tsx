@@ -48,7 +48,6 @@ function Thread({ workspace, run, label }: { workspace: string; run: RoutineRun;
 
   return (
     <OperatorChat
-      key={data?.id ?? "opening"}
       thread={data}
       chat={shown}
       wide
