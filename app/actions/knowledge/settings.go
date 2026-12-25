@@ -5,7 +5,8 @@
 |
 | Each workspace binds one embedding model. A new workspace starts
 | building the install's built-in embedder when there is one, else the
-| first OpenAI key it has, else it searches by keywords alone. A member
+| model of the first key it has that can search, else it searches by
+| keywords alone until it adds such a key. A member
 | may pick another model: it is checked with one tiny embedding, then
 | built in the background while searches stay on the old model, and
 | switched in only once it covers everything. Picking a model whose
@@ -30,16 +31,17 @@ import (
 	"github.com/dimmihq/dimmi/app/enums"
 	"github.com/dimmihq/dimmi/app/exceptions"
 	"github.com/dimmihq/dimmi/app/jobs"
+	"github.com/dimmihq/dimmi/app/managers"
 	"github.com/dimmihq/dimmi/app/models"
+	"github.com/dimmihq/dimmi/app/support/aikeys"
 )
 
 /*
-Defaults for a workspace's own OpenAI key.
+Defaults for a workspace's own key.
 */
 const (
-	defaultOpenAIModel = "text-embedding-3-small"
-	defaultDims        = 1024
-	validateTimeout    = 15 * time.Second
+	defaultDims     = 1024
+	validateTimeout = 15 * time.Second
 )
 
 /*
@@ -123,7 +125,8 @@ func (v *Vectors) ensure(ctx context.Context, tx *database.Tx, ws ids.UUID) (mod
 
 /*
 defaultBinding is the model a workspace starts with: the built-in
-embedder, else its first OpenAI key, else none.
+embedder, else the first of its keys that can search, the makers of the
+models before OpenRouter, else none.
 */
 func (v *Vectors) defaultBinding(ctx context.Context, q *models.Queries, ws ids.UUID) (string, *ids.UUID, error) {
 	if v.Embeddings.Builtin() {
@@ -133,13 +136,72 @@ func (v *Vectors) defaultBinding(ctx context.Context, q *models.Queries, ws ids.
 	if err != nil {
 		return "", nil, fmt.Errorf("list provider keys: %w", err)
 	}
-	for _, k := range keys {
-		if k.Provider == string(enums.AIProviderOpenAI) && k.Status != "invalid" {
-			key := ModelKey{Provider: k.Provider, Model: defaultOpenAIModel, Dims: defaultDims}
+	for _, k := range managers.KeysFor(keys, enums.AIFeatureSearch) {
+		if model := searchModel(k.Provider); model != "" {
+			key := ModelKey{Provider: k.Provider, Model: model, Dims: defaultDims}
 			return key.String(), &k.ID, nil
 		}
 	}
 	return "", nil, nil
+}
+
+/*
+searchModel is the embedding model a provider's key searches with unless
+a member names another, "" when they must.
+*/
+func searchModel(provider string) string {
+	return aikeys.ModelFor(enums.AIProvider(provider), enums.AIFeatureSearch)
+}
+
+/*
+Begin starts building the default model for a workspace that searches by
+keywords alone, as one does until it has a key that can search. A
+workspace with a model, or building one, is left as it is.
+*/
+func (v *Vectors) Begin(ctx context.Context, tx *database.Tx, ws ids.UUID) error {
+	s, err := v.ensure(ctx, tx, ws)
+	if err != nil || s.ActiveModelKey != nil || s.PendingModelKey != nil {
+		return err
+	}
+	q := models.New(tx)
+	model, keyID, err := v.defaultBinding(ctx, q, ws)
+	if err != nil || model == "" {
+		return err
+	}
+	if _, err := q.SetPendingEmbeddingModel(ctx, models.SetPendingEmbeddingModelParams{
+		PendingModelKey: &model, PendingKeyID: keyID, Now: v.Clock.Now(), WorkspaceID: ws,
+	}); err != nil {
+		return fmt.Errorf("start embedding model: %w", err)
+	}
+	args := jobs.ReembedWorkspaceKnowledgeArgs{WorkspaceID: ws, ModelKey: model}
+	if err := v.Queue.PushTx(ctx, tx, args); err != nil {
+		return fmt.Errorf("queue knowledge build: %w", err)
+	}
+	return nil
+}
+
+/*
+Leave takes a deleted key out of the workspace's search. Search moves to
+the next key that can do it, or to keywords alone when there is none. The
+key is deleted before this is called.
+*/
+func (v *Vectors) Leave(ctx context.Context, tx *database.Tx, ws, keyID ids.UUID) error {
+	q := models.New(tx)
+	s, found, err := settings(ctx, q, ws)
+	if err != nil || !found {
+		return err
+	}
+	if sameID(s.EmbeddingKeyID, keyID) {
+		err = q.ClearEmbeddingModel(ctx, models.ClearEmbeddingModelParams{Now: v.Clock.Now(), WorkspaceID: ws})
+	} else if sameID(s.PendingKeyID, keyID) {
+		err = q.ClearPendingEmbeddingModel(ctx, models.ClearPendingEmbeddingModelParams{
+			Now: v.Clock.Now(), WorkspaceID: ws,
+		})
+	}
+	if err != nil {
+		return fmt.Errorf("leave embedding key: %w", err)
+	}
+	return v.Begin(ctx, tx, ws)
 }
 
 /*
@@ -272,8 +334,8 @@ func (a *Settings) choice(ctx context.Context, ws ids.UUID, in SettingsInput) (b
 		return binding{}, errModelInvalid("This provider offers no embedding models.")
 	}
 	model := in.Model
-	if model == "" && key.Provider == string(enums.AIProviderOpenAI) {
-		model = defaultOpenAIModel
+	if model == "" {
+		model = searchModel(key.Provider)
 	}
 	if model == "" {
 		return binding{}, errModelInvalid("Name the embedding model this server runs.")

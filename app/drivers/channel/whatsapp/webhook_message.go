@@ -29,12 +29,15 @@ type Contact struct {
 }
 
 /*
-Message is one message a customer sent.
+Message is one message a customer sent, or in an echo one the business
+sent from the WhatsApp Business app, To and ToUserID then naming the
+customer.
 */
 type Message struct {
 	From        string          `json:"from"`
 	FromUserID  string          `json:"from_user_id"`
 	To          string          `json:"to"`
+	ToUserID    string          `json:"to_user_id"`
 	ID          string          `json:"id"`
 	Timestamp   string          `json:"timestamp"`
 	Type        string          `json:"type"`

@@ -11,7 +11,8 @@ it.describe("ai settings", () => {
   it("adds a provider through the modal and shows what is wrong", async ({ page }) => {
     await page.goto("/d/settings/ai-providers");
     await expect(page.getByRole("heading", { level: 1, name: "AI providers" })).toBeVisible();
-    await expect(page.getByText("Included with dimmi", { exact: false })).toBeVisible();
+    await expect(page.getByText("Included with dimmi · no key needed", { exact: false })).toBeVisible();
+    await expect(page.getByText(/^Your agents and Operator write replies · included with dimmi/)).toBeVisible();
 
     await page.getByRole("button", { name: "Add provider" }).click();
     const modal = page.getByRole("dialog", { name: "Add a provider" });
@@ -40,7 +41,7 @@ it.describe("ai settings", () => {
 
     await compatible.getByRole("button", { name: "Cancel" }).click();
     await expect(compatible).toBeHidden();
-    await expect(page.getByText("Included with dimmi", { exact: false })).toBeVisible();
+    await expect(page.getByText("Included with dimmi · no key needed", { exact: false })).toBeVisible();
   });
 
   it("answers with the built-in provider and the cheapest model without any setup", async ({ page }) => {

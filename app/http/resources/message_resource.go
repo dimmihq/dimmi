@@ -300,7 +300,7 @@ func author(m models.Message, contact models.Contact, member *conversations.Memb
 		return Author{Type: m.AuthorType, ID: new(models.PublicID(models.PrefixContact, contact.ID)), Name: name}
 	case string(enums.AuthorTypeMember):
 		if member == nil {
-			return Author{Type: m.AuthorType, Name: "Former teammate"}
+			return Author{Type: m.AuthorType, Name: memberAuthor(m)}
 		}
 
 		return Author{
@@ -313,15 +313,40 @@ func author(m models.Message, contact models.Contact, member *conversations.Memb
 }
 
 /*
+memberAuthor names a team reply with no teammate to show: the app the
+business answered from, such as the WhatsApp Business app, or a former
+teammate.
+*/
+func memberAuthor(m models.Message) string {
+	if name := authorName(m.Metadata); m.AuthorID == nil && name != "" {
+		return name
+	}
+
+	return "Former teammate"
+}
+
+/*
 systemAuthor names an entry dimmi wrote: the linked tool it wrote it
 for, such as a comment synced from Linear, or dimmi itself.
 */
 func systemAuthor(metadata json.RawMessage) string {
+	if name := authorName(metadata); name != "" {
+		return name
+	}
+
+	return "dimmi"
+}
+
+/*
+authorName reads the name an entry was written under, empty when it
+has none.
+*/
+func authorName(metadata json.RawMessage) string {
 	var read struct {
 		AuthorName string `json:"author_name"`
 	}
-	if json.Unmarshal(metadata, &read) != nil || read.AuthorName == "" {
-		return "dimmi"
+	if json.Unmarshal(metadata, &read) != nil {
+		return ""
 	}
 
 	return read.AuthorName

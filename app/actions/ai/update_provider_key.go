@@ -55,6 +55,9 @@ type UpdateProviderKey struct {
 	Clock clock.Clock
 	Keys  *encryption.Keys
 	LLM   *managers.LLMManager
+
+	// Search starts searching by meaning with the first key that can.
+	Search SearchIndex
 }
 
 /*
@@ -122,7 +125,7 @@ func (a *UpdateProviderKey) update(ctx context.Context, tx *database.Tx,
 	}
 
 	if rotated || moved {
-		key, err = keyValidator{llm: a.LLM, clock: a.Clock}.recordValidation(ctx, tx, key)
+		key, err = keyValidator{llm: a.LLM, clock: a.Clock, search: a.Search}.recordValidation(ctx, tx, key)
 		if err != nil {
 			return key, fmt.Errorf("update key status: %w", err)
 		}

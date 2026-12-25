@@ -160,41 +160,34 @@ func providers(cfg config.AIConfig) []ProviderDescriptor {
 			ID: enums.AIProviderDimmi, Name: managedKeyName,
 			AuthType: "managed", Available: managedConfigured(cfg),
 		},
-		{
-			ID: enums.AIProviderAnthropic, Name: "Anthropic",
-			AuthType: "api_key", KeyRequired: true, Available: true,
-			DocsURL: "https://console.anthropic.com/settings/keys",
-		},
-		{
-			ID: enums.AIProviderOpenAI, Name: "OpenAI",
-			AuthType: "api_key", KeyRequired: true, Available: true,
-			DocsURL: "https://platform.openai.com/api-keys",
-		},
+		byKey(enums.AIProviderAnthropic, "Anthropic", "https://console.anthropic.com/settings/keys"),
+		byKey(enums.AIProviderOpenAI, "OpenAI", "https://platform.openai.com/api-keys"),
+		byKey(enums.AIProviderOpenRouter, "OpenRouter", "https://openrouter.ai/settings/keys"),
+		byKey(enums.AIProviderGoogle, "Google Gemini", "https://aistudio.google.com/apikey"),
+		byKey(enums.AIProviderMeta, "Meta Muse", "https://dev.meta.ai/docs"),
+		byKey(enums.AIProviderFishAudio, "Fish Audio", "https://fish.audio/app/api-keys"),
 		{
 			ID: enums.AIProviderChatGPT, Name: "ChatGPT subscription",
 			AuthType: "oauth", Available: cfg.ChatGPT.Enabled,
 		},
-		{
-			ID: enums.AIProviderEngy, Name: "Engy (open weight)",
-			AuthType: "api_key", KeyRequired: true, Available: true, DocsURL: "https://engy.ai",
-		},
-		{
-			ID: enums.AIProviderBaseten, Name: "Baseten (open weight)",
-			AuthType: "api_key", KeyRequired: true, Available: true, DocsURL: "https://www.baseten.co",
-		},
-		{
-			ID: enums.AIProviderSubQ, Name: "SubQ",
-			AuthType: "api_key", KeyRequired: true, Available: true, DocsURL: "https://console.subq.ai/api-keys",
-		},
-		{
-			ID: enums.AIProviderThinkingMachines, Name: "Thinking Machines",
-			AuthType: "api_key", KeyRequired: true, Available: true,
-			DocsURL: "https://tinker.thinkingmachines.ai",
-		},
+		byKey(enums.AIProviderEngy, "Engy (open weight)", "https://engy.ai"),
+		byKey(enums.AIProviderBaseten, "Baseten (open weight)", "https://www.baseten.co"),
+		byKey(enums.AIProviderSubQ, "SubQ", "https://console.subq.ai/api-keys"),
+		byKey(enums.AIProviderThinkingMachines, "Thinking Machines", "https://tinker.thinkingmachines.ai"),
 		{
 			ID: enums.AIProviderOpenAICompatible, Name: "OpenAI-compatible",
 			AuthType: "api_key", Available: true,
 		},
+	}
+}
+
+/*
+byKey is a provider connected with its own API key, which every install
+can serve.
+*/
+func byKey(id enums.AIProvider, name, docs string) ProviderDescriptor {
+	return ProviderDescriptor{
+		ID: id, Name: name, AuthType: "api_key", KeyRequired: true, Available: true, DocsURL: docs,
 	}
 }
 
@@ -211,6 +204,19 @@ func catalog(cfg config.AIConfig) map[string][]CatalogEntry {
 	}
 	for _, e := range aimodels.ChatGPT() {
 		out[chatgpt] = append(out[chatgpt], catalogEntry(prices, enums.AIProviderChatGPT, e))
+	}
+	for _, own := range []struct {
+		provider enums.AIProvider
+		entries  []aimodels.Entry
+	}{
+		{enums.AIProviderOpenRouter, aimodels.OpenRouter()},
+		{enums.AIProviderGoogle, aimodels.Google()},
+		{enums.AIProviderMeta, aimodels.Meta()},
+	} {
+		name := string(own.provider)
+		for _, e := range own.entries {
+			out[name] = append(out[name], catalogEntry(prices, own.provider, e))
+		}
 	}
 	return out
 }
@@ -252,7 +258,7 @@ func answerUsable(agent models.AiAgent, keys []models.AiProviderKey) bool {
 		if key.Provider == string(enums.AIProviderDimmi) {
 			return true
 		}
-		return key.Status == "valid" && offers(key, *agent.AnswerModel)
+		return key.Status == "valid" && answers(key) && offers(key, *agent.AnswerModel)
 	}
 
 	return false

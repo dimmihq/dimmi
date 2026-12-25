@@ -75,8 +75,9 @@ func NewAIAgentSummary(s ai.AgentSummary) AIAgent {
 /*
 AIAgentView is everything Agent Studio reads in one call: the agent,
 the workspace's shared AI settings, the connections and providers, the
-model catalog, whether the working copy could go live and why not, and
-the prompt version its answers use.
+model catalog, which AI features work and on whose key, whether the
+working copy could go live and why not, and the prompt version its
+answers use.
 */
 type AIAgentView struct {
 	Agent           AIAgent                      `json:"agent"`
@@ -84,11 +85,39 @@ type AIAgentView struct {
 	Keys            []AIProviderKey              `json:"keys"`
 	Providers       []ai.ProviderDescriptor      `json:"providers"`
 	Catalog         map[string][]ai.CatalogEntry `json:"catalog"`
+	Coverage        []AIFeatureCoverage          `json:"coverage"`
 	Ready           bool                         `json:"ready"`
 	ReadinessErrors []string                     `json:"readiness_errors"`
 	Managed         bool                         `json:"managed"`
 	PromptVersion   string                       `json:"prompt_version"`
 	Ties            []AIAgentTie                 `json:"ties"`
+}
+
+/*
+AIFeatureCoverage says whether one AI feature works for the workspace:
+answers, search, images, voice, music, video or calls. KeyID is the
+workspace's own connection that does it, null when the built-in models do
+or when nothing does.
+*/
+type AIFeatureCoverage struct {
+	Feature string  `json:"feature"`
+	On      bool    `json:"on"`
+	KeyID   *string `json:"key_id"`
+}
+
+/*
+featureCoverage shapes the features for the API.
+*/
+func featureCoverage(list []ai.FeatureCoverage) []AIFeatureCoverage {
+	out := make([]AIFeatureCoverage, 0, len(list))
+	for _, c := range list {
+		row := AIFeatureCoverage{Feature: string(c.Feature), On: c.On}
+		if c.KeyID != nil {
+			row.KeyID = new(models.PublicID(models.PrefixAiProviderKey, *c.KeyID))
+		}
+		out = append(out, row)
+	}
+	return out
 }
 
 /*
@@ -111,7 +140,8 @@ func NewAIAgentView(v ai.AgentView) AIAgentView {
 			Agent: v.Agent, Working: v.Working, Placement: v.Placement, Unpublished: v.Unpublished,
 		}, v.LiveVersion),
 		Settings: NewAISettings(v.Settings), Keys: NewAIProviderKeys(v.Keys), Providers: v.Providers,
-		Catalog: v.Catalog, Ready: v.Ready, ReadinessErrors: orEmpty(v.ReadinessErrs), Managed: v.Managed,
+		Catalog: v.Catalog, Coverage: featureCoverage(v.Coverage), Ready: v.Ready,
+		ReadinessErrors: orEmpty(v.ReadinessErrs), Managed: v.Managed,
 		PromptVersion: v.PromptVersion, Ties: agentTies(v.Ties),
 	}
 }

@@ -33,6 +33,7 @@ import (
 	"github.com/dimmihq/dimmi/app/ai/actionkit"
 	"github.com/dimmihq/dimmi/app/ai/agents"
 	"github.com/dimmihq/dimmi/app/contracts"
+	"github.com/dimmihq/dimmi/app/support/aimodels"
 )
 
 /*
@@ -296,7 +297,7 @@ func (r *Runner) searchKnowledge(ctx context.Context, st *run, args json.RawMess
 		return "", err
 	}
 
-	results := st.kept(res.Chunks)
+	results := st.kept(res.Chunks, res.EmbeddingModel)
 	st.lastSearch = searchTrace{
 		Mode: res.Mode, Degraded: res.Degraded, Found: len(res.Chunks), Kept: len(results), Ahead: st.ahead,
 		Unranked: res.RerankSkipped,
@@ -315,9 +316,9 @@ func (r *Runner) searchKnowledge(ctx context.Context, st *run, args json.RawMess
 kept are the chunks that clear the agent's minimum similarity, up to
 the agent's result limit, each numbered for citing.
 */
-func (st *run) kept(chunks []contracts.KnowledgeChunk) []searchResult {
+func (st *run) kept(chunks []contracts.KnowledgeChunk, model string) []searchResult {
 	results := []searchResult{}
-	gate := similarityGate{keyword: minSimilarity(st.env), vector: minVectorSimilarity(st.env)}
+	gate := similarityGate{keyword: minSimilarity(st.env), vector: minVectorSimilarity(st.env, model)}
 	for _, ch := range chunks {
 		if len(results) >= resultsFor(st.env) || !gate.passes(ch) {
 			continue
@@ -478,15 +479,19 @@ func resultsFor(e *env) int {
 }
 
 /*
-minVectorSimilarity is the agent's minimum cosine similarity, or the
-default when unset.
+minVectorSimilarity is the agent's minimum cosine similarity. An agent
+at the default takes the minimum measured for the search's embedding
+model, when there is one.
 */
-func minVectorSimilarity(e *env) float64 {
+func minVectorSimilarity(e *env, model string) float64 {
 	v, err := e.Agent.MinVectorSimilarity.Float64Value()
-	if err != nil || !v.Valid {
-		return defaultVectorSimilarity
+	if err == nil && v.Valid && v.Float64 != defaultVectorSimilarity {
+		return v.Float64
 	}
-	return v.Float64
+	if least, ok := aimodels.MinCloseness(model); ok {
+		return least
+	}
+	return defaultVectorSimilarity
 }
 
 /*

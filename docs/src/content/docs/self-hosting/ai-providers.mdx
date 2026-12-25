@@ -1,9 +1,21 @@
 ---
 title: "Add AI provider keys"
-description: "Configure server-wide Anthropic, OpenAI, and embedding keys so the dimmi agent and Operator work out of the box."
+description: "Run every AI feature on your server with one OpenRouter key, or add a key for each provider you choose."
 ---
 
 Setting AI keys at the server level gives every workspace a built-in **dimmi** AI provider. Without them, each workspace brings its own keys in **Settings → AI providers** ([AI providers](/ai/providers/)).
+
+The shortest setup is one [OpenRouter](https://openrouter.ai/settings/keys) key. It covers your agents' answers, Operator, and smart search:
+
+```bash
+dimmictl set <<'EOF'
+DIMMI_AI__MANAGED__OPENROUTER__API_KEY=<openrouter_api_key>
+EOF
+```
+
+## Use separate provider keys
+
+You can also buy from each company directly:
 
 ```bash
 dimmictl set <<'EOF'
@@ -13,8 +25,10 @@ DIMMI_AI__MANAGED__EMBEDDINGS__API_KEY=<embeddings_api_key>
 EOF
 ```
 
-- **Chat models:** add Anthropic, OpenAI, or both. Workspaces see only models for providers whose keys you set.
-- **Embeddings:** enables semantic search across knowledge sources. Without a server embedding key, semantic search only activates for workspaces with their own OpenAI key.
+- **Chat models:** add any of Anthropic, OpenAI, Google, and Meta. Workspaces see only models for providers whose keys you set.
+- **Embeddings:** your [Voyage](https://www.voyageai.com) key. It turns on smart search, which finds articles by meaning. Without it or an OpenRouter key, a workspace gets smart search once it adds its own OpenAI, Google, or OpenRouter key.
+
+You can set both. dimmi uses a company's own key when you have one and sends the rest to OpenRouter, so a server with an OpenAI key and an OpenRouter key buys GPT models from OpenAI and Claude models from OpenRouter.
 
 ## Optional settings
 
@@ -22,6 +36,9 @@ Prefix each variable below with `DIMMI_AI__`:
 
 | Variable | Default | Description |
 | --- | --- | --- |
+| `MANAGED__OPENROUTER__API_KEY` | None | One key for every model that has no key of its own. |
+| `MANAGED__GOOGLE__API_KEY` | None | Gemini models from Google. |
+| `MANAGED__META__API_KEY` | None | Muse models from Meta. |
 | `MANAGED__ANTHROPIC__BASE_URL` | Anthropic API | Custom endpoint or proxy URL for Anthropic calls. |
 | `MANAGED__OPENAI__BASE_URL` | OpenAI API | Custom endpoint or proxy URL for OpenAI calls. |
 | `MANAGED__EMBEDDINGS__BASE_URL` | `https://api.voyageai.com/v1` | Voyage API URL. |
