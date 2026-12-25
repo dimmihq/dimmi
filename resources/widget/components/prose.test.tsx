@@ -1,5 +1,5 @@
 import { beforeAll, vi } from "vitest";
-import { showFilmLinks } from "../lib/films";
+import { playFilms } from "../lib/films";
 import { loadThread } from "../lib/threads";
 import { Prose } from "./prose";
 
@@ -70,13 +70,20 @@ describe("article blocks", () => {
 
     expect(html).not.toContain("<video");
     expect(html).toContain('<a class="row embed"');
+
+    const root = document.createElement("div");
+    root.innerHTML = html;
+    playFilms(root);
+    expect(root.querySelector("video")?.getAttribute("src")).toBe(url);
+    expect(root.querySelector("video")?.getAttribute("aria-label")).toBe("Share a board");
+    expect(root.querySelector("a.embed")?.closest("[hidden]")).not.toBeNull();
   });
 
   it("shows the link when the page around it refuses the video", () => {
     const root = document.createElement("div");
     const url = "https://acme.dimmi.help/help-videos/0198f0a2-7c11-7a34-9d52-3f1c2b7a9e10.mp4";
     root.innerHTML = String(<Prose blocks={[{ kind: "embed", text: "Share a board", url }]} />);
-    showFilmLinks(root);
+    playFilms(root);
     root.querySelector("track")?.dispatchEvent(new Event("error"));
     expect(root.querySelector("video")).not.toBeNull();
 

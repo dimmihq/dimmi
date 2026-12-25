@@ -6,7 +6,7 @@
 import actions from "../styles/actions.css?inline";
 import bubbles from "../styles/bubbles.css?inline";
 import films from "../styles/films.css?inline";
-import { showFilmLinks } from "./films";
+import { playFilms } from "./films";
 
 export { Film } from "../components/film";
 export { ActionBlock, Delivery, Said, Thread, Typing } from "../components/thread";
@@ -21,5 +21,5 @@ export function adopt(root: ShadowRoot) {
   sheet.replaceSync(bubbles + actions + films);
   root.adoptedStyleSheets = [...root.adoptedStyleSheets, sheet];
   styled.add(root);
-  showFilmLinks(root);
+  playFilms(root);
 }
