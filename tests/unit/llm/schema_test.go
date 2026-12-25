@@ -210,7 +210,7 @@ func TestAnthropicResponseSchema(t *testing.T) {
 		assert.Equal(t, []contracts.StreamEventKind{
 			contracts.StreamEventTextDelta, contracts.StreamEventUsage, contracts.StreamEventDone,
 		}, kinds(events))
-		assert.JSONEq(t, `{"q":"x"}`, events[0].Text)
+		assert.JSONEq(t, `{"q":"x"}`, find(events, contracts.StreamEventTextDelta).Text)
 		assert.Equal(t, contracts.StopReasonEnd, find(events, contracts.StreamEventDone).StopReason)
 	})
 

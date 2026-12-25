@@ -402,6 +402,7 @@ func (e *Engine) collect(ctx context.Context, s *session, c *collector, ev contr
 		if ev.ToolCall != nil {
 			c.out.calls = append(c.out.calls, *ev.ToolCall)
 		}
+	case contracts.StreamEventProgress:
 	case contracts.StreamEventUsage:
 		if ev.Usage != nil {
 			c.out.usage = *ev.Usage

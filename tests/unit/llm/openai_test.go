@@ -106,6 +106,8 @@ func TestOpenAIDriver(t *testing.T) {
 			contracts.StreamEventTextDelta, contracts.StreamEventTextDelta, contracts.StreamEventToolCallDone,
 			contracts.StreamEventUsage, contracts.StreamEventDone,
 		}, kinds(events))
+		assert.Equal(t, contracts.StreamEventProgress, find(events, contracts.StreamEventProgress).Kind,
+			"a tool call still being written is a sign of life")
 		call := find(events, contracts.StreamEventToolCallDone).ToolCall
 		assert.Equal(t, "call_1", call.ID)
 		assert.Equal(t, "lookup", call.Name)

@@ -113,7 +113,9 @@ anything has arrived, failures pass through untouched, since part of
 the answer may already be with the caller. A stream that opens and
 then sends nothing within the first-token bound counts as a failed
 attempt and is tried again: nothing was received, so nothing is
-repeated. The returned stream enforces the request's idle and total
+repeated. The pieces of a tool call count as signs of life, but the
+caller never sees them, so a stream that stalls among them is tried
+again too. The returned stream enforces the request's idle and total
 timeouts.
 */
 func (w *Wrapper) Stream(ctx context.Context, req contracts.ChatRequest) (contracts.ChatStream, error) {
@@ -140,7 +142,7 @@ func (w *Wrapper) started(
 		return nil, err
 	}
 
-	first, err := stream.Next(ctx)
+	first, err := watch.next(ctx, stream)
 	if err != nil && watch.breachedBy() {
 		err = watch.translate(err)
 		watch.stop()
@@ -148,9 +150,6 @@ func (w *Wrapper) started(
 		return nil, err
 	}
 
-	if err == nil {
-		watch.seen()
-	}
 	return &watchedStream{inner: stream, watch: watch, first: &firstRead{event: first, err: err}}, nil
 }
 
