@@ -87,14 +87,16 @@ type RoutineScope struct {
 
 /*
 GitHubScope is the GitHub connection a routine reads and the only
-repositories it may read through it, with the branch merged into, the
-labels whose pull requests it skips.
+repositories it may read through it, with the branch merged into and the
+labels whose pull requests it skips. RunOnMerge also runs the routine
+soon after a pull request merges there, beside its schedule.
 */
 type GitHubScope struct {
 	InstallationID ids.UUID `json:"installation_id"`
 	Repositories   []string `json:"repositories"`
 	BaseBranch     string   `json:"base_branch,omitempty"`
 	IgnoreLabels   []string `json:"ignore_labels,omitempty"`
+	RunOnMerge     bool     `json:"run_on_merge,omitempty"`
 }
 
 /*
@@ -154,8 +156,8 @@ const (
 
 /*
 routineRun is a routine's run in progress: the routine, its run row, the
-scope it reads, whether it is a dry run, and what
-it said about its findings.
+scope it reads, whether it is a dry run, what it said about its
+findings, and the code it downloaded, which its subagents share.
 */
 type routineRun struct {
 	row        models.OperatorRoutine
@@ -164,6 +166,7 @@ type routineRun struct {
 	dryRun     bool
 	noop       bool
 	noopReason string
+	code       *codebase
 	/* What subagents add to the run: how many it started, what they cost, and the lock on its steps. */
 	spawned     int
 	helpersCost int64

@@ -36,7 +36,7 @@ describe("drafts", () => {
 
   it("writes what the API takes", () => {
     const d = draftFromTemplate(template, "UTC", "mem_me");
-    d.github = { installationId: "itg_1", repositories: ["acme/app"], baseBranch: "" };
+    d.github = { ...d.github, installationId: "itg_1", repositories: ["acme/app"] };
     const input = inputOf(d);
     expect(input).toMatchObject({
       cadence: "daily",
@@ -50,7 +50,7 @@ describe("drafts", () => {
   it("reads no repositories until some are picked", () => {
     const d = draftFromTemplate(template, "UTC", "mem_me");
     expect(inputOf(d).scope).toEqual({});
-    d.github = { installationId: "itg_1", repositories: [], baseBranch: "" };
+    d.github = { ...d.github, installationId: "itg_1" };
     expect(inputOf(d).scope).toEqual({});
   });
 
@@ -74,9 +74,38 @@ describe("drafts", () => {
     expect(sameDraft(d, draftFromRoutine(routine))).toBe(true);
   });
 
+  it("runs the docs template on a merge, and no other from the start", () => {
+    expect(draftFromTemplate(template, "UTC", "mem_me").github.runOnMerge).toBe(true);
+    expect(draftFromTemplate({ ...template, key: "tpl_custom" }, "UTC", "mem_me").github.runOnMerge).toBe(false);
+  });
+
+  it("keeps what a saved routine reads on GitHub", () => {
+    const github = {
+      installation_id: "itg_1",
+      repositories: ["acme/app"],
+      base_branch: "main",
+      ignore_labels: ["chore"],
+      run_on_merge: true,
+      unwatched_repositories: ["acme/app"],
+    };
+    const d = draftFromTemplate(template, "UTC", "mem_me");
+    d.github = draftFromRoutine({
+      cadence: "daily",
+      cron_expression: "30 8 * * *",
+      run_at: null,
+      timezone: "UTC",
+      inbox_ids: [],
+      scope: { help_center_ids: [], github },
+      delivery: { in_app_member_ids: [], email_member_ids: [], slack_destination_ids: [] },
+    } as unknown as Routine).github;
+    expect(d.github.unwatched).toEqual(["acme/app"]);
+    const { unwatched_repositories: _, ...sent } = github;
+    expect(inputOf(d).scope).toEqual({ github: sent });
+  });
+
   it("tells the same people on each channel picked", () => {
     const d = draftFromTemplate(template, "UTC", "mem_me");
-    d.github = { installationId: "itg_1", repositories: ["acme/app"], baseBranch: "" };
+    d.github = { ...d.github, installationId: "itg_1", repositories: ["acme/app"] };
     d.notify = { channels: ["email", "slack"], people: ["mem_me", "mem_ana"], slack: [] };
     expect(problems(d)).toEqual(["Pick the Slack channels to post to."]);
     d.notify.slack = ["dst_1"];

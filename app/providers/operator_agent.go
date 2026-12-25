@@ -31,6 +31,7 @@ import (
 	aijobs "github.com/dimmihq/dimmi/app/ai/jobs"
 	"github.com/dimmihq/dimmi/app/ai/operator"
 	appevents "github.com/dimmihq/dimmi/app/events"
+	"github.com/dimmihq/dimmi/app/integrations/trackers"
 	appmail "github.com/dimmihq/dimmi/app/mail"
 	"github.com/dimmihq/dimmi/app/models"
 )
@@ -56,17 +57,37 @@ func bootOperatorAgent(a *app.App) error {
 		Agents:     &operatorchat.Agents{Operator: engine},
 		Routines: &operatorchat.Routines{
 			DB: a.DB, Clock: a.Clock, Audit: a.Actions.RecordAuditLog, Push: aijobs.PushRoutineRun(a.Queue),
+			Watch: engine.Watch,
 		},
 	}
 	events.Listen(a.Events, events.AfterCommit, func(ctx context.Context, e appevents.ConversationCreated) error {
 		return enqueueTriage(ctx, a, e)
 	})
 	return errors.Join(
+		bootRoutineMerges(a, engine),
 		queue.Register(a.Queue, &aijobs.TriageWithOperator{Operator: engine}),
 		queue.Register(a.Queue, &aijobs.QueueOperatorRoutines{Operator: engine, Queue: a.Queue}),
 		queue.Register(a.Queue, &aijobs.RunOperatorRoutine{Operator: engine}),
 		queue.Register(a.Queue, &aijobs.ExpireOperatorSuggestions{Operator: engine}),
 	)
+}
+
+/*
+bootRoutineMerges has the routines that run on a merge hear of each pull
+request GitHub says was merged, and their repositories asked to say so.
+*/
+func bootRoutineMerges(a *app.App, engine *operator.Engine) error {
+	issues := a.Actions.TicketIssues
+	if issues == nil {
+		return nil
+	}
+	issues.Merged = func(ctx context.Context, row models.IntegrationInstallation, e trackers.Event) error {
+		return engine.PullMerged(ctx, operator.Merged{
+			WorkspaceID: row.WorkspaceID, InstallationID: row.ID, Repository: e.Repository, Branch: e.Merge.Branch,
+			IsDefault: e.Merge.IsDefault, Labels: e.Merge.Labels,
+		})
+	}
+	return queue.Register(a.Queue, &aijobs.WatchRoutineMerges{Watcher: issues})
 }
 
 /*
@@ -78,7 +99,7 @@ func newOperatorEngine(a *app.App) *operator.Engine {
 	return &operator.Engine{
 		DB: a.DB, IDs: a.IDs, Clock: a.Clock, LLM: a.LLM, Prices: a.AI.Prices, Publisher: a.Broadcast,
 		Timeouts: a.Config.AI.Timeouts, StorePayloads: a.Config.AI.TracesStorePayloads, Catalog: newOperatorCatalog(a),
-		AppURL: a.Application.Config.App.URL, Telemetry: a.Telemetry,
+		AppURL: a.Application.Config.App.URL, Telemetry: a.Telemetry, Watch: aijobs.PushRoutineWatch(a.Queue),
 		Addresses: helpcenters.Addresses{
 			BaseDomain: a.Config.HelpCenters.BaseDomain, AppURL: a.Application.Config.App.URL,
 		},
@@ -90,7 +111,8 @@ func newOperatorEngine(a *app.App) *operator.Engine {
 			Articles: a.Actions.Articles, Procedures: a.Actions.Procedures, Audit: a.Actions.RecordAuditLog,
 			Workflows: a.Actions.Workflows, Series: a.Actions.Series, WorkflowSims: a.Actions.WorkflowSims,
 			Actions: a.AI.Actions, Memory: a.Vectors,
-			GitHub: &operator.GitHubAPI{HTTP: a.HTTP, Tokens: a.Actions.Integrations.Tokens},
+			GitHub:    &operator.GitHubAPI{HTTP: a.HTTP, Tokens: a.Actions.Integrations.Tokens},
+			Decisions: a.Decisions,
 		},
 	}
 }

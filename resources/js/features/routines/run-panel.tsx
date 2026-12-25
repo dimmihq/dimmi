@@ -13,7 +13,7 @@ import { operatorThreadQuery } from "@/lib/api/operator";
 import { type Routine, routineRunQuery, routineRunsQuery } from "@/lib/api/routines";
 import { formatDateTime } from "@/lib/i18n/format";
 
-import { runLine, triggers } from "./runs";
+import { runLine, startedBy } from "./runs";
 import { useRunLive } from "./use-run-live";
 
 export function RunPanel({
@@ -40,7 +40,7 @@ export function RunPanel({
     .map((r) => ({
       id: r.thread_id ?? "",
       conversation_id: null,
-      title: `${triggers[r.trigger]} · ${formatDateTime(r.started_at ?? r.created_at)}`,
+      title: `${startedBy(r)} · ${formatDateTime(r.started_at ?? r.created_at)}`,
       last_message_at: r.completed_at,
       created_at: r.created_at,
     }));

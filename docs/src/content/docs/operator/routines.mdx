@@ -12,7 +12,7 @@ Open **Routines** in the sidebar and pick a template, or start from scratch.
 | Template | Runs | What it suggests |
 | --- | --- | --- |
 | **Knowledge gap finder** | Mondays at 09:00 | Articles and agent-only snippets for questions the AI agent could not answer |
-| **Pull requests to docs** | Every day at 08:30 | Edits to help articles that merged pull requests made out of date |
+| **Pull requests to docs** | Every day at 08:30, and after a merge | Edits to help articles that merged pull requests made out of date |
 | **Help center audit** | Wednesdays at 09:00 | Fixes for articles that contradict each other, up to 100 articles a run |
 | **Weekly digest and procedure tune-up** | Fridays at 15:00 | A digest of the week, plus fixes and regression tests for procedures |
 
@@ -23,6 +23,27 @@ A template only fills in a name, a sentence of instructions and a schedule. Chan
 Say what Operator should do the way you would ask a teammate, such as "Find the questions customers asked this week that our help center does not answer, and draft articles for them." Operator works out how: which conversations and articles to read, what it already suggested, and where the last run stopped.
 
 Under **What it reads**, pick **Inboxes** to keep a routine to some of them. Once GitHub is connected, pick the **Repositories** whose merged pull requests it reads.
+
+## Run when code merges
+
+A routine that reads GitHub does not have to wait for its next slot. Say you merge a pull request that raises an export limit at 14:00: the run starts at about 14:10, and the edit to your export article is waiting for review soon after.
+
+Turn on **Run when code merges** under **What it reads**, once you have picked **Repositories**. It starts on for **Pull requests to docs**.
+
+- **10 minutes of waiting:** merges close together share one run.
+- **Default branch only:** a merge into any other branch starts nothing.
+- **Quick look first:** Operator checks the titles and file names of the new pull requests. When they hold only tests, tooling or other work customers never see, the run ends there with **Nothing to change**.
+- **Schedule as a safety net:** the routine still runs at its usual time, and reads any merge it missed.
+
+The connected GitHub account must be an **admin** of each repository, because GitHub lets only admins add the webhook that reports merges. The routine's page names any repository where that failed. Make the account an admin there, and dimmi tries again on the next scheduled run.
+
+## How Operator reads your code
+
+A diff shows which lines changed, but not what the button around them is called. So Operator can also search the merged code and read files, to use the same words your customers see.
+
+- **Only the repositories you picked**, at the branch the routine reads.
+- **Deleted after the run:** dimmi downloads a temporary copy, never runs it, and deletes it when the run ends.
+- **Left out:** tests, lockfiles, images, and files that tend to hold secrets, such as `.env` and private keys.
 
 ## What a run does
 
@@ -91,3 +112,6 @@ Every run is an Operator run, and counts toward your workspace's [monthly spend 
 | Monthly days | 1 to 28, or the last day of the month |
 | Suggestions left undecided | Declined after 4 weeks |
 | GitHub repositories per routine | 20 |
+| Wait after a merge | 10 minutes |
+| Largest repository Operator can search | 100 MB as a compressed download. Above that, it works from the diffs |
+| Largest file Operator can read | 512 KB |

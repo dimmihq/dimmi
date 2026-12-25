@@ -3,7 +3,7 @@
 | GitHub API
 |--------------------------------------------------------------------------
 |
-| The pull requests a routine reads come from GitHub's REST API, with a
+| The pull requests and code a routine reads come from GitHub's REST API, with a
 | token of the workspace's GitHub connection asked for on every call and
 | never kept. A failed call says what GitHub answered, which the model
 | reads as a refusal and reports.
@@ -19,6 +19,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/dimmihq/dimmi/framework/archive"
 	"github.com/dimmihq/dimmi/framework/httpclient"
 	"github.com/dimmihq/dimmi/framework/ids"
 )
@@ -63,6 +64,20 @@ type githubPull struct {
 	Labels []struct {
 		Name string `json:"name"`
 	} `json:"labels"`
+	Base struct {
+		Ref  string `json:"ref"`
+		Repo struct {
+			DefaultBranch string `json:"default_branch"`
+		} `json:"repo"`
+	} `json:"base"`
+}
+
+/*
+elsewhere reports a pull request that merged into another branch than
+the default one.
+*/
+func (p githubPull) elsewhere() bool {
+	return p.Base.Repo.DefaultBranch != "" && p.Base.Ref != p.Base.Repo.DefaultBranch
 }
 
 /*
@@ -103,7 +118,7 @@ func (g *GitHubAPI) MergedPulls(ctx context.Context, in PullQuery) ([]Pull, erro
 		if r.UpdatedAt.Before(in.Since) {
 			break
 		}
-		if r.MergedAt == nil || r.MergedAt.Before(in.Since) {
+		if r.MergedAt == nil || r.MergedAt.Before(in.Since) || (in.Branch == "" && r.elsewhere()) {
 			continue
 		}
 		out = append(out, r.pull())
@@ -144,19 +159,66 @@ func (g *GitHubAPI) PullDetail(ctx context.Context, installation ids.UUID, repo 
 }
 
 /*
-get calls GitHub with the connection's token and decodes the answer.
+codeTimeout bounds downloading and unpacking a repository.
 */
-func (g *GitHubAPI) get(ctx context.Context, installation ids.UUID, path string, out any) error {
+const codeTimeout = 2 * time.Minute
+
+/*
+Code downloads a repository as one archive and unpacks the files the
+code tools offer. GitHub answers with a redirect to where the archive
+is, which the token does not follow.
+*/
+func (g *GitHubAPI) Code(ctx context.Context, installation ids.UUID, repo, branch string) (*archive.Tree, error) {
+	address := "/repos/" + repoPath(repo) + "/tarball"
+	if branch != "" {
+		address += "/" + url.PathEscape(branch)
+	}
+	req, address, err := g.request(ctx, installation, address)
+	if err != nil {
+		return nil, err
+	}
+	resp, err := req.Timeout(codeTimeout).Stream().Get(ctx, address)
+	if err != nil {
+		return nil, fmt.Errorf("github: %w", err)
+	}
+	defer func() { _ = resp.Close() }()
+	if resp.Status < 200 || resp.Status >= 300 {
+		return nil, fmt.Errorf("github answered %d", resp.Status)
+	}
+	tree, err := archive.Unpack(resp.Reader(), archive.Options{Limits: codeLimits(), Keep: codeFile, StripRoot: true})
+	if err != nil {
+		return nil, fmt.Errorf("download %s: %w", repo, err)
+	}
+	return tree, nil
+}
+
+/*
+request starts a call to GitHub with the connection's token, and
+returns it with the full address of the path.
+*/
+func (g *GitHubAPI) request(ctx context.Context, installation ids.UUID, address string,
+) (*httpclient.Request, string, error) {
 	token, err := g.Tokens.Bot(ctx, installation)
 	if err != nil {
-		return fmt.Errorf("the GitHub connection is not available: %w", err)
+		return nil, "", fmt.Errorf("the GitHub connection is not available: %w", err)
 	}
 	base := g.Base
 	if base == "" {
 		base = githubAPI
 	}
-	resp, err := g.HTTP.New().WithHeader("X-GitHub-Api-Version", "2022-11-28").WithToken(token).
-		Accept("application/vnd.github+json").Get(ctx, base+path)
+	return g.HTTP.New().WithHeader("X-GitHub-Api-Version", "2022-11-28").WithToken(token).
+		Accept("application/vnd.github+json"), base + address, nil
+}
+
+/*
+get calls GitHub with the connection's token and decodes the answer.
+*/
+func (g *GitHubAPI) get(ctx context.Context, installation ids.UUID, path string, out any) error {
+	req, address, err := g.request(ctx, installation, path)
+	if err != nil {
+		return err
+	}
+	resp, err := req.Get(ctx, address)
 	if err != nil {
 		return fmt.Errorf("github: %w", err)
 	}

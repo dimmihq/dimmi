@@ -193,7 +193,7 @@ func (e *Engine) afterRun(r *routineRun, outcome string, now time.Time) lifecycl
 	} else {
 		life.failures, life.lastSuccess = 0, &now
 	}
-	if r.row.Cadence == "once" && r.run.Trigger == TriggerScheduled && life.status == "active" {
+	if r.row.Cadence == "once" && r.run.Trigger == TriggerScheduled && !r.run.OnMerge && life.status == "active" {
 		life.status, life.next = "completed", nil
 	}
 	return life

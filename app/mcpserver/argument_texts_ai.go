@@ -110,8 +110,8 @@ func aiTextsFromCreateAiActionConnection() map[string]map[string]string {
 				"8601 time still to come, such as \"2026-12-01T09:00:00Z\".",
 			"scope": "What the routine works on beyond its inboxes, as an object: help_center_ids (at most 20 " +
 				"help center ids) and github with installation_id, repositories (1 to 20, as owner/repo), " +
-				"base_branch and ignore_labels, such as {\"help_center_ids\": [\"hc_abc123\"], \"github\": " +
-				"{\"installation_id\": \"itg_abc123\", \"repositories\": [\"acme/app\"]}}.",
+				"base_branch, ignore_labels and run_on_merge, such as {\"help_center_ids\": [\"hc_abc123\"], " +
+				"\"github\": {\"installation_id\": \"itg_abc123\", \"repositories\": [\"acme/app\"]}}.",
 		},
 	}
 }
@@ -308,8 +308,8 @@ func aiTextsFromUpdateOperatorRoutine() map[string]map[string]string {
 				"8601 time still to come, such as \"2026-12-01T09:00:00Z\".",
 			"scope": "What the routine works on beyond its inboxes, as an object: help_center_ids (at most 20 " +
 				"help center ids) and github with installation_id, repositories (1 to 20, as owner/repo), " +
-				"base_branch and ignore_labels, such as {\"help_center_ids\": [\"hc_abc123\"], \"github\": " +
-				"{\"installation_id\": \"itg_abc123\", \"repositories\": [\"acme/app\"]}}.",
+				"base_branch, ignore_labels and run_on_merge, such as {\"help_center_ids\": [\"hc_abc123\"], " +
+				"\"github\": {\"installation_id\": \"itg_abc123\", \"repositories\": [\"acme/app\"]}}.",
 			"status": "Pauses or resumes the routine: \"paused\" or \"active\". Resuming forgets past failures " +
 				"and works out the next run from now; a one-off routine with no run left also needs a new " +
 				"run_at. Such as \"paused\".",

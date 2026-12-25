@@ -101,7 +101,7 @@ INSERT INTO operator_routines (
     $18, $19, $20, $21, $22,
     $23, $24, $25, $26, $26
 )
-RETURNING id, workspace_id, name, description, template_key, prompt, cadence, cron_expr, run_at, timezone, next_run_at, created_by_member_id, owner_member_id, permissions, tool_groups, inbox_ids, write_policies, scope, model, effort, max_model_calls, max_tool_calls, monthly_budget_micros, notify_policy, delivery, state, status, pause_reason, consecutive_failures, max_consecutive_failures, last_run_at, last_success_at, last_outcome, deleted_at, created_at, updated_at
+RETURNING id, workspace_id, name, description, template_key, prompt, cadence, cron_expr, run_at, timezone, next_run_at, created_by_member_id, owner_member_id, permissions, tool_groups, inbox_ids, write_policies, scope, model, effort, max_model_calls, max_tool_calls, monthly_budget_micros, notify_policy, delivery, state, status, pause_reason, consecutive_failures, max_consecutive_failures, last_run_at, last_success_at, last_outcome, deleted_at, created_at, updated_at, merge_run_at
 `
 
 type CreateOperatorRoutineParams struct {
@@ -201,6 +201,7 @@ func (q *Queries) CreateOperatorRoutine(ctx context.Context, arg CreateOperatorR
 		&i.DeletedAt,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.MergeRunAt,
 	)
 	return i, err
 }
@@ -208,12 +209,12 @@ func (q *Queries) CreateOperatorRoutine(ctx context.Context, arg CreateOperatorR
 const createOperatorRoutineRun = `-- name: CreateOperatorRoutineRun :one
 INSERT INTO operator_routine_runs (
     workspace_id, routine_id, trigger, triggered_by_member_id, scheduled_for, status, skip_reason, outcome,
-    completed_at, created_at, updated_at
+    completed_at, on_merge, created_at, updated_at
 ) VALUES (
     $1, $2, $3, $4, $5, $6,
-    $7, $8, $9, $10, $10
+    $7, $8, $9, $10, $11, $11
 )
-RETURNING id, workspace_id, routine_id, trigger, triggered_by_member_id, scheduled_for, thread_id, ai_run_id, status, outcome, noop_reason, skip_reason, error_code, error_message, changesets_count, cost_micros, notified, delivery_results, started_at, completed_at, created_at, updated_at, steps
+RETURNING id, workspace_id, routine_id, trigger, triggered_by_member_id, scheduled_for, thread_id, ai_run_id, status, outcome, noop_reason, skip_reason, error_code, error_message, changesets_count, cost_micros, notified, delivery_results, started_at, completed_at, created_at, updated_at, steps, on_merge
 `
 
 type CreateOperatorRoutineRunParams struct {
@@ -226,6 +227,7 @@ type CreateOperatorRoutineRunParams struct {
 	SkipReason          *string    `json:"skip_reason"`
 	Outcome             *string    `json:"outcome"`
 	CompletedAt         *time.Time `json:"completed_at"`
+	OnMerge             bool       `json:"on_merge"`
 	Now                 time.Time  `json:"now"`
 }
 
@@ -241,6 +243,7 @@ func (q *Queries) CreateOperatorRoutineRun(ctx context.Context, arg CreateOperat
 		arg.SkipReason,
 		arg.Outcome,
 		arg.CompletedAt,
+		arg.OnMerge,
 		arg.Now,
 	)
 	var i OperatorRoutineRun
@@ -268,6 +271,7 @@ func (q *Queries) CreateOperatorRoutineRun(ctx context.Context, arg CreateOperat
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.Steps,
+		&i.OnMerge,
 	)
 	return i, err
 }
@@ -354,7 +358,7 @@ func (q *Queries) ExpireOperatorChangesets(ctx context.Context, arg ExpireOperat
 }
 
 const findActiveOperatorRoutineRun = `-- name: FindActiveOperatorRoutineRun :one
-SELECT id, workspace_id, routine_id, trigger, triggered_by_member_id, scheduled_for, thread_id, ai_run_id, status, outcome, noop_reason, skip_reason, error_code, error_message, changesets_count, cost_micros, notified, delivery_results, started_at, completed_at, created_at, updated_at, steps FROM operator_routine_runs
+SELECT id, workspace_id, routine_id, trigger, triggered_by_member_id, scheduled_for, thread_id, ai_run_id, status, outcome, noop_reason, skip_reason, error_code, error_message, changesets_count, cost_micros, notified, delivery_results, started_at, completed_at, created_at, updated_at, steps, on_merge FROM operator_routine_runs
 WHERE workspace_id = $1 AND routine_id = $2
   AND status IN ('queued', 'running') AND trigger <> 'dry_run'
 LIMIT 1
@@ -394,12 +398,13 @@ func (q *Queries) FindActiveOperatorRoutineRun(ctx context.Context, arg FindActi
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.Steps,
+		&i.OnMerge,
 	)
 	return i, err
 }
 
 const findAnyOperatorRoutine = `-- name: FindAnyOperatorRoutine :one
-SELECT id, workspace_id, name, description, template_key, prompt, cadence, cron_expr, run_at, timezone, next_run_at, created_by_member_id, owner_member_id, permissions, tool_groups, inbox_ids, write_policies, scope, model, effort, max_model_calls, max_tool_calls, monthly_budget_micros, notify_policy, delivery, state, status, pause_reason, consecutive_failures, max_consecutive_failures, last_run_at, last_success_at, last_outcome, deleted_at, created_at, updated_at FROM operator_routines WHERE workspace_id = $1 AND id = $2
+SELECT id, workspace_id, name, description, template_key, prompt, cadence, cron_expr, run_at, timezone, next_run_at, created_by_member_id, owner_member_id, permissions, tool_groups, inbox_ids, write_policies, scope, model, effort, max_model_calls, max_tool_calls, monthly_budget_micros, notify_policy, delivery, state, status, pause_reason, consecutive_failures, max_consecutive_failures, last_run_at, last_success_at, last_outcome, deleted_at, created_at, updated_at, merge_run_at FROM operator_routines WHERE workspace_id = $1 AND id = $2
 `
 
 type FindAnyOperatorRoutineParams struct {
@@ -449,6 +454,7 @@ func (q *Queries) FindAnyOperatorRoutine(ctx context.Context, arg FindAnyOperato
 		&i.DeletedAt,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.MergeRunAt,
 	)
 	return i, err
 }
@@ -531,7 +537,7 @@ func (q *Queries) FindOperatorChangesetByDedupKey(ctx context.Context, arg FindO
 }
 
 const findOperatorRoutine = `-- name: FindOperatorRoutine :one
-SELECT id, workspace_id, name, description, template_key, prompt, cadence, cron_expr, run_at, timezone, next_run_at, created_by_member_id, owner_member_id, permissions, tool_groups, inbox_ids, write_policies, scope, model, effort, max_model_calls, max_tool_calls, monthly_budget_micros, notify_policy, delivery, state, status, pause_reason, consecutive_failures, max_consecutive_failures, last_run_at, last_success_at, last_outcome, deleted_at, created_at, updated_at FROM operator_routines WHERE workspace_id = $1 AND id = $2 AND deleted_at IS NULL
+SELECT id, workspace_id, name, description, template_key, prompt, cadence, cron_expr, run_at, timezone, next_run_at, created_by_member_id, owner_member_id, permissions, tool_groups, inbox_ids, write_policies, scope, model, effort, max_model_calls, max_tool_calls, monthly_budget_micros, notify_policy, delivery, state, status, pause_reason, consecutive_failures, max_consecutive_failures, last_run_at, last_success_at, last_outcome, deleted_at, created_at, updated_at, merge_run_at FROM operator_routines WHERE workspace_id = $1 AND id = $2 AND deleted_at IS NULL
 `
 
 type FindOperatorRoutineParams struct {
@@ -580,12 +586,13 @@ func (q *Queries) FindOperatorRoutine(ctx context.Context, arg FindOperatorRouti
 		&i.DeletedAt,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.MergeRunAt,
 	)
 	return i, err
 }
 
 const findOperatorRoutineRun = `-- name: FindOperatorRoutineRun :one
-SELECT id, workspace_id, routine_id, trigger, triggered_by_member_id, scheduled_for, thread_id, ai_run_id, status, outcome, noop_reason, skip_reason, error_code, error_message, changesets_count, cost_micros, notified, delivery_results, started_at, completed_at, created_at, updated_at, steps FROM operator_routine_runs WHERE workspace_id = $1 AND routine_id = $2 AND id = $3
+SELECT id, workspace_id, routine_id, trigger, triggered_by_member_id, scheduled_for, thread_id, ai_run_id, status, outcome, noop_reason, skip_reason, error_code, error_message, changesets_count, cost_micros, notified, delivery_results, started_at, completed_at, created_at, updated_at, steps, on_merge FROM operator_routine_runs WHERE workspace_id = $1 AND routine_id = $2 AND id = $3
 `
 
 type FindOperatorRoutineRunParams struct {
@@ -622,12 +629,13 @@ func (q *Queries) FindOperatorRoutineRun(ctx context.Context, arg FindOperatorRo
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.Steps,
+		&i.OnMerge,
 	)
 	return i, err
 }
 
 const findOperatorRoutineRunByID = `-- name: FindOperatorRoutineRunByID :one
-SELECT id, workspace_id, routine_id, trigger, triggered_by_member_id, scheduled_for, thread_id, ai_run_id, status, outcome, noop_reason, skip_reason, error_code, error_message, changesets_count, cost_micros, notified, delivery_results, started_at, completed_at, created_at, updated_at, steps FROM operator_routine_runs WHERE workspace_id = $1 AND id = $2
+SELECT id, workspace_id, routine_id, trigger, triggered_by_member_id, scheduled_for, thread_id, ai_run_id, status, outcome, noop_reason, skip_reason, error_code, error_message, changesets_count, cost_micros, notified, delivery_results, started_at, completed_at, created_at, updated_at, steps, on_merge FROM operator_routine_runs WHERE workspace_id = $1 AND id = $2
 `
 
 type FindOperatorRoutineRunByIDParams struct {
@@ -664,6 +672,7 @@ func (q *Queries) FindOperatorRoutineRunByID(ctx context.Context, arg FindOperat
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.Steps,
+		&i.OnMerge,
 	)
 	return i, err
 }
@@ -796,7 +805,7 @@ func (q *Queries) ListOperatorRoutineCosts(ctx context.Context, arg ListOperator
 }
 
 const listOperatorRoutineRuns = `-- name: ListOperatorRoutineRuns :many
-SELECT id, workspace_id, routine_id, trigger, triggered_by_member_id, scheduled_for, thread_id, ai_run_id, status, outcome, noop_reason, skip_reason, error_code, error_message, changesets_count, cost_micros, notified, delivery_results, started_at, completed_at, created_at, updated_at, steps FROM operator_routine_runs
+SELECT id, workspace_id, routine_id, trigger, triggered_by_member_id, scheduled_for, thread_id, ai_run_id, status, outcome, noop_reason, skip_reason, error_code, error_message, changesets_count, cost_micros, notified, delivery_results, started_at, completed_at, created_at, updated_at, steps, on_merge FROM operator_routine_runs
 WHERE workspace_id = $1 AND routine_id = $2
 ORDER BY created_at DESC, id DESC
 LIMIT $3
@@ -842,6 +851,7 @@ func (q *Queries) ListOperatorRoutineRuns(ctx context.Context, arg ListOperatorR
 			&i.CreatedAt,
 			&i.UpdatedAt,
 			&i.Steps,
+			&i.OnMerge,
 		); err != nil {
 			return nil, err
 		}
@@ -899,7 +909,7 @@ func (q *Queries) ListOperatorRoutineThreads(ctx context.Context, arg ListOperat
 }
 
 const listOperatorRoutines = `-- name: ListOperatorRoutines :many
-SELECT id, workspace_id, name, description, template_key, prompt, cadence, cron_expr, run_at, timezone, next_run_at, created_by_member_id, owner_member_id, permissions, tool_groups, inbox_ids, write_policies, scope, model, effort, max_model_calls, max_tool_calls, monthly_budget_micros, notify_policy, delivery, state, status, pause_reason, consecutive_failures, max_consecutive_failures, last_run_at, last_success_at, last_outcome, deleted_at, created_at, updated_at FROM operator_routines
+SELECT id, workspace_id, name, description, template_key, prompt, cadence, cron_expr, run_at, timezone, next_run_at, created_by_member_id, owner_member_id, permissions, tool_groups, inbox_ids, write_policies, scope, model, effort, max_model_calls, max_tool_calls, monthly_budget_micros, notify_policy, delivery, state, status, pause_reason, consecutive_failures, max_consecutive_failures, last_run_at, last_success_at, last_outcome, deleted_at, created_at, updated_at, merge_run_at FROM operator_routines
 WHERE workspace_id = $1 AND deleted_at IS NULL
   AND ($2::text IS NULL OR status = $2::text)
 ORDER BY created_at DESC, id DESC
@@ -960,6 +970,80 @@ func (q *Queries) ListOperatorRoutines(ctx context.Context, arg ListOperatorRout
 			&i.DeletedAt,
 			&i.CreatedAt,
 			&i.UpdatedAt,
+			&i.MergeRunAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listOperatorRoutinesOnMerge = `-- name: ListOperatorRoutinesOnMerge :many
+SELECT id, workspace_id, name, description, template_key, prompt, cadence, cron_expr, run_at, timezone, next_run_at, created_by_member_id, owner_member_id, permissions, tool_groups, inbox_ids, write_policies, scope, model, effort, max_model_calls, max_tool_calls, monthly_budget_micros, notify_policy, delivery, state, status, pause_reason, consecutive_failures, max_consecutive_failures, last_run_at, last_success_at, last_outcome, deleted_at, created_at, updated_at, merge_run_at FROM operator_routines
+WHERE workspace_id = $1 AND status = 'active' AND deleted_at IS NULL
+  AND scope -> 'github' ->> 'installation_id' = $2::text
+  AND scope -> 'github' ->> 'run_on_merge' = 'true'
+ORDER BY id
+`
+
+type ListOperatorRoutinesOnMergeParams struct {
+	WorkspaceID    ids.UUID `json:"workspace_id"`
+	InstallationID string   `json:"installation_id"`
+}
+
+// ListOperatorRoutinesOnMerge returns the active routines that run when a
+// pull request merges in a repository of the GitHub installation.
+func (q *Queries) ListOperatorRoutinesOnMerge(ctx context.Context, arg ListOperatorRoutinesOnMergeParams) ([]OperatorRoutine, error) {
+	rows, err := q.db.Query(ctx, listOperatorRoutinesOnMerge, arg.WorkspaceID, arg.InstallationID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []OperatorRoutine
+	for rows.Next() {
+		var i OperatorRoutine
+		if err := rows.Scan(
+			&i.ID,
+			&i.WorkspaceID,
+			&i.Name,
+			&i.Description,
+			&i.TemplateKey,
+			&i.Prompt,
+			&i.Cadence,
+			&i.CronExpr,
+			&i.RunAt,
+			&i.Timezone,
+			&i.NextRunAt,
+			&i.CreatedByMemberID,
+			&i.OwnerMemberID,
+			&i.Permissions,
+			&i.ToolGroups,
+			&i.InboxIds,
+			&i.WritePolicies,
+			&i.Scope,
+			&i.Model,
+			&i.Effort,
+			&i.MaxModelCalls,
+			&i.MaxToolCalls,
+			&i.MonthlyBudgetMicros,
+			&i.NotifyPolicy,
+			&i.Delivery,
+			&i.State,
+			&i.Status,
+			&i.PauseReason,
+			&i.ConsecutiveFailures,
+			&i.MaxConsecutiveFailures,
+			&i.LastRunAt,
+			&i.LastSuccessAt,
+			&i.LastOutcome,
+			&i.DeletedAt,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+			&i.MergeRunAt,
 		); err != nil {
 			return nil, err
 		}
@@ -1027,7 +1111,7 @@ func (q *Queries) ListOperatorRunChangesets(ctx context.Context, arg ListOperato
 }
 
 const lockOperatorRoutine = `-- name: LockOperatorRoutine :one
-SELECT id, workspace_id, name, description, template_key, prompt, cadence, cron_expr, run_at, timezone, next_run_at, created_by_member_id, owner_member_id, permissions, tool_groups, inbox_ids, write_policies, scope, model, effort, max_model_calls, max_tool_calls, monthly_budget_micros, notify_policy, delivery, state, status, pause_reason, consecutive_failures, max_consecutive_failures, last_run_at, last_success_at, last_outcome, deleted_at, created_at, updated_at FROM operator_routines
+SELECT id, workspace_id, name, description, template_key, prompt, cadence, cron_expr, run_at, timezone, next_run_at, created_by_member_id, owner_member_id, permissions, tool_groups, inbox_ids, write_policies, scope, model, effort, max_model_calls, max_tool_calls, monthly_budget_micros, notify_policy, delivery, state, status, pause_reason, consecutive_failures, max_consecutive_failures, last_run_at, last_success_at, last_outcome, deleted_at, created_at, updated_at, merge_run_at FROM operator_routines
 WHERE workspace_id = $1 AND id = $2 AND deleted_at IS NULL
 FOR UPDATE SKIP LOCKED
 `
@@ -1079,12 +1163,13 @@ func (q *Queries) LockOperatorRoutine(ctx context.Context, arg LockOperatorRouti
 		&i.DeletedAt,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.MergeRunAt,
 	)
 	return i, err
 }
 
 const lockOperatorRoutineRun = `-- name: LockOperatorRoutineRun :one
-SELECT id, workspace_id, routine_id, trigger, triggered_by_member_id, scheduled_for, thread_id, ai_run_id, status, outcome, noop_reason, skip_reason, error_code, error_message, changesets_count, cost_micros, notified, delivery_results, started_at, completed_at, created_at, updated_at, steps FROM operator_routine_runs WHERE workspace_id = $1 AND id = $2 FOR UPDATE
+SELECT id, workspace_id, routine_id, trigger, triggered_by_member_id, scheduled_for, thread_id, ai_run_id, status, outcome, noop_reason, skip_reason, error_code, error_message, changesets_count, cost_micros, notified, delivery_results, started_at, completed_at, created_at, updated_at, steps, on_merge FROM operator_routine_runs WHERE workspace_id = $1 AND id = $2 FOR UPDATE
 `
 
 type LockOperatorRoutineRunParams struct {
@@ -1120,6 +1205,7 @@ func (q *Queries) LockOperatorRoutineRun(ctx context.Context, arg LockOperatorRo
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.Steps,
+		&i.OnMerge,
 	)
 	return i, err
 }
@@ -1231,7 +1317,7 @@ UPDATE operator_routine_runs SET
     notified = $11, delivery_results = $12, started_at = $13,
     completed_at = $14, updated_at = $15
 WHERE workspace_id = $16 AND id = $17
-RETURNING id, workspace_id, routine_id, trigger, triggered_by_member_id, scheduled_for, thread_id, ai_run_id, status, outcome, noop_reason, skip_reason, error_code, error_message, changesets_count, cost_micros, notified, delivery_results, started_at, completed_at, created_at, updated_at, steps
+RETURNING id, workspace_id, routine_id, trigger, triggered_by_member_id, scheduled_for, thread_id, ai_run_id, status, outcome, noop_reason, skip_reason, error_code, error_message, changesets_count, cost_micros, notified, delivery_results, started_at, completed_at, created_at, updated_at, steps, on_merge
 `
 
 type SaveOperatorRoutineRunParams struct {
@@ -1300,6 +1386,7 @@ func (q *Queries) SaveOperatorRoutineRun(ctx context.Context, arg SaveOperatorRo
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.Steps,
+		&i.OnMerge,
 	)
 	return i, err
 }
@@ -1324,6 +1411,42 @@ func (q *Queries) SaveOperatorRoutineRunSteps(ctx context.Context, arg SaveOpera
 		arg.WorkspaceID,
 		arg.ID,
 	)
+	return err
+}
+
+const setOperatorRoutineMergeRun = `-- name: SetOperatorRoutineMergeRun :exec
+UPDATE operator_routines SET merge_run_at = $1
+WHERE workspace_id = $2 AND id = $3
+`
+
+type SetOperatorRoutineMergeRunParams struct {
+	MergeRunAt  *time.Time `json:"merge_run_at"`
+	WorkspaceID ids.UUID   `json:"workspace_id"`
+	ID          ids.UUID   `json:"id"`
+}
+
+// SetOperatorRoutineMergeRun sets when a merge makes a routine run, or
+// clears it.
+func (q *Queries) SetOperatorRoutineMergeRun(ctx context.Context, arg SetOperatorRoutineMergeRunParams) error {
+	_, err := q.db.Exec(ctx, setOperatorRoutineMergeRun, arg.MergeRunAt, arg.WorkspaceID, arg.ID)
+	return err
+}
+
+const setOperatorRoutineMergeRunOnce = `-- name: SetOperatorRoutineMergeRunOnce :exec
+UPDATE operator_routines SET merge_run_at = $1::timestamptz
+WHERE workspace_id = $2 AND id = $3 AND merge_run_at IS NULL
+`
+
+type SetOperatorRoutineMergeRunOnceParams struct {
+	MergeRunAt  time.Time `json:"merge_run_at"`
+	WorkspaceID ids.UUID  `json:"workspace_id"`
+	ID          ids.UUID  `json:"id"`
+}
+
+// SetOperatorRoutineMergeRunOnce sets when a merge makes a routine run,
+// unless an earlier merge already did: merges close together share a run.
+func (q *Queries) SetOperatorRoutineMergeRunOnce(ctx context.Context, arg SetOperatorRoutineMergeRunOnceParams) error {
+	_, err := q.db.Exec(ctx, setOperatorRoutineMergeRunOnce, arg.MergeRunAt, arg.WorkspaceID, arg.ID)
 	return err
 }
 
@@ -1380,7 +1503,7 @@ UPDATE operator_routines SET
     delivery = $21, status = $22, pause_reason = $23,
     consecutive_failures = $24, state = $25, updated_at = $26
 WHERE workspace_id = $27 AND id = $28 AND deleted_at IS NULL
-RETURNING id, workspace_id, name, description, template_key, prompt, cadence, cron_expr, run_at, timezone, next_run_at, created_by_member_id, owner_member_id, permissions, tool_groups, inbox_ids, write_policies, scope, model, effort, max_model_calls, max_tool_calls, monthly_budget_micros, notify_policy, delivery, state, status, pause_reason, consecutive_failures, max_consecutive_failures, last_run_at, last_success_at, last_outcome, deleted_at, created_at, updated_at
+RETURNING id, workspace_id, name, description, template_key, prompt, cadence, cron_expr, run_at, timezone, next_run_at, created_by_member_id, owner_member_id, permissions, tool_groups, inbox_ids, write_policies, scope, model, effort, max_model_calls, max_tool_calls, monthly_budget_micros, notify_policy, delivery, state, status, pause_reason, consecutive_failures, max_consecutive_failures, last_run_at, last_success_at, last_outcome, deleted_at, created_at, updated_at, merge_run_at
 `
 
 type UpdateOperatorRoutineParams struct {
@@ -1484,6 +1607,7 @@ func (q *Queries) UpdateOperatorRoutine(ctx context.Context, arg UpdateOperatorR
 		&i.DeletedAt,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.MergeRunAt,
 	)
 	return i, err
 }

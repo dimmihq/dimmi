@@ -52,7 +52,13 @@ func (e *Engine) RunRoutine(ctx context.Context, workspaceID, runID ids.UUID) er
 	if err != nil {
 		return err
 	}
+	defer s.routine.code.close()
 	runCtx, cancel := context.WithTimeout(ctx, routineTimeout)
+	if reason := e.nothingToSee(runCtx, s); reason != "" {
+		cancel()
+		s.routine.noop, s.routine.noopReason = true, reason
+		return e.finishRoutine(context.WithoutCancel(ctx), s, reason, "done")
+	}
 	text, status := e.converse(runCtx, s)
 	if errors.Is(runCtx.Err(), context.DeadlineExceeded) {
 		status = "failed"
@@ -165,7 +171,7 @@ func (e *Engine) lockRun(ctx context.Context, q *models.Queries, s *session, ref
 		return fmt.Errorf("find routine: %w", err)
 	}
 	s.routine = &routineRun{
-		row: row, run: run, scope: ScopeOf(row.Scope), dryRun: run.Trigger == TriggerDryRun,
+		row: row, run: run, scope: ScopeOf(row.Scope), dryRun: run.Trigger == TriggerDryRun, code: &codebase{},
 	}
 	s.m.Workspace.ID = ref.workspace
 	return nil
