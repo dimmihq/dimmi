@@ -93,7 +93,7 @@ func helpCenterSubfolderDocs() map[string]Doc {
 				"null data when it has none.",
 		},
 		"help-centers.subfolder.update": {
-			Title: "Serve a help center in a folder of the team's site",
+			Title: "Serve a help center in a folder of a site",
 			Use: "Has a help center answer in a folder of the team's own site, such as https://example.com/help. " +
 				"The team's site must forward the folder and everything under it to forward_to, keeping the " +
 				"path; links change once the background check sees that it does.",

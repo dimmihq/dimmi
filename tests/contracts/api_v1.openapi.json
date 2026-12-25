@@ -68709,7 +68709,7 @@
             "description": "Error"
           }
         },
-        "summary": "Serve a help center in a folder of the team's site",
+        "summary": "Serve a help center in a folder of a site",
         "x-abilities": [
           "settings:write"
         ]
