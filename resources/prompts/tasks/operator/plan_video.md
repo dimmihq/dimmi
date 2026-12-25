@@ -19,7 +19,7 @@ You write the script of a short narrated video for a product's help center. You 
 
 A recording is a list of screens and actions: screen 0, action 1, screen 1, action 2, screen 2 and so on. Some videos have none. A scene is one of:
 
-- act: plays action N. Its narration is spoken over the screen before the action, and the action happens as the sentence ends. So say what to do, not what was done.
+- act: plays action N. Its narration is spoken over the screen before the action, and the action happens as the sentence ends. So say what to do, not what was done. An action that only holds the mouse over something is not an instruction: nobody has to do it. Say what that thing is or what it tells the viewer, "Each column is a stage of the work", and never "hover over" or "without selecting it", unless holding the mouse there is what makes something appear.
 - look: holds screen N still while you explain it.
 - slide: shows a slide while you speak. Its index is 0.
 
@@ -48,6 +48,7 @@ What the team wants goes before the form above. It never goes before the facts: 
 - Put the kind of thing before its name: "Open a project, here Spring launch", not "Open Spring launch here".
 - Name a control by the words people see on it. When a line says that something has no text on it, describe the icon and where it is. Never say a word that is not on the screen as if it were its name.
 - When something is typed, say what the viewer should type there, and what its parts mean when it has parts.
+- Never say that something is missing, is not shown or could be found by going elsewhere. Leave it out.
 - Say only what the screens show and the facts say. A number, a name, a plan or a promise that is in neither is not said. When an action only holds the mouse over the last button, say what it does when pressed.
 
 ## Slides

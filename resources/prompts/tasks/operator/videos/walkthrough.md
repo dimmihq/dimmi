@@ -11,5 +11,6 @@ A walkthrough is a tour of a page or a dashboard. 45 to 120 seconds.
 3. When actions open other parts, play them on the way, with what is found there.
 4. Close with the one habit to take from it: what to look at first, and how often.
 
+- Say what a part is good for, not that it is there: "Gantt is for planning: you see which tasks overlap", never "Gantt is another view option". Of a list of things on the screen, name the two or three that matter.
 - Never read numbers from the screen as if they were the viewer's: "Here it's 24" is enough, once.
 - Explain a number by what is counted in it, only as far as the screen or the facts say so.

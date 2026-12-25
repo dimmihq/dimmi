@@ -68,6 +68,8 @@ func (c *HelpVideoController) Show(w fhttp.ResponseWriter, r *fhttp.Request) {
 	w.Header().Set("Content-Type", videoFileType(name))
 	w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
 	w.Header().Set("X-Content-Type-Options", "nosniff")
+	/* The messenger plays it, captions included, on sites of other addresses. */
+	w.Header().Set("Access-Control-Allow-Origin", "*")
 
 	if err := fhttp.ServeContent(w, r, file); err != nil {
 		w.WriteHeader(fhttp.StatusInternalServerError)

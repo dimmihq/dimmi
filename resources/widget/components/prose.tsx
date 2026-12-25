@@ -23,6 +23,51 @@ function webLink(url: string | undefined): string | null {
   return url && /^(?:https?:\/\/|mailto:)/i.test(url) ? url : null;
 }
 
+/*
+ * OpensElsewhere is a video or demo that opens on its own site.
+ */
+function OpensElsewhere({ url, title }: { url: string; title: string }) {
+  return (
+    <a className="row embed" href={url} target="_blank" rel="noopener noreferrer">
+      <span className="row-icon">
+        <VideoIcon />
+      </span>
+      <span className="text">
+        <span>{title}</span>
+        <small>{new URL(url).hostname}</small>
+      </span>
+      <ExternalIcon />
+    </a>
+  );
+}
+
+/*
+ * Film plays a video dimmi made. The page around the messenger may not
+ * allow media from the help center: showFilmLinks then puts the link
+ * after it in its place.
+ */
+function Film({ url, title }: { url: string; title: string }) {
+  return (
+    <>
+      <video
+        className="film"
+        src={url}
+        poster={url.replace(/mp4$/, "jpg")}
+        aria-label={title}
+        crossOrigin="anonymous"
+        controls
+        playsInline
+        preload="none"
+      >
+        <track kind="captions" src={url.replace(/mp4$/, "vtt")} label="CC" />
+      </video>
+      <div hidden>
+        <OpensElsewhere url={url} title={title} />
+      </div>
+    </>
+  );
+}
+
 function Block({ block }: { block: Content }) {
   const { kind, text = "", items = [] } = block;
   const list = items.map((item) => <li key={item}>{item}</li>);
@@ -56,34 +101,9 @@ function Block({ block }: { block: Content }) {
     case "embed": {
       const url = webLink(block.url);
       if (url && /\/help-videos\/[\w-]+\.mp4$/.test(url)) {
-        return (
-          <video
-            className="film"
-            src={url}
-            poster={url.replace(/mp4$/, "jpg")}
-            aria-label={text}
-            controls
-            playsInline
-            preload="none"
-          >
-            <track kind="captions" src={url.replace(/mp4$/, "vtt")} label="CC" />
-          </video>
-        );
+        return <Film url={url} title={text} />;
       }
-      return url ? (
-        <a className="row embed" href={url} target="_blank" rel="noopener noreferrer">
-          <span className="row-icon">
-            <VideoIcon />
-          </span>
-          <span className="text">
-            <span>{text}</span>
-            <small>{new URL(url).hostname}</small>
-          </span>
-          <ExternalIcon />
-        </a>
-      ) : (
-        <p>{text}</p>
-      );
+      return url ? <OpensElsewhere url={url} title={text} /> : <p>{text}</p>;
     }
     case "button": {
       const url = webLink(block.url);

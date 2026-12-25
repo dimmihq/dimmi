@@ -17,10 +17,12 @@ func schemaTextsVideos() map[string]map[string]string {
 	return map[string]map[string]string{
 		"ArticleVideo": {
 			"can_remake": "Whether the video can be recorded again; false once its product is disconnected.",
-			"failure":    "Why the last recording did not work; null when it did.",
-			"path":       "Where readers load the newest video from; empty before there is one.",
-			"paths":      "Every address the video has had, oldest first.",
-			"seconds":    "How long the video is.",
+			"kind": "What kind of video it is: guide, launch, walkthrough, explainer, comparison, overview " +
+				"or teaser.",
+			"failure": "Why the last recording did not work; null when it did.",
+			"path":    "Where readers load the newest video from; empty before there is one.",
+			"paths":   "Every address the video has had, oldest first.",
+			"seconds": "How long the video is.",
 			"status": "Where the making of it is: rehearsing, waiting, recording, writing, speaking, rendering, " +
 				"ready or failed.",
 			"title": "What the video is called in its article.",

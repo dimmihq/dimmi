@@ -112,12 +112,7 @@ func (e *Engine) openMaking(ctx context.Context, row models.ArticleVideo) (*sess
 	if err != nil {
 		return nil, err
 	}
-	open := e.visitor
-	if videos.BriefOf(row).Slides {
-		/* Slides need no browser. */
-		open = e.unasked
-	}
-	if s, err = open(ctx, s.m); err != nil {
+	if s, err = e.unasked(ctx, s.m); err != nil {
 		return nil, err
 	}
 	s.model, s.making, s.question = lightModel(s), true, "Making a video: "+row.Title

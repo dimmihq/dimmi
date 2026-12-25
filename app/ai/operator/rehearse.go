@@ -49,6 +49,10 @@ type rehearsal struct {
 	missed string
 	/* Whether the helper was asked if the steps work a second time. */
 	asked bool
+	/* How often the route of a tour was sent back. */
+	looks int
+	/* Whether the helper was sent back once instead of giving up. */
+	urged bool
 	/* What it typed, and what is typed in its place on film. Named is set once it was asked for that. */
 	renamed []string
 	named   bool
@@ -236,7 +240,11 @@ func (e *Engine) rehearsalTools() []tool {
 			e.scrollPage),
 		step("end_video", "Say that the video ends here, with the result on the screen.",
 			`{"type":"object","required":["outcome"],"properties":{"outcome":{"type":"string","maxLength":400,
-"description":"How the viewer sees that it worked: what is on the screen now that was not before."}}}`, e.endVideo),
+"description":"How the viewer sees that it worked: what is on the screen now that was not before."},
+"shows":{"type":"array","description":"For a tour: every single thing the video must show, one by one, with the step `+
+				`that brings it onto the screen.","items":{"type":"object","required":["what","step"],"properties":{
+"what":{"type":"string","maxLength":100},"step":{"type":"integer","description":"Counted from 1 since your last `+
+				`open_page; 0 for the page the video starts on, -1 when no step shows it."}}}}}}`, e.endVideo),
 		step("ready_to_record", "Say that the same steps can be filmed now, starting from the same page.",
 			`{"type":"object","properties":{"leave_out":{"type":"array","items":{"type":"integer"},
 "description":"Numbers of steps from the list end_video gave you that a viewer does not need and that the `+
@@ -370,7 +378,8 @@ the helper put the product back.
 */
 func (e *Engine) endVideo(_ context.Context, s *session, args json.RawMessage) (result, error) {
 	var in struct {
-		Outcome string `json:"outcome"`
+		Outcome string    `json:"outcome"`
+		Shows   []shownAt `json:"shows"`
 	}
 	if err := decode(args, &in); err != nil {
 		return result{}, err
@@ -390,20 +399,18 @@ func (e *Engine) endVideo(_ context.Context, s *session, args json.RawMessage) (
 		return result{}, fmt.Errorf("%w: that is %d steps, and a video shows %d at most. Open the page it starts on "+
 			"with open_page and take the shortest way", errBadArguments, steps, maxFilmed)
 	}
+	if err := r.lookOver(b.trail[1:], in.Shows); err != nil {
+		return result{}, err
+	}
 	r.recipe = &videos.Recipe{
-		Start: b.trail[0].Address, Steps: r.filmed(b.trail[1:]), Outcome: strings.TrimSpace(in.Outcome),
+		Start: b.trail[0].Address, Steps: r.filmed(straight(b.trail[1:])), Outcome: strings.TrimSpace(in.Outcome),
 		Changes: b.changed,
 	}
 	b.trail, b.changed = b.trail[:1], false
-	var out strings.Builder
-	fmt.Fprintf(&out, "The camera will start on %s and film these steps:\n", r.recipe.Start)
-	for i, st := range r.recipe.Steps {
-		fmt.Fprintf(&out, "%d. %s\n", i+1, stepInWords(st))
-	}
-	out.WriteString("Now put the product back if the same steps would not work a second time. Then call " +
-		"ready_to_record.")
+	text := fmt.Sprintf("The camera will start on %s and film these steps:\n%sNow put the product back if the same "+
+		"steps would not work a second time. Then call ready_to_record.", r.recipe.Start, routeOf(r.recipe.Steps))
 
-	return result{text: out.String(), step: Step{Tool: "browser", Summary: "Found the way"}}, nil
+	return result{text: text, step: Step{Tool: "browser", Summary: "Found the way"}}, nil
 }
 
 /*
@@ -480,8 +487,17 @@ func (e *Engine) giveUpVideo(ctx context.Context, s *session, args json.RawMessa
 		return result{}, err
 	}
 	b := s.browse
+	if b.video.recipe != nil && !b.video.recipe.Changes {
+		/* The way was found, and nothing has to be put back. */
+		return e.readyToRecord(ctx, s, json.RawMessage(`{}`))
+	}
 	if in.NeedsSaving && !b.signing && !b.conn.AllowChanges {
 		in.Reason = errMayNotChange.Error()
+	} else if !b.signing && !b.video.urged {
+		b.video.urged = true
+		return result{}, fmt.Errorf("%w: do not give up yet. A click that changed nothing was on something already "+
+			"open: go on with the next thing. Open the page again and try every other tab, menu and button that could "+
+			"lead there. Call give_up again only when none of what the video must show is anywhere", errBadArguments)
 	}
 	reason := cmp.Or(truncate(strings.TrimSpace(in.Reason), 300), "the helper found no way to show this")
 	b.video.missed = reason

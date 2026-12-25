@@ -1,3 +1,4 @@
+import { showFilmLinks } from "../lib/films";
 import { Prose } from "./prose";
 
 describe("prose", () => {
@@ -49,7 +50,21 @@ describe("article blocks", () => {
     const html = String(<Prose blocks={[{ kind: "embed", text: "Share a board", url: `${url}.mp4` }]} />);
 
     expect(html).toContain(`<video class="film" src="${url}.mp4" poster="${url}.jpg" aria-label="Share a board"`);
-    expect(html).not.toContain("<a ");
+    expect(html).toContain('<div hidden><a class="row embed"');
+  });
+
+  it("shows the link when the page around it refuses the video", () => {
+    const root = document.createElement("div");
+    const url = "https://acme.dimmi.help/help-videos/0198f0a2-7c11-7a34-9d52-3f1c2b7a9e10.mp4";
+    root.innerHTML = String(<Prose blocks={[{ kind: "embed", text: "Share a board", url }]} />);
+    showFilmLinks(root);
+    root.querySelector("track")?.dispatchEvent(new Event("error"));
+    expect(root.querySelector("video")).not.toBeNull();
+
+    root.querySelector("video")?.dispatchEvent(new Event("error"));
+
+    expect(root.querySelector("video")).toBeNull();
+    expect(root.querySelector("a.embed")?.closest("[hidden]")).toBeNull();
   });
 
   it("keeps a link that is not a web address inert", () => {
