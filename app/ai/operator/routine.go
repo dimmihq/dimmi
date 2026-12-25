@@ -167,16 +167,19 @@ type routineRun struct {
 	noop       bool
 	noopReason string
 	code       *codebase
-	/* What subagents add to the run: how many it started, what they cost, and the lock on its steps. */
-	spawned     int
+	/* What subagents and other helpers cost, and the lock on it. */
 	helpersCost int64
 	mu          sync.Mutex
 }
 
 /*
-addCost adds what a subagent or another helper spent to the run.
+addCost adds what a subagent or another helper spent to the run. A chat
+has no run to add it to: a helper's own AI run holds its cost.
 */
 func (r *routineRun) addCost(micros int64) {
+	if r == nil {
+		return
+	}
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	r.helpersCost += micros
@@ -232,6 +235,9 @@ func (s *session) limits() (int, int) {
 			calls *= 2
 		}
 		return calls, 2 * calls
+	}
+	if s.routine == nil && s.sub != nil {
+		return chatSubagentModelCalls, chatSubagentToolCalls
 	}
 	if s.routine == nil && s.building {
 		return buildingModelCalls, buildingToolCalls

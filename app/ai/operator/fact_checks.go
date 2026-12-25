@@ -94,6 +94,11 @@ type answer struct {
 }
 
 /*
+toolRecordChecks is the tool a checker closes its work with.
+*/
+const toolRecordChecks = "record_article_checks"
+
+/*
 factCheckTools are the tools that say which articles are due a check and
 keep what came of one.
 */
@@ -102,9 +107,8 @@ func (e *Engine) factCheckTools() []tool {
 		{
 			spec: contracts.ToolSpec{
 				Name: "check_articles",
-				Description: "Check every fact of up to 10 help articles. In a routine one checker works on each " +
-					"article at the same time, records what it found, and you get what is wrong, with its proof. In " +
-					"a chat you get one article's numbered statements and check them yourself.",
+				Description: "Check every fact of up to 10 help articles. One checker works on each article " +
+					"at the same time, records what it found, and you get what is wrong, with its proof.",
 				Schema: schema(`{"type":"object","required":["article_ids"],"properties":{"article_ids":{` +
 					`"type":"array","minItems":1,"maxItems":10,"items":{"type":"string"},` +
 					`"description":"The articles' ids (art_...)."}}}`),
@@ -122,7 +126,7 @@ func (e *Engine) factCheckTools() []tool {
 		},
 		{
 			spec: contracts.ToolSpec{
-				Name: "record_article_checks",
+				Name: toolRecordChecks,
 				Description: "Record what you found for one article: an answer for every statement check_articles " +
 					"numbered. The article is then not due again for a month. Each proof is looked up in what you " +
 					"read; one that is not there counts as not checked.",

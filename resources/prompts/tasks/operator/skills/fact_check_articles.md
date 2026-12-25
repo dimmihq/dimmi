@@ -22,9 +22,10 @@ Which articles:
 - Otherwise call list_articles_to_check once. Check the ones it lists, and no others.
 
 How to check:
-1. Call check_articles once with the ids of the articles to check. It lists every statement of an
-   article, and says what to do with it. In a routine it does the checking too, one checker for each
-   article, and gives you what is wrong with its proof. In a chat you check the statements yourself.
+1. Call check_articles once with the ids of the articles to check. One checker for each article
+   checks every statement in it, and gives you what is wrong with its proof. Do not read the code or
+   the article again first: the checkers do. When it gives you a list of statements instead, check
+   them yourself.
    Never answer a statement from memory, and never from what is usual in other products.
 2. When you have take_screenshots, look at what was not shown. For names and steps on screen that
    a customer would get stuck on, ask for those screens, all in one call, then call

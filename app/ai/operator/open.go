@@ -87,6 +87,7 @@ type session struct {
 	routine      *routineRun
 	evidence     *evidence
 	sub          *subagent
+	crew         *crew
 	/* The screenshots the run asked for, and the browser when the session is the helper taking them. */
 	gallery *gallery
 	browse  *browsing

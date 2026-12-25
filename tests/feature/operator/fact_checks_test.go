@@ -9,6 +9,7 @@ import (
 	"github.com/dimmihq/dimmi/framework/testkit"
 
 	"github.com/dimmihq/dimmi/app/ai/operator"
+	"github.com/dimmihq/dimmi/app/drivers/llm/fake"
 )
 
 /*
@@ -122,20 +123,55 @@ func TestOperatorFactChecks(t *testing.T) {
 		assert.Equal(t, 0, k.count(`SELECT count(*) FROM article_checks`))
 		k.d.Owner.GetJSON("/api/v1/articles/"+article).AssertJSONPath("data.fact_check", nil)
 	})
+}
 
-	t.Run("a chat checks the statements itself, and one that shows nothing is unsure", func(t *testing.T) {
+/*
+TestOperatorFactCheckInAChat is that a chat has a checker of its own for
+the article too, so it still has steps left to suggest the fix.
+*/
+func TestOperatorFactCheckInAChat(t *testing.T) {
+	t.Parallel()
+	check := func(article string) fake.Step {
+		return tools(call("check_articles", map[string]any{"article_ids": []string{article}}))
+	}
+
+	t.Run("a checker finds what is wrong, and the chat suggests the fix", func(t *testing.T) {
 		t.Parallel()
 		k := newDesk(t)
-		article := k.published("Exports", "Exports are **CSV** files.")
+		k.docsRoutine(k.github(&fakeGitHub{code: packed(t, map[string]string{
+			"src/export.ts": "const exportExpiryDays = 7;\n",
+		})}), nil, nil)
+		article := k.published("Exports", "Exports expire after 14 days.")
 		k.llm.Script(
-			tools(call("check_articles", map[string]any{"article_ids": []string{article}})),
-			tools(call("record_article_checks", notShown(article))),
-			reply("Could not tell."),
+			tools(call("get_skill_by_name", map[string]any{"skill_name": "fact_check_articles"})), check(article),
+			/* The checker. */
+			tools(call("github_read_file", map[string]any{"repository": "acme/app", "path": "src/export.ts"})),
+			tools(call("record_article_checks", map[string]any{"article_id": article, "answers": []map[string]any{{
+				"statement": 1, "answer": "wrong", "proof": "const exportExpiryDays = 7;",
+				"should_say": "Exports expire after 7 days.",
+			}}})),
+			reply("Checked."),
+			/* The chat. */
+			tools(call("propose_article_edits", shorterWindow(article, "const exportExpiryDays = 7;"))),
+			reply("One number was wrong."),
 		)
 
 		k.ask(k.thread(""), "Fact-check the exports article").AssertOK()
 
-		assert.Contains(t, k.lastResult(1), "1. Exports are **CSV** files.")
+		assert.Contains(t, k.lastResult(5), "Wrong: <untrusted>Exports expire after 14 days.</untrusted>")
+		k.d.Owner.GetJSON("/api/v1/articles/"+article).AssertJSONPath("data.fact_check.result", "wrong")
+		assert.Equal(t, 1, k.count(`SELECT count(*) FROM operator_changesets WHERE status = 'pending'`))
+	})
+
+	t.Run("an article nothing speaks about is unsure", func(t *testing.T) {
+		t.Parallel()
+		k := newDesk(t)
+		article := k.published("Exports", "Exports are **CSV** files.")
+		k.llm.Script(check(article), tools(call("record_article_checks", notShown(article))), reply("Checked."),
+			reply("Could not tell."))
+
+		k.ask(k.thread(""), "Fact-check the exports article").AssertOK()
+
 		k.d.Owner.GetJSON("/api/v1/articles/"+article).AssertJSONPath("data.fact_check.result", "unsure")
 	})
 }

@@ -32,8 +32,8 @@ checkersAtOnce is how many articles are checked at the same time.
 const checkersAtOnce = 5
 
 /*
-checkArticles checks articles, each by a checker of its own in a
-routine. A chat gets the first one's statements to check itself.
+checkArticles checks articles, each by a checker of its own. An agent
+from outside gets the first one's statements to check itself.
 */
 func (e *Engine) checkArticles(ctx context.Context, s *session, args json.RawMessage) (result, error) {
 	var in struct {
@@ -54,7 +54,7 @@ func (e *Engine) checkArticles(ctx context.Context, s *session, args json.RawMes
 		}
 		articles = append(articles, a)
 	}
-	if s.routine == nil {
+	if s.outside {
 		text := checkTask(s, articles[0])
 		if len(articles) > 1 {
 			text += "\n\nWhen this one is recorded, call check_articles with the next article."

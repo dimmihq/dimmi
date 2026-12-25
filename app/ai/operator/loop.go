@@ -6,10 +6,9 @@
 | The model reads the thread and calls tools until it writes its answer.
 | Each call streams: its text reaches the teammate as it is written, and
 | each tool it runs shows as a step. After a set number of model calls
-| or tool calls the tools are withdrawn, so the model has to answer with
 | or tool calls the model is told to answer with what it has found. A
-| routine may still close its run for a few calls more, so a run that
-| read too much can still suggest what it found.
+| routine, or a subagent, may still close its run for a few calls more,
+| so a run that read too much can still suggest or record what it found.
 |
 */
 
@@ -129,16 +128,24 @@ const (
 )
 
 /*
-closes reports whether a tool closes a routine's run: suggesting,
-saving what the next run needs, or saying nothing needs attention.
+closes reports whether a tool closes a run: suggesting, recording what a
+check found, saving what the next run needs, or saying nothing needs
+attention.
 */
 func closes(name string) bool {
 	switch name {
-	case "report_nothing_to_change", "save_routine_state", "propose_changes", toolArticleEdit, toolArticleNew:
+	case "report_nothing_to_change", "save_routine_state", "propose_changes", toolArticleEdit, toolArticleNew,
+		toolRecordChecks:
 		return true
 	}
 	return false
 }
+
+/*
+chatting reports whether a teammate waits for this very session's
+answer, unlike a routine's or a subagent's.
+*/
+func (s *session) chatting() bool { return s.routine == nil && s.sub == nil }
 
 /*
 bounds reports where a run stands before a model call: spent when it
@@ -151,7 +158,7 @@ func (e *Engine) bounds(s *session, calls int) (spent, closing bool) {
 	if calls < modelCalls && s.toolCalls < toolCalls {
 		return false, false
 	}
-	if s.routine == nil || calls >= modelCalls+closingModelCalls || s.toolCalls >= toolCalls+closingToolCalls {
+	if s.chatting() || calls >= modelCalls+closingModelCalls || s.toolCalls >= toolCalls+closingToolCalls {
 		return true, false
 	}
 	return false, true
@@ -173,7 +180,7 @@ for a run with plenty left, and for one already closing, which the
 refusals speak for.
 */
 func (e *Engine) running(s *session, calls int) string {
-	if s.routine == nil {
+	if s.chatting() {
 		return ""
 	}
 
@@ -257,7 +264,7 @@ a teammate's question fails at once, since they can ask again.
 func (e *Engine) generateWithRetry(ctx context.Context, s *session, p prompt, tools []contracts.ToolSpec,
 ) (streamed, error) {
 	out, err := e.generate(ctx, s, p, tools)
-	for try := 1; try <= routineRetries && (s.routine != nil || s.browse != nil) && retriable(out, err); try++ {
+	for try := 1; try <= routineRetries && (!s.chatting() || s.browse != nil) && retriable(out, err); try++ {
 		if e.RetryWait > 0 {
 			select {
 			case <-ctx.Done():

@@ -45,6 +45,7 @@ const (
 	taskSession            = "operator/session"
 	taskRoutine            = "operator/routine"
 	taskSubagent           = "operator/subagent"
+	taskChatSubagent       = "operator/chat_subagent"
 	taskMatchChanges       = "operator/match_changes"
 	taskCheckArticle       = "operator/check_article"
 	taskRoutineSuggesting  = "operator/routine_suggesting"
@@ -108,6 +109,9 @@ one of its subagents, with the run's window and the skills on offer.
 */
 func (e *Engine) sessionPrompt(s *session) string {
 	today := e.Clock.Now().UTC().Format("Monday 2 January 2006")
+	if s.routine == nil && s.sub != nil {
+		return prompts.Task(taskChatSubagent, prompts.Vars{"workspace": s.m.Workspace.Name, "today": today})
+	}
 	if s.routine == nil {
 		return prompts.Task(taskSession, prompts.Vars{
 			"workspace": s.m.Workspace.Name, "teammate": cmp.Or(s.askerName, "a teammate"), "role": s.m.Member.Role,

@@ -14,7 +14,8 @@
 | saves the routine's state and writes the run's message. A subagent
 | cannot start subagents, touch the routine's state or end the run. Its model
 | calls are a run of their own, so its cost is counted once, and its
-| steps show in the run's timeline under its name.
+| steps show in the run's timeline under its name. In a chat, only
+| checking an article starts one.
 |
 */
 
@@ -44,6 +45,34 @@ const (
 	maxSubagentsPerRun  = 8
 	subagentTimeout     = 6 * time.Minute
 )
+
+/*
+The bounds of a subagent in a chat, which no routine sets: model calls
+and tool calls.
+*/
+const (
+	chatSubagentModelCalls = 16
+	chatSubagentToolCalls  = 75
+)
+
+/*
+crew is what a run's subagents share: how many it started, and the lock
+on the steps they add to it.
+*/
+type crew struct {
+	mu      sync.Mutex
+	spawned int
+}
+
+/*
+count is how many subagents the run started.
+*/
+func (c *crew) count() int {
+	if c == nil {
+		return 0
+	}
+	return c.spawned
+}
 
 /*
 subagent marks a session as a subagent's: its number in the run, the
@@ -148,7 +177,7 @@ func checkSubagents(s *session, tasks []subagentTask) error {
 	if len(tasks) == 0 || len(tasks) > maxSubagentsPerCall {
 		return fmt.Errorf("%w: \"subagents\" must hold 1 to %d entries", errBadArguments, maxSubagentsPerCall)
 	}
-	if left := max(0, maxSubagentsPerRun-s.routine.spawned); len(tasks) > left {
+	if left := max(0, maxSubagentsPerRun-s.crew.count()); len(tasks) > left {
 		return fmt.Errorf("%w: this run may start %d more subagent(s); do the rest yourself or leave it to the "+
 			"next run", errBadArguments, left)
 	}
@@ -166,10 +195,14 @@ teammate, model, settings and routine, with nothing of the main run's
 conversation, and an AI run of its own.
 */
 func (e *Engine) openSubagent(ctx context.Context, s *session, task subagentTask) (*session, error) {
-	s.routine.spawned++
+	if s.crew == nil {
+		s.crew = &crew{}
+	}
+	s.crew.spawned++
 	sub := *s
-	sub.sub = &subagent{n: s.routine.spawned, title: truncate(strings.TrimSpace(task.Title), 80), parent: s}
+	sub.sub = &subagent{n: s.crew.spawned, title: truncate(strings.TrimSpace(task.Title), 80), parent: s}
 	sub.question, sub.history, sub.memories = strings.TrimSpace(task.Task), nil, nil
+	sub.looking = ""
 	sub.steps, sub.proposed, sub.tally, sub.toolCalls = nil, nil, tally{}, 0
 	sub.closing, sub.failure, sub.layer, sub.gallery = false, nil, nil, nil
 	err := e.DB.Transaction(ctx, func(ctx context.Context, tx *database.Tx) error {
@@ -230,9 +263,9 @@ func (e *Engine) addStep(ctx context.Context, s *session, st Step) {
 	}
 	st.Subagent = s.sub.n
 	main := s.sub.parent
-	main.routine.mu.Lock()
+	main.crew.mu.Lock()
 	main.steps = append(main.steps, st)
 	e.keepSteps(ctx, main)
-	main.routine.mu.Unlock()
+	main.crew.mu.Unlock()
 	e.publishStep(ctx, main, st)
 }
