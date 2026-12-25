@@ -82,6 +82,9 @@ func (r resolver) articleOp(ctx context.Context, in opInput) (Operation, error) 
 		op.Body = &body
 	}
 	if in.Kind == KindArticleNew {
+		if err := noDoubts("", body); err != nil {
+			return op, err
+		}
 		return r.newArticleOp(ctx, op, in)
 	}
 	a, err := r.articleOf(ctx, in.Article)
@@ -96,7 +99,7 @@ func (r resolver) articleOp(ctx context.Context, in opInput) (Operation, error) 
 		return op, fmt.Errorf("article %q: %w", a.Title, err)
 	}
 	if op.Body != nil {
-		if err := r.s.unsupported(current, *op.Body); err != nil {
+		if err := errors.Join(noDoubts(current, *op.Body), r.s.unsupported(current, *op.Body)); err != nil {
 			return op, fmt.Errorf("article %q: %w", a.Title, err)
 		}
 	}
