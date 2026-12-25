@@ -88,15 +88,14 @@ func (v verdict) told(a models.Article) string {
 }
 
 /*
-doubt keeps a statement said to hold whose proof stands but does not
-give its number, for a second look.
+doubts are the statement when it is said to hold and its proof stands but
+does not give its number, for a second look.
 */
-func (v *verdict) doubt(statement string, in answer, proof []Proof) {
-	if in.Answer == statementHolds && len(proof) > 0 {
-		v.doubted = append(v.doubted, mistake{
-			statement: statement, shouldSay: readTheProof, proof: proof, doubted: true,
-		})
+func (a answer) doubts(statement string, proof []Proof) []mistake {
+	if a.Answer != statementHolds || len(proof) == 0 {
+		return nil
 	}
+	return []mistake{{statement: statement, shouldSay: readTheProof, proof: proof, doubted: true}}
 }
 
 /*
@@ -126,7 +125,7 @@ func (s *session) verdictOn(a models.Article, given map[int]answer) (verdict, []
 			continue
 		}
 		v.notShown = append(v.notShown, short)
-		v.doubt(statement, in, proof)
+		v.doubted = append(v.doubted, in.doubts(statement, proof)...)
 		if problem != "" && in.Answer != "" {
 			v.open = append(v.open, strings.TrimSpace(fmt.Sprintf("%q was called %q from %q. %s", short, in.Answer,
 				truncate(strings.Join(in.Proof, " / "), factKept), in.ShouldSay)))
