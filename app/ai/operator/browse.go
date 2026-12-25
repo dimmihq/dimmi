@@ -279,7 +279,7 @@ func (e *Engine) browseQuestion(ctx context.Context, s *session) (string, error)
 	for _, n := range b.left() {
 		a := b.asks[n-1]
 		fmt.Fprintf(&list, "%d. %s\n", n, strings.TrimSpace(a.Shows))
-		if mark := cmp.Or(a.Mark, b.shots[n-1].markedAs()); mark != "" {
+		if mark := cmp.Or(b.shots[n-1].markedAs(), a.Mark); mark != "" {
 			fmt.Fprintf(&list, "   Mark: %s\n", mark)
 		}
 	}
