@@ -6,7 +6,8 @@
 | Voyage's rerank endpoint: one request carries the question and the
 | passages, and the answer numbers the passages best first with a
 | relevance each. Passages longer than the model reads are cut by
-| Voyage rather than refused.
+| Voyage rather than refused. OpenRouter serves the same model behind
+| the same request and lists its results under another name.
 |
 */
 
@@ -17,6 +18,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 	"time"
 
@@ -80,17 +82,25 @@ type body struct {
 
 /*
 reply is Voyage's answer: the passages best first, each with its index
-in the request, and the tokens it read.
+in the request, and the tokens it read. OpenRouter lists them as
+results.
 */
 type reply struct {
-	Data []struct {
-		Index int     `json:"index"`
-		Score float64 `json:"relevance_score"`
-	} `json:"data"`
-	Model string `json:"model"`
-	Usage *struct {
+	Data    []result `json:"data"`
+	Results []result `json:"results"`
+	Model   string   `json:"model"`
+	Usage   *struct {
 		TotalTokens int64 `json:"total_tokens"`
 	} `json:"usage"`
+}
+
+/*
+result is one passage of the answer: its index in the request and its
+relevance.
+*/
+type result struct {
+	Index int     `json:"index"`
+	Score float64 `json:"relevance_score"`
 }
 
 /*
@@ -129,7 +139,7 @@ response checks every result names a document of the request, once.
 func response(documents int, model string, r reply) (*contracts.RerankResponse, error) {
 	out := &contracts.RerankResponse{Model: cmp.Or(r.Model, model)}
 	seen := make([]bool, documents)
-	for _, item := range r.Data {
+	for _, item := range slices.Concat(r.Data, r.Results) {
 		if item.Index < 0 || item.Index >= documents || seen[item.Index] {
 			return nil, &contracts.LLMError{Kind: contracts.LLMErrorServer, Message: "rerank response misnumbered"}
 		}

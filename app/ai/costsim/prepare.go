@@ -183,7 +183,8 @@ func (h *Harness) offline(ctx context.Context, o *Options, p *prepared) {
 	providers := []string{
 		string(enums.AIProviderDimmi), string(enums.AIProviderAnthropic), string(enums.AIProviderOpenAI),
 		string(enums.AIProviderChatGPT), string(enums.AIProviderEngy), string(enums.AIProviderBaseten),
-		string(enums.AIProviderOpenAICompatible),
+		string(enums.AIProviderOpenAICompatible), string(enums.AIProviderOpenRouter),
+		string(enums.AIProviderGoogle), string(enums.AIProviderMeta),
 	}
 	for _, k := range h.keyProviders(ctx, p.agent) {
 		if !contains(providers, k) {

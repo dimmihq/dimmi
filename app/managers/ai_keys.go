@@ -195,16 +195,20 @@ func (k *AIKeys) Installed(feature enums.AIFeature) []AIAccess {
 /*
 KeysFor picks the connections that do the feature, in the order to try
 them. One its provider refused is left out; one that could not be
-reached at its last check is still tried.
+reached at its last check is tried after those that answered.
 */
 func KeysFor(rows []models.AiProviderKey, feature enums.AIFeature) []models.AiProviderKey {
-	var out []models.AiProviderKey
+	var out, unsure []models.AiProviderKey
 	for _, provider := range aikeys.Order(feature) {
 		for _, row := range rows {
-			if row.Provider == string(provider) && row.Status != "invalid" {
+			switch {
+			case row.Provider != string(provider) || row.Status == "invalid":
+			case row.Status == "valid":
 				out = append(out, row)
+			default:
+				unsure = append(unsure, row)
 			}
 		}
 	}
-	return out
+	return append(out, unsure...)
 }

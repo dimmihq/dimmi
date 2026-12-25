@@ -26,8 +26,10 @@ import (
 
 	"github.com/dimmihq/dimmi/app/contracts"
 	"github.com/dimmihq/dimmi/app/drivers/embeddings/dimmi"
+	"github.com/dimmihq/dimmi/app/drivers/embeddings/google"
 	"github.com/dimmihq/dimmi/app/drivers/embeddings/openai"
 	"github.com/dimmihq/dimmi/app/drivers/embeddings/openaicompat"
+	"github.com/dimmihq/dimmi/app/drivers/embeddings/openrouter"
 	"github.com/dimmihq/dimmi/app/enums"
 	"github.com/dimmihq/dimmi/app/models"
 	"github.com/dimmihq/dimmi/config"
@@ -72,8 +74,8 @@ type EmbeddingsDeps struct {
 }
 
 /*
-NewEmbeddingsManager builds the manager with the built-in, OpenAI and
-OpenAI-compatible drivers registered.
+NewEmbeddingsManager builds the manager with the built-in, OpenAI,
+OpenRouter, Google and OpenAI-compatible drivers registered.
 */
 func NewEmbeddingsManager(deps EmbeddingsDeps) *EmbeddingsManager {
 	m := &EmbeddingsManager{
@@ -99,10 +101,12 @@ func (m *EmbeddingsManager) Extend(provider string, factory EmbeddingsFactory) {
 }
 
 /*
-Builtin reports whether the install configured the built-in embedder.
+Builtin reports whether the install configured the built-in embedder:
+with a key of its own, or an OpenRouter key that reaches the same model.
 */
 func (m *EmbeddingsManager) Builtin() bool {
-	return m.config.Managed.Embeddings.APIKey != ""
+	e := m.config.Managed.Embeddings
+	return e.APIKey != "" || m.config.Managed.OpenRouter.APIKey != "" && openrouter.Serves(e.Model)
 }
 
 /*
@@ -168,13 +172,19 @@ func (m *EmbeddingsManager) ForKey(ctx context.Context, key *models.AiProviderKe
 
 /*
 registerBuiltins registers the launch set: the built-in embedder,
-OpenAI and any OpenAI-compatible server.
+OpenAI, OpenRouter, Google and any OpenAI-compatible server.
 */
 func (m *EmbeddingsManager) registerBuiltins() {
 	m.factories[dimmi.Provider] = func(
 		_ context.Context, m *EmbeddingsManager, _ *models.AiProviderKey, _ Credentials, hc *httpclient.Client,
 	) (contracts.Embeddings, error) {
 		e := m.config.Managed.Embeddings
+		if e.APIKey == "" && m.Builtin() {
+			up := m.config.Managed.OpenRouter
+			return openrouter.New(openrouter.Options{
+				Provider: dimmi.Provider, BaseURL: up.BaseURL, APIKey: up.APIKey, HTTP: hc, Clock: m.clock,
+			}), nil
+		}
 		if e.APIKey == "" {
 			return nil, fmt.Errorf("%w: built-in embedder not configured", ErrNoEmbedder)
 		}
@@ -187,6 +197,20 @@ func (m *EmbeddingsManager) registerBuiltins() {
 	) (contracts.Embeddings, error) {
 		return openai.New(openai.Options{
 			BaseURL: str(key.BaseUrl), APIKey: creds.APIKey, Headers: creds.ExtraHeaders, HTTP: hc, Clock: m.clock,
+		}), nil
+	}
+	m.factories[string(enums.AIProviderOpenRouter)] = func(
+		_ context.Context, m *EmbeddingsManager, key *models.AiProviderKey, creds Credentials, hc *httpclient.Client,
+	) (contracts.Embeddings, error) {
+		return openrouter.New(openrouter.Options{
+			BaseURL: str(key.BaseUrl), APIKey: creds.APIKey, Headers: creds.ExtraHeaders, HTTP: hc, Clock: m.clock,
+		}), nil
+	}
+	m.factories[string(enums.AIProviderGoogle)] = func(
+		_ context.Context, m *EmbeddingsManager, key *models.AiProviderKey, creds Credentials, hc *httpclient.Client,
+	) (contracts.Embeddings, error) {
+		return google.New(google.Options{
+			BaseURL: str(key.BaseUrl), APIKey: creds.APIKey, HTTP: hc, Clock: m.clock,
 		}), nil
 	}
 	m.factories[string(enums.AIProviderOpenAICompatible)] = func(

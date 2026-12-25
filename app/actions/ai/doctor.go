@@ -73,7 +73,8 @@ provider.
 func (d *Doctor) managedCheck() Check {
 	m := d.Config.Managed
 	if m.Anthropic.APIKey != "" || m.OpenAI.APIKey != "" || m.OpenWeight.Configured() ||
-		m.SubQ.APIKey != "" || m.ThinkingMachines.APIKey != "" {
+		m.SubQ.APIKey != "" || m.ThinkingMachines.APIKey != "" ||
+		m.Google.APIKey != "" || m.Meta.APIKey != "" || m.OpenRouter.APIKey != "" {
 		return Check{ID: "ai.managed", Status: CheckPass, Message: "the built-in provider has an upstream"}
 	}
 	return Check{

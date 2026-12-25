@@ -96,7 +96,7 @@ func table() []row {
 				enums.AIFeatureVoice:   "fish-audio/s3-pro",
 				enums.AIFeatureMusic:   "google/lyria-4",
 				enums.AIFeatureVideo:   "meta/muse-video-2",
-				enums.AIFeatureCalls:   "google/gemini-live-1",
+				enums.AIFeatureCalls:   "openai/gpt-realtime-2.1-mini",
 			},
 		},
 	}

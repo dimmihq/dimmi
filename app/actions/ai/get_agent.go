@@ -171,6 +171,22 @@ func providers(cfg config.AIConfig) []ProviderDescriptor {
 			DocsURL: "https://platform.openai.com/api-keys",
 		},
 		{
+			ID: enums.AIProviderOpenRouter, Name: "OpenRouter",
+			AuthType: "api_key", KeyRequired: true, Available: true, DocsURL: "https://openrouter.ai/settings/keys",
+		},
+		{
+			ID: enums.AIProviderGoogle, Name: "Google Gemini",
+			AuthType: "api_key", KeyRequired: true, Available: true, DocsURL: "https://aistudio.google.com/apikey",
+		},
+		{
+			ID: enums.AIProviderMeta, Name: "Meta Muse",
+			AuthType: "api_key", KeyRequired: true, Available: true, DocsURL: "https://dev.meta.ai/docs",
+		},
+		{
+			ID: enums.AIProviderFishAudio, Name: "Fish Audio",
+			AuthType: "api_key", KeyRequired: true, Available: true, DocsURL: "https://fish.audio/app/api-keys",
+		},
+		{
 			ID: enums.AIProviderChatGPT, Name: "ChatGPT subscription",
 			AuthType: "oauth", Available: cfg.ChatGPT.Enabled,
 		},
@@ -252,7 +268,7 @@ func answerUsable(agent models.AiAgent, keys []models.AiProviderKey) bool {
 		if key.Provider == string(enums.AIProviderDimmi) {
 			return true
 		}
-		return key.Status == "valid" && offers(key, *agent.AnswerModel)
+		return key.Status == "valid" && answers(key) && offers(key, *agent.AnswerModel)
 	}
 
 	return false

@@ -26,6 +26,7 @@ func schemaTextsFromAIAgentAndAIAgentView() map[string]map[string]string {
 		"AIAgentView": {
 			"catalog": "The models that can be picked, as lists keyed by provider such as dimmi or " +
 				"chatgpt. Each entry has the model id, display name and prices.",
+			"coverage":       "Which AI features work for the workspace, and on whose key.",
 			"keys":           "The workspace's provider connections, without their secrets.",
 			"managed":        "True when the workspace has dimmi's built-in provider connection.",
 			"prompt_version": "The version of the prompts the agent's answers use.",
@@ -43,6 +44,12 @@ func schemaTextsFromAIAgentAndAIAgentView() map[string]map[string]string {
 			"id":   "The id of what relies on the agent, such as wf_..., chn_... or aia_....",
 			"kind": "What relies on the agent: workflow, series, connection, room, inbox or agent.",
 			"name": "Its name.",
+		},
+		"AIFeatureCoverage": {
+			"feature": "The feature: answers, search, images, voice, music, video or calls.",
+			"key_id": "Id of the workspace's own connection that does it. Null when the built-in models " +
+				"do, or when nothing does.",
+			"on": "True when a key turns the feature on.",
 		},
 		"AIChatGPTConnection": {
 			"account_id": "The ChatGPT plan account that signed in. Left out while the sign-in is " +
