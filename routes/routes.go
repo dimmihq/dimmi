@@ -23,6 +23,7 @@ func Register(a *app.App) {
 	Channels(a)
 	Webhooks(a)
 	Widget(a)
+	CallSockets(a)
 	MCP(a)
 	OAuth(a)
 	Integrations(a)

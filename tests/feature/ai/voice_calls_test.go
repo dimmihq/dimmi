@@ -1,0 +1,225 @@
+package ai_test
+
+import (
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/dimmihq/dimmi/framework/clock"
+	"github.com/dimmihq/dimmi/framework/testkit"
+
+	appbroadcasting "github.com/dimmihq/dimmi/app/broadcasting"
+	"github.com/dimmihq/dimmi/app/contracts"
+	"github.com/dimmihq/dimmi/tests"
+)
+
+func TestAgentAnswersACall(t *testing.T) {
+	d := newCallDesk(t)
+	d.llm.answer.Script(search("export"), reply("Open **Settings**, then choose Export [1]."))
+	visitor, call := d.start()
+
+	visitor.say("hello")
+	assert.Equal(t, "hello", string(<-call.Heard))
+	assert.Equal(t, contracts.VoiceStyleCalm, call.Request.Style)
+
+	ask(call, "How do I export my data?")
+	landed := visitor.until("conversation")
+	assert.NotEmpty(t, landed.says.Conversation)
+	answer := d.spoken(call)
+	assert.Equal(t, "q1", answer.AskID)
+	assert.Equal(t, "Open Settings, then choose Export.", answer.Text)
+
+	call.Events <- contracts.VoiceEvent{Kind: contracts.VoiceEventAudio, Audio: []byte("sound")}
+	assert.Equal(t, "sound", visitor.until("sound").sound)
+	call.Events <- contracts.VoiceEvent{Kind: contracts.VoiceEventInterrupted}
+	visitor.until("interrupted")
+	call.Events <- contracts.VoiceEvent{Kind: contracts.VoiceEventUsed, Usage: contracts.VoiceUsage{AudioInput: 700}}
+
+	visitor.send(`{"type":"hangup"}`)
+	ended := d.ended()
+	assert.Equal(t, "visitor", *ended.EndReason)
+	assert.Equal(t, int64(700), ended.CostMicros)
+	lines := d.timeline(*ended.ConversationID)
+	assert.Contains(t, lines, "contact: How do I export my data?")
+	assert.Contains(t, lines, "call.ended")
+	assert.Contains(t, sentText(d.llm.answer), "voice call")
+}
+
+func TestTeammatePicksUpACall(t *testing.T) {
+	d := newCallDesk(t)
+	d.llm.answer.Script(handoffCall("asked_for_human"),
+		reply("I'll get someone for you."))
+	screen := d.d.TC.ListenAs(d.d.TC.Owner, d.d.TC.RealtimeURL())
+	screen.Subscribe(appbroadcasting.WorkspaceChannel(d.d.TC.Workspace.Workspace.ID))
+	screen.Subscribe(appbroadcasting.MemberChannel(d.d.TC.Workspace.Owner.ID))
+	visitor, voice := d.start()
+
+	ask(voice, "Can I talk to a person?")
+	assert.Equal(t, "ringing", visitor.until("state").says.State)
+	id := d.rings(screen)
+
+	joined := d.d.Owner.PostJSON("/api/v1/calls/"+id+"/answers", testkit.JSON{}).AssertCreated()
+	d.d.Owner.PostJSON("/api/v1/calls/"+id+"/answers", testkit.JSON{}).AssertStatus(409)
+	teammate := d.join(joined.String("data.token"))
+	assert.Len(t, teammate.until("state").says.Servers, 1)
+	taken := visitor.until("state").says
+	assert.Equal(t, "teammate", taken.State)
+	assert.Equal(t, strings.Fields(d.d.TC.Owner.Name)[0], taken.Teammate.Name)
+	assert.Len(t, taken.Servers, 1)
+
+	visitor.send(`{"type":"signal","data":{"sdp":"offer"}}`)
+	assert.Equal(t, "offer", teammate.until("signal").says.Data["sdp"])
+	teammate.send(`{"type":"signal","data":{"sdp":"answer"}}`)
+	assert.Equal(t, "answer", visitor.until("signal").says.Data["sdp"])
+
+	visitor.say("My order is late.")
+	teammate.say("Let me check that.")
+	clock.System().Sleep(200 * time.Millisecond)
+	teammate.send(`{"type":"hangup"}`)
+	assert.Equal(t, "ended", visitor.until("state").says.State)
+	require.Eventually(t, func() bool {
+		d.d.TC.Clock.Travel(time.Second)
+		return d.call().State == "ended"
+	}, callWait, 50*time.Millisecond)
+
+	ended := d.call()
+	assert.Equal(t, "teammate", *ended.EndReason)
+	assert.Equal(t, d.d.TC.Workspace.Owner.ID, *ended.MemberID)
+	lines := d.timeline(*ended.ConversationID)
+	assert.Contains(t, lines, "call.answered")
+	assert.Contains(t, lines, "contact: My order is late.")
+	assert.Contains(t, lines, "member: Let me check that.")
+	assert.Contains(t, lines, "conversation.assigned")
+	assert.NotContains(t, sentText(d.llm.answer), `"mode":"later"`, "a call rings now, whatever the office hours")
+}
+
+func TestNobodyPicksUpACall(t *testing.T) {
+	handoff := func(d *callDesk) {
+		d.llm.answer.Script(handoffCall("asked_for_human"),
+			reply("I'll get someone for you."))
+	}
+
+	t.Run("nobody is there", func(t *testing.T) {
+		d := newCallDesk(t)
+		handoff(d)
+		visitor, voice := d.start()
+		ask(voice, "Can I talk to a person?")
+		assert.Contains(t, d.spoken(voice).Text, "Nobody on the team can take a call right now.")
+		voice.Events <- contracts.VoiceEvent{Kind: contracts.VoiceEventTurnDone}
+		assert.Equal(t, "unanswered", visitor.until("closing").says.Reason)
+		visitor.send(`{"type":"hangup"}`)
+		assert.Equal(t, "unanswered", *d.ended().EndReason)
+	})
+
+	t.Run("everyone declines", func(t *testing.T) {
+		d := newCallDesk(t)
+		handoff(d)
+		screen := d.d.TC.ListenAs(d.d.TC.Owner, d.d.TC.RealtimeURL())
+		screen.Subscribe(appbroadcasting.WorkspaceChannel(d.d.TC.Workspace.Workspace.ID))
+		screen.Subscribe(appbroadcasting.MemberChannel(d.d.TC.Workspace.Owner.ID))
+		visitor, voice := d.start()
+		ask(voice, "Can I talk to a person?")
+		assert.Equal(t, "ringing", visitor.until("state").says.State)
+		d.spoken(voice)
+		d.d.Owner.PostJSON("/api/v1/calls/"+d.rings(screen)+"/declines", testkit.JSON{}).AssertNoContent()
+		assert.Contains(t, d.spoken(voice).Text, "nobody could pick up")
+	})
+
+	t.Run("nobody answers in time", func(t *testing.T) {
+		d := newCallDesk(t)
+		handoff(d)
+		screen := d.d.TC.ListenAs(d.d.TC.Owner, d.d.TC.RealtimeURL())
+		screen.Subscribe(appbroadcasting.WorkspaceChannel(d.d.TC.Workspace.Workspace.ID))
+		screen.Subscribe(appbroadcasting.MemberChannel(d.d.TC.Workspace.Owner.ID))
+		_, voice := d.start()
+		ask(voice, "Can I talk to a person?")
+		d.spoken(voice)
+		id := d.rings(screen)
+		require.Eventually(t, func() bool {
+			d.d.TC.Clock.Travel(31 * time.Second)
+			return d.call().State == "agent"
+		}, callWait, 50*time.Millisecond)
+		assert.Contains(t, d.spoken(voice).Text, "nobody could pick up")
+		d.d.Owner.PostJSON("/api/v1/calls/"+id+"/answers", testkit.JSON{}).AssertStatus(409)
+	})
+}
+
+func TestCallsStartOnlyWhereOffered(t *testing.T) {
+	d := newCallDesk(t)
+
+	d.setCalls(testkit.JSON{"calls_voice": "loud"}).AssertStatus(422)
+	d.setCalls(testkit.JSON{"calls_enabled": false}).AssertOK()
+	d.d.Owner.PostJSON("/api/v1/widget-settings/"+d.widget+"/preview", testkit.JSON{"calls_enabled": true}).
+		AssertOK().AssertJSONPath("data.features.calls", true)
+	d.visitor.PostJSON("/widget/v1/calls", testkit.JSON{}).AssertStatus(503)
+	d.setCalls(testkit.JSON{"calls_enabled": true}).AssertOK()
+
+	d.visitor.PostJSON("/widget/v1/calls", testkit.JSON{"conversation_id": "conv_nope"}).AssertNotFound()
+	token := d.visitor.PostJSON("/widget/v1/calls", testkit.JSON{}).AssertCreated().String("data.token")
+	d.join(token)
+	_, err := d.dial(token)
+	require.Error(t, err, "a token opens a call once")
+	_, err = d.dial("nonsense")
+	require.Error(t, err)
+
+	d.visitor.PostJSON("/widget/v1/calls", testkit.JSON{}).AssertCreated()
+	d.visitor.PostJSON("/widget/v1/calls", testkit.JSON{}).AssertStatus(429)
+}
+
+func TestCallsStopWhenDimmiBlocksTheWorkspace(t *testing.T) {
+	d := newCallDesk(t)
+	block := func(at string) {
+		d.operator("UPDATE workspaces SET calls_blocked_at = "+at+" WHERE id = $1", d.d.TC.Workspace.Workspace.ID)
+	}
+	available := func() string {
+		return d.d.Owner.GetJSON("/api/v1/widget-settings").AssertOK().String("data.0.calls_available")
+	}
+	assert.Equal(t, "true", available())
+
+	block("now()")
+	assert.Equal(t, "false", available())
+	d.setCalls(testkit.JSON{"calls_enabled": true}).AssertOK()
+	d.visitor.PostJSON("/widget/v1/calls", testkit.JSON{}).AssertStatus(503)
+
+	block("NULL")
+	d.visitor.PostJSON("/widget/v1/calls", testkit.JSON{}).AssertCreated()
+}
+
+func TestCallsRunOnTheAIKeys(t *testing.T) {
+	t.Run("the workspace's own key before the install's, never openrouter", func(t *testing.T) {
+		d := tests.NewDesk(t, tests.WithEnv(googleKeyEnv, routerKeyEnv))
+		stubProviders(d)
+		on := func() (string, bool) {
+			line, err := d.TC.App.CallLines.For(t.Context(), d.TC.Workspace.Workspace.ID)
+			require.NoError(t, err)
+			require.NotNil(t, line.Voice)
+			provider, _ := line.Voice.Provider()
+			return provider, line.Own
+		}
+		provider, own := on()
+		assert.Equal(t, "gemini", provider)
+		assert.False(t, own)
+
+		connect(t, d, "openrouter")
+		provider, own = on()
+		assert.Equal(t, "gemini", provider)
+		assert.False(t, own)
+
+		id := connect(t, d, "openai")
+		provider, own = on()
+		assert.Equal(t, "openai", provider)
+		assert.True(t, own)
+		assert.Equal(t, id, coverageOf(t, d)["calls"])
+	})
+
+	t.Run("none without a key that can", func(t *testing.T) {
+		d := tests.NewDesk(t, tests.WithEnv(routerKeyEnv))
+		line, err := d.TC.App.CallLines.For(t.Context(), d.TC.Workspace.Workspace.ID)
+		require.NoError(t, err)
+		assert.Nil(t, line.Voice)
+		assert.Equal(t, "off", coverageOf(t, d)["calls"])
+	})
+}

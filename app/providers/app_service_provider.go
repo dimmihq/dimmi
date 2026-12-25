@@ -215,7 +215,7 @@ func bootSurfaces(ctx context.Context, a *app.App) error {
 	if err := bootSlackSurfaces(a); err != nil {
 		return err
 	}
-	return bootRoutineDelivery(a)
+	return errors.Join(bootVoiceCalls(a), bootRoutineDelivery(a))
 }
 
 /*

@@ -62,7 +62,7 @@ INSERT INTO workspaces (
 ) VALUES (
     $1, $2, $3, $4, $5, $6, $7, $8, $9, $9
 )
-RETURNING id, organization_id, name, slug, timezone, locale, settings, test_mode, next_conversation_number, suspended_at, deleted_at, created_at, updated_at, created_by_user_id, deleted_by_user_id, purge_after, suspended_reason, onboarding_step, onboarding_completed_at, logo_path, ticket_settings, next_ticket_number
+RETURNING id, organization_id, name, slug, timezone, locale, settings, test_mode, next_conversation_number, suspended_at, deleted_at, created_at, updated_at, created_by_user_id, deleted_by_user_id, purge_after, suspended_reason, onboarding_step, onboarding_completed_at, logo_path, ticket_settings, next_ticket_number, calls_blocked_at
 `
 
 type CreateWorkspaceParams struct {
@@ -117,6 +117,7 @@ func (q *Queries) CreateWorkspace(ctx context.Context, arg CreateWorkspaceParams
 		&i.LogoPath,
 		&i.TicketSettings,
 		&i.NextTicketNumber,
+		&i.CallsBlockedAt,
 	)
 	return i, err
 }
@@ -136,7 +137,7 @@ const endWorkspaceGrace = `-- name: EndWorkspaceGrace :one
 UPDATE workspaces
 SET purge_after = least(purge_after, $1::timestamptz)
 WHERE id = $2 AND deleted_at IS NOT NULL
-RETURNING id, organization_id, name, slug, timezone, locale, settings, test_mode, next_conversation_number, suspended_at, deleted_at, created_at, updated_at, created_by_user_id, deleted_by_user_id, purge_after, suspended_reason, onboarding_step, onboarding_completed_at, logo_path, ticket_settings, next_ticket_number
+RETURNING id, organization_id, name, slug, timezone, locale, settings, test_mode, next_conversation_number, suspended_at, deleted_at, created_at, updated_at, created_by_user_id, deleted_by_user_id, purge_after, suspended_reason, onboarding_step, onboarding_completed_at, logo_path, ticket_settings, next_ticket_number, calls_blocked_at
 `
 
 type EndWorkspaceGraceParams struct {
@@ -172,12 +173,13 @@ func (q *Queries) EndWorkspaceGrace(ctx context.Context, arg EndWorkspaceGracePa
 		&i.LogoPath,
 		&i.TicketSettings,
 		&i.NextTicketNumber,
+		&i.CallsBlockedAt,
 	)
 	return i, err
 }
 
 const findWorkspace = `-- name: FindWorkspace :one
-SELECT id, organization_id, name, slug, timezone, locale, settings, test_mode, next_conversation_number, suspended_at, deleted_at, created_at, updated_at, created_by_user_id, deleted_by_user_id, purge_after, suspended_reason, onboarding_step, onboarding_completed_at, logo_path, ticket_settings, next_ticket_number FROM workspaces WHERE id = $1
+SELECT id, organization_id, name, slug, timezone, locale, settings, test_mode, next_conversation_number, suspended_at, deleted_at, created_at, updated_at, created_by_user_id, deleted_by_user_id, purge_after, suspended_reason, onboarding_step, onboarding_completed_at, logo_path, ticket_settings, next_ticket_number, calls_blocked_at FROM workspaces WHERE id = $1
 `
 
 // FindWorkspace returns the workspace with the id, deleted or not.
@@ -207,12 +209,13 @@ func (q *Queries) FindWorkspace(ctx context.Context, id ids.UUID) (Workspace, er
 		&i.LogoPath,
 		&i.TicketSettings,
 		&i.NextTicketNumber,
+		&i.CallsBlockedAt,
 	)
 	return i, err
 }
 
 const findWorkspaceBySlug = `-- name: FindWorkspaceBySlug :one
-SELECT id, organization_id, name, slug, timezone, locale, settings, test_mode, next_conversation_number, suspended_at, deleted_at, created_at, updated_at, created_by_user_id, deleted_by_user_id, purge_after, suspended_reason, onboarding_step, onboarding_completed_at, logo_path, ticket_settings, next_ticket_number FROM workspaces WHERE slug = $1
+SELECT id, organization_id, name, slug, timezone, locale, settings, test_mode, next_conversation_number, suspended_at, deleted_at, created_at, updated_at, created_by_user_id, deleted_by_user_id, purge_after, suspended_reason, onboarding_step, onboarding_completed_at, logo_path, ticket_settings, next_ticket_number, calls_blocked_at FROM workspaces WHERE slug = $1
 `
 
 // FindWorkspaceBySlug returns the workspace with the slug, deleted or
@@ -243,12 +246,13 @@ func (q *Queries) FindWorkspaceBySlug(ctx context.Context, slug string) (Workspa
 		&i.LogoPath,
 		&i.TicketSettings,
 		&i.NextTicketNumber,
+		&i.CallsBlockedAt,
 	)
 	return i, err
 }
 
 const listAllWorkspaces = `-- name: ListAllWorkspaces :many
-SELECT id, organization_id, name, slug, timezone, locale, settings, test_mode, next_conversation_number, suspended_at, deleted_at, created_at, updated_at, created_by_user_id, deleted_by_user_id, purge_after, suspended_reason, onboarding_step, onboarding_completed_at, logo_path, ticket_settings, next_ticket_number FROM workspaces ORDER BY created_at, id
+SELECT id, organization_id, name, slug, timezone, locale, settings, test_mode, next_conversation_number, suspended_at, deleted_at, created_at, updated_at, created_by_user_id, deleted_by_user_id, purge_after, suspended_reason, onboarding_step, onboarding_completed_at, logo_path, ticket_settings, next_ticket_number, calls_blocked_at FROM workspaces ORDER BY created_at, id
 `
 
 // ListAllWorkspaces returns every workspace, those in the trash
@@ -285,6 +289,7 @@ func (q *Queries) ListAllWorkspaces(ctx context.Context) ([]Workspace, error) {
 			&i.LogoPath,
 			&i.TicketSettings,
 			&i.NextTicketNumber,
+			&i.CallsBlockedAt,
 		); err != nil {
 			return nil, err
 		}
@@ -297,7 +302,7 @@ func (q *Queries) ListAllWorkspaces(ctx context.Context) ([]Workspace, error) {
 }
 
 const listWorkspaces = `-- name: ListWorkspaces :many
-SELECT id, organization_id, name, slug, timezone, locale, settings, test_mode, next_conversation_number, suspended_at, deleted_at, created_at, updated_at, created_by_user_id, deleted_by_user_id, purge_after, suspended_reason, onboarding_step, onboarding_completed_at, logo_path, ticket_settings, next_ticket_number FROM workspaces WHERE deleted_at IS NULL ORDER BY created_at, id
+SELECT id, organization_id, name, slug, timezone, locale, settings, test_mode, next_conversation_number, suspended_at, deleted_at, created_at, updated_at, created_by_user_id, deleted_by_user_id, purge_after, suspended_reason, onboarding_step, onboarding_completed_at, logo_path, ticket_settings, next_ticket_number, calls_blocked_at FROM workspaces WHERE deleted_at IS NULL ORDER BY created_at, id
 `
 
 // ListWorkspaces returns every workspace not in the trash, oldest first.
@@ -333,6 +338,7 @@ func (q *Queries) ListWorkspaces(ctx context.Context) ([]Workspace, error) {
 			&i.LogoPath,
 			&i.TicketSettings,
 			&i.NextTicketNumber,
+			&i.CallsBlockedAt,
 		); err != nil {
 			return nil, err
 		}
@@ -373,7 +379,7 @@ func (q *Queries) ListWorkspacesDueForPurge(ctx context.Context, now time.Time) 
 }
 
 const listWorkspacesDueForReminder = `-- name: ListWorkspacesDueForReminder :many
-SELECT id, organization_id, name, slug, timezone, locale, settings, test_mode, next_conversation_number, suspended_at, deleted_at, created_at, updated_at, created_by_user_id, deleted_by_user_id, purge_after, suspended_reason, onboarding_step, onboarding_completed_at, logo_path, ticket_settings, next_ticket_number FROM workspaces
+SELECT id, organization_id, name, slug, timezone, locale, settings, test_mode, next_conversation_number, suspended_at, deleted_at, created_at, updated_at, created_by_user_id, deleted_by_user_id, purge_after, suspended_reason, onboarding_step, onboarding_completed_at, logo_path, ticket_settings, next_ticket_number, calls_blocked_at FROM workspaces
 WHERE deleted_at IS NOT NULL AND purge_after > $1::timestamptz AND purge_after <= $2::timestamptz
   AND NOT settings ? 'deletion_reminded_at'
 ORDER BY purge_after, id
@@ -419,6 +425,7 @@ func (q *Queries) ListWorkspacesDueForReminder(ctx context.Context, arg ListWork
 			&i.LogoPath,
 			&i.TicketSettings,
 			&i.NextTicketNumber,
+			&i.CallsBlockedAt,
 		); err != nil {
 			return nil, err
 		}
@@ -431,7 +438,7 @@ func (q *Queries) ListWorkspacesDueForReminder(ctx context.Context, arg ListWork
 }
 
 const lockWorkspace = `-- name: LockWorkspace :one
-SELECT id, organization_id, name, slug, timezone, locale, settings, test_mode, next_conversation_number, suspended_at, deleted_at, created_at, updated_at, created_by_user_id, deleted_by_user_id, purge_after, suspended_reason, onboarding_step, onboarding_completed_at, logo_path, ticket_settings, next_ticket_number FROM workspaces WHERE id = $1 FOR UPDATE
+SELECT id, organization_id, name, slug, timezone, locale, settings, test_mode, next_conversation_number, suspended_at, deleted_at, created_at, updated_at, created_by_user_id, deleted_by_user_id, purge_after, suspended_reason, onboarding_step, onboarding_completed_at, logo_path, ticket_settings, next_ticket_number, calls_blocked_at FROM workspaces WHERE id = $1 FOR UPDATE
 `
 
 // LockWorkspace returns the workspace and holds it until the transaction
@@ -462,6 +469,7 @@ func (q *Queries) LockWorkspace(ctx context.Context, id ids.UUID) (Workspace, er
 		&i.LogoPath,
 		&i.TicketSettings,
 		&i.NextTicketNumber,
+		&i.CallsBlockedAt,
 	)
 	return i, err
 }
@@ -473,7 +481,7 @@ SET settings = CASE
         ELSE jsonb_set(settings, '{purge_started_at}', to_jsonb($1::timestamptz))
     END
 WHERE id = $2 AND deleted_at IS NOT NULL
-RETURNING id, organization_id, name, slug, timezone, locale, settings, test_mode, next_conversation_number, suspended_at, deleted_at, created_at, updated_at, created_by_user_id, deleted_by_user_id, purge_after, suspended_reason, onboarding_step, onboarding_completed_at, logo_path, ticket_settings, next_ticket_number
+RETURNING id, organization_id, name, slug, timezone, locale, settings, test_mode, next_conversation_number, suspended_at, deleted_at, created_at, updated_at, created_by_user_id, deleted_by_user_id, purge_after, suspended_reason, onboarding_step, onboarding_completed_at, logo_path, ticket_settings, next_ticket_number, calls_blocked_at
 `
 
 type MarkWorkspacePurgeStartedParams struct {
@@ -510,6 +518,7 @@ func (q *Queries) MarkWorkspacePurgeStarted(ctx context.Context, arg MarkWorkspa
 		&i.LogoPath,
 		&i.TicketSettings,
 		&i.NextTicketNumber,
+		&i.CallsBlockedAt,
 	)
 	return i, err
 }
@@ -535,7 +544,7 @@ func (q *Queries) MarkWorkspaceReminded(ctx context.Context, arg MarkWorkspaceRe
 const replaceWorkspaceLogoPath = `-- name: ReplaceWorkspaceLogoPath :one
 UPDATE workspaces SET logo_path = $1, updated_at = $2
 WHERE id = $3
-RETURNING id, organization_id, name, slug, timezone, locale, settings, test_mode, next_conversation_number, suspended_at, deleted_at, created_at, updated_at, created_by_user_id, deleted_by_user_id, purge_after, suspended_reason, onboarding_step, onboarding_completed_at, logo_path, ticket_settings, next_ticket_number
+RETURNING id, organization_id, name, slug, timezone, locale, settings, test_mode, next_conversation_number, suspended_at, deleted_at, created_at, updated_at, created_by_user_id, deleted_by_user_id, purge_after, suspended_reason, onboarding_step, onboarding_completed_at, logo_path, ticket_settings, next_ticket_number, calls_blocked_at
 `
 
 type ReplaceWorkspaceLogoPathParams struct {
@@ -572,6 +581,7 @@ func (q *Queries) ReplaceWorkspaceLogoPath(ctx context.Context, arg ReplaceWorks
 		&i.LogoPath,
 		&i.TicketSettings,
 		&i.NextTicketNumber,
+		&i.CallsBlockedAt,
 	)
 	return i, err
 }
@@ -581,7 +591,7 @@ UPDATE workspaces
 SET deleted_at = NULL, purge_after = NULL, deleted_by_user_id = NULL,
     settings = settings - 'deletion_reminded_at', updated_at = $1
 WHERE id = $2
-RETURNING id, organization_id, name, slug, timezone, locale, settings, test_mode, next_conversation_number, suspended_at, deleted_at, created_at, updated_at, created_by_user_id, deleted_by_user_id, purge_after, suspended_reason, onboarding_step, onboarding_completed_at, logo_path, ticket_settings, next_ticket_number
+RETURNING id, organization_id, name, slug, timezone, locale, settings, test_mode, next_conversation_number, suspended_at, deleted_at, created_at, updated_at, created_by_user_id, deleted_by_user_id, purge_after, suspended_reason, onboarding_step, onboarding_completed_at, logo_path, ticket_settings, next_ticket_number, calls_blocked_at
 `
 
 type RestoreWorkspaceParams struct {
@@ -616,6 +626,7 @@ func (q *Queries) RestoreWorkspace(ctx context.Context, arg RestoreWorkspacePara
 		&i.LogoPath,
 		&i.TicketSettings,
 		&i.NextTicketNumber,
+		&i.CallsBlockedAt,
 	)
 	return i, err
 }
@@ -625,7 +636,7 @@ UPDATE workspaces
 SET suspended_at = coalesce(suspended_at, $1::timestamptz), suspended_reason = $2::text,
     updated_at = $1::timestamptz
 WHERE id = $3
-RETURNING id, organization_id, name, slug, timezone, locale, settings, test_mode, next_conversation_number, suspended_at, deleted_at, created_at, updated_at, created_by_user_id, deleted_by_user_id, purge_after, suspended_reason, onboarding_step, onboarding_completed_at, logo_path, ticket_settings, next_ticket_number
+RETURNING id, organization_id, name, slug, timezone, locale, settings, test_mode, next_conversation_number, suspended_at, deleted_at, created_at, updated_at, created_by_user_id, deleted_by_user_id, purge_after, suspended_reason, onboarding_step, onboarding_completed_at, logo_path, ticket_settings, next_ticket_number, calls_blocked_at
 `
 
 type SuspendWorkspaceParams struct {
@@ -662,6 +673,7 @@ func (q *Queries) SuspendWorkspace(ctx context.Context, arg SuspendWorkspacePara
 		&i.LogoPath,
 		&i.TicketSettings,
 		&i.NextTicketNumber,
+		&i.CallsBlockedAt,
 	)
 	return i, err
 }
@@ -671,7 +683,7 @@ UPDATE workspaces
 SET deleted_at = $1::timestamptz, purge_after = $2::timestamptz, deleted_by_user_id = $3,
     settings = settings - 'deletion_reminded_at', updated_at = $1::timestamptz
 WHERE id = $4
-RETURNING id, organization_id, name, slug, timezone, locale, settings, test_mode, next_conversation_number, suspended_at, deleted_at, created_at, updated_at, created_by_user_id, deleted_by_user_id, purge_after, suspended_reason, onboarding_step, onboarding_completed_at, logo_path, ticket_settings, next_ticket_number
+RETURNING id, organization_id, name, slug, timezone, locale, settings, test_mode, next_conversation_number, suspended_at, deleted_at, created_at, updated_at, created_by_user_id, deleted_by_user_id, purge_after, suspended_reason, onboarding_step, onboarding_completed_at, logo_path, ticket_settings, next_ticket_number, calls_blocked_at
 `
 
 type TrashWorkspaceParams struct {
@@ -715,6 +727,7 @@ func (q *Queries) TrashWorkspace(ctx context.Context, arg TrashWorkspaceParams) 
 		&i.LogoPath,
 		&i.TicketSettings,
 		&i.NextTicketNumber,
+		&i.CallsBlockedAt,
 	)
 	return i, err
 }
@@ -723,7 +736,7 @@ const unsuspendWorkspace = `-- name: UnsuspendWorkspace :one
 UPDATE workspaces
 SET suspended_at = NULL, suspended_reason = NULL, updated_at = $1
 WHERE id = $2
-RETURNING id, organization_id, name, slug, timezone, locale, settings, test_mode, next_conversation_number, suspended_at, deleted_at, created_at, updated_at, created_by_user_id, deleted_by_user_id, purge_after, suspended_reason, onboarding_step, onboarding_completed_at, logo_path, ticket_settings, next_ticket_number
+RETURNING id, organization_id, name, slug, timezone, locale, settings, test_mode, next_conversation_number, suspended_at, deleted_at, created_at, updated_at, created_by_user_id, deleted_by_user_id, purge_after, suspended_reason, onboarding_step, onboarding_completed_at, logo_path, ticket_settings, next_ticket_number, calls_blocked_at
 `
 
 type UnsuspendWorkspaceParams struct {
@@ -758,6 +771,7 @@ func (q *Queries) UnsuspendWorkspace(ctx context.Context, arg UnsuspendWorkspace
 		&i.LogoPath,
 		&i.TicketSettings,
 		&i.NextTicketNumber,
+		&i.CallsBlockedAt,
 	)
 	return i, err
 }
@@ -766,7 +780,7 @@ const updateWorkspace = `-- name: UpdateWorkspace :one
 UPDATE workspaces
 SET name = $1, slug = $2, timezone = $3, locale = $4, settings = $5, updated_at = $6
 WHERE id = $7
-RETURNING id, organization_id, name, slug, timezone, locale, settings, test_mode, next_conversation_number, suspended_at, deleted_at, created_at, updated_at, created_by_user_id, deleted_by_user_id, purge_after, suspended_reason, onboarding_step, onboarding_completed_at, logo_path, ticket_settings, next_ticket_number
+RETURNING id, organization_id, name, slug, timezone, locale, settings, test_mode, next_conversation_number, suspended_at, deleted_at, created_at, updated_at, created_by_user_id, deleted_by_user_id, purge_after, suspended_reason, onboarding_step, onboarding_completed_at, logo_path, ticket_settings, next_ticket_number, calls_blocked_at
 `
 
 type UpdateWorkspaceParams struct {
@@ -815,6 +829,7 @@ func (q *Queries) UpdateWorkspace(ctx context.Context, arg UpdateWorkspaceParams
 		&i.LogoPath,
 		&i.TicketSettings,
 		&i.NextTicketNumber,
+		&i.CallsBlockedAt,
 	)
 	return i, err
 }
@@ -825,7 +840,7 @@ SET onboarding_step = $1,
     onboarding_completed_at = CASE WHEN $2::boolean THEN coalesce(onboarding_completed_at, $3) ELSE onboarding_completed_at END,
     updated_at = $3
 WHERE id = $4
-RETURNING id, organization_id, name, slug, timezone, locale, settings, test_mode, next_conversation_number, suspended_at, deleted_at, created_at, updated_at, created_by_user_id, deleted_by_user_id, purge_after, suspended_reason, onboarding_step, onboarding_completed_at, logo_path, ticket_settings, next_ticket_number
+RETURNING id, organization_id, name, slug, timezone, locale, settings, test_mode, next_conversation_number, suspended_at, deleted_at, created_at, updated_at, created_by_user_id, deleted_by_user_id, purge_after, suspended_reason, onboarding_step, onboarding_completed_at, logo_path, ticket_settings, next_ticket_number, calls_blocked_at
 `
 
 type UpdateWorkspaceOnboardingParams struct {
@@ -869,6 +884,7 @@ func (q *Queries) UpdateWorkspaceOnboarding(ctx context.Context, arg UpdateWorks
 		&i.LogoPath,
 		&i.TicketSettings,
 		&i.NextTicketNumber,
+		&i.CallsBlockedAt,
 	)
 	return i, err
 }

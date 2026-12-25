@@ -22,6 +22,7 @@ func messengerDocs() map[string]Doc {
 		messengerDocsFromWidgetAppsArticleViewsStore(),
 		messengerDocsFromWidgetAppsConfigShow(),
 		messengerDocsFromWidgetArticleRatingsStore(),
+		messengerDocsFromWidgetCallsStore(),
 		messengerDocsFromWidgetAttachmentsUpdate(),
 		messengerDocsFromWidgetConversationsActionCallsShow(),
 		messengerDocsFromWidgetConversationsIndex(),

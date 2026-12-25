@@ -228,6 +228,22 @@ export function MicIcon() {
   );
 }
 
+export function MicOffIcon() {
+  return (
+    <Icon>
+      <path d="M9 9v2.5a3 3 0 0 0 4.6 2.5M15 11.5V6.5a3 3 0 0 0-5.8-1.1M5.5 11.5a6.5 6.5 0 0 0 10.3 5.3M18.1 13.5a6.5 6.5 0 0 0 .4-2M12 18v2.5M4 4l16 16" />
+    </Icon>
+  );
+}
+
+export function HangUpIcon() {
+  return (
+    <Icon>
+      <path d="M3.5 14.5v-1.800C3.5 10 7.5 8 12 8s8.5 2 8.5 4.700v1.800a1 1 0 0 1-1.200 1l-3-.6a1 1 0 0 1-.8-1v-1.700a11.5 11.5 0 0 0-7 0v1.700a1 1 0 0 1-.8 1l-3 .6a1 1 0 0 1-1.200-1Z" />
+    </Icon>
+  );
+}
+
 export function SmileIcon() {
   return (
     <Icon>

@@ -61,7 +61,7 @@ func (a *MarkWidgetConversationRead) Handle(
 	err := a.DB.Transaction(ctx, func(ctx context.Context, tx *database.Tx) error {
 		q, ws := models.New(tx), auth.Session.WorkspaceID
 
-		conv, err := q.FindWidgetConversation(ctx, scopeOf(auth, conversation))
+		conv, err := q.FindWidgetConversation(ctx, ScopeOf(auth, conversation))
 		if errors.Is(err, database.ErrNotFound) {
 			return exceptions.ErrWidgetConversationNotFound
 		}

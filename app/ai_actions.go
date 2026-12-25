@@ -18,6 +18,7 @@ import (
 	"github.com/dimmihq/dimmi/app/actions/ai"
 	"github.com/dimmihq/dimmi/app/actions/widget"
 	"github.com/dimmihq/dimmi/app/ai/actionkit"
+	"github.com/dimmihq/dimmi/app/ai/voicecalls"
 )
 
 /*
@@ -45,4 +46,5 @@ type AIActions struct {
 	ActionDefinitions *agentactions.Definitions
 	ActionCalls       *agentactions.Calls
 	VisitorCalls      *widget.VisitorActionCalls
+	Calls             *voicecalls.Calls
 }

@@ -20,7 +20,7 @@ func schemaTextParts() []map[string]map[string]string {
 		schemaTextPartsFromConversationRating(),
 		schemaTextPartsFromMessageAIConfirmation(),
 		schemaTextPartsFromSeriesTrace(),
-		[]map[string]map[string]string{agentStudioSchemaTexts(), schemaTextsFromMigration()},
+		[]map[string]map[string]string{agentStudioSchemaTexts(), schemaTextsFromMigration(), voiceCallTexts()},
 	)
 }
 

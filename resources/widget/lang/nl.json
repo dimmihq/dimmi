@@ -98,5 +98,22 @@
   "verify_sent": "Voer de 6-cijferige code in die we naar {email} hebben gestuurd",
   "verify_submit": "Verifiëren",
   "welcome_message": "",
-  "more_sources": "Nog {count}"
+  "more_sources": "Nog {count}",
+  "call_title": "Praat met ons",
+  "call_body": "Gratis, gewoon in je browser",
+  "call_start": "Gesprek starten",
+  "call_connecting": "Verbinden…",
+  "call_listening": "Luistert",
+  "call_ringing": "We zoeken een teamlid…",
+  "call_on_line": "Aan de lijn",
+  "call_notice_ai": "Een AI-agent neemt op. Het gesprek wordt in deze chat uitgeschreven.",
+  "call_notice": "Het gesprek wordt in deze chat uitgeschreven.",
+  "call_mute": "Dempen",
+  "call_unmute": "Dempen opheffen",
+  "call_end": "Ophangen",
+  "call_ended": "Gesprek beëindigd",
+  "call_unanswered": "Er kon nu niemand opnemen. Ga hier verder in de chat.",
+  "call_blocked": "Sta de microfoon toe in je browser en probeer het opnieuw.",
+  "call_busy": "Alle lijnen zijn bezet. Probeer het over een paar minuten opnieuw.",
+  "call_lost": "Het gesprek is weggevallen. Ga hier verder in de chat."
 }

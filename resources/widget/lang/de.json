@@ -98,5 +98,22 @@
   "verify_sent": "Gib den 6-stelligen Code ein, den wir an {email} gesendet haben",
   "verify_submit": "Bestätigen",
   "welcome_message": "",
-  "more_sources": "{count} weitere"
+  "more_sources": "{count} weitere",
+  "call_title": "Sprich mit uns",
+  "call_body": "Kostenlos, direkt im Browser",
+  "call_start": "Anruf starten",
+  "call_connecting": "Verbindung wird aufgebaut…",
+  "call_listening": "Hört zu",
+  "call_ringing": "Jemand aus dem Team wird gesucht…",
+  "call_on_line": "In der Leitung",
+  "call_notice_ai": "Ein KI-Agent antwortet. Der Anruf wird in diesem Chat mitgeschrieben.",
+  "call_notice": "Der Anruf wird in diesem Chat mitgeschrieben.",
+  "call_mute": "Stumm schalten",
+  "call_unmute": "Stummschaltung aufheben",
+  "call_end": "Auflegen",
+  "call_ended": "Anruf beendet",
+  "call_unanswered": "Gerade konnte niemand abnehmen. Schreib einfach hier im Chat weiter.",
+  "call_blocked": "Erlaube das Mikrofon in deinem Browser und versuche es noch einmal.",
+  "call_busy": "Alle Leitungen sind belegt. Versuche es in ein paar Minuten noch einmal.",
+  "call_lost": "Der Anruf wurde unterbrochen. Schreib einfach hier im Chat weiter."
 }

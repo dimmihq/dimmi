@@ -96,7 +96,7 @@ func (a *ListWidgetConversations) Find(
 	err := a.DB.Transaction(ctx, func(ctx context.Context, tx *database.Tx) error {
 		q := models.New(tx)
 
-		row, err := q.FindWidgetConversation(ctx, scopeOf(auth, id))
+		row, err := q.FindWidgetConversation(ctx, ScopeOf(auth, id))
 		if errors.Is(err, database.ErrNotFound) {
 			return exceptions.ErrWidgetConversationNotFound
 		}
@@ -183,7 +183,7 @@ func (a *ListWidgetConversations) Messages(ctx context.Context, in MessageQuery)
 	err := a.DB.Transaction(ctx, func(ctx context.Context, tx *database.Tx) error {
 		q := models.New(tx)
 
-		if _, err := q.FindWidgetConversation(ctx, scopeOf(in.Auth, in.Conversation)); err != nil {
+		if _, err := q.FindWidgetConversation(ctx, ScopeOf(in.Auth, in.Conversation)); err != nil {
 			if errors.Is(err, database.ErrNotFound) {
 				return exceptions.ErrWidgetConversationNotFound
 			}
@@ -313,7 +313,7 @@ func (a *ListWidgetConversations) authors(
 	}
 
 	for _, row := range found {
-		name := firstName(row.Name)
+		name := FirstName(row.Name)
 		author := Author{Type: string(enums.AuthorTypeMember), Name: &name}
 
 		if row.AvatarPath != nil {
@@ -421,10 +421,10 @@ func reverse(rows []models.Message) {
 }
 
 /*
-firstName returns the first word of a teammate's name, which is all a
+FirstName returns the first word of a teammate's name, which is all a
 visitor sees of it.
 */
-func firstName(name string) string {
+func FirstName(name string) string {
 	first, _, _ := strings.Cut(strings.TrimSpace(name), " ")
 
 	return first
@@ -441,7 +441,7 @@ func (a *ListWidgetConversations) Message(
 	err := a.DB.Transaction(ctx, func(ctx context.Context, tx *database.Tx) error {
 		q := models.New(tx)
 
-		if _, err := q.FindWidgetConversation(ctx, scopeOf(auth, conversation)); err != nil {
+		if _, err := q.FindWidgetConversation(ctx, ScopeOf(auth, conversation)); err != nil {
 			return err
 		}
 

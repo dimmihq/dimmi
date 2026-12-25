@@ -125,6 +125,7 @@ func widgetSessionRoutes(visitor *routing.Router, a *app.App) {
 	routing.Post(visitor, one+"/typing-indicators", "widget.conversations.typing-indicators.store", activity.Typing)
 
 	widgetActionCallRoutes(visitor, a, one)
+	widgetCallRoutes(visitor, a)
 	widgetTicketRoutes(visitor, a)
 	widgetEventRoutes(visitor, a)
 	widgetRatingRoutes(visitor, a, one)

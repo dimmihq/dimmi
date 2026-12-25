@@ -674,6 +674,10 @@
             "description": "True when visitors may attach files to messages.",
             "type": "boolean"
           },
+          "calls": {
+            "description": "True when visitors may start a voice call with the AI agent.",
+            "type": "boolean"
+          },
           "collect_email": {
             "description": "When the messenger asks a visitor for their email: never, offline (only when the team is away) or always.",
             "type": "string"
@@ -718,6 +722,7 @@
           "identity_mode",
           "intercom_shim",
           "opener",
+          "calls",
           "dev_context"
         ],
         "type": "object"
@@ -1717,6 +1722,18 @@
         ],
         "type": "object"
       },
+      "ResourceVoiceCall": {
+        "additionalProperties": false,
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/VoiceCall"
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "type": "object"
+      },
       "ResourceWidgetActionCall": {
         "additionalProperties": false,
         "properties": {
@@ -1974,6 +1991,17 @@
           "content_type",
           "size_bytes"
         ],
+        "type": "object"
+      },
+      "StoreWidgetCallRequestBody": {
+        "additionalProperties": true,
+        "properties": {
+          "conversation_id": {
+            "description": "Id of the visitor's conversation the call goes on in, such as conv_8f3k2m. Leave it out to start a new one with the first words said.",
+            "maxLength": 64,
+            "type": "string"
+          }
+        },
         "type": "object"
       },
       "StoreWidgetEventsRequestBody": {
@@ -2362,6 +2390,47 @@
         "required": [
           "data",
           "meta"
+        ],
+        "type": "object"
+      },
+      "VoiceCall": {
+        "additionalProperties": false,
+        "properties": {
+          "conversation_id": {
+            "description": "Id of the conversation the call goes on in. Null until the visitor says something when the call starts a new one.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "id": {
+            "description": "The id of this record. Send it wherever an endpoint asks for this record; never use its name or title in its place.",
+            "type": "string"
+          },
+          "object": {
+            "description": "The kind of record this is, the same for every record of its kind, such as article.",
+            "type": "string"
+          },
+          "protocol": {
+            "description": "The first WebSocket subprotocol to offer when opening the socket.",
+            "type": "string"
+          },
+          "token": {
+            "description": "Opens the socket once, within a minute. Offer it as the second WebSocket subprotocol, never in the address.",
+            "type": "string"
+          },
+          "url": {
+            "description": "The address of the call's WebSocket.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "object",
+          "conversation_id",
+          "url",
+          "protocol",
+          "token"
         ],
         "type": "object"
       },
@@ -3891,6 +3960,45 @@
           }
         },
         "summary": "Finish a file upload"
+      }
+    },
+    "/calls": {
+      "post": {
+        "description": "Starts a voice call between the visitor and the AI agent, and answers with the address of the call's own socket. Needs a messenger session, and calls turned on for the messenger. Answers calls_unavailable when the messenger takes no calls or the agent can't answer now, and calls_busy when too many calls are going on. What is said is saved as messages of the conversation. Returns the call, with the address and the one-time token of its socket.",
+        "operationId": "widget.calls.store",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StoreWidgetCallRequestBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResourceVoiceCall"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseError"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Start a voice call"
       }
     },
     "/contact": {

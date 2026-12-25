@@ -94,6 +94,9 @@ export interface Texts {
   verify_resend: string;
   verify_other: string;
   more_sources: string;
+  call_title: string;
+  call_body: string;
+  call_start: string;
 }
 
 export interface Options {
@@ -103,6 +106,8 @@ export interface Options {
   show_branding: boolean;
   branding_url: string;
   launcher_ruled_out: boolean;
+  /* calls offers voice calls, where the browser can hold one. */
+  calls: boolean;
   locale: string;
   dir: "ltr" | "rtl";
 }
@@ -121,6 +126,7 @@ export type OptionsUpdate = {
   show_branding?: boolean;
   branding_url?: string;
   launcher_ruled_out?: boolean;
+  calls?: boolean;
 };
 
 export const defaults: Options = {
@@ -196,11 +202,15 @@ export const defaults: Options = {
     verify_resend: "Send a new code",
     verify_other: "Use another email",
     more_sources: "{count} more",
+    call_title: "Talk to us",
+    call_body: "Free, right here in your browser",
+    call_start: "Start a call",
   },
   tabs: ["home", "messages", "changelog", "help"],
   show_branding: true,
   branding_url: "https://trydimmi.com",
   launcher_ruled_out: false,
+  calls: false,
   locale: "",
   dir: "ltr",
 };
@@ -217,6 +227,7 @@ export function merge(options: Options, update: OptionsUpdate = {}): Options {
     show_branding: update.show_branding ?? options.show_branding,
     branding_url: update.branding_url ?? options.branding_url,
     launcher_ruled_out: update.launcher_ruled_out ?? options.launcher_ruled_out,
+    calls: update.calls ?? options.calls,
     locale: update.locale ?? options.locale,
     dir: update.dir ?? options.dir,
   };

@@ -9,6 +9,7 @@
 import type * as api from "../client/store";
 import type { ActionCard, Attachment, Content, Conversation, Link, Member, Message, Source } from "../content";
 import type { Appearance, OptionsUpdate, Tab, Texts } from "../options";
+import { canCall } from "./calls";
 import type { Surface } from "./rules";
 
 export interface Config {
@@ -20,7 +21,13 @@ export interface Config {
   tabs?: string[];
   surface?: { version?: number; anonymous?: Surface };
   branding?: { show?: boolean; url?: string };
-  features?: { attachments?: boolean; max_attachment_mb?: number; identity_mode?: string; opener?: boolean };
+  features?: {
+    attachments?: boolean;
+    max_attachment_mb?: number;
+    identity_mode?: string;
+    opener?: boolean;
+    calls?: boolean;
+  };
   realtime?: { url?: string; token_url?: string; polling_interval_ms?: number };
   honeypot_field?: string;
   customer_status?: boolean;
@@ -86,6 +93,8 @@ export function fromConfig(config: Config): OptionsUpdate {
   if (config.branding?.url) {
     update.branding_url = config.branding.url;
   }
+
+  update.calls = config.features?.calls === true && canCall();
 
   return update;
 }
