@@ -198,7 +198,7 @@ func (c *Connections) Create(ctx context.Context, in ConnectionInput) (models.Pr
 		}
 
 		if len(existing) >= maxConnections {
-			return fault.New(fault.Invalid, "too_many_connections",
+			return fault.New(fault.Invalid, "too_many_products",
 				fmt.Sprintf("A workspace can connect up to %d products.", maxConnections))
 		}
 
@@ -277,7 +277,7 @@ func moved(before, after models.ProductConnection, in ConnectionInput) error {
 	was := Hosts(before)
 	for _, host := range Hosts(after) {
 		if !slices.Contains(was, host) {
-			return fault.New(fault.Invalid, "password_required",
+			return fault.New(fault.Invalid, "product_password_required",
 				"Enter the password again when you change where the product is.").OnField("password")
 		}
 	}
@@ -581,5 +581,5 @@ func writeError(err error) error {
 invalid refuses one field.
 */
 func invalid(field, message string) error {
-	return fault.New(fault.Invalid, field+"_invalid", message).OnField(field)
+	return fault.New(fault.Invalid, "product_"+field+"_invalid", message).OnField(field)
 }

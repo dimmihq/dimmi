@@ -16,6 +16,7 @@ const pages = [
   "Actions",
   "AI providers",
   "Help centers",
+  "Screenshots",
   "Knowledge",
   "Changelog",
   "Feature requests",
