@@ -351,10 +351,12 @@ func TestOperatorRoutineOnMerge(t *testing.T) {
 		{
 			name:  "tests and tooling end it without a model",
 			files: []operator.PullFile{{Name: "src/a_test.go"}, {Name: ".github/ci.yml"}, {Name: "go.sum"}},
+			why:   "Nothing new but tests and tooling.",
 		},
 		{
 			name: "a sure internal change ends it", files: visible,
 			says: decisions{option: "internal", confidence: "high"}, asks: 1,
+			why: "Customers would not notice what merged.",
 		},
 		{
 			name: "a doubt lets it run", files: visible,
