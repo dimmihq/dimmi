@@ -90,6 +90,18 @@ func atWork() []string {
 }
 
 /*
+besideWork is the same seen from the side. There they keep their hands off
+the laptop, or it turns towards the camera by itself.
+*/
+func besideWork() []string {
+	return []string{
+		"they speak to the viewer and present it with an open hand, nodding as it does what they say",
+		"they glance at the laptop's screen, pleased, then turn back to the viewer and explain it with both hands",
+		"they lean towards the viewer as if letting them in on it, one palm turned up, and smile as it works",
+	}
+}
+
+/*
 presenting is the same for somebody who stands by the product, without a
 laptop.
 */
@@ -166,7 +178,8 @@ func camera(staging string, side bool) string {
 	case side:
 		return still + "This is the second camera, at their side. They speak to the first one, out of frame on the " +
 			"right, which is where the viewer is, and never look into this lens. They stay seated in the center " +
-			"and the laptop never moves."
+			"and the laptop is fixed to the desk: it never turns, its screen stays a soft glow seen from the side, " +
+			"and they do not touch it."
 	default:
 		return still + "They look into the lens as into the eyes of a friend. They stay seated in the center and the " +
 			"laptop never moves; its lid stays as it is."
@@ -186,6 +199,8 @@ func playing(in Hosting, i int) string {
 	switch {
 	case !beat.ToViewer && in.Staging == film.StagingFront:
 		list = presenting()
+	case !beat.ToViewer && in.Reel.Camera == film.CameraSide:
+		list = besideWork()
 	case !beat.ToViewer:
 		list = atWork()
 	}
@@ -280,6 +295,8 @@ func before(in Hosting, i int) string {
 		return "a small breath in, eyes already smiling, mouth closed."
 	case i == 0 && desk:
 		return "a look at the laptop, a hand on its trackpad, mouth closed."
+	case desk && !next && in.Reel.Camera == film.CameraSide:
+		return "they glance at the laptop's screen, still smiling, mouth closed, their hands stay with them."
 	case was && !next && desk:
 		return "they turn to the laptop and wake it with one hand, still smiling, mouth closed."
 	case !was && next && desk:

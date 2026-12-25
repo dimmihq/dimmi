@@ -219,7 +219,10 @@ func TestAHostIsToldWhereToLook(t *testing.T) {
 	in := presenter.Hosting{
 		Picture: []byte("face"), Sound: []byte("sound"), Staging: film.StagingDesk,
 		Reel: film.Reel{Until: 8.2, Camera: film.CameraFront, First: true, Last: true, Beats: []film.Beat{
-			{From: 0.6, Until: 2, Text: "Let me show you.", ToViewer: true, Direction: "Wry, half a smile. One palm turns up on 'next week'. A nod on \"show\"."},
+			{
+				From: 0.6, Until: 2, Text: "Let me show you.", ToViewer: true,
+				Direction: "Wry, half a smile. One palm turns up on 'next week'. A nod on \"show\".",
+			},
 			{From: 2.5, Until: 5, Text: "I'll open the project."},
 			{From: 5.6, Until: 7, Text: "That's it.", ToViewer: true},
 		}},
@@ -243,6 +246,7 @@ func TestAHostIsToldWhereToLook(t *testing.T) {
 	require.NoError(t, err)
 	require.NoError(t, json.Unmarshal(fake.Sent()[2].Body, &sent))
 	assert.Contains(t, sent.Prompt, "never look into this lens")
+	assert.Contains(t, sent.Prompt, "2.0-2.5s: they glance at the laptop's screen", "a hand on it makes it turn")
 
 	in.Reel.Until = 31
 	_, err = a.Host(t.Context(), with, in)
