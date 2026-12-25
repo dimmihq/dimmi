@@ -62,16 +62,7 @@ func (b *browsing) told(in capturing, taken products.Taken) string {
 		if i > 0 {
 			out.WriteString(", then ")
 		}
-		switch st.Do {
-		case "open":
-			out.WriteString("open " + st.Address)
-		case "type":
-			out.WriteString("type " + untrusted(fmt.Sprintf("%q", st.Text)) + " into " + seen(*st.Target, st.Label))
-		case "press":
-			out.WriteString("press " + st.Key)
-		default:
-			out.WriteString(st.Do + " " + seen(*st.Target, st.Label))
-		}
+		out.WriteString(stepInWords(st))
 	}
 	for i, m := range taken.Recipe.Marks {
 		if i == 0 {

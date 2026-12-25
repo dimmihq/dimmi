@@ -90,6 +90,10 @@ type session struct {
 	/* The screenshots the run asked for, and the browser when the session is the helper taking them. */
 	gallery *gallery
 	browse  *browsing
+	/* The videos the run asked for. */
+	reels []*reel
+	/* The session writes the script of a video. */
+	making bool
 	/* The repositories a chat may read the code of, by way of the routines that read them. */
 	repos []GitHubScope
 	code  *codebase

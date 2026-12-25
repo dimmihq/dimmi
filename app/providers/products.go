@@ -27,6 +27,9 @@ func bootProducts(a *app.App) error {
 	if err != nil {
 		return err
 	}
+	if err := bootVideos(a); err != nil {
+		return err
+	}
 	a.Actions.Products = &app.ProductActions{
 		Connections: &products.Connections{DB: a.DB, Clock: a.Clock, Keys: a.Keys, HTTP: a.HTTP},
 		Captures:    &products.Captures{DB: a.DB, Clock: a.Clock, Images: a.Actions.HelpImages},
@@ -54,10 +57,18 @@ func browserLauncher(a *app.App) (*browser.Launcher, error) {
 	if err != nil || u.Host == "" {
 		return nil, errBrowserURL
 	}
-	own := a.Application.Config.HTTPClient
-	own.AllowHosts = append([]string{u.Host}, own.AllowHosts...)
-	out.HTTP, err = httpclient.New(own)
+	out.HTTP, err = reaching(a, u.Host)
 	return out, err
+}
+
+/*
+reaching is an HTTP client that may also call one host on the install's
+own network.
+*/
+func reaching(a *app.App, host string) (*httpclient.Client, error) {
+	own := a.Application.Config.HTTPClient
+	own.AllowHosts = append([]string{host}, own.AllowHosts...)
+	return httpclient.New(own)
 }
 
 /*

@@ -13,9 +13,11 @@ package routes
 
 import (
 	fhttp "github.com/dimmihq/dimmi/framework/http"
+	"github.com/dimmihq/dimmi/framework/http/middleware"
 	"github.com/dimmihq/dimmi/framework/routing"
 
 	"github.com/dimmihq/dimmi/app"
+	"github.com/dimmihq/dimmi/app/actions/videos"
 	v1 "github.com/dimmihq/dimmi/app/http/controllers/api/v1"
 )
 
@@ -51,4 +53,27 @@ func productRoutes(r *routing.Router, a *app.App) {
 		Ability("articles:write")
 	routing.Post(r, capture+"/retakes", "article-captures.retakes.store", s.Retake).Internal().
 		Ability("articles:write").Status(fhttp.StatusCreated)
+	videoRoutes(r, a)
+}
+
+/*
+videoRoutes declares the video settings and the videos in articles.
+*/
+func videoRoutes(r *routing.Router, a *app.App) {
+	acts := a.Actions
+	s := &v1.VideoSettingsController{Preferences: acts.Videos.Preferences, Operator: acts.OperatorAgent.Engine}
+	routing.Get(r, "/video-settings", "video-settings.show", s.Show).Internal().Ability("ai:read")
+	routing.Patch(r, "/video-settings", "video-settings.update", s.Update).Internal().Ability("ai:actions")
+	routing.Post(r, "/video-settings/music", "video-settings.music.store", s.StoreMusic).Internal().
+		Ability("ai:actions").Status(fhttp.StatusCreated).
+		Use(middleware.BodyLimit(videos.MaxMusicBytes + imageUploadOverhead))
+	routing.Get(r, "/video-settings/music/{track}", "video-settings.music.show", s.Music).Internal().Ability("ai:read")
+	routing.Get(r, "/video-settings/voices/{voice}", "video-settings.voices.show", s.Voice).Internal().
+		Ability("ai:read")
+
+	v := &v1.ArticleVideoController{Videos: acts.Videos.Videos, Operator: acts.OperatorAgent.Engine, IDs: a.IDs}
+	routing.Get(r, "/article-videos", "article-videos.index", v.Index).Internal().Ability("articles:read")
+	routing.Get(r, "/article-videos/{video}", "article-videos.show", v.Show).Internal().Ability("articles:read")
+	routing.Post(r, "/article-videos/{video}/recordings", "article-videos.recordings.store", v.Remake).Internal().
+		Ability("articles:write").Status(fhttp.StatusAccepted)
 }

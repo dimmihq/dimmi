@@ -14,12 +14,14 @@ press a key on what the target names. Label is the text people see on
 it, empty for an icon.
 */
 type Step struct {
-	Do      string          `json:"do"`
-	Address string          `json:"address,omitempty"`
-	Key     string          `json:"key,omitempty"`
-	Target  *browser.Target `json:"target,omitempty"`
-	Label   string          `json:"label,omitempty"`
-	Text    string          `json:"text,omitempty"`
+	Do        string          `json:"do"`
+	Address   string          `json:"address,omitempty"`
+	Key       string          `json:"key,omitempty"`
+	Target    *browser.Target `json:"target,omitempty"`
+	Onto      *browser.Target `json:"onto,omitempty"`
+	Label     string          `json:"label,omitempty"`
+	OntoLabel string          `json:"onto_label,omitempty"`
+	Text      string          `json:"text,omitempty"`
 }
 
 /*

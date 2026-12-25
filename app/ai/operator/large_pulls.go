@@ -251,7 +251,7 @@ func (e *Engine) readPart(ctx context.Context, s *session, changes string) (stri
 	part.question, part.history, part.memories, part.looking = changes, nil, nil, ""
 	part.steps, part.proposed, part.tally, part.toolCalls = nil, nil, tally{}, 0
 	part.settings.Effort = contracts.EffortLow
-	part.closing, part.failure, part.layer, part.gallery = false, nil, nil, nil
+	part.closing, part.failure, part.layer, part.gallery, part.reels = false, nil, nil, nil, nil
 	err := e.DB.Transaction(ctx, func(ctx context.Context, tx *database.Tx) error {
 		var err error
 		part.run, err = e.startRun(ctx, models.New(tx), &part)

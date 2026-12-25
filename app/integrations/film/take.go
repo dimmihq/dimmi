@@ -67,11 +67,13 @@ type Box = browser.Box
 /*
 Shoot is what to film: where the film starts, the steps in their order,
 the hosts the browser may reach, what it may do there, and what keeps it
-signed in.
+signed in. Undo are the steps that put the product back once the camera
+is off.
 */
 type Shoot struct {
 	Start    string          `json:"start"`
 	Steps    []Step          `json:"steps"`
+	Undo     []Step          `json:"undo,omitempty"`
 	Hosts    []string        `json:"hosts"`
 	Changes  bool            `json:"changes"`
 	SignedIn browser.Storage `json:"signed_in"`
@@ -112,4 +114,6 @@ type Take struct {
 	Trace   []screen.Trace `json:"trace"`
 	Frames  []time.Time    `json:"frames"`
 	Ended   time.Time      `json:"ended"`
+	/* Why the product could not be put back as it was, empty when it was. */
+	Unrestored string `json:"unrestored,omitempty"`
 }

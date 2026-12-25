@@ -81,6 +81,8 @@ type Services struct {
 	Memory       Memory
 	/* Products takes screenshots of the customer's own product; nil offers no screenshots. */
 	Products *Products
+	/* Videos makes narrated videos of the customer's own product; nil offers none. */
+	Videos *Videos
 	/* Decisions tells, before a run a merge started, whether customers would see anything of it. */
 	Decisions aidecision.Service
 }

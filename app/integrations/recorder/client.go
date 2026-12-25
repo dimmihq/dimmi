@@ -76,24 +76,41 @@ func (c *Client) Film(ctx context.Context, id string, in film.Shoot) (film.Take,
 }
 
 /*
-Make turns a take into its video and waits for it. Seconds is how long
-the machine worked, filming included.
+Made is a finished video with its files.
 */
-func (c *Client) Make(ctx context.Context, id string, in Script) (result Result, seconds float64, err error) {
+type Made struct {
+	Result
+
+	Video  []byte
+	Poster []byte
+}
+
+/*
+Make turns a take into its video, waits for it and brings it back.
+*/
+func (c *Client) Make(ctx context.Context, id string, in Script) (Made, error) {
 	if err := c.put(ctx, id+"/video", in); err != nil {
-		return Result{}, 0, err
+		return Made{}, err
 	}
 
 	status, err := c.wait(ctx, id, StateMade)
 	if err != nil {
-		return Result{}, 0, err
+		return Made{}, err
 	}
 
 	if status.Result == nil {
-		return Result{}, 0, fmt.Errorf("%w: it has no video", ErrFailed)
+		return Made{}, fmt.Errorf("%w: it has no video", ErrFailed)
 	}
 
-	return *status.Result, status.Seconds, nil
+	out := Made{Result: *status.Result}
+
+	if out.Video, err = c.get(ctx, id+"/video"); err != nil {
+		return Made{}, err
+	}
+
+	out.Poster, err = c.get(ctx, id+"/poster")
+
+	return out, err
 }
 
 /*
@@ -101,20 +118,6 @@ Still is the picture of a screen, as a JPEG.
 */
 func (c *Client) Still(ctx context.Context, id string, screen int) ([]byte, error) {
 	return c.get(ctx, fmt.Sprintf("%s/stills/%d", id, screen))
-}
-
-/*
-Video is the finished video, as an MP4.
-*/
-func (c *Client) Video(ctx context.Context, id string) ([]byte, error) {
-	return c.get(ctx, id+"/video")
-}
-
-/*
-Poster is its first moment, as a JPEG.
-*/
-func (c *Client) Poster(ctx context.Context, id string) ([]byte, error) {
-	return c.get(ctx, id+"/poster")
 }
 
 /*

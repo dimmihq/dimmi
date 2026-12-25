@@ -75,16 +75,48 @@ func (s *stage) shoot(ctx context.Context, in film.Shoot) (film.Take, error) {
 	}
 
 	walked := w.walk(ctx, in.Steps)
+	w.take.Ended = w.clock.Now()
 	ended := cut()
 
 	if err := cmp.Or(walked, ended); err != nil {
 		return w.take, err
 	}
 
-	w.take.Trace, w.take.Ended = s.screen.Pointer.Traces(), w.clock.Now()
+	if err := w.restore(ctx, in.Undo); err != nil {
+		w.take.Unrestored = err.Error()
+	}
+
+	w.take.Trace = s.screen.Pointer.Traces()
 	w.take.Frames, err = frames(ctx, s.run, s.scratch.Path(filmed))
 
 	return w.take, err
+}
+
+/*
+restore takes the steps that put the product back, which nobody sees.
+*/
+func (w *shooting) restore(ctx context.Context, steps []film.Step) error {
+	for i, step := range steps {
+		ref, err := w.find(ctx, step.Target)
+		if err != nil {
+			return fmt.Errorf("step %d back: %w", i+1, err)
+		}
+
+		onto, err := w.find(ctx, step.Onto)
+		if err != nil {
+			return fmt.Errorf("step %d back: %w", i+1, err)
+		}
+
+		if err := w.perform(ctx, step, ref, onto); err != nil {
+			return fmt.Errorf("step %d back: %w", i+1, err)
+		}
+
+		if _, err := w.page.Answered(ctx); err != nil {
+			return err
+		}
+	}
+
+	return nil
 }
 
 /*
@@ -289,6 +321,8 @@ perform does what the step says.
 */
 func (w *shooting) perform(ctx context.Context, step film.Step, ref, onto int) error {
 	switch step.Do {
+	case film.DoOpen:
+		return w.page.Goto(ctx, step.Address)
 	case film.DoClick:
 		return w.page.Click(ctx, ref)
 	case film.DoType:

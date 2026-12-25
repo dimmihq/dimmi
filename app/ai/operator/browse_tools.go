@@ -127,7 +127,14 @@ func (e *Engine) openPage(ctx context.Context, s *session, args json.RawMessage)
 	if err := b.window.Goto(ctx, to.String()); err != nil {
 		return result{}, err
 	}
-	b.trail, b.pointing = []products.Step{{Do: "open", Address: to.String()}}, false
+	opened := products.Step{Do: "open", Address: to.String()}
+	if b.video != nil && b.video.recipe != nil {
+		/* The way back to how the product was may lead over several pages. */
+		b.trail = append(b.trail, opened)
+	} else {
+		b.trail, b.changed = []products.Step{opened}, b.changed && b.video == nil
+	}
+	b.pointing = false
 	return e.arrived(ctx, s, "Opened "+to.Path)
 }
 

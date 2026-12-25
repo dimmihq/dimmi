@@ -9,7 +9,8 @@
 | and highlighting classes, the layout classes of pictures, the roles
 | alerts and footnotes carry, lazy image loading, and the disabled
 | checkboxes of task lists, and the content blocks: frames only from the
-| allowed embed providers' players with their fixed attributes, details
+| allowed embed providers' players with their fixed attributes, the site's own
+| videos, details
 | and summaries, centered text, and figures with captions. Anything else in the output is removed.
 |
 */
@@ -18,6 +19,7 @@ package markdown
 
 import (
 	"regexp"
+	"strings"
 
 	"github.com/dimmihq/dimmi/framework/sanitize"
 )
@@ -52,7 +54,22 @@ func Policy() *sanitize.Policy {
 		AllowAttrs("allow").Matching(exactly(embedAllow)).OnElements("iframe").
 		AllowAttrs("allowfullscreen").Matching(regexp.MustCompile(`^$`)).OnElements("iframe").
 		AllowAttrs("sandbox").Matching(exactly(embedSandbox)).OnElements("iframe").
-		AllowAttrs("referrerpolicy").Matching(exactly(embedReferrer)).OnElements("iframe")
+		AllowAttrs("referrerpolicy").Matching(exactly(embedReferrer)).OnElements("iframe").
+		AllowAttrs("src").Matching(ownVideo).OnElements("video").
+		AllowAttrs("poster").Matching(besideVideo("jpg")).OnElements("video").
+		AllowAttrs("controls", "playsinline").Matching(exactly("")).OnElements("video").
+		AllowAttrs("preload").Matching(exactly("none")).OnElements("video").
+		AllowAttrs("aria-label").OnElements("video").
+		AllowAttrs("src").Matching(besideVideo("vtt")).OnElements("track").
+		AllowAttrs("kind").Matching(exactly("captions")).OnElements("track").
+		AllowAttrs("label").Matching(exactly("CC")).OnElements("track")
+}
+
+/*
+besideVideo matches a file kept beside one of the site's own videos.
+*/
+func besideVideo(ending string) *regexp.Regexp {
+	return regexp.MustCompile(strings.Replace(ownVideo.String(), "mp4", ending, 1))
 }
 
 /*

@@ -32,9 +32,11 @@ goes to the part that wrote it, which answers from what it reads.
 type director struct {
 	*fake.LLM
 	writer, helper func(turn int, read string) fake.Step
+	/* Writes the script of a video. */
+	script func(turn int, read string) fake.Step
 
-	mu           sync.Mutex
-	writes, look int
+	mu                    sync.Mutex
+	writes, look, scripts int
 	read         strings.Builder
 }
 
@@ -54,10 +56,14 @@ func (d *director) Stream(ctx context.Context, req contracts.ChatRequest) (contr
 		}
 	}
 	var out fake.Step
-	if strings.HasPrefix(req.System[0].Text, "You take screenshots") {
+	switch system := req.System[0].Text; {
+	case strings.HasPrefix(system, "You take screenshots"), strings.HasPrefix(system, "You rehearse"):
 		out = d.helper(d.look, text.String())
 		d.look++
-	} else {
+	case strings.HasPrefix(system, "You write the script"):
+		out = d.script(d.scripts, text.String())
+		d.scripts++
+	default:
 		out = d.writer(d.writes, text.String())
 		d.writes++
 	}

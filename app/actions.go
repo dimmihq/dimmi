@@ -248,6 +248,7 @@ type Actions struct {
 	AI            *AIActions
 	OperatorAgent *OperatorAgentActions
 	Products      *ProductActions
+	Videos        *VideoActions
 	Integrations  *IntegrationActions
 
 	Assignment       *assignment.Assigner

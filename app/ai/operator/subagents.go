@@ -171,7 +171,7 @@ func (e *Engine) openSubagent(ctx context.Context, s *session, task subagentTask
 	sub.sub = &subagent{n: s.routine.spawned, title: truncate(strings.TrimSpace(task.Title), 80), parent: s}
 	sub.question, sub.history, sub.memories = strings.TrimSpace(task.Task), nil, nil
 	sub.steps, sub.proposed, sub.tally, sub.toolCalls = nil, nil, tally{}, 0
-	sub.closing, sub.failure, sub.layer, sub.gallery = false, nil, nil, nil
+	sub.closing, sub.failure, sub.layer, sub.gallery, sub.reels = false, nil, nil, nil, nil
 	err := e.DB.Transaction(ctx, func(ctx context.Context, tx *database.Tx) error {
 		var err error
 		sub.run, err = e.startRun(ctx, models.New(tx), &sub)

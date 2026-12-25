@@ -8,6 +8,7 @@
 | "https://youtu.be/dQw4w9WgXcQ"; the renderer reads the video or demo
 | id out of it and builds the player address itself from a fixed prefix,
 | so nothing from the source is ever used as a frame address as it is.
+| A video the site keeps itself is embedded too, played by the browser.
 | An address from any other host, or one whose id does not have the
 | provider's shape, is no embed and renders as a plain link.
 |
@@ -22,6 +23,24 @@ import (
 	"strconv"
 	"strings"
 )
+
+/*
+ownVideo is the address of a video the site keeps itself: a file with a
+random name in one folder of the site. Its first moment and its captions
+are beside it, under the same name with .jpg and .vtt.
+*/
+var ownVideo = regexp.MustCompile(
+	`^/[a-z][a-z-]*/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.mp4$`)
+
+/*
+ownProvider is the provider of a video the site keeps itself.
+*/
+const ownProvider = "video"
+
+/*
+beside is the address of a file kept beside one of the site's videos.
+*/
+func beside(video, ending string) string { return strings.TrimSuffix(video, ".mp4") + ending }
 
 /*
 Embed is a resolved embed: the provider's name, its player address and
@@ -188,6 +207,9 @@ ResolveEmbed reads an embed address and returns its player, or false
 when the address is not from an allowed provider or has no valid id.
 */
 func ResolveEmbed(raw string) (Embed, bool) {
+	if own := strings.TrimSpace(raw); ownVideo.MatchString(own) {
+		return Embed{Provider: ownProvider, Player: own, URL: own}, true
+	}
 	u, err := url.Parse(strings.TrimSpace(raw))
 	if err != nil || (u.Scheme != "https" && u.Scheme != "http") || u.User != nil || u.Port() != "" {
 		return Embed{}, false

@@ -27,6 +27,7 @@ import (
 
 	"github.com/dimmihq/dimmi/app"
 	"github.com/dimmihq/dimmi/app/actions/helpcenters"
+	"github.com/dimmihq/dimmi/app/actions/videos"
 	"github.com/dimmihq/dimmi/app/http/controllers/web"
 	"github.com/dimmihq/dimmi/app/http/controllers/widget"
 	"github.com/dimmihq/dimmi/app/support/helpsample"
@@ -193,7 +194,9 @@ func helpCenter(pages *routing.Router, a *app.App) {
 	portal := web.PortalController{HelpCenterController: hc, Requests: a.Actions.Tickets}
 	portalPages(get, post, portal)
 	feedbackUpdateLinks(pages, portal)
+	films := &web.HelpVideoController{Disks: a.Storage, Dir: videos.Dir}
 	pageFiles(get, hc, images)
+	get("/"+videos.Dir+"/{file}", "hc.help-videos.show", films.Show)
 	siteFiles(get, hc)
 	helpCenterMCP(pages, a)
 	get("/*", "hc.missing", hc.NotFound)

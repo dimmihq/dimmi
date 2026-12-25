@@ -74,6 +74,7 @@ keepsPath reports whether the path is served the same on every host.
 */
 func keepsPath(path string) bool {
 	return strings.HasPrefix(path, "/build/") || strings.HasPrefix(path, "/help-images/") ||
+		strings.HasPrefix(path, "/help-videos/") ||
 		strings.HasPrefix(path, helpcenters.DomainProbePath+"/")
 }
 

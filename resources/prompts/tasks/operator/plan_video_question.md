@@ -1,0 +1,20 @@
+<!--
+Who reads this: the model that writes a video's narration for Operator, as the first message of its run
+(app/ai/operator/video_plan.go).
+
+What it must get right: what was asked for, what was filmed and what every screen in between held.
+
+Placeholders:
+- product: the connection's name.
+- title, request: what the video is called and what it must show.
+- outcome: what the rehearsal saw at the end.
+- recording: the screens and actions in their order, with what the product says inside untrusted tags.
+-->
+The product: {{product}}
+The video: {{title}}
+What it must show: {{request}}
+How it ended: {{outcome}}
+
+The recording:
+
+{{recording}}

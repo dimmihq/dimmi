@@ -34,6 +34,7 @@ import (
 	"github.com/dimmihq/dimmi/app/contracts"
 	"github.com/dimmihq/dimmi/app/enums"
 	"github.com/dimmihq/dimmi/app/integrations/browser"
+	"github.com/dimmihq/dimmi/app/integrations/film"
 	"github.com/dimmihq/dimmi/app/models"
 	"github.com/dimmihq/dimmi/app/support/prompts"
 )
@@ -79,6 +80,8 @@ type browsing struct {
 	/* A visit that only signs in, and what the product said when it refused. */
 	onlySignIn        bool
 	refused, unopened string
+	/* The video the visit rehearses, when it is not about pictures. */
+	video *rehearsal
 	/* The steps kept with a picture that is taken again. */
 	replay *products.Recipe
 }
@@ -98,6 +101,14 @@ func (b *browsing) left() []int {
 		}
 	}
 	return out
+}
+
+/*
+forVideo reports whether the visit is part of a video: its rehearsal, or
+signing in again for its recording.
+*/
+func (b *browsing) forVideo() bool {
+	return b.video != nil || (b.parent != nil && b.parent.making)
 }
 
 /*
@@ -150,6 +161,9 @@ returns why nothing could be done, empty when it could.
 func (e *Engine) look(ctx context.Context, s *session) string {
 	b := s.browse
 	s.question = "Screenshots of " + b.conn.Name
+	if b.video != nil {
+		s.question = "A video of " + b.conn.Name
+	}
 	err := e.DB.Transaction(ctx, func(ctx context.Context, tx *database.Tx) error {
 		var err error
 		s.run, err = e.startRun(ctx, models.New(tx), s)
@@ -184,6 +198,9 @@ more by the second model for the ones it could not find.
 */
 func (e *Engine) takeAll(ctx context.Context, s *session) string {
 	b := s.browse
+	if b.video != nil {
+		return e.tryAll(ctx, s)
+	}
 	if s.finished() {
 		return "done"
 	}
@@ -228,8 +245,12 @@ func (e *Engine) openWindow(ctx context.Context, s *session) error {
 	if err != nil {
 		return err
 	}
+	height := windowHeight
+	if b.video != nil {
+		height = film.FilmedHeight
+	}
 	b.window, err = p.Browser.Open(ctx, browser.Options{
-		Hosts: products.Hosts(b.conn), Width: windowWidth, Height: windowHeight, Scale: windowScale,
+		Hosts: products.Hosts(b.conn), Width: windowWidth, Height: height, Scale: windowScale,
 	})
 	if err != nil {
 		return err
@@ -250,7 +271,8 @@ func (e *Engine) openWindow(ctx context.Context, s *session) error {
 
 /*
 closeWindow closes the browser and records the time it was open, which
-the workspace pays for when the browser is a hosted one.
+the workspace pays for when the browser is a hosted one. For a video it
+pays for the models and the voice alone.
 */
 func (e *Engine) closeWindow(ctx context.Context, s *session) {
 	w := s.browse.window
@@ -260,7 +282,7 @@ func (e *Engine) closeWindow(ctx context.Context, s *session) {
 	service, used := w.Billed()
 	w.Close(ctx)
 	s.browse.window = nil
-	if service != browser.ServiceCloudflare {
+	if service != browser.ServiceCloudflare || s.browse.forVideo() {
 		return
 	}
 	e.record(ctx, s, step{
@@ -303,6 +325,9 @@ func (e *Engine) browseQuestion(ctx context.Context, s *session) (string, error)
 	page, err := e.page(ctx, s, 0)
 	if err != nil {
 		return "", err
+	}
+	if b.video != nil {
+		return b.rehearseQuestion(signIn, page), nil
 	}
 	return prompts.Task(taskBrowseQuestion, prompts.Vars{
 		"product": b.conn.Name, "address": b.conn.Address, "sign_in": signIn,
@@ -361,6 +386,9 @@ func (s *session) finished() bool {
 	b := s.browse
 	if b == nil {
 		return false
+	}
+	if b.video != nil {
+		return b.video.over()
 	}
 	if b.onlySignIn {
 		return !b.signing || b.refused != ""

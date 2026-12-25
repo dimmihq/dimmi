@@ -1,0 +1,243 @@
+/*
+|--------------------------------------------------------------------------
+| The Script Of A Video
+|--------------------------------------------------------------------------
+|
+| A model reads what every screen of a recording held and writes what is
+| said over it. It answers through one tool, so a script that does not fit
+| the recording is refused with the reason and written again. The first
+| one that fits is sent back once with the list of what goes wrong most,
+| since a model finds its own slips far better when told where to look.
+|
+*/
+
+package operator
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"strings"
+
+	"github.com/dimmihq/dimmi/app/actions/videos"
+	"github.com/dimmihq/dimmi/app/contracts"
+	"github.com/dimmihq/dimmi/app/integrations/browser"
+	"github.com/dimmihq/dimmi/app/integrations/film"
+	"github.com/dimmihq/dimmi/app/integrations/voice"
+	"github.com/dimmihq/dimmi/app/models"
+	"github.com/dimmihq/dimmi/app/support/prompts"
+)
+
+/*
+The script's tool, how often it may be written, how much one answer may
+hold, and how many things of a screen are told.
+*/
+const (
+	toolScript   = "write_video_script"
+	scriptTries  = 5
+	scriptTokens = 16000
+	maxPlaces    = 220
+)
+
+/*
+errNoScript means no script fit the recording.
+*/
+var errNoScript = errors.New("operator: no script fit the recording")
+
+/*
+scriptSchema is the schema of write_video_script.
+*/
+const scriptSchema = `{"type":"object","required":["scenes"],"properties":{"scenes":{"type":"array","minItems":2,
+"maxItems":30,"items":{"type":"object","required":["kind","index","narration","highlights"],"properties":{
+"kind":{"type":"string","enum":["act","look"]},
+"index":{"type":"integer","description":"act: the number of the action it plays. look: the number of the screen it ` +
+	`holds."},
+"narration":{"type":"string","maxLength":400,"description":"What the narrator says."},
+"highlights":{"type":"array","maxItems":5,"items":{"type":"object","required":["phrase","element"],"properties":{
+"phrase":{"type":"string","description":"Words copied from this narration. The highlight shows as they are said."},
+"element":{"type":"integer","description":"The number of the element on this scene's screen."}}}},
+"wide":{"type":"boolean","description":"Show the whole window for this scene."}}}}}}`
+
+/*
+script has the model write what a video says.
+*/
+func (e *Engine) script(ctx context.Context, s *session, row models.ArticleVideo, on filming) (film.Plan, error) {
+	language, err := voice.FindLanguage(on.settings.Language)
+	if err != nil {
+		return film.Plan{}, err
+	}
+	p := prompt{
+		system: prompts.Task(taskPlanVideo, prompts.Vars{"language": language.English}),
+		messages: []contracts.ChatMessage{{Role: contracts.ChatRoleUser, Parts: textParts(
+			prompts.Task(taskPlanVideoQuestion, prompts.Vars{
+				"product": on.conn.Name, "title": row.Title, "request": row.Request,
+				"outcome": untrusted(on.recipe.Outcome), "recording": recorded(on.take, on.recipe),
+			}))}},
+	}
+	tools := []contracts.ToolSpec{{
+		Name: toolScript, Description: "Hand in the script of the video.", Schema: schema(scriptSchema),
+	}}
+	var (
+		best  film.Plan
+		wrong error
+	)
+	for range scriptTries {
+		out, err := e.generateWithRetry(ctx, s, p, tools)
+		if err != nil && len(best.Scenes) == 0 {
+			return best, err
+		}
+		if err != nil {
+			break
+		}
+		plan, err := scriptOf(out, on.take)
+		if err == nil && len(best.Scenes) > 0 {
+			return plan, nil
+		}
+		said := prompts.Task(taskPlanVideoCheck, nil)
+		if err != nil {
+			wrong, said = err, "Not usable yet: "+err.Error()+". Correct this and call "+toolScript+" again."
+		} else {
+			best = plan
+		}
+		p.messages = append(p.messages, replied(out, said)...)
+	}
+	if len(best.Scenes) == 0 {
+		return best, errors.Join(errNoScript, wrong)
+	}
+	return best, nil
+}
+
+/*
+scriptOf reads the script a model handed in and checks it against the
+recording.
+*/
+func scriptOf(out streamed, take film.Take) (film.Plan, error) {
+	var plan film.Plan
+	if len(out.calls) == 0 {
+		return plan, fmt.Errorf("%w: answer with %s", errBadArguments, toolScript)
+	}
+	if err := decode(out.calls[0].Arguments, &plan); err != nil {
+		return plan, err
+	}
+	return plan, plan.Check(take)
+}
+
+/*
+replied is a model's answer and what it is told about it.
+*/
+func replied(out streamed, said string) []contracts.ChatMessage {
+	back := []contracts.ChatMessage{{
+		Role: contracts.ChatRoleAssistant, Parts: textParts(out.text), ToolCalls: out.calls,
+	}}
+	if len(out.calls) == 0 {
+		if out.text == "" {
+			back = nil
+		}
+		return append(back, contracts.ChatMessage{Role: contracts.ChatRoleUser, Parts: textParts(said)})
+	}
+	for i, c := range out.calls {
+		if i > 0 {
+			said = "Only the first script was read."
+		}
+		back = append(back, contracts.ChatMessage{
+			Role: contracts.ChatRoleTool, ToolCallID: c.ID, Parts: textParts(said),
+		})
+	}
+	return back
+}
+
+/*
+recorded is a recording as the model reads it: its screens and the
+actions between them.
+*/
+func recorded(t film.Take, r videos.Recipe) string {
+	var out strings.Builder
+	for i, seen := range t.Screens {
+		if i > 0 && i <= len(t.Acts) {
+			fmt.Fprintf(&out, "\nAction %d: %s\n", i, acted(t.Acts[i-1], t.Screens[i-1]))
+		}
+		fmt.Fprintf(&out, "\nScreen %d: %s, %s\n", i, untrusted(seen.View.Title), seen.View.URL)
+		if i > 0 && sameScreen(seen, t.Screens[i-1]) {
+			fmt.Fprintf(&out, "Holds the same as screen %d, with the same numbers.\n", i-1)
+			continue
+		}
+		out.WriteString(untrusted("\n" + placesOf(seen) + "\n"))
+	}
+	if !r.Changes {
+		out.WriteString("\nNothing was saved in the recording.\n")
+	}
+	return out.String()
+}
+
+/*
+placesOf lists what is on a screen, each with its number and the words
+people see on it.
+*/
+func placesOf(on film.Screen) string {
+	lines := make([]string, 0, min(len(on.Places), maxPlaces))
+	for i, p := range on.Places {
+		if i == maxPlaces {
+			lines = append(lines, "(More further down.)")
+			break
+		}
+		lines = append(lines, fmt.Sprintf("[%d] %s", p.Ref, placeInWords(p)))
+	}
+	return strings.Join(lines, "\n")
+}
+
+/*
+placeInWords is one thing on a screen. What only a screen reader is told
+is marked as such, since a narrator must not say it as a name.
+*/
+func placeInWords(p browser.Place) string {
+	reads := strings.Join(strings.Fields(p.Reads), " ")
+	if reads != "" {
+		return p.Target.Role + fmt.Sprintf(" %q", truncate(reads, 160))
+	}
+	if p.Target.Name == "" {
+		return p.Target.Role + ", no text on it"
+	}
+	return p.Target.Role + ", no text on it, meant for: " + truncate(p.Target.Name, 80)
+}
+
+/*
+sameScreen reports whether two screens hold the same things in the same
+places.
+*/
+func sameScreen(a, b film.Screen) bool {
+	if a.View.URL != b.View.URL || len(a.Places) != len(b.Places) {
+		return false
+	}
+	for i := range a.Places {
+		if a.Places[i] != b.Places[i] {
+			return false
+		}
+	}
+	return true
+}
+
+/*
+acted says what an action did, with the numbers of the screen before it.
+*/
+func acted(a film.Act, before film.Screen) string {
+	on := func(t *browser.Target) string {
+		for _, p := range before.Places {
+			if p.Target == *t {
+				return fmt.Sprintf("[%d] ", p.Ref) + untrusted(placeInWords(p))
+			}
+		}
+		return untrusted(named(*t))
+	}
+	switch a.Do {
+	case film.DoDrag:
+		return "drag " + on(a.Target) + " and drop it on " + on(a.Onto)
+	case film.DoType:
+		return "type " + untrusted(fmt.Sprintf("%q", a.Text)) + " into " + on(a.Target)
+	case film.DoPoint:
+		return "hold the mouse over " + on(a.Target) + ", without clicking"
+	case film.DoPress, film.DoScroll:
+		return a.Do + " " + a.Key
+	default:
+		return a.Do + " " + on(a.Target)
+	}
+}

@@ -273,6 +273,7 @@ func assistantPublicIDs() []PublicIDEntry {
 		{PrefixAiActionVersion, "ai_action_versions"},
 		{PrefixProductConnection, "product_connections"},
 		{PrefixArticleCapture, "article_captures"},
+		{PrefixArticleVideo, "article_videos"},
 		{PrefixAiActionCall, "ai_action_calls"},
 		{PrefixOperatorThread, "operator_threads"},
 		{PrefixOperatorMessage, "operator_messages"},
@@ -299,6 +300,7 @@ const (
 	PrefixAiActionVersion    Prefix = "aacv"
 	PrefixProductConnection  Prefix = "pcn"
 	PrefixArticleCapture     Prefix = "acap"
+	PrefixArticleVideo       Prefix = "avid"
 	PrefixAiActionCall       Prefix = "aax"
 	PrefixOperatorThread     Prefix = "opt"
 	PrefixOperatorMessage    Prefix = "opm"

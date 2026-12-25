@@ -40,7 +40,10 @@ func Serve(ctx context.Context, address, token string, programs screen.Programs)
 		return ErrNoToken
 	}
 
-	return http.ServeStandalone(ctx, address, Handler(NewMachine(programs, clock.System()), token))
+	/* A request brings its own context. */
+	handler := Handler(NewMachine(programs, clock.System()), token) //nolint:contextcheck // See above.
+
+	return http.ServeStandalone(ctx, address, handler)
 }
 
 /*

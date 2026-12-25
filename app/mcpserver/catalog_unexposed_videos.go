@@ -1,0 +1,102 @@
+/*
+|--------------------------------------------------------------------------
+| Tool Catalog: Narrated Videos
+|--------------------------------------------------------------------------
+|
+| How videos sound and look is chosen by listening and looking, and a
+| video is made again from the article it is in. Both are done in the
+| dashboard; an agent has videos made by asking Operator for them.
+|
+*/
+
+package mcpserver
+
+import "maps"
+
+/*
+unexposedVideoDocs returns the entries of videos and their settings.
+*/
+func unexposedVideoDocs() map[string]Doc {
+	out := unexposedDocsFromVideoSettingsShow()
+	maps.Copy(out, unexposedDocsFromArticleVideosIndex())
+
+	return out
+}
+
+/*
+unexposedDocsFromVideoSettingsShow returns the entries of the settings.
+*/
+func unexposedDocsFromVideoSettingsShow() map[string]Doc {
+	return map[string]Doc{
+		"video-settings.show": {
+			Title:   "Show the video settings",
+			Use:     "Shows how the workspace's narrated videos sound and look, and everything to choose from.",
+			Returns: "the settings, the options, and whether this server can make videos.",
+		},
+		"video-settings.update": {
+			Title:   "Change the video settings",
+			Use:     "Changes the fields sent and leaves the rest. Videos made before keep how they sound and look.",
+			Returns: "the settings.",
+			Params: map[string]string{
+				"voice":    "The narrator's key, such as ethan.",
+				"language": "The code of the language that is spoken, such as en.",
+				"backdrop": "What is behind the product: soft, sunset, night, paper, brand or none.",
+				"captions": "Where captions go: below, box or off.",
+				"accent":   "The color things are pointed out in, such as #2563eb.",
+				"music":    "A track's key, own for the uploaded file, or empty for none.",
+				"pronunciations": "Every word of the workspace's own and how it is said, at most 100. Replaces the " +
+					"list.",
+			},
+		},
+		"video-settings.music.store": {
+			Title:   "Upload music for videos",
+			Use:     "Keeps a sound file of up to 15 MB and plays it under the videos from now on.",
+			Returns: "the settings.",
+		},
+		"video-settings.music.show": {
+			Title:   "Listen to music",
+			Use:     "Plays a track, or the workspace's own music.",
+			Returns: "a sound file.",
+			Params:  map[string]string{"track": "The track's key, or own."},
+		},
+		"video-settings.voices.show": {
+			Title:   "Listen to a voice",
+			Use:     "Plays a voice saying one sentence.",
+			Returns: "an MP3.",
+			Params: map[string]string{
+				"voice": "The voice's key, such as ethan.", "language": "The code of the language it speaks.",
+			},
+		},
+	}
+}
+
+/*
+unexposedDocsFromArticleVideosIndex returns the entries of the videos in
+articles.
+*/
+func unexposedDocsFromArticleVideosIndex() map[string]Doc {
+	video := map[string]string{"video": "The video's id, such as avid_01h2xcejqtf2nbrexx3vqjhp41."}
+
+	return map[string]Doc{
+		"article-videos.index": {
+			Title:   "Find the videos Operator made",
+			Use:     "Finds which of an article's videos Operator made, so they can be recorded again.",
+			Returns: "the videos, each with its earlier versions.",
+			Params: map[string]string{
+				"paths": "The videos' addresses in the article, such as /help-videos/1b2c.mp4.",
+			},
+		},
+		"article-videos.show": {
+			Title:   "Show a video",
+			Use:     "Shows where the making of a video is.",
+			Returns: "the video, with failure saying why when it could not be made.",
+			Params:  video,
+		},
+		"article-videos.recordings.store": {
+			Title:   "Record a video again",
+			Use:     "Records the same steps again with today's product and settings, which takes a few minutes.",
+			Returns: "the video, whose path changes once the new version is there.",
+			Params:  video,
+		},
+	}
+}

@@ -88,9 +88,17 @@ Window is one browser window, as browser.Session is one.
 type Window interface {
 	Looking
 	Picturing
-	Acting
+	Handling
 	Limiting
 	Lasting
+}
+
+/*
+Handling is everything that can be done in a window.
+*/
+type Handling interface {
+	Acting
+	Moving
 }
 
 /*
@@ -161,6 +169,21 @@ type Acting interface {
 		Press presses a key.
 	*/
 	Press(ctx context.Context, key string) error
+}
+
+/*
+Moving is what can be done in a window with a held button or a wheel.
+*/
+type Moving interface {
+	/*
+		Drag picks an element up and drops it on another.
+	*/
+	Drag(ctx context.Context, from, onto int) error
+
+	/*
+		Scroll scrolls the page up or down.
+	*/
+	Scroll(ctx context.Context, way string) error
 }
 
 /*
@@ -458,17 +481,28 @@ func (e *Engine) placeShots(ctx context.Context, s *session, body string) (strin
 }
 
 /*
-placeAll places the pictures in every text a proposal writes.
+placeMedia places the pictures and the videos of a text.
+*/
+func (e *Engine) placeMedia(ctx context.Context, s *session, body string) (string, error) {
+	body, err := e.placeShots(ctx, s, body)
+	if err != nil {
+		return body, err
+	}
+	return e.placeVideos(ctx, s, body)
+}
+
+/*
+placeAll places the pictures and videos in every text a proposal writes.
 */
 func (e *Engine) placeAll(ctx context.Context, s *session, ops []opInput) error {
 	for i := range ops {
-		body, err := e.placeShots(ctx, s, ops[i].Body)
+		body, err := e.placeMedia(ctx, s, ops[i].Body)
 		if err != nil {
 			return err
 		}
 		ops[i].Body = body
 		for j := range ops[i].Edits {
-			if ops[i].Edits[j].Replace, err = e.placeShots(ctx, s, ops[i].Edits[j].Replace); err != nil {
+			if ops[i].Edits[j].Replace, err = e.placeMedia(ctx, s, ops[i].Edits[j].Replace); err != nil {
 				return err
 			}
 		}
