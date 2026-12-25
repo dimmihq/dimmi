@@ -116,6 +116,7 @@ type ArticleInput struct {
 	Description     *string
 	Body            *string
 	Visibility      *string
+	SEO             SEOChange
 	LockVersion     int32
 }
 
@@ -191,7 +192,7 @@ func (a *Articles) Create(ctx context.Context, in ArticleInput) (models.Article,
 			ID: ids.NewV7At(now), WorkspaceID: ws, HelpCenterID: in.HelpCenterID, CollectionID: d.collection,
 			Title: d.title, Slug: d.slug, Description: nonEmpty(d.description), BodyMarkdown: d.body,
 			Visibility: d.visibility, ContentHash: d.hash(), Position: position, AuthorMemberID: member,
-			EditedByType: new("member"), EditedByID: member, WordCount: wordCount(d.body), Now: now,
+			EditedByType: new("member"), EditedByID: member, WordCount: wordCount(d.body), Seo: d.seo.raw(), Now: now,
 		})
 		if err != nil {
 			return fmt.Errorf("create article: %w", err)
@@ -249,7 +250,8 @@ func (a *Articles) save(ctx context.Context, q *models.Queries, in ArticleInput,
 		CollectionID: d.collection, Title: d.title, Slug: d.slug, Description: nonEmpty(d.description),
 		BodyMarkdown: d.body, Visibility: d.visibility, ContentHash: d.hash(),
 		HasUnpublishedChanges: d.hash() != published, EditedByType: new("member"), EditedByID: member,
-		WordCount: wordCount(d.body), Now: now, WorkspaceID: ws, ID: current.ID, LockVersion: current.LockVersion,
+		WordCount: wordCount(d.body), Seo: d.seo.raw(), Now: now, WorkspaceID: ws, ID: current.ID,
+		LockVersion: current.LockVersion,
 	})
 	if errors.Is(err, database.ErrNotFound) {
 		return out, ErrArticleChanged
@@ -331,7 +333,7 @@ func (a *Articles) freeze(ctx context.Context, q *models.Queries, c models.Artic
 	version, err := q.CreateArticleVersion(ctx, models.CreateArticleVersionParams{
 		ID: ids.NewV7At(now), WorkspaceID: c.WorkspaceID, ArticleID: c.ID, Number: number, Kind: "published",
 		Title: c.Title, Slug: c.Slug, Description: c.Description, BodyMarkdown: c.BodyMarkdown, BodyHtml: body.html,
-		Toc: body.toc, Visibility: c.Visibility, CollectionID: c.CollectionID, ContentHash: c.ContentHash,
+		Toc: body.toc, Seo: c.Seo, Visibility: c.Visibility, CollectionID: c.CollectionID, ContentHash: c.ContentHash,
 		CreatedByType: "member", CreatedByID: member, RendererVersion: RendererVersion, Now: now,
 	})
 	if err != nil {

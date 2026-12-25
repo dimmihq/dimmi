@@ -125,10 +125,7 @@ host can load it.
 func (c *HelpCenterController) centerOf(snap helpcenters.Snapshot, base string) helpcenter.Center {
 	h := snap.HelpCenter
 	s := helpcenters.SettingsOf(h)
-	brand := s.PrimaryColor
-	if brand == "" {
-		brand = "#10b981"
-	}
+	brand := brandOf(s)
 	center := helpcenter.Center{
 		Lang: c.Lang, Name: h.Name, Product: h.Name, Base: base, Brand: brand, Tagline: s.HomeSubtitle,
 		ContactURL: s.ContactURL,
@@ -139,6 +136,18 @@ func (c *HelpCenterController) centerOf(snap helpcenters.Snapshot, base string) 
 		center.Mark = strings.TrimSuffix(c.AppURL, "/") + "/" + snap.Logo
 	}
 	return center
+}
+
+/*
+brandOf is the help center's brand color, dimmi's green when the team
+picked none.
+*/
+func brandOf(s helpcenters.HelpCenterSettings) string {
+	if s.PrimaryColor == "" {
+		return "#10b981"
+	}
+
+	return s.PrimaryColor
 }
 
 /*
@@ -195,10 +204,13 @@ func (s *site) Article(_ helpcenter.Center, slug string) (helpcenter.Article, bo
 		return helpcenter.Article{}, false, nil
 	}
 	a := s.snap.Articles[at]
+	seo := helpcenters.SEOOf(a.Seo)
 	page := helpcenter.Article{
 		Summary: s.summary(a), Trail: s.trail(a.CollectionID), Body: a.BodyHtml, Contents: contents(a.Toc),
 		Author: authorOf(a), Updated: a.VersionCreatedAt,
-		Minutes: max(1, len(strings.Fields(a.BodyMarkdown))/wordsPerMinute),
+		Minutes:     max(1, len(strings.Fields(a.BodyMarkdown))/wordsPerMinute),
+		SearchTitle: seo.Title, NoIndex: seo.NoIndex, Image: s.socialImage(a, seo),
+		Published: a.FirstPublishedAt,
 	}
 	if s.snap.Originals[a.ID] {
 		page.Untranslated = helpcenters.LanguageOf(s.snap.Locale).Native

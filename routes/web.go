@@ -167,6 +167,7 @@ func helpCenter(pages *routing.Router, a *app.App) {
 		AppURL: a.Application.Config.App.URL, Ratings: a.Actions.HelpRatings, Passes: a.Actions.IdentityPasses,
 		Analytics: a.Actions.HelpAnalytics, Addresses: a.Actions.HelpCenterAddresses, Lang: a.Lang,
 		Clock: a.Clock, Themes: a.Actions.HelpThemes, IDs: a.IDs, FormKey: a.DerivedKey("help.forms"),
+		Cards: web.NewSocialCards(a.Storage),
 	}
 	cl := web.ChangelogController{HelpCenterController: hc}
 	images := &web.HelpImageController{Disks: a.Storage, Dir: helpcenters.ImageDir}
@@ -179,9 +180,7 @@ func helpCenter(pages *routing.Router, a *app.App) {
 
 	get("", "hc.home", hc.Home)
 	get("/collections/{slug}", "hc.collections.show", hc.Collection)
-	get("/articles/{slug}", "hc.articles.show", hc.Article)
-	post("/articles/{slug}/feedback", "hc.articles.feedback", hc.Rate)
-	post("/articles/{slug}/feedback/comment", "hc.articles.feedback.comment", hc.Comment)
+	articlePages(get, post, hc)
 	get("/search", "hc.search", hc.Search)
 	get("/messenger-identity", "hc.messenger-identity", hc.MessengerIdentity)
 	get("/sso", "hc.sso.show", hc.SignInPage)
@@ -244,6 +243,17 @@ func pageFiles(get func(path, name string, h fhttp.HandlerFunc), hc *web.HelpCen
 	get("/help-images/{file}", "hc.help-images.show", images.Show)
 	get("/assets/{file}", "hc.assets", hc.Asset)
 	get("/theme-assets/*", "hc.theme-assets", hc.ThemeAsset)
+}
+
+/*
+articlePages declares an article's page, the picture its shared link
+shows, and what readers say of it.
+*/
+func articlePages(get, post func(path, name string, h fhttp.HandlerFunc), hc *web.HelpCenterController) {
+	get("/articles/{slug}", "hc.articles.show", hc.Article)
+	get("/articles/{slug}/"+web.SocialImageFile, "hc.articles.social-image", hc.SocialImage)
+	post("/articles/{slug}/feedback", "hc.articles.feedback", hc.Rate)
+	post("/articles/{slug}/feedback/comment", "hc.articles.feedback.comment", hc.Comment)
 }
 
 /*

@@ -203,7 +203,7 @@ func (a *Articles) createImported(ctx context.Context, q *models.Queries, in Art
 		ID: ids.NewV7At(now), WorkspaceID: ws, HelpCenterID: in.HelpCenterID, CollectionID: d.collection,
 		Title: d.title, Slug: d.slug, Description: nonEmpty(d.description), BodyMarkdown: d.body,
 		Visibility: d.visibility, ContentHash: d.hash(), Position: position, EditedByType: new("system"),
-		WordCount: wordCount(d.body), Now: now,
+		WordCount: wordCount(d.body), Seo: d.seo.raw(), Now: now,
 	})
 	if err != nil {
 		return out, fmt.Errorf("create imported article: %w", err)
@@ -229,7 +229,8 @@ func (a *Articles) saveImported(ctx context.Context, q *models.Queries, current 
 		CollectionID: d.collection, Title: d.title, Slug: d.slug, Description: nonEmpty(d.description),
 		BodyMarkdown: d.body, Visibility: d.visibility, ContentHash: d.hash(),
 		HasUnpublishedChanges: d.hash() != published, EditedByType: new("system"), WordCount: wordCount(d.body),
-		Now: a.Clock.Now(), WorkspaceID: current.WorkspaceID, ID: current.ID, LockVersion: current.LockVersion,
+		Seo: d.seo.raw(), Now: a.Clock.Now(), WorkspaceID: current.WorkspaceID, ID: current.ID,
+		LockVersion: current.LockVersion,
 	})
 	if err != nil {
 		return out, fmt.Errorf("save imported article: %w", err)

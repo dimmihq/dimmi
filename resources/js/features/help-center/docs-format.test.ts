@@ -1,6 +1,6 @@
 import type { Article, Collection } from "@/lib/api/help-centers";
 
-import { articleDetail, articleState, collectionOptions } from "./docs-format";
+import { articleDetail, articleState, collectionOptions, sharingOf } from "./docs-format";
 
 const collection = (id: string, name: string, parent: string | null = null): Collection => ({
   id,
@@ -24,6 +24,7 @@ const article: Article = {
   description: null,
   status: "published",
   visibility: "agent_only",
+  seo: { title: null, noindex: false, image_url: null },
   audience_id: null,
   has_unpublished_changes: false,
   lock_version: 1,
@@ -33,6 +34,15 @@ const article: Article = {
 };
 
 describe("docs", () => {
+  it("reads an article's search and sharing settings, empty where nothing is set", () => {
+    expect(sharingOf(article)).toEqual({ searchTitle: "", hidden: false, image: "" });
+    expect(sharingOf({ seo: { title: "Invite", noindex: true, image_url: "/help-images/a.png" } })).toEqual({
+      searchTitle: "Invite",
+      hidden: true,
+      image: "/help-images/a.png",
+    });
+  });
+
   it("names where an article stands", () => {
     expect(articleState(article)).toBe("Published");
     expect(articleState({ ...article, has_unpublished_changes: true })).toBe("Unpublished changes");

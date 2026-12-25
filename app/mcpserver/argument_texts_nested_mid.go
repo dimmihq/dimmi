@@ -16,6 +16,7 @@ midNestedTexts returns the texts written for these tools.
 func midNestedTexts() map[string]map[string]string {
 	out := map[string]map[string]string{}
 	for _, part := range []map[string]map[string]string{
+		articleSEOTexts(),
 		midNestedTextsFromCreateSavedReplyImport(),
 		midNestedTextsFromCreateTicketTypeField(),
 		midNestedTextsFromPreviewWidgetSettings(),
@@ -26,6 +27,23 @@ func midNestedTexts() map[string]map[string]string {
 	}
 
 	return out
+}
+
+/*
+articleSEOTexts returns the texts of an article's search and sharing
+settings, for the tools that write articles.
+*/
+func articleSEOTexts() map[string]map[string]string {
+	fields := map[string]string{
+		"seo.title": "Title for search results instead of the article's own, at most 150 characters, such as " +
+			"\"Reset your Acme password in 2 minutes\". An empty text goes back to the article's title.",
+		"seo.noindex": "true asks search engines to skip the article in every language and takes it out of the " +
+			"sitemap; readers still find it in the help center. false lets them list it again.",
+		"seo.image_url": "Picture shown when the article's link is shared: an https address, best at 1200 by 630 " +
+			"pixels. An empty text goes back to the one dimmi draws from the title, logo and brand color.",
+	}
+
+	return map[string]map[string]string{"create_article": fields, "update_article": fields}
 }
 
 /*

@@ -32,6 +32,8 @@ type ArticleBody struct {
 	Description  *string `json:"description,omitempty"   maxLength:"300"`
 	BodyMarkdown *string `json:"body_markdown,omitempty" maxLength:"262144"`
 	Visibility   *string `json:"visibility,omitempty"    enum:"public,agent_only"`
+
+	SEO *ArticleSEOBody `json:"seo,omitempty"`
 }
 
 /*

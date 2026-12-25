@@ -42,7 +42,7 @@ import {
 import { cx } from "@/utils/cx";
 
 import { ArticlePage } from "./article-page";
-import { collectionOptions, type Draft } from "./docs-format";
+import { collectionOptions, type Draft, sharingOf } from "./docs-format";
 import { useHistoryPane } from "./history-pane";
 import { LanguageMenu, StandingChip } from "./language-menu";
 import { standingOf, useLanguageNames } from "./translation-standing";
@@ -413,7 +413,14 @@ function startingWords(article: Article, from: "source" | "blank"): Words {
  * writer edits them.
  */
 function draftOf(words: Words | null, article: Article): Draft | null {
-  return words && { ...words, collection: article.collection_id ?? "", visibility: article.visibility };
+  return (
+    words && {
+      ...words,
+      ...sharingOf(article),
+      collection: article.collection_id ?? "",
+      visibility: article.visibility,
+    }
+  );
 }
 
 function collectionLabel(collections: Collection[], id: string | null): string {

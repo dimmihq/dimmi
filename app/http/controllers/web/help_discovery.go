@@ -4,7 +4,8 @@
 |--------------------------------------------------------------------------
 |
 | What crawlers and language models read of a help center: a sitemap of
-| its published public articles, collections, changelog entries and the
+| its published public articles, apart from those the team keeps out of
+| search engines, its collections, changelog entries and the
 | open feature request board, each with when it last changed; a robots
 | file pointing at it, closing the site when the team turned indexing
 | off; and an llms.txt index in the llmstxt.org format linking every
@@ -95,7 +96,7 @@ func (c *HelpCenterController) Sitemap(w fhttp.ResponseWriter, r *fhttp.Request)
 		set.URLs = append(set.URLs, sitemapURL{Loc: root + "/collections/" + col.Slug, LastMod: day(col.UpdatedAt)})
 	}
 	for _, a := range snap.Articles {
-		if !snap.Originals[a.ID] {
+		if !snap.Originals[a.ID] && !helpcenters.SEOOf(a.Seo).NoIndex {
 			set.URLs = append(set.URLs, sitemapURL{Loc: root + "/articles/" + a.Slug, LastMod: day(a.VersionCreatedAt)})
 		}
 	}

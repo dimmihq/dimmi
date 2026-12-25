@@ -38,6 +38,13 @@ func TestHelpCenterLogo(t *testing.T) {
 		c.d.Owner.PostJSON("/api/v1/articles/"+id+"/publications", nil).AssertOK()
 		assert.Contains(t, string(c.page("/articles/reset-your-password").AssertOK().Body), `src="`+logo+`"`)
 
+		hidden := c.published(t, testkit.JSON{"title": "Members only", "body_markdown": "Hi."})
+		audience := c.d.Owner.PostJSON("/api/v1/audiences", testkit.JSON{
+			"name": "Signed in", "rules": testkit.JSON{"visitors": "identified"},
+		}).AssertCreated().String("data.id")
+		c.d.Owner.PatchJSON("/api/v1/articles/"+hidden+"/audience", testkit.JSON{"audience_id": audience}).AssertOK()
+		assert.Contains(t, string(c.page("").AssertOK().Body), logo, "limiting an article keeps the logo")
+
 		c.d.Owner.Delete("/api/v1/workspace/logo").AssertNoContent()
 		assert.NotContains(t, string(c.page("").AssertOK().Body), logo, "a removed logo leaves at once")
 	})

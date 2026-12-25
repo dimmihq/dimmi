@@ -49,13 +49,35 @@ export function collectionOptions(collections: Collection[]): { id: string; labe
 }
 
 /*
+ * DraftSharing is how an article shows outside the help center:
+ * searchTitle is its title in search results, hidden keeps it out of
+ * them, and image is the picture its shared link shows.
+ */
+export interface DraftSharing {
+  searchTitle: string;
+  hidden: boolean;
+  image: string;
+}
+
+/*
  * Draft is the article as the writer edits it, before it is saved.
  */
-export interface Draft {
+export interface Draft extends DraftSharing {
   title: string;
   slug: string;
   description: string;
   body: string;
   collection: string;
   visibility: "public" | "agent_only";
+}
+
+/*
+ * sharingOf reads an article's search and sharing settings into a draft.
+ */
+export function sharingOf(article: Pick<Article, "seo">): DraftSharing {
+  return {
+    searchTitle: article.seo.title ?? "",
+    hidden: article.seo.noindex,
+    image: article.seo.image_url ?? "",
+  };
 }
