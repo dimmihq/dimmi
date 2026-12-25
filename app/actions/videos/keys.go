@@ -31,23 +31,23 @@ type PresenterKeys struct{ Keys AIKeyFinder }
 Pictures is how presenters are drawn and dressed.
 */
 func (k *PresenterKeys) Pictures(ctx context.Context, workspaceID ids.UUID) (presenter.Access, error) {
-	return k.first(ctx, workspaceID, enums.AIFeatureImages, enums.AIProviderOpenAI, presenter.OpenAI)
+	return k.first(ctx, workspaceID, enums.AIFeatureImages, enums.AIProviderOpenAI)
 }
 
 /*
 Clips is how they are put on camera.
 */
 func (k *PresenterKeys) Clips(ctx context.Context, workspaceID ids.UUID) (presenter.Access, error) {
-	return k.first(ctx, workspaceID, enums.AIFeatureVideo, enums.AIProviderMeta, presenter.Meta)
+	return k.first(ctx, workspaceID, enums.AIFeatureVideo, enums.AIProviderMeta)
 }
 
 /*
 first is the first key of the model's maker or of OpenRouter. Other
 providers draw pictures too, but none of theirs was tried on a face that
-has to stay the same.
+has to stay the same. The services go by their providers' names.
 */
 func (k *PresenterKeys) first(ctx context.Context, workspaceID ids.UUID, feature enums.AIFeature,
-	maker enums.AIProvider, service string,
+	maker enums.AIProvider,
 ) (presenter.Access, error) {
 	keys, err := k.Keys.All(ctx, workspaceID, feature)
 	if err != nil {
@@ -57,14 +57,10 @@ func (k *PresenterKeys) first(ctx context.Context, workspaceID ids.UUID, feature
 		if key.Provider != maker && key.Provider != enums.AIProviderOpenRouter {
 			continue
 		}
-		out := presenter.Access{
-			Service: service, URL: strings.TrimSuffix(key.BaseURL, "/"), Key: key.APIKey, Own: key.Own(),
-		}
-		if key.Provider == enums.AIProviderOpenRouter {
-			out.Service = presenter.OpenRouter
-		}
 
-		return out, nil
+		return presenter.Access{
+			Service: string(key.Provider), URL: strings.TrimSuffix(key.BaseURL, "/"), Key: key.APIKey, Own: key.Own(),
+		}, nil
 	}
 
 	return presenter.Access{}, nil

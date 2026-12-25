@@ -269,6 +269,39 @@ func TestOperatorPutsAPresenterOnCamera(t *testing.T) {
 		assert.Equal(t, 520_000, k.count("SELECT sum(cost_micros) FROM ai_run_steps WHERE provider LIKE 'presenter:%'"))
 	})
 
+	t.Run("sends back a script that leaves the presenter out", func(t *testing.T) {
+		t.Parallel()
+		k := newDesk(t)
+		d := k.filmCrew(says(askedFor("daniel"), read), nil, func(turn int, asked string) fake.Step {
+			if turn == 0 {
+				return slides(turn, asked)
+			}
+			return presented(turn, asked)
+		})
+		k.withProduct(d)
+		cam, _ := k.withVideos()
+		k.withPresenters()
+
+		k.ask(k.thread(""), "Make an explainer about webhooks").AssertOK()
+
+		assert.Contains(t, d.read.String(), "no scene is on camera")
+		assert.Equal(t, film.SceneClip, cam.scripts[0].Plan.Scenes[0].Kind)
+	})
+
+	t.Run("makes the video when the script never shows them, and says so", func(t *testing.T) {
+		t.Parallel()
+		k := newDesk(t)
+		d := k.filmCrew(says(askedFor("daniel"), read), nil, slides)
+		k.withProduct(d)
+		k.withVideos()
+		k.withPresenters()
+
+		k.ask(k.thread(""), "Make an explainer about webhooks").AssertOK()
+
+		assert.Equal(t, 1, k.count("SELECT count(*) FROM article_videos WHERE status = 'ready'"))
+		assert.Contains(t, d.read.String(), "The presenter is not in it")
+	})
+
 	t.Run("shows the slide when the clip fails", func(t *testing.T) {
 		t.Parallel()
 		k := newDesk(t)

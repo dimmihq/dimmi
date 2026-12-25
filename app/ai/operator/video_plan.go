@@ -18,6 +18,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/dimmihq/dimmi/app/actions/videos"
@@ -39,14 +40,22 @@ const (
 	scriptTries = 5
 	/* After this many scripts, a highlight that points at nothing is dropped. */
 	triesBeforeMending = 1
-	scriptTokens       = 16000
-	maxPlaces          = 220
+	/* So many scripts are sent back for leaving out the presenter. */
+	triesWithNobody = 3
+	scriptTokens    = 16000
+	maxPlaces       = 220
 )
 
 /*
 errNoScript means no script fit the recording.
 */
 var errNoScript = errors.New("operator: no script fit the recording")
+
+/*
+errNobody means a presenter was picked and the script never shows them.
+*/
+var errNobody = errors.New("a presenter was picked for this video and no scene is on camera. Set on_camera on the " +
+	"first scene, also when the video is otherwise slides only")
 
 /*
 errNoResult means the recording ends without what the video promises.
@@ -127,7 +136,7 @@ func (e *Engine) script(ctx context.Context, s *session, row models.ArticleVideo
 		began := e.Clock.Now()
 		plan, err := scriptOf(out, on)
 		if err == nil {
-			plan, err = fitting(plan, on.take, try)
+			plan, err = on.fitting(plan, try)
 		}
 		if errors.Is(err, errNoResult) {
 			return plan, err
@@ -159,12 +168,16 @@ fitting is a script made ready for its recording, and what is still
 wrong with it. A model that was told once that a highlight points at
 nothing loses the highlight, not the video.
 */
-func fitting(plan film.Plan, take film.Take, try int) (film.Plan, error) {
+func (on filming) fitting(plan film.Plan, try int) (film.Plan, error) {
 	if try >= triesBeforeMending {
-		plan = plan.Mended(take)
+		plan = plan.Mended(on.take)
 	}
-	plan = plan.Ordered().Aimed(take)
-	return plan, errors.Join(plan.Check(take), checkOnCamera(plan))
+	plan = plan.Ordered().Aimed(on.take)
+	err := errors.Join(plan.Check(on.take), checkOnCamera(plan))
+	if err == nil && on.presents && try < triesWithNobody && !slices.ContainsFunc(plan.Scenes, isOnCamera) {
+		err = errNobody
+	}
+	return plan, err
 }
 
 /*

@@ -226,7 +226,7 @@ keeps its slide and its narration.
 */
 func (e *Engine) present(ctx context.Context, s *session, script *recorder.Script, as videos.Settings) {
 	scenes := script.Plan.Scenes
-	if !slices.ContainsFunc(scenes, func(each film.Scene) bool { return each.OnCamera }) {
+	if !slices.ContainsFunc(scenes, isOnCamera) {
 		return
 	}
 	who := e.onCamera(ctx, s, as)
@@ -266,6 +266,11 @@ func (on filming) presenterRules() string {
 	}
 	return prompts.Task(taskPlanVideoPresenter, nil)
 }
+
+/*
+isOnCamera reports whether the presenter says a scene.
+*/
+func isOnCamera(s film.Scene) bool { return s.OnCamera }
 
 /*
 checkOnCamera refuses a script that puts the presenter where they do not
