@@ -133,4 +133,15 @@ Keep the recorder's port private. It opens the addresses it is given, with the t
 
 You can also run it on Cloudflare Containers, where each video gets a machine of its own. The files are in `deploy/recorder`.
 
+### Presenters
+
+A [presenter](/help-center/videos/#put-a-presenter-on-camera) opens and closes a video on camera. That takes a key for pictures and one for video clips:
+
+- **One key for both:** `MANAGED__OPENROUTER__API_KEY`.
+- **Separate keys:** `MANAGED__OPENAI__API_KEY` for the pictures and `MANAGED__META__API_KEY` for the clips.
+
+With all three set, dimmi asks OpenAI and Meta first. A workspace can bring any of them itself in **Settings → AI providers**.
+
+### Before the recorder is ready
+
 Until the recorder and a voice are set, **Settings → Videos** says what is missing.

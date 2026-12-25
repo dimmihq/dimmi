@@ -18,6 +18,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/dimmihq/dimmi/app/actions/videos"
@@ -39,14 +40,22 @@ const (
 	scriptTries = 5
 	/* After this many scripts, a highlight that points at nothing is dropped. */
 	triesBeforeMending = 1
-	scriptTokens       = 16000
-	maxPlaces          = 220
+	/* So many scripts are sent back for leaving out the presenter. */
+	triesWithNobody = 3
+	scriptTokens    = 16000
+	maxPlaces       = 220
 )
 
 /*
 errNoScript means no script fit the recording.
 */
 var errNoScript = errors.New("operator: no script fit the recording")
+
+/*
+errNobody means a presenter was picked and the script never shows them.
+*/
+var errNobody = errors.New("a presenter was picked for this video and no scene is on camera. Set on_camera on the " +
+	"first scene, also when the video is otherwise slides only")
 
 /*
 errNoResult means the recording ends without what the video promises.
@@ -83,6 +92,27 @@ const scriptSchema = `{"type":"object","required":["last_screen","worked","scene
 "screen":{"type":"integer","description":"The number of a recorded screen to show beside the words."}}}}}}}}`
 
 /*
+onCameraSchema is the part of the schema that is only there when somebody
+presents the video.
+*/
+const onCameraSchema = `"on_camera":{"type":"boolean","description":"The presenter says this slide's narration on ` +
+	`camera, and the slide is not seen."},`
+
+/*
+scriptSpec is the tool a script is handed in with.
+*/
+func (on filming) scriptSpec() contracts.ToolSpec {
+	fields := scriptSchema
+	if on.presents {
+		fields = strings.Replace(fields, `"wide":`, onCameraSchema+`"wide":`, 1)
+	}
+
+	return contracts.ToolSpec{
+		Name: toolScript, Description: "Hand in the script of the video.", Schema: schema(fields),
+	}
+}
+
+/*
 script has the model write what a video says.
 */
 func (e *Engine) script(ctx context.Context, s *session, row models.ArticleVideo, on filming) (film.Plan, error) {
@@ -91,9 +121,7 @@ func (e *Engine) script(ctx context.Context, s *session, row models.ArticleVideo
 		return film.Plan{}, err
 	}
 	p := scriptPrompt(row, on, language)
-	tools := []contracts.ToolSpec{{
-		Name: toolScript, Description: "Hand in the script of the video.", Schema: schema(scriptSchema),
-	}}
+	tools := []contracts.ToolSpec{on.scriptSpec()}
 	var (
 		best  film.Plan
 		wrong error
@@ -106,9 +134,9 @@ func (e *Engine) script(ctx context.Context, s *session, row models.ArticleVideo
 			break
 		}
 		began := e.Clock.Now()
-		plan, err := scriptOf(out)
+		plan, err := scriptOf(out, on)
 		if err == nil {
-			plan, err = fitting(plan, on.take, try)
+			plan, err = on.fitting(plan, try)
 		}
 		if errors.Is(err, errNoResult) {
 			return plan, err
@@ -140,13 +168,23 @@ fitting is a script made ready for its recording, and what is still
 wrong with it. A model that was told once that a highlight points at
 nothing loses the highlight, not the video.
 */
-func fitting(plan film.Plan, take film.Take, try int) (film.Plan, error) {
+func (on filming) fitting(plan film.Plan, try int) (film.Plan, error) {
 	if try >= triesBeforeMending {
-		plan = plan.Mended(take)
+		plan = plan.Mended(on.take)
 	}
-	plan = plan.Ordered().Aimed(take)
-	return plan, plan.Check(take)
+	plan = plan.Ordered().Aimed(on.take)
+	err := errors.Join(plan.Check(on.take), checkOnCamera(plan))
+	if err == nil && on.presents && try < triesWithNobody && !slices.ContainsFunc(plan.Scenes, isOnCamera) {
+		err = errNobody
+	}
+	return plan, err
 }
+
+/*
+unnamedProduct stands for the product of a workspace that connected none.
+A model that is told nothing makes up a well-known name.
+*/
+const unnamedProduct = `The one the facts name. When they name none, call it "the app" and never guess a name.`
 
 /*
 scriptPrompt is what the model that writes a script is asked.
@@ -155,11 +193,12 @@ func scriptPrompt(row models.ArticleVideo, on filming, in voice.Language) prompt
 	return prompt{
 		system: prompts.Task(taskPlanVideo, prompts.Vars{
 			"icons": strings.Join(film.Icons(), ", "), "language": in.English, "form": formOf(row.Kind),
-			"wishes": cmp.Or(strings.Join(on.wishes, "\n"), "Nothing special."),
+			"presenter": on.presenterRules(),
+			"wishes":    cmp.Or(strings.Join(on.wishes, "\n"), "Nothing special."),
 		}),
 		messages: []contracts.ChatMessage{{Role: contracts.ChatRoleUser, Parts: textParts(
 			prompts.Task(taskPlanVideoQuestion, prompts.Vars{
-				"product": cmp.Or(on.conn.Name, "Named in the facts."), "title": row.Title,
+				"product": cmp.Or(on.conn.Name, unnamedProduct), "title": row.Title,
 				"request":   requestOf(row, on.brief),
 				"facts":     factsInWords(on.brief.Facts),
 				"recording": recorded(on.take, on.recipe),
@@ -181,7 +220,7 @@ func requestOf(row models.ArticleVideo, brief videos.Brief) string {
 /*
 scriptOf reads the script a model handed in.
 */
-func scriptOf(out streamed) (film.Plan, error) {
+func scriptOf(out streamed, on filming) (film.Plan, error) {
 	var in struct {
 		LastScreen string `json:"last_screen"`
 		Worked     *bool  `json:"worked"`
@@ -195,6 +234,9 @@ func scriptOf(out streamed) (film.Plan, error) {
 	}
 	if in.Worked != nil && !*in.Worked {
 		return in.Plan, fmt.Errorf("%w: %s", errNoResult, truncate(in.LastScreen, 200))
+	}
+	for i := range in.Scenes {
+		in.Scenes[i].OnCamera = in.Scenes[i].OnCamera && on.presents
 	}
 	return in.Plan, nil
 }

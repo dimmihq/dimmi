@@ -15,6 +15,7 @@ import (
 	"github.com/dimmihq/dimmi/app/actions/products"
 	"github.com/dimmihq/dimmi/app/auth/authz"
 	"github.com/dimmihq/dimmi/app/exceptions"
+	"github.com/dimmihq/dimmi/app/integrations/presenter"
 	"github.com/dimmihq/dimmi/app/models"
 )
 
@@ -147,9 +148,35 @@ func (p *Preferences) CheckLook(ctx context.Context, m authz.Membership, l Look)
 		return err
 	}
 
-	_, err = l.On(settings)
+	_, err = p.lay(ctx, m.Workspace.ID, l, settings)
 
 	return err
+}
+
+/*
+lay puts a look over settings. A ready-made presenter speaks with the
+voice that suits them, unless the look names another.
+*/
+func (p *Preferences) lay(ctx context.Context, workspaceID ids.UUID, l Look, on Settings) (Settings, error) {
+	next, err := l.On(on)
+	if err != nil || l.Presenter == "" {
+		return next, err
+	}
+
+	who, err := p.Presenters.named(ctx, workspaceID, l.Presenter)
+	if err != nil {
+		return on, err
+	}
+
+	next.Presenter = who
+
+	for _, ready := range presenter.Presenters() {
+		if ready.Key == who && l.Voice == "" {
+			next.Voice = ready.Voice
+		}
+	}
+
+	return next, nil
 }
 
 /*
@@ -184,7 +211,7 @@ func (p *Preferences) For(ctx context.Context, row models.ArticleVideo) (Setting
 
 	for _, l := range append(layers, Preset{Wishes: brief.Wishes, Look: brief.Look}) {
 		/* What was right when it was said may be gone since, and is no reason to make no video. */
-		if next, err := l.Look.On(settings); err == nil {
+		if next, err := p.lay(ctx, row.WorkspaceID, l.Look, settings); err == nil {
 			settings = next
 		}
 

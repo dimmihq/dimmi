@@ -15925,6 +15925,71 @@
         ],
         "type": "object"
       },
+      "CollectionVideoPresenter": {
+        "additionalProperties": false,
+        "properties": {
+          "data": {
+            "description": "The items of this page, as a list; empty when nothing matches.",
+            "items": {
+              "$ref": "#/components/schemas/VideoPresenter"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "links": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Addresses of related pages by name, such as next; left out when there are none.",
+            "type": "object"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/CollectionVideoPresenterMetaStruct"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ],
+        "type": "object"
+      },
+      "CollectionVideoPresenterMetaStruct": {
+        "additionalProperties": false,
+        "properties": {
+          "next_cursor": {
+            "description": "Send it as cursor to read the next page; null on the last page.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "per_page": {
+            "description": "How many items a page holds at most, such as 25.",
+            "format": "int64",
+            "type": "integer"
+          },
+          "prev_cursor": {
+            "description": "Send it as cursor to read the page before; null on the first page.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "total": {
+            "description": "How many items match in all; left out when the list does not count them.",
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "next_cursor",
+          "prev_cursor",
+          "per_page"
+        ],
+        "type": "object"
+      },
       "CollectionWebhookDelivery": {
         "additionalProperties": false,
         "properties": {
@@ -36423,6 +36488,18 @@
         ],
         "type": "object"
       },
+      "ResourceVideoPresenter": {
+        "additionalProperties": false,
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/VideoPresenter"
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "type": "object"
+      },
       "ResourceVoiceCall": {
         "additionalProperties": false,
         "properties": {
@@ -43303,6 +43380,20 @@
         ],
         "type": "object"
       },
+      "StoreVideoPresenterRequestBody": {
+        "additionalProperties": false,
+        "properties": {
+          "description": {
+            "description": "What the person looks like, in 10 to 600 letters.",
+            "maxLength": 600,
+            "type": "string"
+          }
+        },
+        "required": [
+          "description"
+        ],
+        "type": "object"
+      },
       "StoreWhatsAppChannelRequestBody": {
         "additionalProperties": false,
         "properties": {
@@ -48770,6 +48861,28 @@
         ],
         "type": "object"
       },
+      "UpdateVideoPresenterRequestBody": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "description": "What the presenter is called.",
+            "maxLength": 40,
+            "type": "string"
+          },
+          "picture": {
+            "description": "Which picture to keep, counted from 0.",
+            "format": "int64",
+            "maximum": 9,
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "picture",
+          "name"
+        ],
+        "type": "object"
+      },
       "UpdateVideoSettingsRequestBody": {
         "additionalProperties": false,
         "properties": {
@@ -48815,6 +48928,16 @@
           },
           "music": {
             "description": "A track's key, own for the uploaded file, or empty for none.",
+            "maxLength": 40,
+            "type": "string"
+          },
+          "presenter": {
+            "description": "Who is on camera: a presenter's key or id, or empty for nobody.",
+            "maxLength": 60,
+            "type": "string"
+          },
+          "presenter_place": {
+            "description": "Where the presenter is: studio, office or home.",
             "maxLength": 40,
             "type": "string"
           },
@@ -49161,6 +49284,26 @@
               "null"
             ]
           },
+          "presenter_places": {
+            "description": "Where a presenter can be, the default first.",
+            "items": {
+              "$ref": "#/components/schemas/VideoChoice"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "presenters": {
+            "description": "The presenters that come with dimmi.",
+            "items": {
+              "$ref": "#/components/schemas/VideoPresenterChoice"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
           "tracks": {
             "description": "The background tracks that come with dimmi.",
             "items": {
@@ -49188,6 +49331,8 @@
           "backdrops",
           "captions",
           "tracks",
+          "presenters",
+          "presenter_places",
           "caption_fonts",
           "caption_sizes"
         ],
@@ -49240,6 +49385,14 @@
             "description": "The kind of record this is, the same for every record of its kind, such as article.",
             "type": "string"
           },
+          "presenter": {
+            "description": "Who presents this kind on camera, or none; empty follows the settings.",
+            "type": "string"
+          },
+          "presenter_place": {
+            "description": "Where the presenter stands for this kind; empty follows the settings.",
+            "type": "string"
+          },
           "voice": {
             "description": "The voice for this kind; empty follows the settings.",
             "type": "string"
@@ -49259,10 +49412,97 @@
           "captions",
           "accent",
           "music",
+          "presenter",
+          "presenter_place",
           "caption_font",
           "caption_size",
           "caption_color",
           "caption_box"
+        ],
+        "type": "object"
+      },
+      "VideoPresenter": {
+        "additionalProperties": false,
+        "properties": {
+          "created_at": {
+            "description": "When it was created, as an RFC 3339 time, such as 2026-01-31T09:00:00Z.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "description": {
+            "description": "What they look like, as a teammate described them.",
+            "type": "string"
+          },
+          "failure": {
+            "description": "Why they could not be drawn; null when they were.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "id": {
+            "description": "The id of this record. Send it wherever an endpoint asks for this record; never use its name or title in its place.",
+            "type": "string"
+          },
+          "name": {
+            "description": "What they are called; empty until a picture is chosen.",
+            "type": "string"
+          },
+          "object": {
+            "description": "The kind of record this is, the same for every record of its kind, such as article.",
+            "type": "string"
+          },
+          "picture": {
+            "description": "Which picture was chosen, counted from 0; null until one is.",
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "pictures": {
+            "description": "How many pictures there are to choose from.",
+            "format": "int64",
+            "type": "integer"
+          },
+          "status": {
+            "description": "Where they are: drawing, choosing, ready or failed.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "object",
+          "status",
+          "failure",
+          "name",
+          "description",
+          "pictures",
+          "picture",
+          "created_at"
+        ],
+        "type": "object"
+      },
+      "VideoPresenterChoice": {
+        "additionalProperties": false,
+        "properties": {
+          "key": {
+            "description": "What the setting is set to when they are picked.",
+            "type": "string"
+          },
+          "name": {
+            "description": "What they are called.",
+            "type": "string"
+          },
+          "voice": {
+            "description": "The key of the voice that suits them.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "name",
+          "voice"
         ],
         "type": "object"
       },
@@ -49351,6 +49591,14 @@
             "description": "The kind of record this is, the same for every record of its kind, such as article.",
             "type": "string"
           },
+          "presenter": {
+            "description": "Who is on camera: the key of a presenter that comes with dimmi, the id of one of your own, or empty for nobody.",
+            "type": "string"
+          },
+          "presenter_place": {
+            "description": "Where the presenter is: studio, office or home.",
+            "type": "string"
+          },
           "pronunciations": {
             "description": "The words the voice says another way than they are written.",
             "items": {
@@ -49379,7 +49627,9 @@
           "caption_size",
           "caption_color",
           "caption_box",
-          "pronunciations"
+          "pronunciations",
+          "presenter",
+          "presenter_place"
         ],
         "type": "object"
       },
@@ -49392,6 +49642,10 @@
           "options": {
             "$ref": "#/components/schemas/VideoOptions"
           },
+          "presenters_available": {
+            "description": "Whether this server can put a presenter on camera.",
+            "type": "boolean"
+          },
           "videos_available": {
             "description": "Whether this server has a recorder and a voice to make videos with.",
             "type": "boolean"
@@ -49400,7 +49654,8 @@
         "required": [
           "data",
           "options",
-          "videos_available"
+          "videos_available",
+          "presenters_available"
         ],
         "type": "object"
       },
@@ -86742,6 +86997,236 @@
         "summary": "Reword how videos are wanted",
         "x-abilities": [
           "articles:write"
+        ],
+        "x-internal": true
+      }
+    },
+    "/video-presenters": {
+      "get": {
+        "description": "Lists the people the workspace had drawn to present its videos. Returns the presenters, oldest first.",
+        "operationId": "video-presenters.index",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CollectionVideoPresenter"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseError"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "List your own presenters",
+        "x-abilities": [
+          "ai:read"
+        ],
+        "x-internal": true
+      },
+      "post": {
+        "description": "Has four pictures of a described person drawn to choose from, which takes about a minute. Returns the presenter, whose status changes to choosing once the pictures are there.",
+        "operationId": "video-presenters.store",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StoreVideoPresenterRequestBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResourceVideoPresenter"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseError"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Describe a presenter",
+        "x-abilities": [
+          "ai:actions"
+        ],
+        "x-internal": true
+      }
+    },
+    "/video-presenters/{presenter}": {
+      "delete": {
+        "description": "Deletes one of your own presenters. Videos made before keep them. Returns nothing.",
+        "operationId": "video-presenters.destroy",
+        "parameters": [
+          {
+            "description": "The presenter's id, such as vprs_01h2xcejqtf2nbrexx3vqjhp41.",
+            "in": "path",
+            "name": "presenter",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseError"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Delete a presenter",
+        "x-abilities": [
+          "ai:actions"
+        ],
+        "x-internal": true
+      },
+      "patch": {
+        "description": "Keeps one of the pictures and gives the presenter a name. Returns the presenter.",
+        "operationId": "video-presenters.update",
+        "parameters": [
+          {
+            "description": "The presenter's id, such as vprs_01h2xcejqtf2nbrexx3vqjhp41.",
+            "in": "path",
+            "name": "presenter",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateVideoPresenterRequestBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResourceVideoPresenter"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseError"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Choose a presenter's picture",
+        "x-abilities": [
+          "ai:actions"
+        ],
+        "x-internal": true
+      }
+    },
+    "/video-presenters/{presenter}/pictures/{picture}": {
+      "get": {
+        "description": "Shows one picture of a presenter. Returns a JPEG.",
+        "operationId": "video-presenters.pictures.show",
+        "parameters": [
+          {
+            "description": "The presenter's id, or the key of one that comes with dimmi.",
+            "in": "path",
+            "name": "presenter",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Which picture, counted from 0.",
+            "in": "path",
+            "name": "picture",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "contentEncoding": "base64",
+                  "type": "string"
+                }
+              }
+            },
+            "description": "OK",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Content-Type": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseError"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Show a presenter's picture",
+        "x-abilities": [
+          "ai:read"
         ],
         "x-internal": true
       }

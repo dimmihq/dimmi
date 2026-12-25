@@ -92,6 +92,8 @@ export function useVideoSettings() {
     save,
     upload,
     reset,
+    /* Drops an unsaved choice, for one that is no longer there to choose. */
+    forget: (field: keyof VideoSettingsChange) => setPending(({ [field]: _, ...rest }) => rest),
     change: (next: VideoSettingsChange) =>
       setPending((current) => (view ? unsaved(view.data, { ...current, ...next }) : current)),
   };

@@ -49,7 +49,9 @@ func makeVideoSchema() string {
 		`it works, who has it, limits. The writer of the video sees nothing else, and says nothing that is not here `+
 		`or on the screens. Needed for every kind but a guide."},
 "wishes":{"type":"string","maxLength":1000,"description":"How the teammate wants this one video, when they said so: `+
-		`length, tone, what to leave out. What the workspace wants for every video of the kind is followed anyway."},
+		`length, tone, what to leave out. Who presents, or that nobody does, and the voice, background, captions, `+
+		`music and color go in look: only from there do they work. What the workspace `+
+		`wants for every video of the kind is followed anyway."},
 "look":LOOK,
 "product":{"type":"string","description":"The name of the connected product, when there is more than one."},
 "guidance":{"type":"string","maxLength":1000,"description":"Anything that helps find the way in the product, such as `+
@@ -114,11 +116,19 @@ made of slides.
 */
 func (e *Engine) askVideo(ctx context.Context, s *session, args json.RawMessage) (result, error) {
 	var in videoOrder
-	if err := decode(args, &in); err != nil {
+	/* A model puts what belongs in look beside it now and then. That counts too, and look wins. */
+	if err := errors.Join(decode(args, &in.Look), decode(args, &in)); err != nil {
 		return result{}, err
 	}
 	if err := in.check(); err != nil {
 		return result{}, err
+	}
+	if misplaced := lookInWords(videos.Preset{Wishes: in.Wishes, Look: in.Look}); misplaced != "" && !s.lookAsked {
+		s.lookAsked = true
+
+		return result{}, fmt.Errorf("%w: no video was started yet. wishes speaks of the %s, and that works only from "+
+			"look: a video without a presenter has \"none\" there. Send it again with that in look; when look has "+
+			"nothing like it, send it as it was", errBadArguments, misplaced)
 	}
 	if len(s.reels) >= maxVideos {
 		return result{}, fmt.Errorf("%w: this run already asked for %d videos; use the ones it has", errBadArguments,
@@ -129,6 +139,9 @@ func (e *Engine) askVideo(ctx context.Context, s *session, args json.RawMessage)
 	}
 	if err := e.Services.Videos.Settings.CheckLook(ctx, s.m, in.Look); err != nil {
 		return result{}, err
+	}
+	if who := in.Look.Presenter; who != "" && who != videos.NoPresenter && !e.CanPresent(ctx, s.m.Workspace.ID) {
+		return result{}, fmt.Errorf("%w: %w Make it without one and say so", errBadArguments, ErrNoPresenters)
 	}
 	r, of, err := e.startVideo(ctx, s, in)
 	if err != nil {

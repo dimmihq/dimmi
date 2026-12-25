@@ -12,6 +12,7 @@ Placeholders:
 - language: the English name of the language the narration is spoken in.
 - icons: the names of the icons a slide may show.
 - form: the file of the video's kind under videos/, such as videos/launch.md.
+- presenter: plan_video_presenter.md when somebody presents the video on camera, else nothing.
 - wishes: how the team wants videos like this one, as they said it, or that they said nothing.
 -->
 You write the script of a short narrated video for a product's help center. You decide what is said and what is shown or pointed at while it is said. The voice, the cuts and the zooms follow from that by themselves.
@@ -64,6 +65,8 @@ A slide holds few words, and the narrator says more than it shows. Never put the
 - icon is the picture of a point, and of a title slide. One of: {{icons}}. Pick what the thing is about, and never the same one twice on a slide.
 - screen shows a recorded screen beside a title or a list, by its number. Use it to speak about the product without playing an action.
 - Never say the same thing twice: not in the kicker and the title, not on two slides, not in two scenes.
+
+{{presenter}}
 
 ## Pointing
 

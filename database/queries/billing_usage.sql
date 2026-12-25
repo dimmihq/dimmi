@@ -89,7 +89,7 @@ WHERE r.workspace_id = @workspace_id AND r.kind IN ('task', 'simulation', 'judge
 
 -- name: BillingVideoUsage :one
 -- BillingVideoUsage sums what making videos cost in a period: the model
--- calls on dimmi's managed models and the voice. The machines that browse,
+-- calls on dimmi's managed models, the voice and the presenter. The machines that browse,
 -- record and render are not charged for.
 SELECT
     count(DISTINCT r.id)::bigint AS runs,
@@ -98,7 +98,7 @@ FROM ai_runs r
 JOIN ai_run_steps s ON s.run_id = r.id
 LEFT JOIN ai_provider_keys k ON k.id = s.provider_key_id
 WHERE r.workspace_id = @workspace_id AND r.kind = 'task' AND r.config_snapshot->>'purpose' = 'video'
-  AND (k.auth_type = 'managed' OR s.provider LIKE 'voice:%') AND r.created_at >= @since AND r.created_at < @until;
+  AND (k.auth_type = 'managed' OR s.provider LIKE 'voice:%' OR s.provider LIKE 'presenter:%') AND r.created_at >= @since AND r.created_at < @until;
 
 -- name: BillingEmailUsage :one
 -- BillingEmailUsage counts the broadcast and series emails the workspace

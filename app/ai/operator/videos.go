@@ -20,6 +20,7 @@ import (
 	"errors"
 	"fmt"
 	"regexp"
+	"slices"
 	"strings"
 	"time"
 
@@ -55,7 +56,7 @@ const (
 /*
 Videos is what making videos needs: where they are kept, the workspace's
 settings for them, the machine that records, the voice, and what queues
-the making of one inside a transaction.
+the making of one inside a transaction. The rest puts a person on camera.
 */
 type Videos struct {
 	Store    *videos.Videos
@@ -63,6 +64,11 @@ type Videos struct {
 	Recorder Recorder
 	Voice    Speaker
 	Push     PushVideo
+
+	Presenters *videos.Presenters
+	Painter    Painter
+	Animator   Animator
+	Keys       PresenterKeys
 }
 
 /*
@@ -319,9 +325,27 @@ func toldVideo(row models.ArticleVideo) string {
 		out.WriteString("Told on slides, because the product could not be shown: " + untrusted(why) +
 			"\nTell the teammate so, with what they can do about it. The article does not mention it.\n")
 	}
+	if missedPresenter(row, plan) {
+		out.WriteString("The presenter is not in it, or not in all of it: they could not be put on camera, so the " +
+			"voice speaks over slides there. Tell the teammate so. They can ask for the video again later.\n")
+	}
 	out.WriteString("The narrator says: " + untrusted(strings.Join(plan.Narration(), " ")))
 
 	return out.String()
+}
+
+/*
+missedPresenter reports whether a video lacks the presenter it was meant
+to have, in one scene or in all.
+*/
+func missedPresenter(row models.ArticleVideo, plan film.Plan) bool {
+	var style videos.Settings
+	_ = json.Unmarshal(row.Style, &style)
+	if style.Presenter != "" && !slices.ContainsFunc(plan.Scenes, isOnCamera) {
+		return true
+	}
+
+	return slices.ContainsFunc(plan.Scenes, func(s film.Scene) bool { return s.OnCamera && s.Kind != film.SceneClip })
 }
 
 /*
