@@ -314,8 +314,10 @@ func schemaTextsFromGroupRole() map[string]map[string]string {
 			"status":           "Whether the help center is live: active or disabled.",
 			"subdomain": "The part of the address picked for this help center: 3 to 40 lowercase " +
 				"letters, digits and dashes, such as acme.",
-			"url": "The full public address readers open, on the verified custom domain once there is " +
-				"one.",
+			"subfolder_url": "The verified folder of the team's own site the help center answers in, such " +
+				"as https://acme.com/help. Null until one is set up and verified.",
+			"url": "The full public address readers open: the verified folder of the team's site, else " +
+				"the verified custom domain, else the help center's own address.",
 		},
 		"HelpCenterAnalytics": {
 			"content_gaps": "Search terms that found nothing, each with how often it was searched and " +

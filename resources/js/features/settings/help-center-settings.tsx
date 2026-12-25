@@ -26,6 +26,7 @@ import { Action, Colour, Field, Toggle } from "./controls";
 import { DeleteHelpCenter } from "./help-center-delete";
 import { HelpCenterDomain } from "./help-center-domain";
 import { LanguagesSection } from "./help-center-languages";
+import { HelpCenterSubfolder } from "./help-center-subfolder";
 import { Glyph, Item, Row, Section, SettingsPage } from "./layout";
 import { rowLink } from "./row-link";
 import { SaveBar } from "./save-bar";
@@ -282,6 +283,7 @@ export function HelpCentersSettings() {
             onChange={(change) => setForm({ ...form, ...change })}
           />
           <HelpCenterDomain workspace={workspace} center={center} />
+          <HelpCenterSubfolder workspace={workspace} center={center} />
           <Section
             key={`sign-in-${version}`}
             title="Readers sign in with"

@@ -28,12 +28,24 @@ type Addresses struct {
 
 /*
 Root is where the help center's pages start, without a trailing slash:
-its verified custom domain when it has one.
+its verified folder of the team's site when it has one, else its
+verified custom domain.
 */
 func (a Addresses) Root(h models.HelpCenter) string {
+	if h.SubfolderUrl != nil && *h.SubfolderUrl != "" {
+		return *h.SubfolderUrl
+	}
 	if h.CustomDomain != nil && *h.CustomDomain != "" {
 		return "https://" + *h.CustomDomain
 	}
+	return a.Own(h)
+}
+
+/*
+Own is the address the install itself gives the help center, whatever
+else it answers on: where a team's site forwards its folder to.
+*/
+func (a Addresses) Own(h models.HelpCenter) string {
 	if a.BaseDomain != "" {
 		return "https://" + h.Subdomain + "." + a.BaseDomain
 	}

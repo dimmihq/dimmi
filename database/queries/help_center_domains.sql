@@ -64,7 +64,8 @@ FROM help_center_domains_due(@due_at::timestamptz, @row_limit::integer) AS d;
 -- name: SoftDeleteHelpCenter :exec
 -- SoftDeleteHelpCenter moves a help center that is not the default to
 -- the trash, freeing its subdomain and domain.
-UPDATE help_centers SET deleted_at = @now::timestamptz, custom_domain = NULL, updated_at = @now::timestamptz
+UPDATE help_centers SET deleted_at = @now::timestamptz, custom_domain = NULL, subfolder_url = NULL,
+    updated_at = @now::timestamptz
 WHERE workspace_id = @workspace_id AND id = @id AND NOT is_default AND deleted_at IS NULL;
 
 -- name: RepointWidgetsHelpCenter :exec
