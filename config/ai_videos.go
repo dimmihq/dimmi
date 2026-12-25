@@ -17,7 +17,8 @@ dimmi-recorder runs, such as http://recorder:8090, and RecorderToken the
 secret both know. The voices are Fish Audio's: FishAPIKey asks Fish Audio
 itself, which also says when each word is spoken, and OpenRouterAPIKey
 asks for the same voices through OpenRouter, where the moments are worked
-out from the sound. FishAPIKey is used when both are set.
+out from the sound. FishAPIKey is used when both are set. OpenRouterAPIKey
+also puts presenters on camera.
 */
 type AIVideosConfig struct {
 	RecorderURL       string `koanf:"recorder_url"`

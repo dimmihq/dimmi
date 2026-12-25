@@ -51,7 +51,7 @@ const (
 /*
 Videos is what making videos needs: where they are kept, the workspace's
 settings for them, the machine that records, the voice, and what queues
-the making of one inside a transaction.
+the making of one inside a transaction. The rest puts a person on camera.
 */
 type Videos struct {
 	Store    *videos.Videos
@@ -59,6 +59,11 @@ type Videos struct {
 	Recorder Recorder
 	Voice    Speaker
 	Push     PushVideo
+
+	Presenters *videos.Presenters
+	Painter    Painter
+	Animator   Animator
+	Keys       PresenterKeys
 }
 
 /*

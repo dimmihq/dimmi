@@ -15,6 +15,7 @@ import (
 
 	"github.com/dimmihq/dimmi/app/actions/videos"
 	"github.com/dimmihq/dimmi/app/integrations/film"
+	"github.com/dimmihq/dimmi/app/integrations/presenter"
 	"github.com/dimmihq/dimmi/app/integrations/voice"
 	"github.com/dimmihq/dimmi/app/models"
 )
@@ -29,7 +30,8 @@ type VideoPronunciation struct {
 
 /*
 VideoSettings are the workspace's choices. Music is empty for none, a
-track's key, or own for the uploaded file MusicName names.
+track's key, or own for the uploaded file MusicName names. Presenter is
+empty for nobody.
 */
 type VideoSettings struct {
 	Object         string               `json:"object"`
@@ -41,6 +43,8 @@ type VideoSettings struct {
 	Music          string               `json:"music"`
 	MusicName      string               `json:"music_name"`
 	Pronunciations []VideoPronunciation `json:"pronunciations"`
+	Presenter      string               `json:"presenter"`
+	PresenterPlace string               `json:"presenter_place"`
 }
 
 /*
@@ -56,14 +60,26 @@ type VideoChoice struct {
 }
 
 /*
+VideoPresenterChoice is a presenter that comes with dimmi, with the voice
+that suits them.
+*/
+type VideoPresenterChoice struct {
+	Key   string `json:"key"`
+	Name  string `json:"name"`
+	Voice string `json:"voice"`
+}
+
+/*
 VideoOptions is everything there is to choose from, the default first.
 */
 type VideoOptions struct {
-	Voices    []VideoChoice `json:"voices"`
-	Languages []VideoChoice `json:"languages"`
-	Backdrops []string      `json:"backdrops"`
-	Captions  []string      `json:"captions"`
-	Tracks    []VideoChoice `json:"tracks"`
+	Voices     []VideoChoice          `json:"voices"`
+	Languages  []VideoChoice          `json:"languages"`
+	Backdrops  []string               `json:"backdrops"`
+	Captions   []string               `json:"captions"`
+	Tracks     []VideoChoice          `json:"tracks"`
+	Presenters []VideoPresenterChoice `json:"presenters"`
+	Places     []VideoChoice          `json:"presenter_places"`
 }
 
 /*
@@ -73,6 +89,7 @@ func NewVideoSettings(s videos.Settings) VideoSettings {
 	out := VideoSettings{
 		Object: "video_settings", Voice: s.Voice, Language: s.Language, Backdrop: s.Backdrop, Captions: s.Captions,
 		Accent: s.Accent, Music: s.Music, MusicName: s.MusicName, Pronunciations: []VideoPronunciation{},
+		Presenter: s.Presenter, PresenterPlace: s.PresenterPlace,
 	}
 	for _, p := range s.Pronunciations {
 		out.Pronunciations = append(out.Pronunciations, VideoPronunciation{Word: p.Word, Say: p.Say})
@@ -94,6 +111,12 @@ func NewVideoOptions() VideoOptions {
 	}
 	for _, t := range videos.Tracks() {
 		out.Tracks = append(out.Tracks, VideoChoice{Key: t.Key, Name: t.Name})
+	}
+	for _, p := range presenter.Presenters() {
+		out.Presenters = append(out.Presenters, VideoPresenterChoice{Key: p.Key, Name: p.Name, Voice: p.Voice})
+	}
+	for _, p := range presenter.Places() {
+		out.Places = append(out.Places, VideoChoice{Key: p.Key, Name: p.Name})
 	}
 	return out
 }

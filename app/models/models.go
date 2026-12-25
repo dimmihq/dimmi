@@ -3476,6 +3476,20 @@ type UserAuthFactor struct {
 	UpdatedAt       time.Time         `json:"updated_at"`
 }
 
+type VideoPresenter struct {
+	ID                ids.UUID  `json:"id"`
+	WorkspaceID       ids.UUID  `json:"workspace_id"`
+	CreatedByMemberID *ids.UUID `json:"created_by_member_id"`
+	Status            string    `json:"status"`
+	Failure           *string   `json:"failure"`
+	Name              string    `json:"name"`
+	Description       string    `json:"description"`
+	Options           []string  `json:"options"`
+	Picture           *string   `json:"picture"`
+	CreatedAt         time.Time `json:"created_at"`
+	UpdatedAt         time.Time `json:"updated_at"`
+}
+
 type VideoSetting struct {
 	WorkspaceID       ids.UUID        `json:"workspace_id"`
 	Voice             string          `json:"voice"`
@@ -3490,6 +3504,8 @@ type VideoSetting struct {
 	UpdatedByMemberID *ids.UUID       `json:"updated_by_member_id"`
 	CreatedAt         time.Time       `json:"created_at"`
 	UpdatedAt         time.Time       `json:"updated_at"`
+	Presenter         string          `json:"presenter"`
+	PresenterPlace    string          `json:"presenter_place"`
 }
 
 type WebhookDelivery struct {

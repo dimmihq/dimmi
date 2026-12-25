@@ -57,7 +57,8 @@ func productRoutes(r *routing.Router, a *app.App) {
 }
 
 /*
-videoRoutes declares the video settings and the videos in articles.
+videoRoutes declares the video settings, the people who present videos
+and the videos in articles.
 */
 func videoRoutes(r *routing.Router, a *app.App) {
 	acts := a.Actions
@@ -70,6 +71,17 @@ func videoRoutes(r *routing.Router, a *app.App) {
 	routing.Get(r, "/video-settings/music/{track}", "video-settings.music.show", s.Music).Internal().Ability("ai:read")
 	routing.Get(r, "/video-settings/voices/{voice}", "video-settings.voices.show", s.Voice).Internal().
 		Ability("ai:read")
+
+	p := &v1.VideoPresenterController{Presenters: acts.Videos.Presenters, Operator: acts.OperatorAgent.Engine, IDs: a.IDs}
+	routing.Get(r, "/video-presenters", "video-presenters.index", p.Index).Internal().Ability("ai:read")
+	routing.Post(r, "/video-presenters", "video-presenters.store", p.Store).Internal().Ability("ai:actions").
+		Status(fhttp.StatusCreated)
+	routing.Patch(r, "/video-presenters/{presenter}", "video-presenters.update", p.Update).Internal().
+		Ability("ai:actions")
+	routing.Delete(r, "/video-presenters/{presenter}", "video-presenters.destroy", p.Destroy).Internal().
+		Ability("ai:actions").Status(fhttp.StatusNoContent)
+	routing.Get(r, "/video-presenters/{presenter}/pictures/{picture}", "video-presenters.pictures.show", p.Picture).
+		Internal().Ability("ai:read")
 
 	v := &v1.ArticleVideoController{Videos: acts.Videos.Videos, Operator: acts.OperatorAgent.Engine, IDs: a.IDs}
 	routing.Get(r, "/article-videos", "article-videos.index", v.Index).Internal().Ability("articles:read")

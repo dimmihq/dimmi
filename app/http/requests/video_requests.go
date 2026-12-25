@@ -23,7 +23,8 @@ type VideoPronunciationInput struct {
 
 /*
 UpdateVideoSettingsRequest is the input of PATCH /video-settings. Fields
-left out stay as they are; an empty music plays none.
+left out stay as they are; an empty music plays none and an empty presenter
+puts nobody on camera.
 */
 type UpdateVideoSettingsRequest struct {
 	Body struct {
@@ -34,6 +35,8 @@ type UpdateVideoSettingsRequest struct {
 		Accent         *string                    `json:"accent,omitempty"         validate:"omitempty,max=7"`
 		Music          *string                    `json:"music,omitempty"          validate:"omitempty,max=40"`
 		Pronunciations *[]VideoPronunciationInput `json:"pronunciations,omitempty" validate:"omitempty,max=100,dive"`
+		Presenter      *string                    `json:"presenter,omitempty"      validate:"omitempty,max=60"`
+		PresenterPlace *string                    `json:"presenter_place,omitempty" validate:"omitempty,max=40"`
 	}
 }
 

@@ -169,7 +169,7 @@ func (q *Queries) FindArticleVideo(ctx context.Context, arg FindArticleVideoPara
 }
 
 const findVideoSettings = `-- name: FindVideoSettings :one
-SELECT workspace_id, voice, language, backdrop, captions, accent, music, music_path, music_name, pronunciations, updated_by_member_id, created_at, updated_at FROM video_settings WHERE workspace_id = $1
+SELECT workspace_id, voice, language, backdrop, captions, accent, music, music_path, music_name, pronunciations, updated_by_member_id, created_at, updated_at, presenter, presenter_place FROM video_settings WHERE workspace_id = $1
 `
 
 // FindVideoSettings returns how a workspace's videos sound and look.
@@ -190,6 +190,8 @@ func (q *Queries) FindVideoSettings(ctx context.Context, workspaceID ids.UUID) (
 		&i.UpdatedByMemberID,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.Presenter,
+		&i.PresenterPlace,
 	)
 	return i, err
 }
@@ -395,17 +397,18 @@ func (q *Queries) RehearsedArticleVideo(ctx context.Context, arg RehearsedArticl
 const saveVideoSettings = `-- name: SaveVideoSettings :one
 INSERT INTO video_settings (
     workspace_id, voice, language, backdrop, captions, accent, music, music_path, music_name, pronunciations,
-    updated_by_member_id, created_at, updated_at
+    presenter, presenter_place, updated_by_member_id, created_at, updated_at
 ) VALUES (
     $1, $2, $3, $4, $5, $6, $7, $8, $9,
-    $10, $11, $12::timestamptz, $12::timestamptz
+    $10, $11, $12, $13, $14::timestamptz, $14::timestamptz
 )
 ON CONFLICT (workspace_id) DO UPDATE SET
     voice = excluded.voice, language = excluded.language, backdrop = excluded.backdrop,
     captions = excluded.captions, accent = excluded.accent, music = excluded.music,
     music_path = excluded.music_path, music_name = excluded.music_name, pronunciations = excluded.pronunciations,
+    presenter = excluded.presenter, presenter_place = excluded.presenter_place,
     updated_by_member_id = excluded.updated_by_member_id, updated_at = excluded.updated_at
-RETURNING workspace_id, voice, language, backdrop, captions, accent, music, music_path, music_name, pronunciations, updated_by_member_id, created_at, updated_at
+RETURNING workspace_id, voice, language, backdrop, captions, accent, music, music_path, music_name, pronunciations, updated_by_member_id, created_at, updated_at, presenter, presenter_place
 `
 
 type SaveVideoSettingsParams struct {
@@ -419,6 +422,8 @@ type SaveVideoSettingsParams struct {
 	MusicPath         *string         `json:"music_path"`
 	MusicName         *string         `json:"music_name"`
 	Pronunciations    json.RawMessage `json:"pronunciations"`
+	Presenter         string          `json:"presenter"`
+	PresenterPlace    string          `json:"presenter_place"`
 	UpdatedByMemberID *ids.UUID       `json:"updated_by_member_id"`
 	Now               time.Time       `json:"now"`
 }
@@ -436,6 +441,8 @@ func (q *Queries) SaveVideoSettings(ctx context.Context, arg SaveVideoSettingsPa
 		arg.MusicPath,
 		arg.MusicName,
 		arg.Pronunciations,
+		arg.Presenter,
+		arg.PresenterPlace,
 		arg.UpdatedByMemberID,
 		arg.Now,
 	)
@@ -454,6 +461,8 @@ func (q *Queries) SaveVideoSettings(ctx context.Context, arg SaveVideoSettingsPa
 		&i.UpdatedByMemberID,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.Presenter,
+		&i.PresenterPlace,
 	)
 	return i, err
 }

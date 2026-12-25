@@ -18,6 +18,7 @@ unexposedVideoDocs returns the entries of videos and their settings.
 */
 func unexposedVideoDocs() map[string]Doc {
 	out := unexposedDocsFromVideoSettingsShow()
+	maps.Copy(out, unexposedDocsFromVideoPresentersIndex())
 	maps.Copy(out, unexposedDocsFromArticleVideosIndex())
 
 	return out
@@ -38,12 +39,14 @@ func unexposedDocsFromVideoSettingsShow() map[string]Doc {
 			Use:     "Changes the fields sent and leaves the rest. Videos made before keep how they sound and look.",
 			Returns: "the settings.",
 			Params: map[string]string{
-				"voice":    "The narrator's key, such as ethan.",
-				"language": "The code of the language that is spoken, such as en.",
-				"backdrop": "What is behind the product: soft, sunset, night, paper, brand or none.",
-				"captions": "Where captions go: below, box or off.",
-				"accent":   "The color things are pointed out in, such as #2563eb.",
-				"music":    "A track's key, own for the uploaded file, or empty for none.",
+				"voice":           "The narrator's key, such as ethan.",
+				"language":        "The code of the language that is spoken, such as en.",
+				"backdrop":        "What is behind the product: soft, sunset, night, paper, brand or none.",
+				"captions":        "Where captions go: below, box or off.",
+				"accent":          "The color things are pointed out in, such as #2563eb.",
+				"music":           "A track's key, own for the uploaded file, or empty for none.",
+				"presenter":       "Who is on camera: a presenter's key or id, or empty for nobody.",
+				"presenter_place": "Where the presenter stands: studio, office or home.",
 				"pronunciations": "Every word of the workspace's own and how it is said, at most 100. Replaces the " +
 					"list.",
 			},
@@ -65,6 +68,52 @@ func unexposedDocsFromVideoSettingsShow() map[string]Doc {
 			Returns: "an MP3.",
 			Params: map[string]string{
 				"voice": "The voice's key, such as ethan.", "language": "The code of the language it speaks.",
+			},
+		},
+	}
+}
+
+/*
+unexposedDocsFromVideoPresentersIndex returns the entries of the people
+who present videos.
+*/
+func unexposedDocsFromVideoPresentersIndex() map[string]Doc {
+	one := "The presenter's id, such as vprs_01h2xcejqtf2nbrexx3vqjhp41."
+
+	return map[string]Doc{
+		"video-presenters.index": {
+			Title:   "List your own presenters",
+			Use:     "Lists the people the workspace had drawn to present its videos.",
+			Returns: "the presenters, oldest first.",
+		},
+		"video-presenters.store": {
+			Title:   "Describe a presenter",
+			Use:     "Has four pictures of a described person drawn to choose from, which takes about a minute.",
+			Returns: "the presenter, whose status changes to choosing once the pictures are there.",
+			Params:  map[string]string{"description": "What the person looks like, in 10 to 600 letters."},
+		},
+		"video-presenters.update": {
+			Title:   "Choose a presenter's picture",
+			Use:     "Keeps one of the pictures and gives the presenter a name.",
+			Returns: "the presenter.",
+			Params: map[string]string{
+				"presenter": one, "picture": "Which picture to keep, counted from 0.",
+				"name": "What the presenter is called.",
+			},
+		},
+		"video-presenters.destroy": {
+			Title:   "Delete a presenter",
+			Use:     "Deletes one of your own presenters. Videos made before keep them.",
+			Returns: "nothing.",
+			Params:  map[string]string{"presenter": one},
+		},
+		"video-presenters.pictures.show": {
+			Title:   "Show a presenter's picture",
+			Use:     "Shows one picture of a presenter.",
+			Returns: "a JPEG.",
+			Params: map[string]string{
+				"presenter": "The presenter's id, or the key of one that comes with dimmi.",
+				"picture":   "Which picture, counted from 0.",
 			},
 		},
 	}

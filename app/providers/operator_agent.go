@@ -73,6 +73,7 @@ func bootOperatorAgent(a *app.App) error {
 		queue.Register(a.Queue, &aijobs.RunOperatorRoutine{Operator: engine}),
 		queue.Register(a.Queue, &aijobs.ExpireOperatorSuggestions{Operator: engine}),
 		queue.Register(a.Queue, &aijobs.MakeArticleVideo{Operator: engine}),
+		queue.Register(a.Queue, &aijobs.DrawVideoPresenter{Operator: engine}),
 	)
 }
 

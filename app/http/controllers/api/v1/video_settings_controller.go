@@ -34,13 +34,15 @@ type VideoSettingsController struct {
 
 /*
 VideoSettingsOutput is the settings with what there is to choose from.
-Available says whether this install can make videos at all.
+Available says whether this install can make videos at all, and Presents
+whether it can put somebody on camera.
 */
 type VideoSettingsOutput struct {
 	Body struct {
 		Data      resources.VideoSettings `json:"data"`
 		Options   resources.VideoOptions  `json:"options"`
 		Available bool                    `json:"videos_available"`
+		Presents  bool                    `json:"presenters_available"`
 	}
 }
 
@@ -58,7 +60,8 @@ Show answers the settings.
 */
 func (c *VideoSettingsController) Show(ctx context.Context, _ *requests.VideoSettingsRequest,
 ) (*VideoSettingsOutput, error) {
-	return c.output(c.Preferences.Show(ctx, membership(ctx)))
+	s, err := c.Preferences.Show(ctx, membership(ctx))
+	return c.output(ctx, s, err)
 }
 
 /*
@@ -69,7 +72,7 @@ func (c *VideoSettingsController) Update(ctx context.Context, in *requests.Updat
 	b := in.Body
 	change := videos.Change{
 		Voice: b.Voice, Language: b.Language, Backdrop: b.Backdrop, Captions: b.Captions, Accent: b.Accent,
-		Music: b.Music,
+		Music: b.Music, Presenter: b.Presenter, PresenterPlace: b.PresenterPlace,
 	}
 	if b.Pronunciations != nil {
 		words := make([]voice.Pronunciation, 0, len(*b.Pronunciations))
@@ -78,7 +81,8 @@ func (c *VideoSettingsController) Update(ctx context.Context, in *requests.Updat
 		}
 		change.Pronunciations = &words
 	}
-	return c.output(c.Preferences.Update(ctx, membership(ctx), change))
+	s, err := c.Preferences.Update(ctx, membership(ctx), change)
+	return c.output(ctx, s, err)
 }
 
 /*
@@ -96,7 +100,8 @@ func (c *VideoSettingsController) StoreMusic(ctx context.Context, in *requests.S
 		return nil, fmt.Errorf("open uploaded music: %w", err)
 	}
 	defer func() { _ = file.Close() }()
-	return c.output(c.Preferences.Upload(ctx, membership(ctx), uploads[0].Filename, file))
+	s, err := c.Preferences.Upload(ctx, membership(ctx), uploads[0].Filename, file)
+	return c.output(ctx, s, err)
 }
 
 /*
@@ -136,12 +141,12 @@ func (c *VideoSettingsController) Voice(ctx context.Context, in *requests.VideoV
 /*
 output answers the settings.
 */
-func (c *VideoSettingsController) output(s videos.Settings, err error) (*VideoSettingsOutput, error) {
+func (c *VideoSettingsController) output(ctx context.Context, s videos.Settings, err error) (*VideoSettingsOutput, error) {
 	if err != nil {
 		return nil, err
 	}
 	out := &VideoSettingsOutput{}
 	out.Body.Data, out.Body.Options = resources.NewVideoSettings(s), resources.NewVideoOptions()
-	out.Body.Available = c.Operator.CanFilm()
+	out.Body.Available, out.Body.Presents = c.Operator.CanFilm(), c.Operator.CanPresent(ctx, membership(ctx).Workspace.ID)
 	return out, nil
 }
