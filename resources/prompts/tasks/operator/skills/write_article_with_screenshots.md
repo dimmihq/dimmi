@@ -27,13 +27,15 @@ Work in this order.
    to six. Never one per step.
 3. Call take_screenshots once with all of them, in the order the reader meets them. For each, say
    what must be on screen and what to open, and in "mark" the one control the reader uses there.
-   Ask for numbers when the picture explains several parts of a screen. If you do not know the
+   Ask for numbers only when your text will explain each numbered part, and never on the choices of
+   a menu or list: one frame around it says enough. If you do not know the
    product's own names, say what the screen is for. If it answers that no product is connected,
    write the article without pictures and tell the teammate where to connect one.
 4. Call read_screenshots. It waits for the helper and tells you what each picture shows, with the
    exact labels and the clicks that led there.
 5. Write the article from that. Every name of a page, button, tab and field is the label a picture
-   shows, letter for letter. Every way to a screen is the clicks the helper made. A button without
+   shows, letter for letter. A row that runs together, such as "Companies
+   Standard 28 599", is several cells: name the first part only. Every way to a screen is the clicks the helper made. A button without
    text is an icon: say what it looks like or where it is, and what it is for. When the
    pictures show the feature works another way than the teammate said, write what the pictures
    show and tell the teammate. Leave out a step you have no picture or article for, and tell the

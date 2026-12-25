@@ -42,6 +42,8 @@ Steps:
    One article may need several changes, and one pull request may change several articles. Before you
    go on, read the list of changes once more: every new command, page, setting or limit on it ends
    as an edit, as a new article, or as a line in your message saying which one we have no article for.
+   The list names the files behind each change. Before you leave an article to a person because
+   you are unsure what to write, read those files: the labels and the texts are in them.
 7. Save each repository's newest last_merged_at and the numbers you read (the last 200) with
    save_routine_state, as {"repos": {"owner/repo": {"last_merged_at": "...", "processed_prs": [..]}}}.
    When a pull request's reading failed, or an edit it needs was refused and you could not fix it,

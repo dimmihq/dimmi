@@ -295,15 +295,33 @@ func (s *Session) Save(ctx context.Context) (Storage, error) {
 }
 
 /*
+cookie leaves out what Chrome reports about a cookie and refuses to take
+back, such as a secure one that a plain local address set.
+*/
+func cookie(kept raw) map[string]any {
+	var c map[string]any
+	if json.Unmarshal(kept, &c) != nil {
+		return nil
+	}
+
+	for _, reported := range []string{"size", "session", "sourceScheme", "sourcePort", "priority"} {
+		delete(c, reported)
+	}
+
+	return c
+}
+
+/*
 Restore starts the session where another was saved. It is called before
-the first page is opened.
+the first page is opened. A cookie Chrome does not take is left out: at
+worst the product asks to sign in again.
 */
 func (s *Session) Restore(ctx context.Context, in Storage) error {
-	if len(in.Cookies) > 0 {
+	for _, kept := range in.Cookies {
 		err := s.conn.call(ctx, command{method: "Storage.setCookies", params: params{
-			"cookies": in.Cookies, "browserContextId": s.context,
+			"cookies": []any{cookie(kept)}, "browserContextId": s.context,
 		}}, nil)
-		if err != nil {
+		if errors.Is(err, ErrClosed) || ctx.Err() != nil {
 			return err
 		}
 	}

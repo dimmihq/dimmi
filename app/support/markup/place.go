@@ -21,8 +21,9 @@ import (
 )
 
 /*
-What covering something costs. Outside the picture is worse than on top
-of another marked area, and both are worse than any amount of text.
+What covering something costs, and how many of a number's places every
+area has. Outside the picture is worse than on top of another marked
+area, and both are worse than any amount of text.
 */
 const (
 	coverText    = 1
@@ -33,6 +34,7 @@ const (
 	badgeGap     = 5
 	coverDisc    = 20000
 	alignedWorth = 40
+	sharedPlaces = 8
 )
 
 /*
@@ -98,7 +100,8 @@ func (p *pen) bestArrow(m Mark) place {
 
 /*
 badgePlaces are the centers a numbered disc can have: beside the area,
-over a corner of it, or above or below it.
+over a corner of it, above or below it, or in the empty part of a wide
+one.
 */
 func badgePlaces(m Mark) []image.Point {
 	reach := badgeRadius + haloWidth + badgeGap
@@ -106,7 +109,7 @@ func badgePlaces(m Mark) []image.Point {
 	top, bottom := m.Y-reach, m.Y+m.Height+reach
 	middle := m.Y + m.Height/2
 
-	return []image.Point{
+	out := []image.Point{
 		{X: left, Y: middle},
 		{X: right, Y: middle},
 		{X: left, Y: m.Y},
@@ -116,6 +119,17 @@ func badgePlaces(m Mark) []image.Point {
 		{X: m.X + badgeRadius, Y: bottom},
 		{X: m.X, Y: m.Y},
 	}
+
+	/* A wide row often has room of its own, past the end of its text. */
+	if m.Width > 6*reach {
+		for _, along := range []float64{0.25, 0.5, 0.75} {
+			out = append(out, image.Point{X: m.X + m.Width*along, Y: middle})
+		}
+
+		out = append(out, image.Point{X: m.X + m.Width - reach, Y: middle})
+	}
+
+	return out
 }
 
 /*
@@ -142,7 +156,7 @@ func (p *pen) alignBadges() {
 	apart := p.scattered(numbers)
 	best, least := apart, p.total(numbers, apart)+float64(len(numbers)*alignedWorth)
 
-	for side := range badgePlaces(numbers[0]) {
+	for side := range sharedPlaces {
 		together := make([]image.Point, len(numbers))
 		for i, m := range numbers {
 			together[i] = badgePlaces(m)[side]

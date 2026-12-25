@@ -203,7 +203,8 @@ doubts are the writer's own words about its work, which belong in its
 message to the teammate and never in front of a customer.
 */
 var doubts = regexp.MustCompile(`(?i)\b(?:(?:I|we) (?:could not|couldn['’]t) (?:confirm|verify)|` +
-	`(?:was|were|could) not (?:be )?confirmed|not available to confirm|not confirmed here)\b`)
+	`(?:was|were|could) not (?:be )?confirmed|not available to confirm|not confirmed here|` +
+	`(?:did|does|do) not confirm|screenshots? (?:confirm|show|do not|don['’]t|did not|does not)|panel shown here)\b`)
 
 /*
 noDoubts refuses an article that says what its writer could not check.

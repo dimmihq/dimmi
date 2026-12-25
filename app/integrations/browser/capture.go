@@ -22,12 +22,14 @@ import (
 
 /*
 The room left around the elements a picture is cut to, and the smallest
-such picture, in CSS pixels.
+such picture, in CSS pixels. A picture wider than widestCrop times its
+height would be a strip an article shows too small to read.
 */
 const (
 	cropRoom      = 32
 	minCropWidth  = 560
 	minCropHeight = 240
+	widestCrop    = 2.4
 )
 
 /*
@@ -404,7 +406,7 @@ func (s *Session) frame(ctx context.Context, around []int) (Box, error) {
 	}
 
 	x, w := spread(cut.X, cut.Width, minCropWidth, width)
-	y, h := spread(cut.Y, cut.Height, minCropHeight, height)
+	y, h := spread(cut.Y, cut.Height, max(minCropHeight, w/widestCrop), height)
 
 	return Box{X: x, Y: y, Width: w, Height: h}, nil
 }
