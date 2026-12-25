@@ -87,6 +87,15 @@ describe("placing a mark with one click", () => {
     expect(elementAt([area], { x: 10, y: 10 })).toBeNull();
   });
 
+  it("takes the button when the pointer is on its words, and not the row around it", () => {
+    const [words, button, row] = [
+      { x: 1171, y: 95, width: 77, height: 19 },
+      { x: 1142, y: 88, width: 114, height: 34 },
+      { x: 300, y: 80, width: 980, height: 50 },
+    ];
+    expect(elementAt([row, words, button], { x: 1200, y: 105 })).toEqual(button);
+  });
+
   it("frames it, numbers it and points at it from open space", () => {
     expect(placed("box", area, { x: 110, y: 110 }, scene)).toMatchObject({ ...area, color: "blue" });
     expect(placed("number", area, { x: 110, y: 110 }, scene).at).toEqual({ x: 80, y: 110 });

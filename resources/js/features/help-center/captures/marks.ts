@@ -226,12 +226,30 @@ export function inShape(crop: Area, ratio: number): Area {
   return { x: crop.x + (crop.width - width) / 2, y: crop.y + (crop.height - height) / 2, width, height };
 }
 
-/* elementAt is the smallest thing on the page under a point. */
-export function elementAt(elements: Area[], { x, y }: Spot): Area | null {
-  const under = elements.filter((e) => x >= e.x && x <= e.x + e.width && y >= e.y && y <= e.y + e.height);
+/* The most a button can be larger than its own words, for a click on the words to mean the button. */
+const mostRoomAround = 3;
 
-  return under.sort((a, b) => a.width * a.height - b.width * b.height)[0] ?? null;
+/*
+ * elementAt is the thing on the page under a point: the smallest there,
+ * or the button or tag that holds it when it is only that one's words.
+ */
+export function elementAt(elements: Area[], { x, y }: Spot): Area | null {
+  const under = elements
+    .filter((e) => x >= e.x && y >= e.y && x <= e.x + e.width && y <= e.y + e.height)
+    .sort((a, b) => a.width * a.height - b.width * b.height);
+
+  return under.reduce<Area | null>(
+    (best, e) =>
+      best === null || (holds(e, best) && e.width * e.height <= best.width * best.height * mostRoomAround) ? e : best,
+    null,
+  );
 }
+
+const holds = (outer: Area, inner: Area) =>
+  outer.x <= inner.x &&
+  outer.y <= inner.y &&
+  outer.x + outer.width >= inner.x + inner.width &&
+  outer.y + outer.height >= inner.y + inner.height;
 
 const layers = ["blur", "box", "arrow", "number", "text"];
 
