@@ -1,7 +1,8 @@
 /*
  * An article's settings, apart from its words: the collection it is
  * filed in, picked from the collections as they nest, whether readers or
- * only dimmi may read it, the audience it is kept to and its address.
+ * only dimmi may read it, the audience it is kept to, its address and
+ * how it shows in search results and shared links.
  * The audience saves at once; the rest saves with the article. Deleting
  * the article asks first.
  */
@@ -17,6 +18,7 @@ import { RadioCard } from "@/components/base/radio/radio-card";
 import type { Article, Collection } from "@/lib/api/help-centers";
 
 import { ArticleAudience } from "./article-audience";
+import { ArticleSharing } from "./article-sharing";
 import { CollectionSelect } from "./collection-select";
 import type { Draft } from "./docs-format";
 
@@ -81,6 +83,9 @@ export function ArticleSettings({
             maxLength={120}
             inputDir="ltr"
           />
+          {draft.visibility === "public" ? (
+            <ArticleSharing workspace={workspace} draft={draft} onChange={onChange} />
+          ) : null}
           <div className="mt-2 border-t border-separator-border pt-4">
             <Button variant="danger-secondary" onClick={() => setDeleting(true)}>
               Delete article

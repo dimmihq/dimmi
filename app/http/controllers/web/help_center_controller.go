@@ -59,7 +59,8 @@ Ratings keeps readers' answers about articles, and Passes signs readers
 in to the messenger on the help center's pages. Analytics counts views
 and searches, and Addresses names the help center's canonical address.
 Lang holds the words of the pages in every language.
-Clock says how long ago an article changed. Themes holds the themes
+Clock says how long ago an article changed. Cards draws the pictures
+shared articles show. Themes holds the themes
 teams publish, IDs reads their public ids, and FormKey signs the
 anti-forgery tokens of the pages' forms.
 */
@@ -80,6 +81,7 @@ type HelpCenterController struct {
 	Addresses   helpcenters.Addresses
 	Lang        *i18n.Translator
 	Clock       clock.Clock
+	Cards       *SocialCards
 	Themes      *helpcenters.Themes
 	IDs         *ids.Registry
 	FormKey     []byte
@@ -170,6 +172,10 @@ func (c *HelpCenterController) Article(w fhttp.ResponseWriter, r *fhttp.Request)
 		return
 	}
 
+	if article.NoIndex {
+		w.Header().Set("X-Robots-Tag", "noindex")
+	}
+
 	if markdown {
 		source, _ := lib.Markdown(slug)
 		writeMarkdown(w, "# "+article.Title+"\n\n> "+article.Description+"\n\n"+source)
@@ -178,7 +184,11 @@ func (c *HelpCenterController) Article(w fhttp.ResponseWriter, r *fhttp.Request)
 	}
 
 	if s, isSite := lib.(*site); isSite && !markdown {
-		localize(&center, s.snap, s.at, indexed(s.articleIn(slug)))
+		page := indexed(s.articleIn(slug))
+		if article.NoIndex {
+			page.alternates = false
+		}
+		localize(&center, s.snap, s.at, page)
 	}
 	query := r.URL.Query()
 	helpful := helpcenter.Helpful{

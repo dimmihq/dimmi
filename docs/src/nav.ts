@@ -130,6 +130,7 @@ export const sidebar: Group[] = [
       { label: "Setup", link: "/help-center/set-up/" },
       { label: "Custom domain", link: "/help-center/custom-domain/" },
       { label: "Article blocks", link: "/help-center/article-blocks/" },
+      { label: "Search and sharing", link: "/help-center/search-and-sharing/" },
       { label: "Languages", link: "/help-center/languages/" },
       { label: "Themes", link: "/help-center/themes/" },
       { label: "Theme reference", link: "/help-center/theme-reference/" },

@@ -268,6 +268,7 @@ func articleRowOf(t models.ListPublishedArticleTranslationsRow) models.ListPubli
 	return models.ListPublishedArticlesRow{
 		ID: t.ID, CollectionID: t.CollectionID, Position: t.Position, PublishedAt: t.PublishedAt, Title: t.Title,
 		Slug: t.Slug, Description: t.Description, BodyMarkdown: t.BodyMarkdown, BodyHtml: t.BodyHtml, Toc: t.Toc,
+		Seo: seoInTranslation(t.Seo), FirstPublishedAt: t.FirstPublishedAt,
 		VersionID: t.VersionID, VersionCreatedAt: t.VersionCreatedAt, RendererVersion: t.RendererVersion,
 	}
 }

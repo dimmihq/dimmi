@@ -55,7 +55,10 @@ wrote it, when it last changed and how long ago that is in Age, and its
 neighbors in the collection. Untranslated names, in itself, the language
 the page is read in when the article is not translated into it and is
 shown in OriginalLang, its default language, instead; empty for an
-article read in its own language.
+article read in its own language. SearchTitle is the title search engines
+show, empty for the article's own, NoIndex keeps the article out of them,
+Image is the picture link previews show, and Published is when readers
+could first read it, nil when unknown.
 */
 type Article struct {
 	Summary
@@ -72,6 +75,11 @@ type Article struct {
 
 	Untranslated string
 	OriginalLang string
+
+	SearchTitle string
+	NoIndex     bool
+	Image       Image
+	Published   *time.Time
 }
 
 /*

@@ -127,7 +127,7 @@ func (c Center) globals(ctx context.Context, name string, m Meta) map[string]any
 		"translations":      c.translations(),
 		"settings":          liquid.Value(c.Theming.Theme.Manifest.SettingValues(c.Theming.Settings)),
 		"platform_assets":   liquid.HTML(platform.String()),
-		"seo_tags":          liquid.HTML(c.seoTags(page)),
+		"seo_tags":          liquid.HTML(c.seoTags(page, m)),
 		"messenger_snippet": liquid.HTML(c.messengerSnippet(nonce)),
 		"form_token":        c.Theming.FormToken,
 		"form_token_field":  liquid.HTML(token),
@@ -153,11 +153,11 @@ func applyTheme(nonce string) string {
 
 /*
 seoTags are what search engines and link previews read: the page's
-description, its title and site for previews, whether to skip it, its
-canonical address, its other languages, its Markdown twin and the
-changelog's feed.
+description, its title, site and picture for previews, whether to skip
+it, what an article is in schema.org's terms, its canonical address, its
+other languages, its Markdown twin and the changelog's feed.
 */
-func (c Center) seoTags(p PageVars) string {
+func (c Center) seoTags(p PageVars, m Meta) string {
 	var b strings.Builder
 	tag := func(format string, values ...string) {
 		for i, v := range values {
@@ -170,6 +170,7 @@ func (c Center) seoTags(p PageVars) string {
 			p.Description, p.Description)
 	}
 	tag(`<meta property="og:title" content="%a"><meta property="og:site_name" content="%b">`, p.Title, c.Name)
+	b.WriteString(c.previewTags(p, m))
 	if p.NoIndex {
 		b.WriteString(`<meta name="robots" content="noindex">`)
 	}
@@ -184,6 +185,9 @@ func (c Center) seoTags(p PageVars) string {
 	}
 	tag(`<link rel="alternate" type="application/rss+xml" title="%a" href="%b">`,
 		c.Product+" changelog", c.url("/changelog/feed.xml"))
+	if m.Article != nil && !p.NoIndex {
+		b.WriteString(c.articleSchema(p, *m.Article))
+	}
 	return b.String()
 }
 

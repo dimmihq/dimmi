@@ -68,6 +68,17 @@ export interface Collection {
 
 export type ArticleStatus = "draft" | "published" | "archived";
 
+/*
+ * ArticleSeo is what an article tells search engines and link previews:
+ * a title of its own for search results, whether search engines skip it,
+ * and the picture shown when its link is shared.
+ */
+export interface ArticleSeo {
+  title: string | null;
+  noindex: boolean;
+  image_url: string | null;
+}
+
 export interface Article {
   id: string;
   object: "article";
@@ -79,6 +90,7 @@ export interface Article {
   body_markdown?: string;
   status: ArticleStatus;
   visibility: "public" | "agent_only";
+  seo: ArticleSeo;
   audience_id: string | null;
   has_unpublished_changes: boolean;
   lock_version: number;
@@ -93,6 +105,7 @@ export interface ArticleChange {
   description?: string;
   body_markdown?: string;
   visibility?: "public" | "agent_only";
+  seo?: { title?: string; noindex?: boolean; image_url?: string };
   collection_id?: string;
   lock_version?: number;
 }

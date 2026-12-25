@@ -483,6 +483,7 @@ type ArticleVersion struct {
 	CreatedAt       time.Time               `json:"created_at"`
 	SearchDocument  database.SearchDocument `json:"search_document"`
 	Locale          *string                 `json:"locale"`
+	Seo             json.RawMessage         `json:"seo"`
 }
 
 type ArticleView struct {

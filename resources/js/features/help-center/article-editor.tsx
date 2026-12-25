@@ -1,7 +1,7 @@
 /*
  * Writing one article, laid out the way readers will see it. Where it
- * is filed, who may read it, the audience it is kept to and its address
- * sit in Settings. Saving keeps a working copy readers never see;
+ * is filed, who may read it, the audience it is kept to, its address and
+ * how it shows in search and shared links sit in Settings. Saving keeps a working copy readers never see;
  * Publish freezes it into the live version, and the history beside the
  * article can put any kept version back. A save made over someone
  * else's newer one is refused and says so, so nobody's words are lost.
@@ -39,7 +39,7 @@ import { ArticleOperatorPanel } from "./article-operator-panel";
 import { ArticlePage } from "./article-page";
 import { ArticleSettings } from "./article-settings";
 import { type ArticleRequest, useArticleDecision } from "./change-requests";
-import { collectionOptions, type Draft } from "./docs-format";
+import { collectionOptions, type Draft, sharingOf } from "./docs-format";
 import { useHistoryPane } from "./history-pane";
 import { LanguageMenu } from "./language-menu";
 import { RequestNote } from "./request-note";
@@ -52,6 +52,7 @@ function draftOf(article: Article): Draft {
     body: article.body_markdown ?? "",
     collection: article.collection_id ?? "",
     visibility: article.visibility,
+    ...sharingOf(article),
   };
 }
 
@@ -62,6 +63,7 @@ function changeOf(draft: Draft, article: Article): ArticleChange {
     description: draft.description,
     body_markdown: draft.body,
     visibility: draft.visibility,
+    seo: { title: draft.searchTitle, noindex: draft.hidden, image_url: draft.image },
     collection_id: draft.collection,
     lock_version: article.lock_version,
   };
