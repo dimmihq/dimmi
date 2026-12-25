@@ -51,6 +51,8 @@
   "view_markdown_detail": "Простий текст для людей і агентів",
   "open_in": "Відкрити в {{.app}}",
   "ask_about_page": "Ставте запитання про цю сторінку",
+  "connect_ai": "Підключити до Claude, ChatGPT або Cursor",
+  "connect_ai_detail": "Скопіюйте MCP-адресу цього центру допомоги",
   "in_this_article": "У цій статті",
   "helpful_question": "Чи була стаття корисною?",
   "yes": "Так",

@@ -63,6 +63,8 @@ func schemaTextsFromArticle() map[string]map[string]string {
 	return map[string]map[string]string{
 		"Article": {
 			"published_at": "When the article was published. Null when it never was.",
+			"seo": "What the article tells search engines and link previews. Goes live when the article is " +
+				"published.",
 			"slug": "The article's part of its web address: up to 120 lowercase letters, digits and " +
 				"hyphens, such as reset-your-password.",
 			"status": "Where the article stands: draft, published or archived.",
@@ -80,6 +82,14 @@ func schemaTextsFromArticle() map[string]map[string]string {
 			"recent": "The latest notes readers left after saying no, each with the contact when the " +
 				"reader was signed in.",
 			"unhelpful": "How many readers said the article did not help.",
+		},
+		"ArticleSEO": {
+			"image_url": "Picture shown when the article's link is shared: an https address, or the path of a " +
+				"picture uploaded to the help center. Null when dimmi draws one from the title and logo.",
+			"noindex": "True when search engines are asked to skip the article, in every language. Readers " +
+				"still find it in the help center.",
+			"title": "Title search engines show instead of the article's own. Null when none was written. " +
+				"Translations do not use it.",
 		},
 		"ArticleVersion": {
 			"kind":   "Why the version was kept: published, snapshot, restored or suggestion.",

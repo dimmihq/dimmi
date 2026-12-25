@@ -135,6 +135,15 @@ func TestHTTPHandler(t *testing.T) {
 		assert.Equal(t, http.StatusOK, res.status)
 	})
 
+	t.Run("let anyone in from any site and host name when the server is public", func(t *testing.T) {
+		t.Parallel()
+
+		res := send(t, ts.URL+"/public", ping, map[string]string{"Origin": "https://anywhere.example.com"})
+
+		assert.Equal(t, http.StatusOK, res.status)
+		assert.Equal(t, map[string]any{}, res.body["result"])
+	})
+
 	t.Run("refuse a toolset nothing was registered under, listing the valid ones", func(t *testing.T) {
 		t.Parallel()
 

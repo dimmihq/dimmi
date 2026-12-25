@@ -3,8 +3,8 @@
 | Article Extra Requests
 |--------------------------------------------------------------------------
 |
-| The inputs of restoring a kept version of an article and of keeping a
-| picture to place in one.
+| The inputs of restoring a kept version of an article, of keeping a
+| picture to place in one, and what an article tells search engines.
 |
 */
 
@@ -29,4 +29,14 @@ form with the picture in the image field.
 */
 type StoreHelpImageRequest struct {
 	RawBody fhttp.MultipartForm
+}
+
+/*
+ArticleSEOBody is what an article tells search engines and link
+previews. A field left out stays as it is, and an empty text clears one.
+*/
+type ArticleSEOBody struct {
+	Title    *string `json:"title,omitempty"     maxLength:"150"`
+	NoIndex  *bool   `json:"noindex,omitempty"`
+	ImageURL *string `json:"image_url,omitempty" maxLength:"2048"`
 }

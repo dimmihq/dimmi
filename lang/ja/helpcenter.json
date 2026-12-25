@@ -51,6 +51,8 @@
   "view_markdown_detail": "人とエージェント向けのプレーンテキスト",
   "open_in": "{{.app}}で開く",
   "ask_about_page": "このページについて質問する",
+  "connect_ai": "Claude、ChatGPT、Cursorに接続",
+  "connect_ai_detail": "このヘルプセンターのMCPアドレスをコピー",
   "in_this_article": "この記事の内容",
   "helpful_question": "この記事は役に立ちましたか？",
   "yes": "はい",

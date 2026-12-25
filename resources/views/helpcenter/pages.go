@@ -52,10 +52,14 @@ func CollectionPage(c Center, all []Collection, col Collection, trail []Crumb) v
 ArticlePage shows an article with whether it helped.
 */
 func ArticlePage(c Center, all []Collection, a Article, helpful Helpful) view.Component {
+	title := a.SearchTitle
+	if title == "" {
+		title = a.Title + " | " + c.Name
+	}
 	m := Meta{
-		Title: a.Title + " | " + c.Name, Description: a.Description, Section: "help",
+		Title: title, Description: a.Description, Section: "help",
 		Trail: helpTrail(c, a.Trail, "", a.Title), Markdown: "/articles/" + a.Slug + ".md",
-		NoIndex: a.Untranslated != "",
+		NoIndex: a.NoIndex || a.Untranslated != "", Image: a.Image, Article: &a,
 	}
 	return Render(c, "article", m, map[string]any{
 		"collections": c.collections(all), "article": c.article(all, a, helpful),

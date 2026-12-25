@@ -128,10 +128,13 @@ type draft struct {
 	body        string
 	visibility  string
 	collection  *ids.UUID
+	seo         SEO
 }
 
 /*
-hash is the content hash of what a reader could see.
+hash is the content hash of what a reader could see. What the article
+tells search engines counts only once set, so articles saved before it
+existed keep their hash.
 */
 func (d *draft) hash() string {
 	collection := ""
@@ -139,6 +142,9 @@ func (d *draft) hash() string {
 		collection = d.collection.String()
 	}
 	parts := []string{d.title, d.slug, d.description, d.body, d.visibility, collection}
+	if d.seo != (SEO{}) {
+		parts = append(parts, string(d.seo.raw()))
+	}
 	return hashing.SHA256Hex([]byte(strings.Join(parts, "\x00")))
 }
 

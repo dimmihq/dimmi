@@ -4011,6 +4011,9 @@
               "null"
             ]
           },
+          "seo": {
+            "$ref": "#/components/schemas/ArticleSEO"
+          },
           "slug": {
             "description": "The article's part of its web address: up to 120 lowercase letters, digits and hyphens, such as reset-your-password.",
             "type": "string"
@@ -4049,6 +4052,7 @@
           "status",
           "visibility",
           "audience_id",
+          "seo",
           "has_unpublished_changes",
           "lock_version",
           "word_count",
@@ -4092,6 +4096,9 @@
             "description": "The description of the article, at most 300 characters.",
             "maxLength": 300,
             "type": "string"
+          },
+          "seo": {
+            "$ref": "#/components/schemas/ArticleSEOBody"
           },
           "slug": {
             "description": "Lowercase letters, digits and single dashes; made from the title when left out.",
@@ -4177,6 +4184,55 @@
           "comments",
           "recent"
         ],
+        "type": "object"
+      },
+      "ArticleSEO": {
+        "additionalProperties": false,
+        "properties": {
+          "image_url": {
+            "description": "Picture shown when the article's link is shared: an https address, or the path of a picture uploaded to the help center. Null when dimmi draws one from the title and logo.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "noindex": {
+            "description": "True when search engines are asked to skip the article, in every language. Readers still find it in the help center.",
+            "type": "boolean"
+          },
+          "title": {
+            "description": "Title search engines show instead of the article's own. Null when none was written. Translations do not use it.",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "title",
+          "noindex",
+          "image_url"
+        ],
+        "type": "object"
+      },
+      "ArticleSEOBody": {
+        "additionalProperties": false,
+        "properties": {
+          "image_url": {
+            "description": "Picture shown when the article's link is shared: an https address, best at 1200 by 630 pixels. An empty text goes back to the one dimmi draws from the title, logo and brand color.",
+            "maxLength": 2048,
+            "type": "string"
+          },
+          "noindex": {
+            "description": "true asks search engines to skip the article in every language and takes it out of the sitemap; readers still find it in the help center. false lets them list it again.",
+            "type": "boolean"
+          },
+          "title": {
+            "description": "Title for search results instead of the article's own, at most 150 characters, such as \"Reset your Acme password in 2 minutes\". An empty text goes back to the article's title.",
+            "maxLength": 150,
+            "type": "string"
+          }
+        },
         "type": "object"
       },
       "ArticleTranslation": {
@@ -45629,6 +45685,9 @@
             "format": "int32",
             "type": "integer"
           },
+          "seo": {
+            "$ref": "#/components/schemas/ArticleSEOBody"
+          },
           "slug": {
             "description": "The part of the address that names it, in lowercase words joined by hyphens, such as refund-policy.",
             "maxLength": 120,
@@ -54004,7 +54063,7 @@
     },
     "/articles/{article}/restorations": {
       "post": {
-        "description": "Puts a kept version's words, address and placing back into the working copy. Readers see nothing until it is published, and the restore can itself be undone by restoring again. Returns the article with the restored working copy.",
+        "description": "Puts a kept version's words, address, placing and search settings back into the working copy. Readers see nothing until it is published, and the restore can itself be undone by restoring again. Returns the article with the restored working copy.",
         "operationId": "articles.restorations.store",
         "parameters": [
           {

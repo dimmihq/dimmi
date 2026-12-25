@@ -51,6 +51,8 @@
   "view_markdown_detail": "نص عادي للأشخاص والوكلاء",
   "open_in": "افتح في {{.app}}",
   "ask_about_page": "اطرح أسئلة عن هذه الصفحة",
+  "connect_ai": "اربط بـ Claude أو ChatGPT أو Cursor",
+  "connect_ai_detail": "انسخ عنوان MCP لمركز المساعدة هذا",
   "in_this_article": "في هذه المقالة",
   "helpful_question": "هل كانت هذه المقالة مفيدة؟",
   "yes": "نعم",

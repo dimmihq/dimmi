@@ -21,8 +21,9 @@ import (
 /*
 Meta is what a page says about itself: its title, the line search
 engines show, the key of the section it belongs to, the trail the top
-bar shows to it, its Markdown twin's path when it has one, and whether
-search engines should skip it.
+bar shows to it, its Markdown twin's path when it has one, whether
+search engines should skip it, the picture link previews show, and the
+article it is about, if any.
 */
 type Meta struct {
 	Title       string
@@ -31,6 +32,8 @@ type Meta struct {
 	Trail       []Crumb
 	Markdown    string
 	NoIndex     bool
+	Image       Image
+	Article     *Article
 }
 
 /*

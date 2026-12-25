@@ -51,6 +51,8 @@
   "view_markdown_detail": "ข้อความธรรมดาสำหรับคนและเอเจนต์",
   "open_in": "เปิดใน {{.app}}",
   "ask_about_page": "ถามคำถามเกี่ยวกับหน้านี้",
+  "connect_ai": "เชื่อมต่อกับ Claude, ChatGPT หรือ Cursor",
+  "connect_ai_detail": "คัดลอกที่อยู่ MCP ของศูนย์ช่วยเหลือนี้",
   "in_this_article": "ในบทความนี้",
   "helpful_question": "บทความนี้มีประโยชน์ไหม",
   "yes": "ใช่",

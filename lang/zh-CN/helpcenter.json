@@ -51,6 +51,8 @@
   "view_markdown_detail": "供人和智能体阅读的纯文本",
   "open_in": "在 {{.app}} 中打开",
   "ask_about_page": "就此页面提问",
+  "connect_ai": "连接到 Claude、ChatGPT 或 Cursor",
+  "connect_ai_detail": "复制此帮助中心的 MCP 地址",
   "in_this_article": "本文内容",
   "helpful_question": "这篇文章有帮助吗？",
   "yes": "有",

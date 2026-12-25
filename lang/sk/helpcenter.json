@@ -51,6 +51,8 @@
   "view_markdown_detail": "Čistý text pre ľudí aj agentov",
   "open_in": "Otvoriť v {{.app}}",
   "ask_about_page": "Pýtajte sa na túto stránku",
+  "connect_ai": "Pripojiť ku Claude, ChatGPT alebo Cursoru",
+  "connect_ai_detail": "Skopírujte MCP adresu tohto centra pomoci",
   "in_this_article": "V tomto článku",
   "helpful_question": "Bol tento článok užitočný?",
   "yes": "Áno",

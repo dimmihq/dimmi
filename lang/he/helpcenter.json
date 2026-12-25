@@ -51,6 +51,8 @@
   "view_markdown_detail": "טקסט פשוט לאנשים ולסוכנים",
   "open_in": "פתיחה ב-{{.app}}",
   "ask_about_page": "שאלו שאלות על הדף הזה",
+  "connect_ai": "חיבור ל-Claude, ל-ChatGPT או ל-Cursor",
+  "connect_ai_detail": "העתיקו את כתובת ה-MCP של מרכז העזרה הזה",
   "in_this_article": "במאמר הזה",
   "helpful_question": "המאמר הזה עזר לכם?",
   "yes": "כן",

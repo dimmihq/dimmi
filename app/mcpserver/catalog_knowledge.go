@@ -12,6 +12,12 @@ package mcpserver
 import "maps"
 
 /*
+articleSEOText is the text of an article's search and sharing settings.
+*/
+const articleSEOText = "What the article tells search engines and link previews: title, noindex and image_url. " +
+	"Send only the ones to change; readers get them when the article is published."
+
+/*
 knowledgeDocs returns the entries for help centers, articles,
 collections, the changelog and feature requests.
 */
@@ -165,6 +171,7 @@ func articleDocs() map[string]Doc {
 				"body_markdown": "The article in Markdown, at most 256 KB.",
 				"collection_id": "Id of the collection (col_...) to file it under; leave out to leave it unfiled.",
 				"slug":          "Lowercase letters, digits and single dashes; made from the title when left out.",
+				"seo":           articleSEOText,
 				"visibility": "public (default) can be shown to readers; agent_only is never shown publicly and " +
 					"only teaches the AI agent.",
 			},
@@ -195,6 +202,7 @@ func articleChangeDocs() map[string]Doc {
 				"body_markdown": "The full new article in Markdown, at most 256 KB; it replaces the old text " +
 					"entirely.",
 				"collection_id": "Id of a collection (col_...); an empty text leaves the article unfiled.",
+				"seo":           articleSEOText,
 				"status":        "draft unpublishes a published article; archived archives it. Versions are kept.",
 				"visibility":    "public or agent_only (never shown publicly, only teaches the AI agent).",
 			},
@@ -220,8 +228,8 @@ func articleChangeDocs() map[string]Doc {
 		},
 		"articles.restorations.store": {
 			Title: "Restore an article version",
-			Use: "Puts a kept version's words, address and placing back into the working copy. Readers see " +
-				"nothing until it is published, and the restore can itself be undone by restoring again.",
+			Use: "Puts a kept version's words, address, placing and search settings back into the working copy. " +
+				"Readers see nothing until it is published, and the restore can itself be undone by restoring again.",
 			Returns: "the article with the restored working copy.",
 			Next:    []string{"dimmi_publish_article: make the restored text live"},
 			Params: map[string]string{

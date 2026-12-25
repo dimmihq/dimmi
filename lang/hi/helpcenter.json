@@ -51,6 +51,8 @@
   "view_markdown_detail": "लोगों और एजेंटों के लिए सादा टेक्स्ट",
   "open_in": "{{.app}} में खोलें",
   "ask_about_page": "इस पेज के बारे में पूछें",
+  "connect_ai": "Claude, ChatGPT या Cursor से कनेक्ट करें",
+  "connect_ai_detail": "इस सहायता केंद्र का MCP पता कॉपी करें",
   "in_this_article": "इस लेख में",
   "helpful_question": "क्या यह लेख मददगार था?",
   "yes": "हाँ",

@@ -149,10 +149,11 @@ ORDER BY a.updated_at DESC, a.id, t.locale;
 -- name: ListPublishedArticleTranslations :many
 -- ListPublishedArticleTranslations returns what readers of each other
 -- language see of a help center: every published translation of a
--- public article that is not archived, with its live version, in
--- collection order.
-SELECT t.locale, a.id, a.collection_id, a.position, t.published_at, v.title, v.slug, v.description,
-    v.body_markdown, v.body_html, v.toc, v.id AS version_id, v.created_at AS version_created_at, v.renderer_version
+-- public article that is not archived, with its live version and what
+-- the source tells search engines, in collection order.
+SELECT t.locale, a.id, a.collection_id, a.position, t.published_at, t.first_published_at, v.title, v.slug, v.description,
+    v.body_markdown, v.body_html, v.toc, v.id AS version_id, v.created_at AS version_created_at, v.renderer_version,
+    coalesce(s.seo, a.seo)::jsonb AS seo
 FROM article_translations t
 JOIN articles a ON a.id = t.article_id
 JOIN article_versions v ON v.id = t.published_version_id
