@@ -233,6 +233,15 @@ func askFor(shows ...string) fake.Step {
 }
 
 /*
+unmarkedShot takes the first picture, which has nothing to press.
+*/
+func unmarkedShot() fake.Step {
+	return tools(call("take_screenshot", map[string]any{
+		"screenshot": 1, "what_it_shows": "x", "nothing_to_mark": "a result",
+	}))
+}
+
+/*
 suggest is an article whose text holds the lines given.
 */
 func suggest(lines ...string) fake.Step {
@@ -329,6 +338,14 @@ func TestOperatorTakesScreenshots(t *testing.T) {
 		assert.Contains(t, refused, "was not taken: No such page.")
 		assert.NotContains(t, res.String("data.changesets.0.operations.0.text"), "![")
 	})
+}
+
+/*
+TestOperatorBrowsesWithinItsLimits is what a helper may do in the product,
+with and without leave to change its test account.
+*/
+func TestOperatorBrowsesWithinItsLimits(t *testing.T) {
+	t.Parallel()
 
 	t.Run("only looks once it is signed in, and types the password into a password field alone", func(t *testing.T) {
 		t.Parallel()
@@ -336,7 +353,7 @@ func TestOperatorTakesScreenshots(t *testing.T) {
 		var answers []string
 		tried := []fake.Step{
 			tools(call("type_text", map[string]any{"element": 1, "text": "{{password}}"})),
-			tools(call("take_screenshot", map[string]any{"screenshot": 1, "what_it_shows": "x", "nothing_to_mark": "a result"})),
+			unmarkedShot(),
 			tools(call("type_text", map[string]any{"element": 1, "text": "{{username}}"})),
 			tools(call("type_text", map[string]any{"element": 2, "text": "{{password}}"})),
 			tools(call("click", map[string]any{"element": 3})),
@@ -346,7 +363,7 @@ func TestOperatorTakesScreenshots(t *testing.T) {
 			tools(call("click", map[string]any{"element": 5})),
 			tools(call("click", map[string]any{"element": 4})),
 			tools(call("click", map[string]any{"element": 7})),
-			tools(call("take_screenshot", map[string]any{"screenshot": 1, "what_it_shows": "x", "nothing_to_mark": "a result"})),
+			unmarkedShot(),
 		}
 		d := &director{
 			writer: func(turn int, _ string) fake.Step {
@@ -383,7 +400,7 @@ func TestOperatorTakesScreenshots(t *testing.T) {
 			tools(call("type_text", map[string]any{"element": 6, "text": "{{password}}"})),
 			tools(call("click", map[string]any{"element": 8})),
 			tools(call("click", map[string]any{"element": 7})),
-			tools(call("take_screenshot", map[string]any{"screenshot": 1, "what_it_shows": "x", "nothing_to_mark": "a result"})),
+			unmarkedShot(),
 		}
 		d := &director{
 			writer: func(turn int, got string) fake.Step {
@@ -415,6 +432,14 @@ func TestOperatorTakesScreenshots(t *testing.T) {
 		assert.Contains(t, answers[5], "Clicked")
 		assert.Contains(t, read, `type <untrusted>"Renewal reminder"</untrusted> into`)
 	})
+}
+
+/*
+TestOperatorPicturesArePlain is that a picture points at something, and
+that pictures are only offered where they can be taken.
+*/
+func TestOperatorPicturesArePlain(t *testing.T) {
+	t.Parallel()
 
 	t.Run("asks for a mark, and refuses an article that tells customers what it could not check", func(t *testing.T) {
 		t.Parallel()

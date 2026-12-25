@@ -4125,6 +4125,7 @@
         "additionalProperties": false,
         "properties": {
           "can_retake": {
+            "description": "Whether the picture can be taken again; false once its product is disconnected.",
             "type": "boolean"
           },
           "created_at": {
@@ -4136,9 +4137,11 @@
             "$ref": "#/components/schemas/Crop"
           },
           "description": {
+            "description": "What the picture was taken to show, in plain words.",
             "type": "string"
           },
           "height": {
+            "description": "The clean picture's height in CSS pixels.",
             "format": "float",
             "type": "number"
           },
@@ -4147,6 +4150,7 @@
             "type": "string"
           },
           "marks": {
+            "description": "The marks drawn on the picture, placed in the clean picture's own size.",
             "items": {
               "$ref": "#/components/schemas/Mark"
             },
@@ -4160,12 +4164,15 @@
             "type": "string"
           },
           "page_title": {
+            "description": "The title of the product's page when the picture was taken.",
             "type": "string"
           },
           "path": {
+            "description": "Where readers load the newest picture from, marks included.",
             "type": "string"
           },
           "paths": {
+            "description": "Every address the picture has had, oldest first.",
             "items": {
               "type": "string"
             },
@@ -4175,9 +4182,11 @@
             ]
           },
           "status": {
+            "description": "How taking it went: pending, ready or failed.",
             "type": "string"
           },
           "taken_at": {
+            "description": "When the picture was taken; null until it was.",
             "format": "date-time",
             "type": [
               "string",
@@ -4190,6 +4199,7 @@
             "type": "string"
           },
           "width": {
+            "description": "The clean picture's width in CSS pixels.",
             "format": "float",
             "type": "number"
           }
@@ -19322,18 +19332,22 @@
         "additionalProperties": false,
         "properties": {
           "height": {
+            "description": "The height of the part shown, in CSS pixels, at least 80.",
             "format": "double",
             "type": "number"
           },
           "width": {
+            "description": "The width of the part shown, in CSS pixels, at least 80.",
             "format": "double",
             "type": "number"
           },
           "x": {
+            "description": "How far the part shown starts from the picture's left edge, in CSS pixels.",
             "format": "double",
             "type": "number"
           },
           "y": {
+            "description": "How far the part shown starts from the picture's top edge, in CSS pixels.",
             "format": "double",
             "type": "number"
           }
@@ -26054,25 +26068,31 @@
         "additionalProperties": false,
         "properties": {
           "height": {
+            "description": "The height of what the mark is about, in CSS pixels.",
             "format": "double",
             "type": "number"
           },
           "kind": {
+            "description": "What is drawn: box, arrow, number or blur.",
             "type": "string"
           },
           "number": {
+            "description": "What a number mark shows, from 1 to 99. Left out for other kinds.",
             "format": "int64",
             "type": "integer"
           },
           "width": {
+            "description": "The width of what the mark is about, in CSS pixels.",
             "format": "double",
             "type": "number"
           },
           "x": {
+            "description": "How far what the mark is about is from the picture's left edge, in CSS pixels.",
             "format": "double",
             "type": "number"
           },
           "y": {
+            "description": "How far what the mark is about is from the picture's top edge, in CSS pixels.",
             "format": "double",
             "type": "number"
           }
@@ -31800,9 +31820,11 @@
         "additionalProperties": false,
         "properties": {
           "address": {
+            "description": "Where the product opens in a browser.",
             "type": "string"
           },
           "allow_changes": {
+            "description": "Whether Operator may fill in forms and save in the test account.",
             "type": "boolean"
           },
           "created_at": {
@@ -31811,9 +31833,11 @@
             "type": "string"
           },
           "has_password": {
+            "description": "Whether a password is stored. The password itself is never returned.",
             "type": "boolean"
           },
           "hosts": {
+            "description": "Other hosts the product needs, besides those of its addresses.",
             "items": {
               "type": "string"
             },
@@ -31827,15 +31851,18 @@
             "type": "string"
           },
           "instructions": {
+            "description": "The admin's notes on signing in or getting around.",
             "type": "string"
           },
           "last_error": {
+            "description": "Why the last sign-in failed; null once one works.",
             "type": [
               "string",
               "null"
             ]
           },
           "last_error_at": {
+            "description": "When the last sign-in failed; null when none has.",
             "format": "date-time",
             "type": [
               "string",
@@ -31843,6 +31870,7 @@
             ]
           },
           "name": {
+            "description": "What teammates call the product.",
             "type": "string"
           },
           "object": {
@@ -31850,12 +31878,14 @@
             "type": "string"
           },
           "sign_in_address": {
+            "description": "The sign-in page, when address does not lead there; otherwise null.",
             "type": [
               "string",
               "null"
             ]
           },
           "signed_in_at": {
+            "description": "When Operator last signed in; null before the first time.",
             "format": "date-time",
             "type": [
               "string",
@@ -31868,6 +31898,7 @@
             "type": "string"
           },
           "username": {
+            "description": "The email or username of the test account; null when it has none.",
             "type": [
               "string",
               "null"
@@ -31897,21 +31928,21 @@
         "additionalProperties": false,
         "properties": {
           "address": {
-            "description": "Address: text of at most 512 characters.",
+            "description": "Where the product opens in a browser, such as https://app.example.com.",
             "maxLength": 512,
             "type": "string"
           },
           "allow_changes": {
-            "description": "Allow changes: true or false.",
+            "description": "Whether Operator may fill in forms and save in the test account. Off by default.",
             "type": "boolean"
           },
           "authenticator_key": {
-            "description": "Authenticator key: text of at most 512 characters.",
+            "description": "The setup key for the test account's six-digit codes. It is never returned; empty clears it.",
             "maxLength": 512,
             "type": "string"
           },
           "hosts": {
-            "description": "Hosts: a list, such as [\"...\"].",
+            "description": "Other hosts the product needs, such as login.example.com, at most 20.",
             "items": {
               "type": "string"
             },
@@ -31919,27 +31950,27 @@
             "type": "array"
           },
           "instructions": {
-            "description": "Instructions: text of at most 2000 characters.",
+            "description": "Notes on signing in or getting around, up to 2000 characters.",
             "maxLength": 2000,
             "type": "string"
           },
           "name": {
-            "description": "The name of the product connection, at most 60 characters.",
+            "description": "What teammates call the product, up to 60 characters.",
             "maxLength": 60,
             "type": "string"
           },
           "password": {
-            "description": "The password, as text. It is stored encrypted and never shown again.",
+            "description": "The test account's password. It is stored encrypted and never returned; empty clears it.",
             "maxLength": 1024,
             "type": "string"
           },
           "sign_in_address": {
-            "description": "Sign in address: text of at most 512 characters.",
+            "description": "The sign-in page, when address does not lead there. Empty clears it.",
             "maxLength": 512,
             "type": "string"
           },
           "username": {
-            "description": "The user name to sign in with, such as api-user.",
+            "description": "The email or username of the test account. Empty clears it.",
             "maxLength": 256,
             "type": "string"
           }
@@ -31950,9 +31981,11 @@
         "additionalProperties": false,
         "properties": {
           "browser_available": {
+            "description": "Whether this server has a browser to visit products with.",
             "type": "boolean"
           },
           "data": {
+            "description": "The connected products.",
             "items": {
               "$ref": "#/components/schemas/ProductConnection"
             },
@@ -31965,6 +31998,7 @@
             "additionalProperties": {
               "type": "string"
             },
+            "description": "Optional URLs for this list. Left out when there are none.",
             "type": "object"
           },
           "meta": {
@@ -46002,7 +46036,7 @@
             "$ref": "#/components/schemas/Crop"
           },
           "marks": {
-            "description": "Marks: a list, such as [\"...\"].",
+            "description": "Every mark to draw, at most 20, placed in the picture's own size.",
             "items": {
               "$ref": "#/components/schemas/Mark"
             },
@@ -54152,10 +54186,11 @@
     },
     "/article-captures": {
       "get": {
+        "description": "Finds which of an article's pictures Operator took, so their marks can be changed. Returns the screenshots, each with its marks, crop and earlier pictures.",
         "operationId": "article-captures.index",
         "parameters": [
           {
-            "description": "Paths: a list, such as [\"...\"].",
+            "description": "The pictures' addresses in the article, such as /help-images/1b2c.png.",
             "explode": false,
             "in": "query",
             "name": "paths",
@@ -54193,6 +54228,7 @@
             "description": "Error"
           }
         },
+        "summary": "Find the screenshots among pictures",
         "x-abilities": [
           "articles:read"
         ],
@@ -54201,10 +54237,11 @@
     },
     "/article-captures/{capture}": {
       "patch": {
+        "description": "Draws a screenshot again with other marks and another crop, as a new picture. Returns the screenshot, with the new picture's address in path.",
         "operationId": "article-captures.update",
         "parameters": [
           {
-            "description": "Capture: text.",
+            "description": "The screenshot's id, such as acap_01h2xcejqtf2nbrexx3vqjhp41.",
             "in": "path",
             "name": "capture",
             "required": true,
@@ -54245,6 +54282,7 @@
             "description": "Error"
           }
         },
+        "summary": "Mark a screenshot",
         "x-abilities": [
           "articles:write"
         ],
@@ -54253,10 +54291,11 @@
     },
     "/article-captures/{capture}/original": {
       "get": {
+        "description": "Shows the clean picture the marks are drawn on, which can hold what a blur hides. Returns a PNG.",
         "operationId": "article-captures.original.show",
         "parameters": [
           {
-            "description": "Capture: text.",
+            "description": "The screenshot's id, such as acap_01h2xcejqtf2nbrexx3vqjhp41.",
             "in": "path",
             "name": "capture",
             "required": true,
@@ -54300,6 +54339,7 @@
             "description": "Error"
           }
         },
+        "summary": "Show a screenshot without its marks",
         "x-abilities": [
           "articles:write"
         ],
@@ -54308,10 +54348,11 @@
     },
     "/article-captures/{capture}/retakes": {
       "post": {
+        "description": "Goes back to the same page of the product and takes the picture again, marks included. Returns the screenshot, with the new picture's address in path.",
         "operationId": "article-captures.retakes.store",
         "parameters": [
           {
-            "description": "Capture: text.",
+            "description": "The screenshot's id, such as acap_01h2xcejqtf2nbrexx3vqjhp41.",
             "in": "path",
             "name": "capture",
             "required": true,
@@ -54342,6 +54383,7 @@
             "description": "Error"
           }
         },
+        "summary": "Take a screenshot again",
         "x-abilities": [
           "articles:write"
         ],
@@ -77487,6 +77529,7 @@
     },
     "/product-connections": {
       "get": {
+        "description": "Lists the products Operator can visit to take an article's screenshots, and whether this server has a browser to visit them with. Returns the connections, each with how its last sign-in went, never the password.",
         "operationId": "product-connections.index",
         "responses": {
           "200": {
@@ -77510,12 +77553,14 @@
             "description": "Error"
           }
         },
+        "summary": "List connected products",
         "x-abilities": [
           "ai:read"
         ],
         "x-internal": true
       },
       "post": {
+        "description": "Connects a product and the test account Operator signs in with to take screenshots. Returns the connection, without its password.",
         "operationId": "product-connections.store",
         "requestBody": {
           "content": {
@@ -77549,6 +77594,7 @@
             "description": "Error"
           }
         },
+        "summary": "Connect a product",
         "x-abilities": [
           "ai:actions"
         ],
@@ -77557,10 +77603,11 @@
     },
     "/product-connections/{connection}": {
       "delete": {
+        "description": "Forgets the product's address and password. Screenshots already in articles stay. Returns nothing.",
         "operationId": "product-connections.destroy",
         "parameters": [
           {
-            "description": "Id of the action connection, starting with acn_, such as acn_01jx2m8k4t. Find it with GET /ai/action-connections.",
+            "description": "The product connection's id, such as pcn_01h2xcejqtf2nbrexx3vqjhp41.",
             "in": "path",
             "name": "connection",
             "required": true,
@@ -77584,16 +77631,18 @@
             "description": "Error"
           }
         },
+        "summary": "Remove a connected product",
         "x-abilities": [
           "ai:actions"
         ],
         "x-internal": true
       },
       "patch": {
+        "description": "Changes the fields sent and leaves the rest. Moving the product to another host needs the password again. Returns the connection, without its password.",
         "operationId": "product-connections.update",
         "parameters": [
           {
-            "description": "Id of the action connection, starting with acn_, such as acn_01jx2m8k4t. Find it with GET /ai/action-connections.",
+            "description": "The product connection's id, such as pcn_01h2xcejqtf2nbrexx3vqjhp41.",
             "in": "path",
             "name": "connection",
             "required": true,
@@ -77634,6 +77683,7 @@
             "description": "Error"
           }
         },
+        "summary": "Change a connected product",
         "x-abilities": [
           "ai:actions"
         ],
@@ -77642,10 +77692,11 @@
     },
     "/product-connections/{connection}/tests": {
       "post": {
+        "description": "Signs in to the product with its test account, which can take a minute. Returns the connection, with last_error saying why when the sign-in failed.",
         "operationId": "product-connections.tests.store",
         "parameters": [
           {
-            "description": "Id of the action connection, starting with acn_, such as acn_01jx2m8k4t. Find it with GET /ai/action-connections.",
+            "description": "The product connection's id, such as pcn_01h2xcejqtf2nbrexx3vqjhp41.",
             "in": "path",
             "name": "connection",
             "required": true,
@@ -77676,6 +77727,7 @@
             "description": "Error"
           }
         },
+        "summary": "Test a product's sign-in",
         "x-abilities": [
           "ai:actions"
         ],

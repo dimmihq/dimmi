@@ -37,8 +37,10 @@ func manyFiles(count int) []operator.PullFile {
 				Name: fmt.Sprintf("src/part%03d/code.ts", i), Status: "modified", Additions: 40, Deletions: 40,
 				Patch: strings.Repeat("-const before = work()\n+const after = work()\n", 80),
 			},
-			operator.PullFile{Name: fmt.Sprintf("src/part%03d/code.test.ts", i), Status: "modified", Additions: 1,
-				Patch: "+never read"})
+			operator.PullFile{
+				Name: fmt.Sprintf("src/part%03d/code.test.ts", i), Status: "modified", Additions: 1,
+				Patch: "+never read",
+			})
 	}
 	return append(out, operator.PullFile{
 		Name: "src/zz/exports.ts", Status: "modified", Additions: 1, Deletions: 1,

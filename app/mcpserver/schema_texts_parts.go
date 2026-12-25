@@ -175,6 +175,7 @@ func schemaTextPartsFromMessageAIConfirmation() []map[string]map[string]string {
 		schemaTextsFromSecurityEvent(),
 		schemaTextsFromSeries(),
 		schemaTextsFromSeriesEnrollment(),
+		schemaTextsProducts(),
 		schemaTextsFromSeriesStep(),
 	}
 }

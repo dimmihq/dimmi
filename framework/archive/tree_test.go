@@ -150,7 +150,8 @@ func TestUnpack(t *testing.T) {
 	t.Run("sweeps the folders a dead process left", func(t *testing.T) {
 		t.Setenv("TMPDIR", t.TempDir())
 
-		old, fresh := filepath.Join(os.TempDir(), "source-archive-old"), filepath.Join(os.TempDir(), "source-archive-new")
+		old := filepath.Join(os.TempDir(), "source-archive-old")
+		fresh := filepath.Join(os.TempDir(), "source-archive-new")
 		require.NoError(t, os.Mkdir(old, 0o700))
 		require.NoError(t, os.Mkdir(fresh, 0o700))
 
