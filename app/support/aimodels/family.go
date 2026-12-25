@@ -32,13 +32,20 @@ func FamilyOf(provider enums.AIProvider, model string) enums.AIModelFamily {
 	}
 
 	switch provider {
+	case enums.AIProviderOpenRouter:
+		if e := Find(OpenRouter(), model); e != nil {
+			return e.Family
+		}
+		return familyOfManaged(model)
 	case enums.AIProviderAnthropic:
 		return enums.AIModelFamilyAnthropic
-	case enums.AIProviderOpenAI, enums.AIProviderChatGPT, enums.AIProviderSubQ, enums.AIProviderThinkingMachines:
+	case enums.AIProviderOpenAI, enums.AIProviderChatGPT, enums.AIProviderSubQ, enums.AIProviderThinkingMachines,
+		enums.AIProviderGoogle, enums.AIProviderMeta:
 		return enums.AIModelFamilyOpenAI
 	case enums.AIProviderDimmi:
 		return familyOfManaged(model)
-	case enums.AIProviderEngy, enums.AIProviderBaseten, enums.AIProviderOpenAICompatible:
+	case enums.AIProviderEngy, enums.AIProviderBaseten, enums.AIProviderOpenAICompatible,
+		enums.AIProviderFishAudio:
 		return familyOfManaged(model)
 	}
 	return enums.AIModelFamilyOpenWeight
@@ -65,7 +72,7 @@ func familyOfManaged(model string) enums.AIModelFamily {
 	if strings.HasPrefix(model, "claude") {
 		return enums.AIModelFamilyAnthropic
 	}
-	for _, prefix := range []string{"gpt", "subq", "inkling", "o1", "o3", "o4"} {
+	for _, prefix := range []string{"gpt", "subq", "inkling", "gemini", "muse", "o1", "o3", "o4"} {
 		if strings.HasPrefix(model, prefix) {
 			return enums.AIModelFamilyOpenAI
 		}

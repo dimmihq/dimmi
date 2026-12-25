@@ -114,6 +114,22 @@ func TestContactImports(t *testing.T) {
 		d.Owner.GetJSON("/api/v1/contacts?filter[external_id]=u_1").AssertJSONPath("data.0.name", "Kept")
 	})
 
+	t.Run("defines a new attribute as a date or as text, never as a number", func(t *testing.T) {
+		t.Parallel()
+		d := tests.NewDesk(t)
+		id := uploadImport(d.Owner, "contacts", "Email,Seats,Renews\nana@acme.dev,42,2026-03-01\n").
+			AssertCreated().String("data.id")
+
+		d.Owner.PostJSON("/api/v1/imports/"+id+"/runs", testkit.JSON{"mode": "update", "mapping": []testkit.JSON{
+			column(0, "email"), column(1, "attribute.seats"), column(2, "attribute.renews"),
+		}}).AssertStatus(202)
+		d.TC.Drain()
+
+		d.Owner.GetJSON("/api/v1/attribute-definitions").AssertOK().
+			AssertJSONPath("data.0.key", "renews").AssertJSONPath("data.0.data_type", "date").
+			AssertJSONPath("data.1.key", "seats").AssertJSONPath("data.1.data_type", "string")
+	})
+
 	t.Run("imports companies by domain with tags and attributes", func(t *testing.T) {
 		t.Parallel()
 		d := tests.NewDesk(t)

@@ -18,6 +18,8 @@ import (
 	"context"
 	"errors"
 
+	"github.com/openai/openai-go/v3/option"
+
 	"github.com/dimmihq/dimmi/framework/clock"
 	"github.com/dimmihq/dimmi/framework/httpclient"
 
@@ -66,6 +68,8 @@ type Options struct {
 	HTTP     *httpclient.StdClient
 	Clock    clock.Clock
 	Config   Config
+	// RequestParams adds options that depend on the whole request.
+	RequestParams func(req contracts.ChatRequest) []option.RequestOption
 }
 
 /*
@@ -86,8 +90,8 @@ func New(o Options) *Driver {
 	return &Driver{Driver: openai.New(openai.Options{
 		Provider: o.Provider, BaseURL: o.BaseURL, APIKey: o.APIKey, Headers: o.Headers,
 		HTTP: o.HTTP, Clock: o.Clock, MaxTokensField: cfg.MaxTokensField,
-		NoStreamUsage: !cfg.SupportsStreamUsage,
-		Capabilities:  func(model string) contracts.LLMCapabilities { return capabilities(cfg, model) },
+		NoStreamUsage: !cfg.SupportsStreamUsage, RequestParams: o.RequestParams,
+		Capabilities: func(model string) contracts.LLMCapabilities { return capabilities(cfg, model) },
 	})}
 }
 

@@ -832,6 +832,11 @@ ai:
   # optional so an install can run any subset. On dimmi cloud these are
   # dimmi's own keys; on self-host the operator's, and absent means the
   # built-in provider is hidden.
+  #
+  # Google, Meta and FishAudio hold the keys of those companies: Gemini,
+  # Muse and Fish Audio's voices. OpenRouter is one key that does the work of
+  # all the others: whatever has no key of its own here is asked of
+  # OpenRouter, search included.
   managed:
     # AIManagedUpstream is one upstream the built-in provider routes to: its
     # key and, when it is not the host's public endpoint, its address.
@@ -879,6 +884,26 @@ ai:
     thinkingmachines:
       api_key: ""  # DIMMI_AI__MANAGED__THINKINGMACHINES__API_KEY (secret; or DIMMI_AI__MANAGED__THINKINGMACHINES__API_KEY_FILE naming a file)
       base_url: ""  # DIMMI_AI__MANAGED__THINKINGMACHINES__BASE_URL
+    # AIManagedUpstream is one upstream the built-in provider routes to: its
+    # key and, when it is not the host's public endpoint, its address.
+    google:
+      api_key: ""  # DIMMI_AI__MANAGED__GOOGLE__API_KEY (secret; or DIMMI_AI__MANAGED__GOOGLE__API_KEY_FILE naming a file)
+      base_url: ""  # DIMMI_AI__MANAGED__GOOGLE__BASE_URL
+    # AIManagedUpstream is one upstream the built-in provider routes to: its
+    # key and, when it is not the host's public endpoint, its address.
+    meta:
+      api_key: ""  # DIMMI_AI__MANAGED__META__API_KEY (secret; or DIMMI_AI__MANAGED__META__API_KEY_FILE naming a file)
+      base_url: ""  # DIMMI_AI__MANAGED__META__BASE_URL
+    # AIManagedUpstream is one upstream the built-in provider routes to: its
+    # key and, when it is not the host's public endpoint, its address.
+    fishaudio:
+      api_key: ""  # DIMMI_AI__MANAGED__FISHAUDIO__API_KEY (secret; or DIMMI_AI__MANAGED__FISHAUDIO__API_KEY_FILE naming a file)
+      base_url: ""  # DIMMI_AI__MANAGED__FISHAUDIO__BASE_URL
+    # AIManagedUpstream is one upstream the built-in provider routes to: its
+    # key and, when it is not the host's public endpoint, its address.
+    openrouter:
+      api_key: ""  # DIMMI_AI__MANAGED__OPENROUTER__API_KEY (secret; or DIMMI_AI__MANAGED__OPENROUTER__API_KEY_FILE naming a file)
+      base_url: ""  # DIMMI_AI__MANAGED__OPENROUTER__BASE_URL
     # AIManagedEmbeddings is the built-in embedder every workspace gets
     # semantic search from, with its own key apart from the language
     # models'. Without a key the built-in embedder is absent. Model is the
@@ -1008,19 +1033,12 @@ ai:
     cloudflare_account_id: ""  # DIMMI_AI__KNOWLEDGE__CLOUDFLARE_ACCOUNT_ID
     cloudflare_browser_hour_micros: 90000  # DIMMI_AI__KNOWLEDGE__CLOUDFLARE_BROWSER_HOUR_MICROS
     browser_url: ""  # DIMMI_AI__KNOWLEDGE__BROWSER_URL
-  # AIVideosConfig names the machine and the voice. RecorderURL is where
+  # AIVideosConfig names the machine. RecorderURL is where
   # dimmi-recorder runs, such as http://recorder:8090, and RecorderToken the
-  # secret both know. The voices are Fish Audio's: FishAPIKey asks Fish Audio
-  # itself, which also says when each word is spoken, and OpenRouterAPIKey
-  # asks for the same voices through OpenRouter, where the moments are worked
-  # out from the sound. FishAPIKey is used when both are set.
+  # secret both know.
   videos:
     recorder_url: ""  # DIMMI_AI__VIDEOS__RECORDER_URL
     recorder_token: ""  # DIMMI_AI__VIDEOS__RECORDER_TOKEN (secret; or DIMMI_AI__VIDEOS__RECORDER_TOKEN_FILE naming a file)
-    fish_api_key: ""  # DIMMI_AI__VIDEOS__FISH_API_KEY (secret; or DIMMI_AI__VIDEOS__FISH_API_KEY_FILE naming a file)
-    fish_base_url: https://api.fish.audio  # DIMMI_AI__VIDEOS__FISH_BASE_URL
-    openrouter_api_key: ""  # DIMMI_AI__VIDEOS__OPENROUTER_API_KEY (secret; or DIMMI_AI__VIDEOS__OPENROUTER_API_KEY_FILE naming a file)
-    openrouter_base_url: https://openrouter.ai/api/v1  # DIMMI_AI__VIDEOS__OPENROUTER_BASE_URL
   answer_effort: low  # DIMMI_AI__ANSWER_EFFORT
   traces_retention_days: 30  # DIMMI_AI__TRACES_RETENTION_DAYS
   runs_retention_days: 400  # DIMMI_AI__RUNS_RETENTION_DAYS

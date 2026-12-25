@@ -31,6 +31,7 @@ import (
 	"github.com/dimmihq/dimmi/app/enums"
 	"github.com/dimmihq/dimmi/app/managers"
 	"github.com/dimmihq/dimmi/app/models"
+	"github.com/dimmihq/dimmi/app/support/aikeys"
 	"github.com/dimmihq/dimmi/app/support/aimodels"
 )
 
@@ -70,6 +71,9 @@ type CreateProviderKey struct {
 	Clock clock.Clock
 	Keys  *encryption.Keys
 	LLM   *managers.LLMManager
+
+	// Search starts searching by meaning with the first key that can.
+	Search SearchIndex
 }
 
 /*
@@ -159,7 +163,7 @@ func (a *CreateProviderKey) create(ctx context.Context, tx *database.Tx, in Crea
 		return key, fmt.Errorf("update provider key: %w", err)
 	}
 
-	key, err = keyValidator{llm: a.LLM, clock: a.Clock}.recordValidation(ctx, tx, key)
+	key, err = keyValidator{llm: a.LLM, clock: a.Clock, search: a.Search}.recordValidation(ctx, tx, key)
 	if err != nil {
 		return key, fmt.Errorf("update key status: %w", err)
 	}
@@ -210,14 +214,16 @@ DeleteProviderKey removes a connection when nothing points at it.
 Rules:
   - The caller needs ai:keys; a role-bound key must be moved
     first; deleting is idempotent.
+  - Search that used the key moves to another connection that can do
+    it, or to matching words when there is none.
 
 Errors: [exceptions.ErrForbidden], [exceptions.ErrNotFound], a
 [fault] when the key is in use, or a wrapped database error.
 */
 type DeleteProviderKey struct {
-	DB        *database.DB
-	Clock     clock.Clock
-	Knowledge contracts.Knowledge
+	DB     *database.DB
+	Clock  clock.Clock
+	Search SearchIndex
 }
 
 /*
@@ -234,12 +240,6 @@ func (a *DeleteProviderKey) Handle(ctx context.Context, in DeleteKeyInput) error
 			return err
 		}
 
-		if a.Knowledge != nil {
-			if inUse, err := a.Knowledge.EmbeddingKeyInUse(ctx, key.WorkspaceID, key.ID); err == nil && inUse {
-				return fault.New(fault.Conflict, "key_in_use_by_embeddings", "the knowledge index uses this key")
-			}
-		}
-
 		inUse, err := keyUsed(ctx, models.New(tx), key.WorkspaceID, key.ID)
 		if err != nil {
 			return err
@@ -248,9 +248,15 @@ func (a *DeleteProviderKey) Handle(ctx context.Context, in DeleteKeyInput) error
 			return fault.New(fault.Conflict, "key_in_use", "an agent or the workspace's defaults use this key")
 		}
 
-		return models.New(tx).DeleteProviderKey(ctx, models.DeleteProviderKeyParams{
+		if err := models.New(tx).DeleteProviderKey(ctx, models.DeleteProviderKeyParams{
 			WorkspaceID: key.WorkspaceID, ID: key.ID, Now: timenow(a.Clock),
-		})
+		}); err != nil {
+			return fmt.Errorf("delete provider key: %w", err)
+		}
+		if a.Search == nil {
+			return nil
+		}
+		return a.Search.Leave(ctx, tx, key.WorkspaceID, key.ID)
 	})
 }
 
@@ -281,6 +287,13 @@ models where it can, and returns the status answer.
 func validate(ctx context.Context, m *managers.LLMManager, key models.AiProviderKey) keyCheck {
 	if m == nil {
 		return keyCheck{status: "unverified", reason: new("not validated")}
+	}
+
+	if key.Provider == string(enums.AIProviderFishAudio) {
+		if err := m.CheckVoiceKey(ctx, key); err != nil {
+			return keyCheck{status: failureStatus(err), reason: new(failureReason(err)), err: err}
+		}
+		return keyCheck{status: "valid", reason: new("validated"), modelList: []string{}, info: map[string]any{}}
 	}
 
 	driver, err := m.ForKey(ctx, key)
@@ -392,18 +405,21 @@ func timenow(clk clock.Clock) *time.Time {
 }
 
 /*
-keyValidator pairs the manager and clock the checks need.
+keyValidator holds what the checks need: the manager, the clock and the
+search a working key may turn on.
 */
 type keyValidator struct {
-	llm   *managers.LLMManager
-	clock clock.Clock
+	llm    *managers.LLMManager
+	clock  clock.Clock
+	search SearchIndex
 }
 
 /*
 recordValidation validates the key against its provider and stores
 the status, models and info it returned. A failure keeps the models
 the key listed before, and its raw message lands in last_error, which
-no response carries.
+no response carries. A working key that can search starts searching by
+meaning in a workspace that did not.
 */
 func (v keyValidator) recordValidation(ctx context.Context, tx *database.Tx,
 	key models.AiProviderKey,
@@ -422,9 +438,16 @@ func (v keyValidator) recordValidation(ctx context.Context, tx *database.Tx,
 		lastError, lastErrorAt = new(check.err.Error()), timenow(v.clock)
 	}
 
-	return models.New(tx).UpdateProviderKeyStatus(ctx, models.UpdateProviderKeyStatusParams{
+	out, err := models.New(tx).UpdateProviderKeyStatus(ctx, models.UpdateProviderKeyStatusParams{
 		WorkspaceID: key.WorkspaceID, ID: key.ID, Status: check.status, StatusReason: check.reason,
 		LastError: lastError, LastValidatedAt: timenow(v.clock), LastErrorAt: lastErrorAt,
 		Models: modelsJSON, ProviderInfo: infoJSON, Now: v.clock.Now(),
 	})
+	if err != nil || out.Status != "valid" || v.search == nil {
+		return out, err
+	}
+	if !aikeys.Turns(enums.AIProvider(out.Provider), enums.AIFeatureSearch) {
+		return out, nil
+	}
+	return out, v.search.Begin(ctx, tx, out.WorkspaceID)
 }

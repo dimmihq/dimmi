@@ -115,6 +115,9 @@ func (e *Engine) askVideo(ctx context.Context, s *session, args json.RawMessage)
 		return result{}, fmt.Errorf("%w: this run already asked for %d videos; use the ones it has", errBadArguments,
 			maxVideos)
 	}
+	if !e.CanFilm(ctx, s.m.Workspace.ID) {
+		return result{}, errNoVoice
+	}
 	if err := e.Services.Videos.Settings.CheckLook(ctx, s.m, in.Look); err != nil {
 		return result{}, err
 	}
@@ -129,6 +132,13 @@ func (e *Engine) askVideo(ctx context.Context, s *session, args json.RawMessage)
 
 	return result{text: text, step: Step{Tool: toolMakeVideo, Summary: "Started a video, " + of}}, nil
 }
+
+/*
+errNoVoice answers for a workspace no key gives a voice.
+*/
+var errNoVoice = fmt.Errorf("%w: there is no voice to speak the narration, so no video can be made. Write the article "+
+	"without one, and tell the teammate that a Fish Audio or OpenRouter key under Settings, AI providers turns "+
+	"videos on", errBadArguments)
 
 /*
 errNothingToFilm answers for a workspace that connected no product.

@@ -7,7 +7,8 @@
 | window, output bound, and which roles each suits. Managed models live
 | in one curated list because the built-in provider fronts several
 | upstreams at once. A model with a Host is served only by that host,
-| whatever its family; the others go to their family's upstream. A ChatGPT plan reaches the same GPT models with a
+| whatever its family, or by OpenRouter when the install has no key for the
+| host; the others go to their family's upstream. A ChatGPT plan reaches the same GPT models with a
 | smaller window than the API, so it has its own rows.
 |
 */
@@ -44,7 +45,7 @@ spanning every family so a workspace needs no key at all.
 */
 func Managed() []Entry {
 	var out []Entry
-	for _, e := range slices.Concat(Anthropic(), OpenAI(), SubQ(), Inkling(), Engy()) {
+	for _, e := range slices.Concat(Anthropic(), OpenAI(), Google(), Meta(), SubQ(), Inkling(), Engy()) {
 		if !e.OwnKeyOnly {
 			out = append(out, e)
 		}
@@ -116,6 +117,42 @@ func OpenAI() []Entry {
 		gpt("gpt-6-luna", "GPT-6 Luna", 1_050_000),
 		ownKeyOnly(gpt("gpt-6.1-terra", "GPT-6.1 Terra", 1_050_000)),
 	}
+}
+
+/*
+hosted builds a row for a model only its maker's API serves. It reads the
+OpenAI prompts.
+*/
+func hosted(host enums.AIProvider, id, name string, maxOutput int) Entry {
+	return Entry{
+		ID: id, DisplayName: name, Family: enums.AIModelFamilyOpenAI, Host: host,
+		ContextTokens: 1_048_576, MaxOutputTokens: maxOutput, Suggested: answerRole(),
+	}
+}
+
+/*
+Google lists the Gemini models dimmi supports.
+*/
+func Google() []Entry {
+	return []Entry{hosted(enums.AIProviderGoogle, "gemini-3.8-flash", "Gemini 3.8 Flash", 65_536)}
+}
+
+/*
+Meta lists the Muse models dimmi supports.
+*/
+func Meta() []Entry {
+	return []Entry{
+		hosted(enums.AIProviderMeta, "muse-ember-1.1", "Muse Ember 1.1", 128_000),
+		hosted(enums.AIProviderMeta, "muse-spark-1.3", "Muse Spark 1.3", 128_000),
+	}
+}
+
+/*
+OpenRouter lists the models dimmi supports that OpenRouter serves: every
+company's but SubQ's, whose supported version it does not have.
+*/
+func OpenRouter() []Entry {
+	return slices.Concat(OpenAI(), Anthropic(), Google(), Meta(), Inkling(), Engy())
 }
 
 /*
@@ -204,6 +241,14 @@ func Supported(provider enums.AIProvider) ([]Entry, bool) {
 		return SubQ(), true
 	case enums.AIProviderThinkingMachines:
 		return Inkling(), true
+	case enums.AIProviderOpenRouter:
+		return OpenRouter(), true
+	case enums.AIProviderGoogle:
+		return Google(), true
+	case enums.AIProviderMeta:
+		return Meta(), true
+	case enums.AIProviderFishAudio:
+		return nil, true
 	case enums.AIProviderChatGPT:
 		return ChatGPT(), true
 	case enums.AIProviderDimmi:

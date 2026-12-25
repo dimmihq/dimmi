@@ -72,7 +72,7 @@ func (w *WhatsApp) ingest(
 		return false, nil
 	}
 
-	body, files, err := w.content(ctx, conn, m)
+	body, files, err := w.content(ctx, conn, m, "The customer")
 	if err != nil {
 		return false, err
 	}
@@ -158,11 +158,12 @@ func senderOf(who writer) contracts.InboundSender {
 }
 
 /*
-content reads the message's text and file.
+content reads the message's text and file, naming who sent what
+WhatsApp does not pass on.
 */
-func (w *WhatsApp) content(ctx context.Context, conn models.ChannelConnection, m wadriver.Message) (
-	string, []contracts.InboundAttachment, error,
-) {
+func (w *WhatsApp) content(
+	ctx context.Context, conn models.ChannelConnection, m wadriver.Message, who string,
+) (string, []contracts.InboundAttachment, error) {
 	if media := m.Media(); media != nil {
 		file, err := w.attachment(ctx, conn, m, media)
 		if errors.Is(err, errMediaTooLarge) {
@@ -176,13 +177,14 @@ func (w *WhatsApp) content(ctx context.Context, conn models.ChannelConnection, m
 		return wadriver.ToMarkdown(media.Caption), []contracts.InboundAttachment{file}, nil
 	}
 
-	return textOf(m), nil, nil
+	return textOf(m, who), nil, nil
 }
 
 /*
-textOf reads a message that carries no file as Markdown.
+textOf reads a message that carries no file as Markdown, naming who
+sent what WhatsApp does not pass on.
 */
-func textOf(m wadriver.Message) string {
+func textOf(m wadriver.Message, who string) string {
 	switch {
 	case m.Text != nil:
 		return wadriver.ToMarkdown(m.Text.Body)
@@ -197,10 +199,10 @@ func textOf(m wadriver.Message) string {
 	case len(m.Contacts) > 0:
 		return cardsText(m.Contacts)
 	case m.Unsupported != nil && m.Unsupported.Type != "":
-		return "_The customer sent a WhatsApp " + strings.ReplaceAll(m.Unsupported.Type, "_", " ") +
+		return "_" + who + " sent a WhatsApp " + strings.ReplaceAll(m.Unsupported.Type, "_", " ") +
 			" that WhatsApp does not pass on to dimmi._"
 	default:
-		return "_The customer sent a WhatsApp message that WhatsApp does not pass on to dimmi._"
+		return "_" + who + " sent a WhatsApp message that WhatsApp does not pass on to dimmi._"
 	}
 }
 

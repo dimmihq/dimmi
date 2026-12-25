@@ -7,7 +7,15 @@
  * a mark with a brand colour of its own keeps it, on the same neutral
  * tile.
  */
-import { RiAnthropicFill, RiClaudeFill, RiOpenaiFill, RiPlug2Line, RiSparkling2Line } from "@remixicon/react";
+import {
+  RiAnthropicFill,
+  RiClaudeFill,
+  RiGeminiFill,
+  RiMetaFill,
+  RiOpenaiFill,
+  RiPlug2Line,
+  RiSparkling2Line,
+} from "@remixicon/react";
 import type { ComponentType, CSSProperties } from "react";
 
 import { DimmiIconSmall } from "@/features/brand/logo";
@@ -57,6 +65,17 @@ function SubQMark({ className }: { className?: string }) {
   );
 }
 
+/*
+ * OpenRouterMark is the OpenRouter mark.
+ */
+function OpenRouterMark({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden className={className}>
+      <path d="M16.778 1.844v1.919q-.569-.026-1.138-.032-.708-.008-1.415.037c-1.93.126-4.023.728-6.149 2.237-2.911 2.066-2.731 1.95-4.14 2.75-.396.223-1.342.574-2.185.798-.841.225-1.753.333-1.751.333v4.229s.768.108 1.61.333c.842.224 1.789.575 2.185.799 1.41.798 1.228.683 4.14 2.75 2.126 1.509 4.22 2.11 6.148 2.236.88.058 1.716.041 2.555.005v1.918l7.222-4.168-7.222-4.17v2.176c-.86.038-1.611.065-2.278.021-1.364-.09-2.417-.357-3.979-1.465-2.244-1.593-2.866-2.027-3.68-2.508.889-.518 1.449-.906 3.822-2.59 1.56-1.109 2.614-1.377 3.978-1.466.667-.044 1.418-.017 2.278.02v2.176L24 6.014Z" />
+    </svg>
+  );
+}
+
 function DimmiMark({ className }: { className?: string }) {
   return <DimmiIconSmall title="" aria-hidden className={className} />;
 }
@@ -94,6 +113,9 @@ interface Look {
 const providers: Record<string, Look> = {
   anthropic: { mark: RiAnthropicFill },
   openai: { mark: RiOpenaiFill },
+  openrouter: { mark: OpenRouterMark },
+  google: { mark: RiGeminiFill, color: "#4285F4" },
+  meta: { mark: RiMetaFill, color: "#0668E1" },
   chatgpt: { mark: RiOpenaiFill, color: "#10A37F" },
   openai_compatible: { mark: RiPlug2Line },
   dimmi: { mark: DimmiMark },
@@ -116,6 +138,12 @@ function modelLook(model: string): Look {
   }
   if (id.startsWith("subq")) {
     return { mark: SubQMark, color: "multi" };
+  }
+  if (id.startsWith("gemini")) {
+    return { mark: RiGeminiFill, color: "#4285F4" };
+  }
+  if (id.startsWith("muse")) {
+    return { mark: RiMetaFill, color: "#0668E1" };
   }
   if (id.startsWith("inkling")) {
     return { mark: null, letter: "T" };
@@ -167,7 +195,8 @@ function Logo({ look, size, tile }: { look: Look; size: LogoSize; tile: boolean 
 }
 
 /*
- * ProviderLogo is a provider's mark: Anthropic, OpenAI, a ChatGPT plan,
+ * ProviderLogo is a provider's mark: Anthropic, OpenAI, OpenRouter,
+ * Google, Meta, a ChatGPT plan,
  * an OpenAI-compatible server, dimmi's own models, SubQ, or a monogram for a
  * provider without a mark of its own, such as Engy.
  */
@@ -188,7 +217,7 @@ export function ProviderLogo({
 /*
  * ModelLogo is a model's maker's mark, read from its id: Claude for
  * claude-*, OpenAI for gpt-*, Z.ai for glm-*, DeepSeek for deepseek-*,
- * Subquadratic's mark for subq-*, and a Thinking Machines monogram for
+ * Subquadratic's mark for subq-*, Google for gemini-*, Meta for muse-*, and a Thinking Machines monogram for
  * inkling-*.
  */
 export function ModelLogo({ model, size = "sm", tile = false }: { model: string; size?: LogoSize; tile?: boolean }) {

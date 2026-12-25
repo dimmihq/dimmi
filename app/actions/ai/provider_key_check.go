@@ -44,6 +44,9 @@ type TestProviderKey struct {
 	DB    *database.DB
 	Clock clock.Clock
 	LLM   *managers.LLMManager
+
+	// Search starts searching by meaning with the first key that can.
+	Search SearchIndex
 }
 
 /*
@@ -63,7 +66,7 @@ func (a *TestProviderKey) Handle(ctx context.Context, in TestKeyInput) (*models.
 			return err
 		}
 
-		key, err = keyValidator{llm: a.LLM, clock: a.Clock}.recordValidation(ctx, tx, key)
+		key, err = keyValidator{llm: a.LLM, clock: a.Clock, search: a.Search}.recordValidation(ctx, tx, key)
 		return err
 	})
 	if err != nil {

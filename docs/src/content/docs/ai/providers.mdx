@@ -1,28 +1,50 @@
 ---
 title: "Choose an AI provider and spending cap"
-description: "Connect your own AI provider keys or use dimmi's built-in provider, and how the monthly spending cap works."
+description: "Connect one OpenRouter key or separate provider keys, see what each key turns on, and set the monthly spending cap."
 ---
 
 Admins add provider connections in **Settings → AI providers**. Once connected, pick a model for each agent in [Agent Studio](/ai/set-up-the-agent/), under **Build → Model → Answers with**. An agent left on **Workspace default** answers with the workspace's model.
 
 [Operator](/operator/work-with-operator/) uses the same provider connections as your agents.
 
+## One key or several
+
+You can bring your own models in two ways:
+
+- **One OpenRouter key** turns on every AI feature in dimmi. You get one bill and one key to replace.
+- **Separate provider keys** turn on only what each company sells. A Meta key gives your agents Muse models but not smart search, because Meta sells no search model.
+
+**Settings → AI providers** lists each AI feature under **What your keys turn on**. It shows whether the feature is on, which key runs it, and which key to add when it's off.
+
+You can mix both. For smart search, dimmi tries the company that makes the model first and OpenRouter last. For answers, you pick the connection and the model yourself.
+
 ## Supported providers
 
 You can add up to 20 connections per workspace.
 
-| Provider | What you enter |
-| --- | --- |
-| **dimmi** | Nothing. It works out of the box on dimmi cloud. On a self-hosted server, it appears after you add [AI provider keys](/self-hosting/ai-providers/). |
-| **Anthropic** | Your Anthropic API key. |
-| **OpenAI** | Your OpenAI API key. |
-| **Baseten** | Your Baseten API key. |
-| **SubQ** | Your SubQ API key. Offers Savant 1.4, which always reasons and reads up to 4M tokens. |
-| **Thinking Machines** | Your Tinker API key. Offers Inkling 2 Small and Inkling 2 Mini, which reason and read up to 1M tokens. |
-| **OpenAI-compatible** | The base URL of any server with OpenAI-style `/v1` endpoints, such as Ollama, vLLM, or LiteLLM. The API key is optional. |
-| **ChatGPT subscription** | Sign in with your ChatGPT plan. Shown only where the server allows it. |
+| Provider | What you enter | Turns on |
+| --- | --- | --- |
+| **dimmi** | Nothing. It works out of the box on dimmi cloud. On a self-hosted server, it appears after you add [AI provider keys](/self-hosting/ai-providers/). | Answers, smart search |
+| **Anthropic** | Your Anthropic API key. | Answers |
+| **OpenAI** | Your OpenAI API key. | Answers, smart search |
+| **OpenRouter** | Your OpenRouter API key. Offers the Claude, GPT, Gemini, Muse, GLM, DeepSeek, and Inkling models dimmi supports. | Answers, smart search |
+| **Google Gemini** | Your Gemini API key. | Answers, smart search |
+| **Meta Muse** | Your Meta API key. | Answers |
+| **Baseten** | Your Baseten API key. | Answers |
+| **SubQ** | Your SubQ API key. Offers Savant 1.4, which always reasons and reads up to 4M tokens. | Answers |
+| **Thinking Machines** | Your Tinker API key. Offers Inkling 2 Small and Inkling 2 Mini, which reason and read up to 1M tokens. | Answers |
+| **OpenAI-compatible** | The base URL of any server with OpenAI-style `/v1` endpoints, such as Ollama, vLLM, or LiteLLM. The API key is optional. | Answers, and smart search once you name its search model with `PATCH /api/v1/knowledge/settings` |
+| **ChatGPT subscription** | Sign in with your ChatGPT plan. Shown only where the server allows it. | Answers |
+
+dimmi checks each key as you save it and refuses one the provider turns down. The check doesn't look at your balance, so make sure billing is set up with the provider too.
 
 When you bring your own API key, your AI provider bills you at its normal rates. If your connection ever stops working, the agent [hands over](/ai/handover/) active conversations and stays quiet on new ones until you fix it.
+
+## Smart search
+
+Smart search finds articles by meaning, so "get my money back" finds your refund policy. Without it, your agents find articles by matching words.
+
+If your workspace has no smart search yet, adding a key that supports it starts building the search index in the background. If you remove that key, dimmi moves to another key that can do the job, or goes back to matching words.
 
 ## Set the monthly cap
 

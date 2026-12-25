@@ -85,7 +85,7 @@ RemakeVideo queues a new recording of a video's steps, with the product
 and the settings as they are now.
 */
 func (e *Engine) RemakeVideo(ctx context.Context, m authz.Membership, id ids.UUID) (models.ArticleVideo, error) {
-	if !e.CanFilm() {
+	if !e.CanFilm(ctx, m.Workspace.ID) {
 		return models.ArticleVideo{}, ErrNoVideos
 	}
 	v := e.Services.Videos
@@ -96,7 +96,7 @@ func (e *Engine) RemakeVideo(ctx context.Context, m authz.Membership, id ids.UUI
 ErrNoVideos refuses a video on an install that cannot make any.
 */
 var ErrNoVideos = fault.New(fault.Conflict, "videos_not_configured",
-	"This install can't make videos. Set up a recorder and a voice under ai.videos in its configuration.")
+	"Videos need a recorder on this install, and a Fish Audio or OpenRouter key under Settings, AI providers.")
 
 /*
 openMaking opens the run a video is made in, as the workspace's owner.
@@ -326,7 +326,8 @@ func (e *Engine) speak(ctx context.Context, s *session, plan film.Plan, as video
 	for _, scene := range plan.Scenes {
 		started := e.Clock.Now()
 		said, err := v.Voice.Speak(ctx, voice.Speech{
-			Text: scene.Narration, Voice: as.Voice, Language: as.Language, Pronunciations: as.Pronunciations,
+			WorkspaceID: s.m.Workspace.ID,
+			Text:        scene.Narration, Voice: as.Voice, Language: as.Language, Pronunciations: as.Pronunciations,
 		})
 		e.record(ctx, s, step{
 			kind: enums.AIRunStepKindToolCall, name: "voice", started: started, provider: voice.Provider,

@@ -82,7 +82,7 @@ narrator speaks every line for a cent.
 */
 type narrator struct{ said []voice.Speech }
 
-func (n *narrator) Configured() bool { return true }
+func (n *narrator) Configured(context.Context, ids.UUID) bool { return true }
 
 func (n *narrator) Speak(_ context.Context, in voice.Speech) (voice.Spoken, error) {
 	n.said = append(n.said, in)

@@ -90,6 +90,8 @@ type ProviderDescriptor struct {
 	KeyRequired bool             `json:"key_required"`
 	DocsURL     string           `json:"docs_url"`
 	Available   bool             `json:"available"`
+	// Features are what a key of this provider turns on here.
+	Features []enums.AIFeature `json:"features"`
 }
 
 /*

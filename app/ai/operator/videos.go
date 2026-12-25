@@ -23,6 +23,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/dimmihq/dimmi/framework/ids"
+
 	"github.com/dimmihq/dimmi/app/actions/products"
 	"github.com/dimmihq/dimmi/app/actions/videos"
 	"github.com/dimmihq/dimmi/app/contracts"
@@ -98,9 +100,9 @@ Speaker speaks narration, as voice.Client does.
 */
 type Speaker interface {
 	/*
-		Configured reports whether there is a voice to ask.
+		Configured reports whether a workspace has a voice to ask.
 	*/
-	Configured() bool
+	Configured(ctx context.Context, workspaceID ids.UUID) bool
 
 	/*
 		Speak speaks one line.
@@ -109,12 +111,22 @@ type Speaker interface {
 }
 
 /*
-CanFilm reports whether this install can make videos.
+hasRecorder reports whether this install can record. The tools need no
+more: a workspace without a voice is told which key turns one on.
 */
-func (e *Engine) CanFilm() bool {
+func (e *Engine) hasRecorder() bool {
 	v := e.Services.Videos
 
-	return v != nil && v.Recorder != nil && v.Recorder.Configured() && v.Voice != nil && v.Voice.Configured()
+	return v != nil && v.Recorder != nil && v.Recorder.Configured()
+}
+
+/*
+CanFilm reports whether videos can be made for a workspace.
+*/
+func (e *Engine) CanFilm(ctx context.Context, workspaceID ids.UUID) bool {
+	v := e.Services.Videos
+
+	return e.hasRecorder() && v.Voice != nil && v.Voice.Configured(ctx, workspaceID)
 }
 
 /*
@@ -142,7 +154,7 @@ type reel struct {
 videoTools are the tools that have videos made of a customer's product.
 */
 func (e *Engine) videoTools() []tool {
-	if !e.CanFilm() {
+	if !e.hasRecorder() {
 		return nil
 	}
 

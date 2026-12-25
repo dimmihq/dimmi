@@ -30,6 +30,44 @@ func (q *Queries) ClearEmbeddingFailures(ctx context.Context, arg ClearEmbedding
 	return err
 }
 
+const clearEmbeddingModel = `-- name: ClearEmbeddingModel :exec
+UPDATE knowledge_settings
+SET active_model_key = NULL, embedding_key_id = NULL, pending_model_key = NULL, pending_key_id = NULL,
+    embeddings_status = 'none', embeddings_error = NULL, updated_at = $1
+WHERE workspace_id = $2
+`
+
+type ClearEmbeddingModelParams struct {
+	Now         time.Time `json:"now"`
+	WorkspaceID ids.UUID  `json:"workspace_id"`
+}
+
+// ClearEmbeddingModel leaves the workspace searching by keywords alone.
+func (q *Queries) ClearEmbeddingModel(ctx context.Context, arg ClearEmbeddingModelParams) error {
+	_, err := q.db.Exec(ctx, clearEmbeddingModel, arg.Now, arg.WorkspaceID)
+	return err
+}
+
+const clearPendingEmbeddingModel = `-- name: ClearPendingEmbeddingModel :exec
+UPDATE knowledge_settings
+SET pending_model_key = NULL, pending_key_id = NULL,
+    embeddings_status = CASE WHEN active_model_key IS NULL THEN 'none' ELSE embeddings_status END,
+    embeddings_error = NULL, updated_at = $1
+WHERE workspace_id = $2
+`
+
+type ClearPendingEmbeddingModelParams struct {
+	Now         time.Time `json:"now"`
+	WorkspaceID ids.UUID  `json:"workspace_id"`
+}
+
+// ClearPendingEmbeddingModel stops building a model; the active one, if
+// any, keeps serving searches.
+func (q *Queries) ClearPendingEmbeddingModel(ctx context.Context, arg ClearPendingEmbeddingModelParams) error {
+	_, err := q.db.Exec(ctx, clearPendingEmbeddingModel, arg.Now, arg.WorkspaceID)
+	return err
+}
+
 const countEmbeddingCoverage = `-- name: CountEmbeddingCoverage :one
 SELECT count(*)::int AS total,
     count(*) FILTER (WHERE EXISTS (

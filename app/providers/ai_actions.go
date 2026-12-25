@@ -27,14 +27,18 @@ aiActions builds the agents' actions. When the answerer is the
 pipeline, the workspace actions an agent may call come with it.
 */
 func aiActions(a *app.App, answerer any) *app.AIActions {
+	var search ai.SearchIndex
+	if a.Vectors != nil {
+		search = a.Vectors
+	}
 	out := &app.AIActions{
-		Agents: &ai.Agents{DB: a.DB, Clock: a.Clock, Config: a.Config.AI},
+		Agents: &ai.Agents{DB: a.DB, Clock: a.Clock, Config: a.Config.AI, AIKeys: a.AIKeys},
 
 		ListProviderKeys:  &ai.ListProviderKeys{DB: a.DB},
-		CreateProviderKey: &ai.CreateProviderKey{DB: a.DB, Clock: a.Clock, Keys: a.Keys, LLM: a.LLM},
-		UpdateProviderKey: &ai.UpdateProviderKey{DB: a.DB, Clock: a.Clock, Keys: a.Keys, LLM: a.LLM},
-		DeleteProviderKey: &ai.DeleteProviderKey{DB: a.DB, Clock: a.Clock, Knowledge: a.Knowledge},
-		TestProviderKey:   &ai.TestProviderKey{DB: a.DB, Clock: a.Clock, LLM: a.LLM},
+		CreateProviderKey: &ai.CreateProviderKey{DB: a.DB, Clock: a.Clock, Keys: a.Keys, LLM: a.LLM, Search: search},
+		UpdateProviderKey: &ai.UpdateProviderKey{DB: a.DB, Clock: a.Clock, Keys: a.Keys, LLM: a.LLM, Search: search},
+		DeleteProviderKey: &ai.DeleteProviderKey{DB: a.DB, Clock: a.Clock, Search: search},
+		TestProviderKey:   &ai.TestProviderKey{DB: a.DB, Clock: a.Clock, LLM: a.LLM, Search: search},
 
 		StartChatGPTConnect: &ai.StartChatGPTConnect{
 			Config: a.Config.AI, Cache: a.Cache, Clock: a.Clock, HTTP: a.HTTP,

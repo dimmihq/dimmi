@@ -64,6 +64,7 @@ func TestManagedModels(t *testing.T) {
 
 		cfg := config.AIConfig{Managed: config.AIManagedConfig{
 			Anthropic: held, OpenAI: held, OpenWeight: hosts, SubQ: held, ThinkingMachines: held,
+			Google: held, Meta: held,
 		}}
 
 		assert.Len(t, managedModels(cfg), len(aimodels.Managed()))
