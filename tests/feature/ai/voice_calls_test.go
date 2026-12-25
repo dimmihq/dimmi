@@ -151,6 +151,8 @@ func TestCallsStartOnlyWhereOffered(t *testing.T) {
 
 	d.setCalls(testkit.JSON{"calls_voice": "loud"}).AssertStatus(422)
 	d.setCalls(testkit.JSON{"calls_enabled": false}).AssertOK()
+	d.d.Owner.PostJSON("/api/v1/widget-settings/"+d.widget+"/preview", testkit.JSON{"calls_enabled": true}).
+		AssertOK().AssertJSONPath("data.features.calls", true)
 	d.visitor.PostJSON("/widget/v1/calls", testkit.JSON{}).AssertStatus(503)
 	d.setCalls(testkit.JSON{"calls_enabled": true}).AssertOK()
 

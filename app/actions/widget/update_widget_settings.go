@@ -183,10 +183,6 @@ func (a *UpdateWidgetSettings) apply(
 		return before, err
 	}
 
-	if err := applyCalls(&params, in.Change); err != nil {
-		return before, err
-	}
-
 	params.Now, params.WorkspaceID, params.ID = now, ws, before.ID
 
 	changes := changedFields(before, params)
@@ -274,6 +270,10 @@ func changedParams(w models.WidgetSetting, c SettingsChange) (models.SaveWidgetS
 	applySwitches(&p, c)
 
 	if err := applyChecked(&p, c); err != nil {
+		return p, err
+	}
+
+	if err := applyCalls(&p, c); err != nil {
 		return p, err
 	}
 
