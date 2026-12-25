@@ -142,6 +142,17 @@ func (e *Engine) execCall(ctx context.Context, s *session, p *pending) {
 }
 
 /*
+keepFigures keeps the figures a reading tool returned. What subagents
+report is left out: they kept what they read themselves, and a report
+may repeat a guess.
+*/
+func (e *Engine) keepFigures(s *session, p *pending, text string) {
+	if len(p.tool.writes) == 0 && p.tool.spec.Name != toolSubagents {
+		s.evidence.saw(text)
+	}
+}
+
+/*
 finishCall counts and records a finished call, streams its step and
 returns what the model reads, saying what went wrong when it failed.
 */
@@ -154,7 +165,10 @@ func (e *Engine) finishCall(ctx context.Context, s *session, p *pending) contrac
 	out.step.OK = err == nil
 	if err != nil {
 		out.text, out.step.Summary = refusal(err), out.step.Summary+": "+refusal(err)
-	} else if s.layer != nil {
+	} else {
+		e.keepFigures(s, p, out.text)
+	}
+	if err == nil && s.layer != nil {
 		out.text = s.layer.set.Compact(out.text)
 	}
 	if !out.quiet || err != nil {
