@@ -34,7 +34,7 @@ Turn on **Run when code merges** under **What it reads**, once you have picked *
 - **10 minutes of waiting:** merges close together share one run.
 - **Default branch only:** a merge into any other branch starts nothing.
 - **Quick look first:** Operator checks the titles and file names of the new pull requests. When they hold only tests, tooling or other work customers never see, the run ends there with **Nothing to change**.
-- **Large pull requests:** Operator reads every changed file, however many there are. Tests, lockfiles and images are left out. When it can't read a file, its message names it.
+- **Large pull requests:** Operator reads every changed file, however many there are. It then holds each article that may be affected against everything that changed, up to 40 articles. Tests, lockfiles and images are left out. When it can't read a file, its message names it.
 - **Repositories out of reach:** when Operator can read none of the repositories, the run is marked **Failed**. The next run covers the same pull requests.
 - **Schedule as a safety net:** the routine still runs at its usual time, and reads any merge it missed.
 

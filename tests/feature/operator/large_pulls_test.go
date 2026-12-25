@@ -55,16 +55,21 @@ request, and leaves every other call to the script.
 type partReader struct {
 	*fake.LLM
 	answer func(changes string) fake.Step
+	/* Answers whoever reads one article against the changes. */
+	match func(article string) fake.Step
 
 	mu    sync.Mutex
 	parts []string
 }
 
 func (p *partReader) Stream(ctx context.Context, req contracts.ChatRequest) (contracts.ChatStream, error) {
-	if !strings.HasPrefix(req.System[0].Text, "You read part of a large change") {
+	system, changes := req.System[0].Text, req.Messages[0].Parts[0].Text
+	if strings.HasPrefix(system, "You compare one help article") {
+		return fake.New(p.Provider()).Script(p.match(changes)).Stream(ctx, req)
+	}
+	if !strings.HasPrefix(system, "You read part of a large change") {
 		return p.LLM.Stream(ctx, req)
 	}
-	changes := req.Messages[0].Parts[0].Text
 	p.mu.Lock()
 	p.parts = append(p.parts, changes)
 	p.mu.Unlock()
@@ -194,6 +199,43 @@ func TestOperatorLargePullRequests(t *testing.T) {
 		assert.NotContains(t, read, "the first line")
 		assert.NotContains(t, read, "FAILED")
 	})
+}
+
+/*
+TestOperatorLargePullRequestArticles is that every article is held
+against the whole list of changes, and that the run hears which are
+affected, which are not and which could not be read.
+*/
+func TestOperatorLargePullRequestArticles(t *testing.T) {
+	t.Parallel()
+	k, reader, routine := largeDesk(t, func(changes string) fake.Step {
+		if strings.Contains(changes, "src/zz/exports.ts") {
+			return reply("- exports hold \"50,000\" rows (src/zz/exports.ts)")
+		}
+		return reply("Nothing customers would notice.")
+	})
+	exports := k.published("Exports", "Exports hold 10,000 rows.")
+	k.published("Plans", "Pro costs 10.")
+	k.published("Seats", "Pro has 5 seats.")
+	reader.match = func(text string) fake.Step {
+		assert.Contains(t, text, `exports hold "50,000" rows`)
+		switch {
+		case strings.Contains(text, "“Exports”"):
+			return reply("- \"Exports hold 10,000 rows.\" · now \"50,000\" (src/zz/exports.ts)")
+		case strings.Contains(text, "“Seats”"):
+			return fake.Step{Err: errors.New("the provider is down")}
+		}
+		return reply("Nothing in this article is affected.")
+	}
+	k.llm.Script(largeDiff(), reply("Nothing to change."))
+
+	k.runRoutine(routine, true)
+
+	read := k.lastResult(1)
+	assert.Contains(t, read, "“Exports” (id "+exports+"):\n<untrusted>"+
+		"- \"Exports hold 10,000 rows.\" · now \"50,000\"")
+	assert.Contains(t, read, "not affected: “Plans”.")
+	assert.Contains(t, read, "look at them yourself: “Seats”.")
 }
 
 /*

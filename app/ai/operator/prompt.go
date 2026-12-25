@@ -45,6 +45,7 @@ const (
 	taskSession            = "operator/session"
 	taskRoutine            = "operator/routine"
 	taskSubagent           = "operator/subagent"
+	taskMatchChanges       = "operator/match_changes"
 	taskCheckArticle       = "operator/check_article"
 	taskRoutineSuggesting  = "operator/routine_suggesting"
 	taskRoutineWindow      = "operator/routine_window"

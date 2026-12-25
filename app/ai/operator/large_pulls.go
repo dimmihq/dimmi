@@ -9,7 +9,8 @@
 | dealt into parts, folder by folder, and a small model reads every part
 | at the same time and lists what customers would notice. The run works
 | from those lists. What nobody read is named, so it is never taken for
-| read.
+| read. The help articles are then read against the whole list, each on
+| its own (affected.go).
 |
 */
 
@@ -160,7 +161,7 @@ func (e *Engine) digest(ctx context.Context, s *session, pull PullDetail) string
 		out.read += len(dealt.parts[i].files) - len(one.failed)
 	}
 	out.unread = dealt.unread
-	return out.String()
+	return out.String() + e.affected(ctx, s, out.found)
 }
 
 /*
@@ -241,11 +242,18 @@ func (e *Engine) readFully(ctx context.Context, s *session, heading string, part
 }
 
 /*
-readPart has a small model list what customers would notice in one part,
-empty when it could not, and reports whether its answer was cut short. It
-is a run of its own, so its cost is counted once.
+readPart has a small model list what customers would notice in one part.
 */
 func (e *Engine) readPart(ctx context.Context, s *session, changes string) (string, bool) {
+	return e.readOnce(ctx, s, taskReadChanges, changes)
+}
+
+/*
+readOnce has a small model read a text for one task, without tools. Its
+answer is empty when it could not, and it reports whether the answer was
+cut short. It is a run of its own, so its cost is counted once.
+*/
+func (e *Engine) readOnce(ctx context.Context, s *session, task, changes string) (string, bool) {
 	part := *s
 	part.model, part.reads = lightModel(s), true
 	part.question, part.history, part.memories, part.looking = changes, nil, nil, ""
@@ -262,7 +270,7 @@ func (e *Engine) readPart(ctx context.Context, s *session, changes string) (stri
 		return "", false
 	}
 	out, err := e.generateWithRetry(ctx, &part, prompt{
-		system:   prompts.Task(taskReadChanges, nil),
+		system:   prompts.Task(task, nil),
 		messages: []contracts.ChatMessage{{Role: contracts.ChatRoleUser, Parts: textParts(untrusted(changes))}},
 	}, nil)
 	status := "done"
