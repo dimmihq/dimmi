@@ -49,6 +49,7 @@ const (
 	taskRoutineWindow      = "operator/routine_window"
 	taskRoutineFirstRun    = "operator/routine_first_run"
 	taskRoutineLastRun     = "operator/routine_last_run"
+	taskRoutineRepos       = "operator/routine_repositories"
 	taskSkills             = "operator/skills"
 	taskChatSkills         = "operator/chat_skills"
 	taskThreadConversation = "operator/thread_conversation"
