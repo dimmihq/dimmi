@@ -34,26 +34,62 @@ func routeOf(steps []products.Step) string {
 }
 
 /*
-lookOver asks the helper of a tour, once, whether its route shows what
-the video is about. It returns nil for a task and when it was asked.
+maxLooks is how often a tour's route is sent back before it is filmed as
+it is.
 */
-func (r *rehearsal) lookOver(steps []products.Step) error {
-	if r.row.Kind == videos.KindGuide || r.looked {
+const maxLooks = 3
+
+/*
+shownAt is one thing a tour must show, and the step that brings it onto
+the screen: 0 for the page it starts on, below 0 when none does.
+*/
+type shownAt struct {
+	What string `json:"what"`
+	Step int    `json:"step"`
+}
+
+/*
+lookOver sends the route of a tour back while something the video must
+show is not in it, or it goes somewhere twice. It returns nil for a task.
+*/
+func (r *rehearsal) lookOver(steps []products.Step, shows []shownAt) error {
+	if r.row.Kind == videos.KindGuide || r.looks == maxLooks {
 		return nil
 	}
 
-	r.looked = true
-
-	again := ""
-	if twice := clickedTwice(steps); twice != "" {
-		again = " You clicked " + twice + " more than once: go there once, and see all of it while you are there."
+	wrong := lacking(steps, shows)
+	if len(wrong) == 0 {
+		return nil
 	}
 
-	return fmt.Errorf("%w: look over the route before it is filmed.\n%sThe video must show: %s\n"+
-		"Go through what it must show, one thing after the other. Each must be on the screen after one of these "+
-		"steps, and what is behind a button must have been opened.%s When something is missing, out of order or "+
-		"there twice, call open_page and take the whole route again, better. When it is all there, call end_video "+
-		"again", errBadArguments, routeOf(steps), r.row.Request, again)
+	r.looks++
+
+	return fmt.Errorf("%w: this route is not filmed yet: %s.\n0. the page you opened last\n%sThe video must show: %s\n"+
+		"Call open_page and take the whole route again, better. When only the list in shows was missing or wrong, "+
+		"call end_video again with it", errBadArguments, strings.Join(wrong, "; "), routeOf(steps), r.row.Request)
+}
+
+/*
+lacking is what a tour's route falls short of.
+*/
+func lacking(steps []products.Step, shows []shownAt) []string {
+	var wrong []string
+
+	if len(shows) == 0 {
+		wrong = append(wrong, "list in shows each thing the video must show, with the step that brings it up")
+	}
+
+	for _, s := range shows {
+		if s.Step < 0 {
+			wrong = append(wrong, fmt.Sprintf("no step shows %q", truncate(s.What, 80)))
+		}
+	}
+
+	if twice := clickedTwice(steps); twice != "" {
+		wrong = append(wrong, "it clicks "+twice+" more than once: go there once, and see all of it then")
+	}
+
+	return wrong
 }
 
 /*

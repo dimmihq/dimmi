@@ -111,7 +111,7 @@ func (e *Engine) openMaking(ctx context.Context, row models.ArticleVideo) (*sess
 	if err != nil {
 		return nil, err
 	}
-	if s, err = e.visitor(ctx, s.m); err != nil {
+	if s, err = e.unasked(ctx, s.m); err != nil {
 		return nil, err
 	}
 	s.model, s.making, s.question = lightModel(s), true, "Making a video: "+row.Title
