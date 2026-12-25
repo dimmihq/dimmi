@@ -45,6 +45,7 @@ type SettingsInput struct {
 	Enabled         *bool
 	BriefOnOpen     *bool
 	TriageOnArrival *bool
+	DraftOnOpen     *bool
 	Instructions    *string
 	Policies        map[string]string
 	Model           *string
@@ -109,7 +110,7 @@ func (a *Settings) Update(ctx context.Context, in SettingsInput) (operator.Setti
 		policies, _ := json.Marshal(out.Policies)
 		_, err = q.SaveOperatorSettings(ctx, models.SaveOperatorSettingsParams{
 			WorkspaceID: in.Membership.Workspace.ID, Enabled: out.Enabled, BriefOnOpen: out.BriefOnOpen,
-			TriageOnArrival: out.TriageOnArrival, Instructions: out.Instructions, Policies: policies,
+			TriageOnArrival: out.TriageOnArrival, DraftOnOpen: out.DraftOnOpen, Instructions: out.Instructions, Policies: policies,
 			Model: optional(out.Model), Now: a.Clock.Now(),
 		})
 		if err != nil {
@@ -155,6 +156,9 @@ func merge(s operator.Settings, in SettingsInput) operator.Settings {
 	}
 	if in.TriageOnArrival != nil {
 		s.TriageOnArrival = *in.TriageOnArrival
+	}
+	if in.DraftOnOpen != nil {
+		s.DraftOnOpen = *in.DraftOnOpen
 	}
 	if in.Instructions != nil {
 		s.Instructions = *in.Instructions

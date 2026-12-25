@@ -141,7 +141,9 @@ func operatorSettingsDocs() map[string]Doc {
 				"policies": "Group to policy: groups are conversations, notes, contacts, articles, procedures " +
 					"and actions; policies are auto (apply at once), ask (wait for a teammate) or off. Articles, " +
 					"procedures and actions always ask.",
-				"brief_on_open":     "true has Operator brief a teammate when they open a conversation.",
+				"brief_on_open": "true has Operator brief a teammate when they open a conversation.",
+				"draft_on_open": "true has Operator draft a reply in the mobile app when a teammate opens a " +
+					"conversation that waits for one.",
 				"triage_on_arrival": "true has Operator triage new conversations as they arrive.",
 				"instructions":      "How the team wants Operator to work, up to 8000 characters.",
 				"model":             "A model the agent's provider key offers; empty uses the agent's own.",

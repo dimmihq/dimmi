@@ -30527,6 +30527,10 @@
             "description": "True when Operator writes a brief of a conversation when a teammate opens it.",
             "type": "boolean"
           },
+          "draft_on_open": {
+            "description": "True when Operator drafts a reply in the mobile app when a teammate opens a conversation that waits for one.",
+            "type": "boolean"
+          },
           "enabled": {
             "description": "True when Operator is turned on for the workspace.",
             "type": "boolean"
@@ -30563,6 +30567,7 @@
           "enabled",
           "brief_on_open",
           "triage_on_arrival",
+          "draft_on_open",
           "instructions",
           "policies",
           "auto_groups",
@@ -48263,6 +48268,10 @@
         "properties": {
           "brief_on_open": {
             "description": "true has Operator brief a teammate when they open a conversation.",
+            "type": "boolean"
+          },
+          "draft_on_open": {
+            "description": "true has Operator draft a reply in the mobile app when a teammate opens a conversation that waits for one.",
             "type": "boolean"
           },
           "enabled": {

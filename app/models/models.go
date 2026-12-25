@@ -2713,6 +2713,7 @@ type OperatorSetting struct {
 	ToolLayer       bool            `json:"tool_layer"`
 	CompactResults  bool            `json:"compact_results"`
 	Effort          string          `json:"effort"`
+	DraftOnOpen     bool            `json:"draft_on_open"`
 }
 
 type OperatorSlackChannel struct {

@@ -338,7 +338,7 @@ func (q *Queries) FindOperatorChangeset(ctx context.Context, arg FindOperatorCha
 }
 
 const findOperatorSettings = `-- name: FindOperatorSettings :one
-SELECT workspace_id, enabled, brief_on_open, triage_on_arrival, instructions, policies, model, created_at, updated_at, tool_layer, compact_results, effort FROM operator_settings WHERE workspace_id = $1
+SELECT workspace_id, enabled, brief_on_open, triage_on_arrival, instructions, policies, model, created_at, updated_at, tool_layer, compact_results, effort, draft_on_open FROM operator_settings WHERE workspace_id = $1
 `
 
 // FindOperatorSettings returns the workspace's Operator settings.
@@ -358,6 +358,7 @@ func (q *Queries) FindOperatorSettings(ctx context.Context, workspaceID ids.UUID
 		&i.ToolLayer,
 		&i.CompactResults,
 		&i.Effort,
+		&i.DraftOnOpen,
 	)
 	return i, err
 }
@@ -778,16 +779,17 @@ func (q *Queries) ReviseOperatorChangeset(ctx context.Context, arg ReviseOperato
 
 const saveOperatorSettings = `-- name: SaveOperatorSettings :one
 INSERT INTO operator_settings (
-    workspace_id, enabled, brief_on_open, triage_on_arrival, instructions, policies, model, created_at, updated_at
+    workspace_id, enabled, brief_on_open, triage_on_arrival, draft_on_open, instructions, policies, model, created_at,
+    updated_at
 ) VALUES (
     $1, $2, $3, $4, $5, $6, $7,
-    $8, $8
+    $8, $9, $9
 )
 ON CONFLICT (workspace_id) DO UPDATE SET
     enabled = EXCLUDED.enabled, brief_on_open = EXCLUDED.brief_on_open,
-    triage_on_arrival = EXCLUDED.triage_on_arrival, instructions = EXCLUDED.instructions,
+    triage_on_arrival = EXCLUDED.triage_on_arrival, draft_on_open = EXCLUDED.draft_on_open, instructions = EXCLUDED.instructions,
     policies = EXCLUDED.policies, model = EXCLUDED.model, updated_at = EXCLUDED.updated_at
-RETURNING workspace_id, enabled, brief_on_open, triage_on_arrival, instructions, policies, model, created_at, updated_at, tool_layer, compact_results, effort
+RETURNING workspace_id, enabled, brief_on_open, triage_on_arrival, instructions, policies, model, created_at, updated_at, tool_layer, compact_results, effort, draft_on_open
 `
 
 type SaveOperatorSettingsParams struct {
@@ -795,6 +797,7 @@ type SaveOperatorSettingsParams struct {
 	Enabled         bool            `json:"enabled"`
 	BriefOnOpen     bool            `json:"brief_on_open"`
 	TriageOnArrival bool            `json:"triage_on_arrival"`
+	DraftOnOpen     bool            `json:"draft_on_open"`
 	Instructions    string          `json:"instructions"`
 	Policies        json.RawMessage `json:"policies"`
 	Model           *string         `json:"model"`
@@ -808,6 +811,7 @@ func (q *Queries) SaveOperatorSettings(ctx context.Context, arg SaveOperatorSett
 		arg.Enabled,
 		arg.BriefOnOpen,
 		arg.TriageOnArrival,
+		arg.DraftOnOpen,
 		arg.Instructions,
 		arg.Policies,
 		arg.Model,
@@ -827,6 +831,7 @@ func (q *Queries) SaveOperatorSettings(ctx context.Context, arg SaveOperatorSett
 		&i.ToolLayer,
 		&i.CompactResults,
 		&i.Effort,
+		&i.DraftOnOpen,
 	)
 	return i, err
 }
