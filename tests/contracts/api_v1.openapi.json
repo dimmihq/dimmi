@@ -49366,15 +49366,19 @@
             "type": "string"
           },
           "caption_box": {
+            "description": "The color of the box behind captions for this kind, or none; empty follows the settings.",
             "type": "string"
           },
           "caption_color": {
+            "description": "The color of the words in captions for this kind; empty follows the settings.",
             "type": "string"
           },
           "caption_font": {
+            "description": "The font of captions for this kind; empty follows the settings.",
             "type": "string"
           },
           "caption_size": {
+            "description": "How large captions are for this kind; empty follows the settings.",
             "type": "string"
           },
           "captions": {
