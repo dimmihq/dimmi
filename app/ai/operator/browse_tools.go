@@ -182,6 +182,9 @@ func (e *Engine) clickElement(ctx context.Context, s *session, args json.RawMess
 	if err := b.refuseClick(ctx, ref); err != nil {
 		return result{}, err
 	}
+	if err := b.refuseList(ctx, ref, target); err != nil {
+		return result{}, err
+	}
 	step, err := b.stepOn(ctx, "click", ref, target)
 	if err != nil {
 		return result{}, err
@@ -237,6 +240,7 @@ func (e *Engine) pressKey(ctx context.Context, s *session, args json.RawMessage)
 		return result{}, err
 	}
 	b.trail = append(b.trail, products.Step{Do: "press", Key: in.Key})
+	b.changed = b.changed || in.Key == "Enter"
 	return e.arrived(ctx, s, "Pressed "+in.Key)
 }
 

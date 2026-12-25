@@ -370,6 +370,8 @@ func stepInWords(st products.Step) string {
 		return "scroll " + st.Key
 	case film.DoType:
 		return "type " + untrusted(fmt.Sprintf("%q", st.Text)) + " into " + seen(*st.Target, st.Label)
+	case film.DoChoose:
+		return "choose " + untrusted(fmt.Sprintf("%q", st.Text)) + " in " + seen(*st.Target, st.Label)
 	case film.DoDrag:
 		return "drag " + seen(*st.Target, st.Label) + " onto " + seen(*st.Onto, st.OntoLabel)
 	default:

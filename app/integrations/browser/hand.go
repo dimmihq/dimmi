@@ -14,6 +14,7 @@
 package browser
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -61,6 +62,8 @@ const (
 
 	dragSteps = 24
 	dragPull  = 14
+	dragEvery = 16 * time.Millisecond
+	dropRest  = 150 * time.Millisecond
 )
 
 /*
@@ -71,6 +74,13 @@ func (s *Session) pause(ctx context.Context, d time.Duration) error {
 		return nil
 	}
 
+	return s.wait(ctx, d)
+}
+
+/*
+wait waits, filmed or not.
+*/
+func (s *Session) wait(ctx context.Context, d time.Duration) error {
 	select {
 	case <-ctx.Done():
 		return fmt.Errorf("wait: %w", ctx.Err())
@@ -248,7 +258,7 @@ func (s *Session) Drag(ctx context.Context, from, onto int) error {
 		return err
 	}
 
-	to, err := s.middleOf(ctx, onto)
+	to, err := s.dropOf(ctx, onto)
 	if errors.Is(err, ErrNoElement) {
 		return fmt.Errorf("%w: [%d] is not on the screen together with [%d]", ErrNoElement, onto, from)
 	}
@@ -265,13 +275,41 @@ func (s *Session) Drag(ctx context.Context, from, onto int) error {
 }
 
 /*
+dropAt finds where to let go of something over an element. What is
+dropped on the name of a column belongs into the column, which starts
+right under its name; most boards take nothing on the name itself.
+*/
+const dropAt = `function () {
+  const at = (` + where + `).call(this);
+  const el = this.nodeType === 1 ? this : this.parentElement;
+  const name = el.closest("h1,h2,h3,h4,h5,h6,[role=heading]");
+  const under = name ? name.getBoundingClientRect().bottom + 44 : 0;
+  if (name && !el.closest("[draggable=true]") && under < innerHeight - 4) at.y = under;
+  return at;
+}`
+
+/*
 middleOf finds the middle of what shows of an element, whatever is in
 front of it.
 */
 func (s *Session) middleOf(ctx context.Context, ref int) (spot, error) {
+	return s.pointOf(ctx, ref, where)
+}
+
+/*
+dropOf finds where to let go of something over an element.
+*/
+func (s *Session) dropOf(ctx context.Context, ref int) (spot, error) {
+	return s.pointOf(ctx, ref, dropAt)
+}
+
+/*
+pointOf asks the page for a point of an element.
+*/
+func (s *Session) pointOf(ctx context.Context, ref int, script string) (spot, error) {
 	var at spot
 
-	raw, err := s.on(ctx, ref, where)
+	raw, err := s.on(ctx, ref, script)
 	if err != nil {
 		return at, err
 	}
@@ -322,9 +360,13 @@ func (s *Session) carry(ctx context.Context, from, to spot) error {
 		if err := s.move(ctx, at); err != nil {
 			return err
 		}
+
+		if err := s.wait(ctx, dragEvery); err != nil {
+			return err
+		}
 	}
 
-	if err := s.pause(ctx, hoverFor); err != nil {
+	if err := s.settleOver(ctx, to); err != nil {
 		return err
 	}
 
@@ -333,6 +375,29 @@ func (s *Session) carry(ctx context.Context, from, to spot) error {
 	}
 
 	s.acted(true)
+
+	return nil
+}
+
+/*
+settleOver stays over the place something is dropped, moving a little: what
+lies there makes room first, and a page only sees where something is
+while it moves.
+*/
+func (s *Session) settleOver(ctx context.Context, at spot) error {
+	if err := s.pause(ctx, hoverFor-dropRest); err != nil {
+		return err
+	}
+
+	for _, by := range []float64{2, 0} {
+		if err := s.move(ctx, spot{X: at.X + by, Y: at.Y + by}); err != nil {
+			return err
+		}
+
+		if err := s.wait(ctx, dropRest); err != nil {
+			return err
+		}
+	}
 
 	return nil
 }
@@ -437,7 +502,9 @@ func (s *Session) Screen(ctx context.Context) (Screen, error) {
 			continue
 		}
 
-		out.Places = append(out.Places, Place{Ref: ref, Target: s.refs.targets[ref], Reads: facts.Reads, Box: *box})
+		out.Places = append(out.Places, Place{
+			Ref: ref, Target: s.refs.targets[ref], Reads: cmp.Or(facts.Holds, facts.Reads), Box: *box,
+		})
 	}
 
 	return out, nil

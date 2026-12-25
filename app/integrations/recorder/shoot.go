@@ -38,13 +38,15 @@ var ErrLost = errors.New("recorder: a step could not be repeated")
 
 /*
 How long the film runs before the first step, between two and after the
-last one.
+last one, the file it is kept in, and the height in CSS pixels from which
+part of something is enough to point at.
 */
 const (
-	leadIn  = 900 * time.Millisecond
-	between = 500 * time.Millisecond
-	leadOut = 1200 * time.Millisecond
-	filmed  = "take.mkv"
+	leadIn     = 900 * time.Millisecond
+	between    = 500 * time.Millisecond
+	leadOut    = 1200 * time.Millisecond
+	filmed     = "take.mkv"
+	tallEnough = 80
 )
 
 /*
@@ -246,6 +248,14 @@ func (w *shooting) rest(ctx context.Context, d time.Duration) error {
 }
 
 /*
+cutOff reports whether the lower edge of the film cuts so much of
+something off that it cannot be pointed at.
+*/
+func cutOff(b film.Box) bool {
+	return film.FilmedHeight-b.Y < min(b.Height, tallEnough)*0.8
+}
+
+/*
 note writes down the screen as it stands. The moment is taken first:
 reading a page changes nothing on it.
 */
@@ -257,7 +267,7 @@ func (w *shooting) note(ctx context.Context) error {
 		return err
 	}
 
-	seen.Places = slices.DeleteFunc(seen.Places, func(p browser.Place) bool { return p.Box.Y >= film.FilmedHeight-2 })
+	seen.Places = slices.DeleteFunc(seen.Places, func(p browser.Place) bool { return cutOff(p.Box) })
 	w.take.Screens = append(w.take.Screens, film.Screen{At: at, Screen: seen})
 
 	return nil
@@ -331,6 +341,13 @@ func (w *shooting) perform(ctx context.Context, step film.Step, ref, onto int) e
 		return w.page.Hover(ctx, ref)
 	case film.DoDrag:
 		return w.page.Drag(ctx, ref, onto)
+	case film.DoChoose:
+		err := w.page.Choose(ctx, ref, step.Text)
+		if errors.Is(err, browser.ErrNoChoice) {
+			return fmt.Errorf("%w: %w", ErrLost, err)
+		}
+
+		return err
 	case film.DoPress:
 		return w.page.Press(ctx, step.Key)
 	case film.DoScroll:

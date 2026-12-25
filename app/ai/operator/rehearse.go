@@ -24,6 +24,7 @@ import (
 	"github.com/dimmihq/dimmi/app/actions/products"
 	"github.com/dimmihq/dimmi/app/actions/videos"
 	"github.com/dimmihq/dimmi/app/contracts"
+	"github.com/dimmihq/dimmi/app/integrations/browser"
 	"github.com/dimmihq/dimmi/app/integrations/film"
 	"github.com/dimmihq/dimmi/app/models"
 	"github.com/dimmihq/dimmi/app/support/prompts"
@@ -46,6 +47,8 @@ type rehearsal struct {
 	recipe *videos.Recipe
 	ready  bool
 	missed string
+	/* Whether the helper was asked if the steps work a second time. */
+	asked bool
 }
 
 /*
@@ -133,6 +136,11 @@ func (e *Engine) rehearsalTools() []tool {
 			"another column, or on that column's name when it is empty.",
 			`{"type":"object","required":["element","onto"],"properties":{"element":{"type":"integer"},
 "onto":{"type":"integer","description":"The number of the element to drop it on."}}}`, e.dragElement),
+		step("choose", "Choose a line of a list, such as a status or a country. For a combobox whose lines cannot be "+
+			"clicked.",
+			`{"type":"object","required":["element","choice"],"properties":{"element":{"type":"integer",
+"description":"The number of the list, not of the line."},"choice":{"type":"string","maxLength":100,
+"description":"What the line says, letter for letter."}}}`, e.chooseLine),
 		step("scroll", "Scroll the page, when what the viewer must see is further down.",
 			`{"type":"object","required":["way"],"properties":{"way":{"type":"string","enum":["down","up"]}}}`,
 			e.scrollPage),
@@ -192,6 +200,54 @@ func (e *Engine) dragElement(ctx context.Context, s *session, args json.RawMessa
 	}
 
 	return out, err
+}
+
+/*
+refuseList sends a helper that clicks a list the browser draws itself to
+the tool that chooses from it.
+*/
+func (b *browsing) refuseList(ctx context.Context, ref int, target browser.Target) error {
+	if b.video == nil || !slices.Contains([]string{"combobox", "listbox"}, target.Role) {
+		return nil
+	}
+	facts, err := b.window.Facts(ctx, ref)
+	if err != nil || len(facts.Choices) == 0 {
+		return err
+	}
+
+	return fmt.Errorf("%w: the lines of this list cannot be clicked. Use choose. It says %s now, and has: %s",
+		errBadArguments, untrusted(facts.Holds), untrusted(strings.Join(facts.Choices, " | ")))
+}
+
+/*
+chooseLine picks a line of a list.
+*/
+func (e *Engine) chooseLine(ctx context.Context, s *session, args json.RawMessage) (result, error) {
+	var in struct {
+		Choice string `json:"choice"`
+	}
+	b := s.browse
+	ref, target, err := b.element(args)
+	if err != nil {
+		return result{}, err
+	}
+	if err := decode(args, &in); err != nil {
+		return result{}, err
+	}
+	if b.signing || !b.conn.AllowChanges {
+		return result{}, fmt.Errorf("%w: choosing can change the product, and you only look now", errBadArguments)
+	}
+	step, err := b.stepOn(ctx, film.DoChoose, ref, target)
+	if err != nil {
+		return result{}, err
+	}
+	step.Text = strings.TrimSpace(in.Choice)
+	if err := b.window.Choose(ctx, ref, step.Text); err != nil {
+		return result{}, err
+	}
+	b.trail, b.pointing, b.changed = append(b.trail, step), false, true
+
+	return e.arrived(ctx, s, fmt.Sprintf("Chose %q in %s", step.Text, named(target)))
 }
 
 /*
@@ -274,22 +330,15 @@ func (e *Engine) readyToRecord(ctx context.Context, s *session, args json.RawMes
 	if r.recipe == nil {
 		return result{}, fmt.Errorf("%w: call end_video first, with the result on the screen", errBadArguments)
 	}
-	for _, n := range in.LeaveOut {
-		if n < 1 || n > len(r.recipe.Steps) {
-			return result{}, fmt.Errorf("%w: there is no step %d", errBadArguments, n)
-		}
+	if r.recipe.Changes && len(b.trail) == 1 && !r.asked {
+		r.asked = true
+		return result{}, fmt.Errorf("%w: you changed something in the product and put nothing back. The camera "+
+			"starts from how it is now. If a step sets, moves or renames something that was there before, put it back "+
+			"first, with the values it had. If the steps only add something new, call ready_to_record again",
+			errBadArguments)
 	}
-	if len(in.LeaveOut) >= len(r.recipe.Steps) {
-		return result{}, fmt.Errorf("%w: leave at least one step in", errBadArguments)
-	}
-	if len(in.LeaveOut) > 0 {
-		r.recipe.Full = r.recipe.Steps
-		r.recipe.Steps = nil
-		for i, st := range r.recipe.Full {
-			if !slices.Contains(in.LeaveOut, i+1) {
-				r.recipe.Steps = append(r.recipe.Steps, st)
-			}
-		}
+	if err := r.leaveOut(in.LeaveOut); err != nil {
+		return result{}, err
 	}
 	r.recipe.Undo = slices.Clone(b.trail[1:])
 	if stored, err := b.window.Save(ctx); err == nil {
@@ -298,6 +347,33 @@ func (e *Engine) readyToRecord(ctx context.Context, s *session, args json.RawMes
 	r.ready = true
 
 	return result{text: "Noted.", step: Step{Tool: "browser", Summary: "Ready to record"}}, nil
+}
+
+/*
+leaveOut drops steps a viewer does not need, keeping all of them for when
+the others turn out not to work alone.
+*/
+func (r *rehearsal) leaveOut(steps []int) error {
+	all := r.recipe.Steps
+	for _, n := range steps {
+		if n < 1 || n > len(all) {
+			return fmt.Errorf("%w: there is no step %d", errBadArguments, n)
+		}
+	}
+	if len(steps) >= len(all) {
+		return fmt.Errorf("%w: leave at least one step in", errBadArguments)
+	}
+	if len(steps) == 0 {
+		return nil
+	}
+	r.recipe.Full, r.recipe.Steps = all, nil
+	for i, st := range all {
+		if !slices.Contains(steps, i+1) {
+			r.recipe.Steps = append(r.recipe.Steps, st)
+		}
+	}
+
+	return nil
 }
 
 /*

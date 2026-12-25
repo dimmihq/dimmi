@@ -151,16 +151,7 @@ func (e *Engine) make(ctx context.Context, s *session, row models.ArticleVideo) 
 		defer cancel()
 		unsaved(after, "recording_delete_failed", v.Recorder.Delete(after, on.job))
 	}()
-	if row, err = v.Store.Move(ctx, row, videos.StatusRecording); err != nil {
-		return err
-	}
-	if err := e.film(ctx, s, &on); err != nil {
-		return err
-	}
-	if row, err = v.Store.Move(ctx, row, videos.StatusWriting); err != nil {
-		return err
-	}
-	plan, err := e.script(ctx, s, row, on)
+	row, plan, err := e.filmed(ctx, s, row, &on)
 	if err != nil {
 		return err
 	}
@@ -183,6 +174,37 @@ func (e *Engine) make(ctx context.Context, s *session, row models.ArticleVideo) 
 		Settings: on.settings,
 	})
 	return err
+}
+
+/*
+filmed records a video and has its script written. When the recording
+ends without the result, it is taken once more with the steps the
+rehearsal left out.
+*/
+func (e *Engine) filmed(ctx context.Context, s *session, row models.ArticleVideo, on *filming) (
+	models.ArticleVideo, film.Plan, error,
+) {
+	v := e.Services.Videos
+	for {
+		var (
+			plan film.Plan
+			err  error
+		)
+		if row, err = v.Store.Move(ctx, row, videos.StatusRecording); err != nil {
+			return row, plan, err
+		}
+		if err := e.film(ctx, s, on); err != nil {
+			return row, plan, err
+		}
+		if row, err = v.Store.Move(ctx, row, videos.StatusWriting); err != nil {
+			return row, plan, err
+		}
+		plan, err = e.script(ctx, s, row, *on)
+		if !errors.Is(err, errNoResult) || len(on.recipe.Full) == 0 {
+			return row, plan, err
+		}
+		on.recipe.Steps, on.recipe.Full = on.recipe.Full, nil
+	}
 }
 
 /*
@@ -224,7 +246,7 @@ func (e *Engine) film(ctx context.Context, s *session, on *filming) error {
 		return err
 	}
 	if len(on.recipe.Full) > 0 {
-		on.recipe.Steps = on.recipe.Full
+		on.recipe.Steps, on.recipe.Full = on.recipe.Full, nil
 	}
 	return e.shoot(ctx, on)
 }
@@ -239,7 +261,7 @@ func (e *Engine) shoot(ctx context.Context, on *filming) error {
 	}
 	on.job = ids.New().String()
 	on.take, err = e.Services.Videos.Recorder.Film(ctx, on.job, film.Shoot{
-		Start: on.recipe.Start, Steps: filmed(on.recipe.Steps), Undo: filmed(on.recipe.Undo),
+		Start: on.recipe.Start, Steps: toFilm(on.recipe.Steps), Undo: toFilm(on.recipe.Undo),
 		Hosts: products.Hosts(on.conn), Changes: on.conn.AllowChanges, SignedIn: stored,
 	})
 	if err == nil && on.take.Unrestored != "" {
@@ -249,9 +271,9 @@ func (e *Engine) shoot(ctx context.Context, on *filming) error {
 }
 
 /*
-filmed are kept steps as the recorder takes them.
+toFilm are kept steps as the recorder takes them.
 */
-func filmed(steps []products.Step) []film.Step {
+func toFilm(steps []products.Step) []film.Step {
 	out := make([]film.Step, 0, len(steps))
 	for _, st := range steps {
 		out = append(out, film.Step{
@@ -313,8 +335,8 @@ about.
 */
 var (
 	errMayNotChange = errors.New("its steps save something in the product, and saving is switched off for this " +
-		"product under Settings, Products")
-	errSignedOut = errors.New("the test account could not sign in. Check it under Settings, Products")
+		"product under Settings, Screenshots")
+	errSignedOut = errors.New("the test account could not sign in. Check it under Settings, Screenshots")
 	errVoice     = errors.New("the voice could not be recorded. Try again in a little while")
 )
 
@@ -330,6 +352,8 @@ func plainVideo(err error) string {
 	switch {
 	case errors.Is(err, recorder.ErrLost):
 		return "the product did not show what one of the steps needs when it was recorded. Ask for the video again"
+	case errors.Is(err, errNoResult):
+		return "the recording ended without showing the result. Ask for the video again"
 	case errors.Is(err, errNoScript):
 		return "no narration fit the recording. Ask for the video again"
 	case errors.Is(err, ErrNoConnection), errors.Is(err, ErrNoModel), errors.Is(err, ErrCapped),

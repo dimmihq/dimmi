@@ -181,6 +181,11 @@ type Moving interface {
 	Drag(ctx context.Context, from, onto int) error
 
 	/*
+		Choose picks a line of a list the browser draws itself.
+	*/
+	Choose(ctx context.Context, ref int, label string) error
+
+	/*
 		Scroll scrolls the page up or down.
 	*/
 	Scroll(ctx context.Context, way string) error
@@ -380,7 +385,7 @@ func (e *Engine) takeShots(ctx context.Context, s *session, args json.RawMessage
 errNoProduct tells the model there is nothing to take pictures of.
 */
 var errNoProduct = errors.New("no product is connected, so there is nothing to take screenshots of. Write without " +
-	"them, and tell the teammate they can connect their product under Settings, Products")
+	"them, and tell the teammate they can connect their product under Settings, Screenshots")
 
 /*
 product finds the connection the model named, or the only one.

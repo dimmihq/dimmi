@@ -45,9 +45,19 @@ errNoScript means no script fit the recording.
 var errNoScript = errors.New("operator: no script fit the recording")
 
 /*
+errNoResult means the recording ends without what the video promises.
+*/
+var errNoResult = errors.New("operator: the recording does not show the result")
+
+/*
 scriptSchema is the schema of write_video_script.
 */
-const scriptSchema = `{"type":"object","required":["scenes"],"properties":{"scenes":{"type":"array","minItems":2,
+const scriptSchema = `{"type":"object","required":["last_screen","worked","scenes"],"properties":{
+"last_screen":{"type":"string","maxLength":300,"description":"What the last screen says about the thing the video ` +
+	`changes or shows, with the values copied from it. Read it there, not from the actions."},
+"worked":{"type":"boolean","description":"Whether that is the result the video promises. false when the last screen ` +
+	`still shows the old value or an error."},
+"scenes":{"type":"array","minItems":2,
 "maxItems":30,"items":{"type":"object","required":["kind","index","narration","highlights"],"properties":{
 "kind":{"type":"string","enum":["act","look"]},
 "index":{"type":"integer","description":"act: the number of the action it plays. look: the number of the screen it ` +
@@ -71,7 +81,7 @@ func (e *Engine) script(ctx context.Context, s *session, row models.ArticleVideo
 		messages: []contracts.ChatMessage{{Role: contracts.ChatRoleUser, Parts: textParts(
 			prompts.Task(taskPlanVideoQuestion, prompts.Vars{
 				"product": on.conn.Name, "title": row.Title, "request": row.Request,
-				"outcome": untrusted(on.recipe.Outcome), "recording": recorded(on.take, on.recipe),
+				"recording": recorded(on.take, on.recipe),
 			}))}},
 	}
 	tools := []contracts.ToolSpec{{
@@ -83,26 +93,29 @@ func (e *Engine) script(ctx context.Context, s *session, row models.ArticleVideo
 	)
 	for range scriptTries {
 		out, err := e.generateWithRetry(ctx, s, p, tools)
-		if err != nil && len(best.Scenes) == 0 {
-			return best, err
-		}
 		if err != nil {
+			wrong = err
+
 			break
 		}
 		plan, err := scriptOf(out, on.take)
+		if errors.Is(err, errNoResult) {
+			return plan, err
+		}
 		if err == nil && len(best.Scenes) > 0 {
 			return plan, nil
 		}
 		said := prompts.Task(taskPlanVideoCheck, nil)
 		if err != nil {
-			wrong, said = err, "Not usable yet: "+err.Error()+". Correct this and call "+toolScript+" again."
+			wrong = errors.Join(errNoScript, err)
+			said = "Not usable yet: " + err.Error() + ". Correct this and call " + toolScript + " again."
 		} else {
 			best = plan
 		}
 		p.messages = append(p.messages, replied(out, said)...)
 	}
 	if len(best.Scenes) == 0 {
-		return best, errors.Join(errNoScript, wrong)
+		return best, wrong
 	}
 	return best, nil
 }
@@ -112,14 +125,21 @@ scriptOf reads the script a model handed in and checks it against the
 recording.
 */
 func scriptOf(out streamed, take film.Take) (film.Plan, error) {
-	var plan film.Plan
+	var in struct {
+		LastScreen string `json:"last_screen"`
+		Worked     *bool  `json:"worked"`
+		film.Plan
+	}
 	if len(out.calls) == 0 {
-		return plan, fmt.Errorf("%w: answer with %s", errBadArguments, toolScript)
+		return in.Plan, fmt.Errorf("%w: answer with %s", errBadArguments, toolScript)
 	}
-	if err := decode(out.calls[0].Arguments, &plan); err != nil {
-		return plan, err
+	if err := decode(out.calls[0].Arguments, &in); err != nil {
+		return in.Plan, err
 	}
-	return plan, plan.Check(take)
+	if in.Worked != nil && !*in.Worked {
+		return in.Plan, fmt.Errorf("%w: %s", errNoResult, truncate(in.LastScreen, 200))
+	}
+	return in.Plan, in.Check(take)
 }
 
 /*
@@ -233,6 +253,8 @@ func acted(a film.Act, before film.Screen) string {
 		return "drag " + on(a.Target) + " and drop it on " + on(a.Onto)
 	case film.DoType:
 		return "type " + untrusted(fmt.Sprintf("%q", a.Text)) + " into " + on(a.Target)
+	case film.DoChoose:
+		return "open the list " + on(a.Target) + " and choose " + untrusted(fmt.Sprintf("%q", a.Text))
 	case film.DoPoint:
 		return "hold the mouse over " + on(a.Target) + ", without clicking"
 	case film.DoPress, film.DoScroll:

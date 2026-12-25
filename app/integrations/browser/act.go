@@ -246,12 +246,25 @@ func keyCodes() map[string]int {
 Press presses one key.
 */
 func (s *Session) Press(ctx context.Context, key string) error {
+	s.acted(false)
+
+	if err := s.strike(ctx, key); err != nil {
+		return err
+	}
+
+	s.acted(true)
+
+	return s.settle(ctx)
+}
+
+/*
+strike sends one key without waiting for what it does.
+*/
+func (s *Session) strike(ctx context.Context, key string) error {
 	code, ok := keyCodes()[key]
 	if !ok {
 		return fmt.Errorf("%w: no key %q", ErrNoElement, key)
 	}
-
-	s.acted(false)
 
 	p := params{"key": key, "code": key, "windowsVirtualKeyCode": code}
 
@@ -269,9 +282,7 @@ func (s *Session) Press(ctx context.Context, key string) error {
 		}
 	}
 
-	s.acted(true)
-
-	return s.settle(ctx)
+	return nil
 }
 
 /*
@@ -371,13 +382,18 @@ Facts are what an element is to the page, beyond its role and name:
 whether clicking it sends a form that asks for more than a search,
 whether it is inside a dialog, whether it is a password field, and the
 text people see on it, which can differ from the name it gives a screen
-reader. Reads is empty for an icon.
+reader. Reads is empty for an icon. Choices are those of a list that the
+browser draws itself, outside the page, so nothing in it can be clicked,
+and Holds is what is chosen there or written in a field.
 */
 type Facts struct {
 	Submits  bool   `json:"submits"`
 	InDialog bool   `json:"in_dialog"`
 	Password bool   `json:"password"`
 	Reads    string `json:"reads"`
+
+	Holds   string   `json:"holds"`
+	Choices []string `json:"choices"`
 }
 
 /*
@@ -409,6 +425,9 @@ func (s *Session) Facts(ctx context.Context, ref int) (Facts, error) {
     submits: Boolean(sends && fields.length > 0),
     in_dialog: Boolean(el.closest("dialog, [role=dialog], [role=alertdialog], [aria-modal=true]")),
     password: el.matches("input[type=password]"),
+    holds: (el.matches("select") ? el.selectedOptions[0]?.label ?? "" :
+      el.matches("textarea, input:not([type=password], [type=checkbox], [type=radio])") ? el.value : "").slice(0, 80),
+    choices: el.matches("select") ? Array.from(el.options, (o) => o.label.trim().slice(0, 60)).slice(0, 40) : [],
   };
 }`)
 	if err != nil {

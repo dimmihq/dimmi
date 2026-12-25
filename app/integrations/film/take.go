@@ -45,6 +45,7 @@ const (
 	DoPoint  = "point"
 	DoDrag   = "drag"
 	DoScroll = "scroll"
+	DoChoose = "choose"
 )
 
 /*
