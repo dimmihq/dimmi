@@ -4144,6 +4144,16 @@
             "description": "What the picture was taken to show, in plain words.",
             "type": "string"
           },
+          "elements": {
+            "description": "Where the page's buttons, fields and texts are in the picture, for placing marks on them.",
+            "items": {
+              "$ref": "#/components/schemas/Crop"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
           "height": {
             "description": "The clean picture's height in CSS pixels.",
             "format": "float",
@@ -4220,6 +4230,7 @@
           "height",
           "marks",
           "crop",
+          "elements",
           "can_retake",
           "taken_at",
           "created_at",
@@ -26199,19 +26210,40 @@
       "Mark": {
         "additionalProperties": false,
         "properties": {
+          "at": {
+            "$ref": "#/components/schemas/Spot"
+          },
+          "color": {
+            "description": "The mark's color: red, orange, green, blue or black. Red when left out.",
+            "type": "string"
+          },
+          "from": {
+            "$ref": "#/components/schemas/Spot"
+          },
           "height": {
             "description": "The height of what the mark is about, in CSS pixels.",
             "format": "double",
             "type": "number"
           },
           "kind": {
-            "description": "What is drawn: box, arrow, number or blur.",
+            "description": "What is drawn: box, arrow, number, blur or text.",
             "type": "string"
           },
           "number": {
             "description": "What a number mark shows, from 1 to 99. Left out for other kinds.",
             "format": "int64",
             "type": "integer"
+          },
+          "size": {
+            "description": "How large the mark is drawn: small, medium or large. Medium when left out.",
+            "type": "string"
+          },
+          "text": {
+            "description": "What a text label says, up to 60 characters. Left out for other kinds.",
+            "type": "string"
+          },
+          "to": {
+            "$ref": "#/components/schemas/Spot"
           },
           "width": {
             "description": "The width of what the mark is about, in CSS pixels.",
@@ -40685,6 +40717,26 @@
           "app_id",
           "config_id",
           "graph_version"
+        ],
+        "type": "object"
+      },
+      "Spot": {
+        "additionalProperties": false,
+        "properties": {
+          "x": {
+            "description": "How far the point is from the picture's left edge, in CSS pixels.",
+            "format": "double",
+            "type": "number"
+          },
+          "y": {
+            "description": "How far the point is from the picture's top edge, in CSS pixels.",
+            "format": "double",
+            "type": "number"
+          }
+        },
+        "required": [
+          "x",
+          "y"
         ],
         "type": "object"
       },

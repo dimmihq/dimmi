@@ -91,6 +91,7 @@ func (w *window) Capture(_ context.Context, shot browser.Shot) (browser.Picture,
 	_ = png.Encode(&buf, image.NewNRGBA(image.Rect(0, 0, 800+2*w.wider, 400)))
 	out := browser.Picture{
 		PNG: buf.Bytes(), Width: float64(400 + w.wider), Height: 200, Scale: 2, Boxes: map[int]browser.Box{},
+		Elements: []browser.Box{{X: 100, Y: 80, Width: 90, Height: 30}},
 	}
 	for _, ref := range shot.Marked {
 		out.Boxes[ref] = browser.Box{X: 100, Y: 80, Width: 90, Height: 30}

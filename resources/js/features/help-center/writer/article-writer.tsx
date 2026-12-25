@@ -191,7 +191,13 @@ export default function ArticleWriter({
         onReplace={() => images.pickReplacement(editor)}
         tools={(src) => <CaptureButtons workspace={workspace} editor={editor} src={src} tools={captures} />}
       />
-      <MarkEditor workspace={workspace} capture={captures.marking} onClose={captures.close} onSaved={captures.saved} />
+      <MarkEditor
+        workspace={workspace}
+        capture={captures.marking}
+        place={captures.where}
+        onClose={captures.close}
+        onSaved={captures.saved}
+      />
       <BlockPlus editor={editor} />
       <SuggestionList
         label="Blocks"

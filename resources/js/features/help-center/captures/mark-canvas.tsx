@@ -1,221 +1,239 @@
 /*
- * The picture a teammate places marks on. Dragging on an empty spot
- * draws the picked kind of mark, dragging a mark moves it, and its
- * corner resizes it. With the keyboard, Tab goes from mark to mark, the
- * arrow keys move one and Backspace removes it. The marks look the way
- * readers will see them, apart from an arrow or a number, whose exact
- * spot beside its area is picked when the picture is saved, where it
- * covers the least.
+ * The picture in the marker editor, with its marks on top. The lower
+ * drawing is what readers will see. The upper one has what only the
+ * teammate sees: what can be clicked, the handles of the picked mark and
+ * the crop. Every mark is a button, so the keyboard reaches it too.
  */
-import { type KeyboardEvent, type PointerEvent as ReactPointerEvent, useRef, useState } from "react";
+import type { RefObject } from "react";
 
-import type { Area, CaptureMark, MarkKind } from "@/lib/api/article-captures";
+import type { Area, CaptureMark } from "@/lib/api/article-captures";
 import { cx } from "@/utils/cx";
 
-import { drawn, fitted, markName, moved, type Point, resized, type Size, smallestCrop } from "./marks";
+import { CropFrame } from "./crop-frame";
+import { isDrawing, type Tool } from "./editor-tools";
+import { bounds, grown, handles, layered, markName, type Size, spotOf } from "./marks";
+import { MarkShape } from "./shapes";
+import type { useGestures } from "./use-gestures";
 
-const red = "#e52e2e";
+const accent = "#3392ff";
+const cursors = { nw: "nwse", se: "nwse", ne: "nesw", sw: "nesw", n: "ns", s: "ns", e: "ew", w: "ew" };
 
-/*
- * Look is a mark as it is drawn, without what makes it movable.
- */
-function Look({ mark }: { mark: CaptureMark }) {
-  const { x, y, width, height } = mark;
-  if (mark.kind === "blur") {
-    return <rect {...{ x, y, width, height }} rx={3} className="fill-black/55 stroke-white/70" />;
-  }
-  if (mark.kind === "box") {
-    return (
-      <rect
-        x={x - 6}
-        y={y - 6}
-        width={width + 12}
-        height={height + 12}
-        rx={8}
-        fill="none"
-        stroke={red}
-        strokeWidth={3}
-      />
-    );
-  }
-  if (mark.kind === "number") {
-    return (
-      <g>
-        <circle cx={x - 20} cy={y + height / 2} r={14} fill={red} stroke="white" strokeWidth={1.5} />
-        <text
-          x={x - 20}
-          y={y + height / 2 + 5.5}
-          textAnchor="middle"
-          fontSize={16}
-          fontWeight={600}
-          fill="white"
-          className="select-none"
-        >
-          {mark.number}
-        </text>
-      </g>
-    );
-  }
-  const tip = { x: x + width / 2, y: y + height + 6 };
-
+function Handle({ name, x, y, px, cursor }: { name: string; x: number; y: number; px: number; cursor: string }) {
   return (
-    <g stroke={red} strokeWidth={4} fill={red}>
-      <line x1={tip.x + 6} y1={tip.y + 13} x2={tip.x + 30} y2={tip.y + 66} />
-      <path strokeWidth={0} d={`M${tip.x} ${tip.y} l17 11 l-17 8 z`} />
+    <g data-handle={name} style={{ cursor }}>
+      <circle cx={x} cy={y} r={14 * px} fill="transparent" />
+      <circle cx={x} cy={y} r={5.5 * px} fill="white" stroke={accent} strokeWidth={2 * px} />
     </g>
   );
 }
 
-type Drag = { from: Point; do: "draw" | "move" | "resize"; index: number; start?: CaptureMark };
+/* Picked shows what of the picked mark can be pulled. */
+function Picked({ mark, px }: { mark: CaptureMark; px: number }) {
+  if (mark.kind === "arrow" && mark.from && mark.to) {
+    return (
+      <>
+        <Handle name="from" {...mark.from} px={px} cursor="grab" />
+        <Handle name="to" {...mark.to} px={px} cursor="grab" />
+      </>
+    );
+  }
+  const outline = bounds(mark);
+  const pulls = mark.kind === "box" || mark.kind === "blur";
+  const { x, y, width, height } = pulls ? outline : grown(outline, 4 * px);
+  /* The sides get a handle only where it is clear of the corners. */
+  const roomy = (name: string) => name.length === 2 || (/[ns]/.test(name) ? width : height) / px > 54;
+
+  return (
+    <>
+      {mark.kind === "box" ? null : (
+        <rect
+          {...{ x, y, width, height }}
+          rx={pulls ? 0 : 6 * px}
+          fill="none"
+          stroke={accent}
+          strokeWidth={2 * px}
+          pointerEvents="none"
+        />
+      )}
+      {pulls
+        ? handles
+            .filter(roomy)
+            .map((name) => (
+              <Handle key={name} name={name} {...spotOf(name, outline)} px={px} cursor={`${cursors[name]}-resize`} />
+            ))
+        : null}
+    </>
+  );
+}
+
+/* Grip is the part of a mark that takes a click: all of it, or only a frame's line while a tool is picked. */
+function Grip({
+  mark,
+  index,
+  picked,
+  hollow,
+  px,
+  onPick,
+}: {
+  mark: CaptureMark;
+  index: number;
+  picked: boolean;
+  hollow: boolean;
+  px: number;
+  onPick: (index: number) => void;
+}) {
+  const { x, y, width, height } = bounds(mark);
+
+  return (
+    // biome-ignore lint/a11y/useSemanticElements: a button cannot be drawn inside a picture
+    <g
+      role="button"
+      tabIndex={0}
+      aria-label={markName(mark)}
+      aria-pressed={picked}
+      data-mark={index}
+      className="cursor-move outline-none"
+      onFocus={(event) => {
+        if (event.currentTarget.matches(":focus-visible")) {
+          onPick(index);
+        }
+      }}
+    >
+      {mark.kind === "arrow" && mark.from && mark.to ? (
+        <line
+          x1={mark.from.x}
+          y1={mark.from.y}
+          x2={mark.to.x}
+          y2={mark.to.y}
+          stroke="transparent"
+          strokeWidth={Math.max(26, 18 * px)}
+          strokeLinecap="round"
+        />
+      ) : (
+        <rect
+          {...{ x, y, width, height }}
+          fill="transparent"
+          stroke="transparent"
+          strokeWidth={14 * px}
+          pointerEvents={hollow && mark.kind === "box" ? "stroke" : "all"}
+        />
+      )}
+    </g>
+  );
+}
 
 export function MarkCanvas({
   image,
+  waiting,
+  blurred,
   size,
+  view,
+  scale,
   marks,
   crop,
   tool,
   picked,
+  writing,
+  original,
+  panning,
+  gestures,
+  svg,
   onPick,
-  onDraw,
-  onChange,
-  onRemove,
 }: {
-  image: string;
+  /* The clean picture, null until it is there. */
+  image: string | null;
+  /* The picture as readers see it now, shown until then. */
+  waiting: string;
+  blurred: string | null;
   size: Size;
+  /* The part of the picture on the stage. */
+  view: Area;
+  scale: number;
   marks: CaptureMark[];
   crop: Area | null;
-  tool: MarkKind | "crop";
+  tool: Tool;
   picked: number | null;
-  onPick: (index: number | null) => void;
-  onDraw: (area: Area) => void;
-  onChange: (index: number, mark: CaptureMark) => void;
-  onRemove: (index: number) => void;
+  /* The label being typed, which is shown in a field instead. */
+  writing: number | null;
+  /* True while the teammate looks at the picture without its marks. */
+  original: boolean;
+  panning: boolean;
+  gestures: ReturnType<typeof useGestures>;
+  svg: RefObject<SVGSVGElement | null>;
+  onPick: (index: number) => void;
 }) {
-  const svg = useRef<SVGSVGElement | null>(null);
-  const drag = useRef<Drag | null>(null);
-  const [sketch, setSketch] = useState<Area | null>(null);
-
-  const at = (event: { clientX: number; clientY: number }): Point => {
-    const box = svg.current?.getBoundingClientRect();
-    if (!box || box.width === 0) {
-      return { x: 0, y: 0 };
-    }
-
-    return {
-      x: ((event.clientX - box.left) / box.width) * size.width,
-      y: ((event.clientY - box.top) / box.height) * size.height,
-    };
-  };
-  const begin = (event: ReactPointerEvent, next: Omit<Drag, "from">) => {
-    event.stopPropagation();
-    svg.current?.setPointerCapture(event.pointerId);
-    drag.current = { ...next, from: at(event) };
-    onPick(next.do === "draw" ? null : next.index);
-  };
-  const go = (event: ReactPointerEvent) => {
-    const d = drag.current;
-    if (!d) {
-      return;
-    }
-    const now = at(event);
-    if (d.do === "draw") {
-      setSketch(drawn(d.from, now, size));
-    } else if (d.start) {
-      const by = { x: now.x - d.from.x, y: now.y - d.from.y };
-      onChange(d.index, d.do === "move" ? moved(d.start, by, size) : resized(d.start, by, size));
-    }
-  };
-  const end = () => {
-    if (drag.current?.do === "draw" && sketch) {
-      onDraw(sketch);
-    }
-    drag.current = null;
-    setSketch(null);
-  };
-  const press = (event: KeyboardEvent, index: number, mark: CaptureMark) => {
-    const step = event.shiftKey ? 10 : 1;
-    const ways: Record<string, Point> = {
-      ArrowLeft: { x: -step, y: 0 },
-      ArrowRight: { x: step, y: 0 },
-      ArrowUp: { x: 0, y: -step },
-      ArrowDown: { x: 0, y: step },
-    };
-    const way = ways[event.key];
-    if (way) {
-      event.preventDefault();
-      onChange(index, moved(mark, way, size));
-    } else if (event.key === "Backspace" || event.key === "Delete") {
-      event.preventDefault();
-      onRemove(index);
-    }
-  };
-  const shown = tool === "crop" && sketch ? sketch : crop;
-  const cropTooSmall = tool === "crop" && sketch && (sketch.width < smallestCrop || sketch.height < smallestCrop);
+  const box = `${view.x} ${view.y} ${view.width} ${view.height}`;
+  const px = 1 / scale;
+  const whole = { x: 0, y: 0, ...size };
+  const chosen = picked === null || gestures.busy || writing !== null ? undefined : marks[picked];
+  if (!image) {
+    return <img src={waiting} alt="" className="size-full rounded-lg" />;
+  }
 
   return (
-    // biome-ignore lint/a11y/useSemanticElements: a fieldset cannot hold a drawing's coordinates.
-    <svg
-      ref={svg}
-      viewBox={`0 0 ${size.width} ${size.height}`}
-      role="group"
-      aria-label="Screenshot"
-      onPointerDown={(event) => begin(event, { do: "draw", index: -1 })}
-      onPointerMove={go}
-      onPointerUp={end}
-      onPointerCancel={end}
-      style={fitted(size)}
-      className="mx-auto block cursor-crosshair touch-none rounded-xl bg-background-tertiary-default select-none"
-    >
-      <title>Screenshot</title>
-      <image href={image} width={size.width} height={size.height} />
-      {marks.map((mark, index) => (
-        // biome-ignore lint/suspicious/noArrayIndexKey: a mark has no id, and its place in the list is what names it.
-        <g key={index}>
-          <Look mark={mark} />
-          {/* biome-ignore lint/a11y/useSemanticElements: a button cannot be drawn inside a picture. */}
-          <rect
-            role="button"
-            tabIndex={0}
-            aria-label={markName(mark)}
-            aria-pressed={picked === index}
-            x={mark.x}
-            y={mark.y}
-            width={mark.width}
-            height={mark.height}
-            fill="transparent"
-            strokeDasharray="5 4"
-            onFocus={() => onPick(index)}
-            onKeyDown={(event) => press(event, index, mark)}
-            onPointerDown={(event) => begin(event, { do: "move", index, start: mark })}
-            className={cx(
-              "cursor-move outline-none",
-              picked === index ? "stroke-accent-600 stroke-2" : "stroke-transparent hover:stroke-accent-600",
+    <>
+      <svg viewBox={box} aria-hidden className="absolute inset-0 size-full rounded-lg font-sans">
+        <image href={image} width={size.width} height={size.height} preserveAspectRatio="none" />
+        {original
+          ? null
+          : layered(marks).map(({ mark, index }) =>
+              index === writing ? null : (
+                <MarkShape key={index} mark={mark} view={crop ?? whole} size={size} blurred={blurred} />
+              ),
             )}
-          />
-          {picked === index ? (
-            <circle
-              data-mark-corner=""
-              cx={mark.x + mark.width}
-              cy={mark.y + mark.height}
-              r={7}
-              onPointerDown={(event) => begin(event, { do: "resize", index, start: mark })}
-              className="cursor-nwse-resize fill-accent-600 stroke-white stroke-2"
-            />
-          ) : null}
-        </g>
-      ))}
-      {shown ? (
-        <path
-          fillRule="evenodd"
-          pointerEvents="none"
-          className="fill-black/50"
-          d={`M0 0H${size.width}V${size.height}H0Z M${shown.x} ${shown.y}h${shown.width}v${shown.height}h${-shown.width}Z`}
-        />
-      ) : null}
-      {sketch && tool !== "crop" ? (
-        <rect {...sketch} pointerEvents="none" fill="none" stroke={red} strokeWidth={2} strokeDasharray="5 4" />
-      ) : null}
-      {cropTooSmall ? <rect {...sketch} pointerEvents="none" fill="none" stroke={red} strokeWidth={2} /> : null}
-    </svg>
+      </svg>
+      {/* biome-ignore lint/a11y/useSemanticElements: a picture with buttons on it is no form group */}
+      <svg
+        ref={svg}
+        viewBox={box}
+        role="group"
+        aria-label="Screenshot"
+        className={cx(
+          "absolute inset-0 size-full touch-none overflow-visible select-none",
+          panning ? "cursor-grab" : isDrawing(tool) ? "cursor-crosshair" : null,
+        )}
+        {...gestures.handlers}
+      >
+        <rect {...whole} fill="transparent" />
+        {tool === "crop" ? (
+          <CropFrame crop={crop ?? whole} size={size} px={px} busy={gestures.busy} />
+        ) : (
+          <>
+            {layered(marks).map(({ mark, index }) => (
+              <Grip
+                key={index}
+                mark={mark}
+                index={index}
+                picked={index === picked}
+                hollow={isDrawing(tool)}
+                px={px}
+                onPick={onPick}
+              />
+            ))}
+            {gestures.hover ? (
+              <rect
+                {...gestures.hover}
+                rx={7}
+                fill={accent}
+                fillOpacity={0.14}
+                stroke={accent}
+                strokeWidth={2 * px}
+                strokeDasharray={`${6 * px} ${4 * px}`}
+                pointerEvents="none"
+                data-testid="hovered"
+              />
+            ) : null}
+            {gestures.guides.map((guide) =>
+              "x" in guide ? (
+                <line key="x" x1={guide.x} x2={guide.x} y1={0} y2={size.height} stroke={accent} strokeWidth={px} />
+              ) : (
+                <line key="y" y1={guide.y} y2={guide.y} x1={0} x2={size.width} stroke={accent} strokeWidth={px} />
+              ),
+            )}
+            {chosen && !original ? <Picked mark={chosen} px={px} /> : null}
+          </>
+        )}
+      </svg>
+    </>
   );
 }

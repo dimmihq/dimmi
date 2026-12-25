@@ -97,6 +97,31 @@ func TestTeammatesChangeScreenshots(t *testing.T) {
 		}}).AssertStatus(422)
 	})
 
+	t.Run("says where marks and elements are, and keeps a mark where a teammate put it", func(t *testing.T) {
+		t.Parallel()
+		k := newDesk(t)
+		first, _, _ := k.withPicture()
+		shown := k.capture(first)
+		shown.AssertJSONPath("data.0.elements.0.width", 90).AssertJSONPath("data.0.marks.0.kind", "arrow")
+		assert.NotEmpty(t, shown.String("data.0.marks.0.from.x"), "where the arrow was drawn")
+		one := captures + "/" + shown.String("data.0.id")
+
+		k.d.Owner.PatchJSON(one, testkit.JSON{"marks": []testkit.JSON{
+			{
+				"kind": "arrow", "x": 40, "y": 40, "width": 60, "height": 50, "color": "blue", "size": "large",
+				"from": testkit.JSON{"x": 40, "y": 90}, "to": testkit.JSON{"x": 100, "y": 40},
+			},
+			{"kind": "text", "x": 200, "y": 20, "width": 80, "height": 30, "text": "Start here"},
+		}}).AssertOK()
+
+		k.d.Owner.PostJSON(one+"/retakes", nil).AssertCreated().
+			AssertJSONPath("data.marks.0.to.x", 100).AssertJSONPath("data.marks.0.color", "blue").
+			AssertJSONPath("data.marks.1.text", "Start here")
+		k.d.Owner.PatchJSON(one, testkit.JSON{"marks": []testkit.JSON{
+			{"kind": "text", "x": 200, "y": 20, "width": 80, "height": 30, "text": "从这里开始"},
+		}}).AssertStatus(422)
+	})
+
 	t.Run("cannot retake a picture of a product that is no longer connected", func(t *testing.T) {
 		t.Parallel()
 		k := newDesk(t)

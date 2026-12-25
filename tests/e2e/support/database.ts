@@ -178,7 +178,7 @@ export function resumeMail(email: string) {
 /*
  * keepScreenshot makes a picture of the workspace the owner with
  * ownerEmail created a screenshot Operator took of a connected product,
- * with one frame drawn on it. The picture stands in for its own clean
+ * with one frame drawn on it and one thing in it to click at 700, 300. The picture stands in for its own clean
  * original, and is width by height at one pixel to a point.
  */
 export function keepScreenshot(ownerEmail: string, path: string, width: number, height: number) {
@@ -190,10 +190,11 @@ export function keepScreenshot(ownerEmail: string, path: string, width: number, 
        SELECT p.id FROM product_connections p JOIN ws ON ws.workspace_id = p.workspace_id LIMIT 1
      )
      INSERT INTO article_captures (workspace_id, connection_id, created_by_member_id, status, description,
-       original_path, paths, width, height, marks, taken_at)
+       original_path, paths, width, height, marks, elements, taken_at)
      SELECT workspace_id, (SELECT id FROM product), member_id, 'ready', 'The inbox', ltrim(:'path', '/'),
        ARRAY[:'path'], :'width'::real, :'height'::real,
-       '[{"kind":"box","x":300,"y":200,"width":160,"height":40}]', now() FROM ws`,
+       '[{"kind":"box","x":300,"y":200,"width":160,"height":40}]',
+       '[{"x":700,"y":300,"width":120,"height":40}]', now() FROM ws`,
     { owner: ownerEmail, path, width: String(width), height: String(height) },
   );
 }

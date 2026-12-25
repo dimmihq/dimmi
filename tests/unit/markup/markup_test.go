@@ -95,10 +95,10 @@ func TestMarksKeepOffText(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
 
-			drawn, err := markup.Draw(markup.Drawing{PNG: page(t, c.text), Scale: 1, Marks: []markup.Mark{c.mark}})
+			out, err := markup.Draw(markup.Drawing{PNG: page(t, c.text), Scale: 1, Marks: []markup.Mark{c.mark}})
 			require.NoError(t, err)
-			require.Zero(t, red(t, drawn, c.text), "the mark covers text")
-			require.Greater(t, red(t, drawn, whole), 200, "the mark is not drawn")
+			require.Zero(t, red(t, out.PNG, c.text), "the mark covers text")
+			require.Greater(t, red(t, out.PNG, whole), 200, "the mark is not drawn")
 		})
 	}
 }
@@ -111,12 +111,12 @@ func TestMarksKeepOffEachOther(t *testing.T) {
 	t.Parallel()
 
 	first := stdimage.Rect(100, 180, 296, 204)
-	drawn, err := markup.Draw(markup.Drawing{PNG: page(t, stdimage.Rectangle{}), Scale: 1, Marks: []markup.Mark{
+	out, err := markup.Draw(markup.Drawing{PNG: page(t, stdimage.Rectangle{}), Scale: 1, Marks: []markup.Mark{
 		{Kind: markup.KindNumber, X: 100, Y: 180, Width: 196, Height: 24, Number: 1},
 		{Kind: markup.KindNumber, X: 300, Y: 180, Width: 60, Height: 24, Number: 2},
 	}})
 	require.NoError(t, err)
-	require.Zero(t, red(t, drawn, first))
+	require.Zero(t, red(t, out.PNG, first))
 }
 
 /*
@@ -134,13 +134,89 @@ func TestNumbersLineUp(t *testing.T) {
 		})
 	}
 
-	drawn, err := markup.Draw(markup.Drawing{
+	out, err := markup.Draw(markup.Drawing{
 		PNG: page(t, stdimage.Rect(172, 120, 184, 126)), Scale: 1, Marks: marks,
 	})
 	require.NoError(t, err)
 
 	for i := range marks {
 		row := stdimage.Rect(402, 60+32*i, 440, 88+32*i)
-		require.Greater(t, red(t, drawn, row), 200, "number %d is not in the column", i+1)
+		require.Greater(t, red(t, out.PNG, row), 200, "number %d is not in the column", i+1)
+	}
+}
+
+/*
+TestMarksStayWhereTheyArePut is that drawing says where an arrow and a
+number went, and that a mark with a place is drawn exactly there, also
+in a picture cut to size.
+*/
+func TestMarksStayWhereTheyArePut(t *testing.T) {
+	t.Parallel()
+
+	picture := page(t, stdimage.Rect(312, 170, 420, 214))
+	button := func(kind string) markup.Mark {
+		return markup.Mark{Kind: kind, X: 250, Y: 180, Width: 60, Height: 24, Number: 3}
+	}
+	crop := markup.Crop{X: 50, Y: 40, Width: 500, Height: 300}
+	first, err := markup.Draw(markup.Drawing{PNG: picture, Scale: 1, Crop: crop, Marks: []markup.Mark{
+		button(markup.KindArrow), button(markup.KindNumber),
+	}})
+	require.NoError(t, err)
+	require.NotNil(t, first.Marks[0].From)
+	require.NotNil(t, first.Marks[0].To)
+	require.NotNil(t, first.Marks[1].At)
+
+	again, err := markup.Draw(markup.Drawing{PNG: picture, Scale: 1, Crop: crop, Marks: first.Marks})
+	require.NoError(t, err)
+	require.Equal(t, first.Marks, again.Marks)
+	require.Equal(t, first.PNG, again.PNG)
+
+	put := button(markup.KindNumber)
+	put.At = &markup.Spot{X: 500, Y: 60}
+	moved, err := markup.Draw(markup.Drawing{PNG: picture, Scale: 1, Marks: []markup.Mark{put}})
+	require.NoError(t, err)
+	require.Greater(t, red(t, moved.PNG, stdimage.Rect(484, 44, 516, 76)), 400)
+	require.Zero(t, red(t, moved.PNG, stdimage.Rect(200, 100, 400, 300)))
+}
+
+/*
+TestMarksWearColorsSizesAndText is that a mark is drawn in its color and
+size, a label is written, and what cannot be drawn is refused.
+*/
+func TestMarksWearColorsSizesAndText(t *testing.T) {
+	t.Parallel()
+
+	picture, whole := page(t, stdimage.Rectangle{}), stdimage.Rect(0, 0, 600, 400)
+	draw := func(m markup.Mark) (markup.Drawn, error) {
+		m.X, m.Y, m.Width, m.Height = 100, 100, 80, 30
+
+		return markup.Draw(markup.Drawing{PNG: picture, Scale: 1, Marks: []markup.Mark{m}})
+	}
+
+	small, err := draw(markup.Mark{Kind: markup.KindBox, Size: "small"})
+	require.NoError(t, err)
+	large, err := draw(markup.Mark{Kind: markup.KindBox, Size: "large"})
+	require.NoError(t, err)
+	require.Greater(t, red(t, large.PNG, whole), red(t, small.PNG, whole)*3/2)
+
+	blue, err := draw(markup.Mark{Kind: markup.KindText, Text: "Начните здесь", Color: "blue"})
+	require.NoError(t, err)
+	require.Zero(t, red(t, blue.PNG, whole))
+	label, err := draw(markup.Mark{Kind: markup.KindText, Text: "Start here"})
+	require.NoError(t, err)
+	require.Greater(t, red(t, label.PNG, whole), 2000)
+
+	_, err = draw(markup.Mark{Kind: markup.KindText, Text: "从这里开始"})
+	require.ErrorIs(t, err, markup.ErrText)
+
+	for _, m := range []markup.Mark{
+		{Kind: markup.KindText},
+		{Kind: markup.KindBox, Text: "no"},
+		{Kind: markup.KindBox, Color: "pink"},
+		{Kind: markup.KindBox, Size: "huge"},
+		{Kind: markup.KindArrow, From: &markup.Spot{X: 1, Y: 1}},
+	} {
+		_, err = draw(m)
+		require.ErrorIs(t, err, markup.ErrInvalid)
 	}
 }

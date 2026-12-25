@@ -449,6 +449,7 @@ type ArticleCapture struct {
 	TakenAt           *time.Time      `json:"taken_at"`
 	CreatedAt         time.Time       `json:"created_at"`
 	UpdatedAt         time.Time       `json:"updated_at"`
+	Elements          json.RawMessage `json:"elements"`
 }
 
 type ArticleCheck struct {

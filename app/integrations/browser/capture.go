@@ -77,7 +77,8 @@ type Shot struct {
 /*
 Picture is a picture taken: the PNG, its size in CSS pixels, how many
 picture pixels each is, and where each marked element is in it. A marked
-element the picture does not show has no box.
+element the picture does not show has no box. Elements are where what a
+person could point at is: the buttons, links, fields, pictures and texts.
 */
 type Picture struct {
 	PNG    []byte
@@ -85,6 +86,8 @@ type Picture struct {
 	Height float64
 	Scale  float64
 	Boxes  map[int]Box
+
+	Elements []Box
 }
 
 /*
@@ -266,6 +269,10 @@ func (s *Session) Capture(ctx context.Context, shot Shot) (Picture, error) {
 			box.X, box.Y = box.X-frame.X, box.Y-frame.Y
 			out.Boxes[ref] = *box
 		}
+	}
+
+	if out.Elements, err = s.elements(ctx, frame); err != nil {
+		return out, err
 	}
 
 	if out.PNG, err = s.shoot(ctx, frame); err != nil {

@@ -68,6 +68,7 @@ func NewProductConnections(rows []models.ProductConnection) []ProductConnection 
 /*
 ArticleCapture is one screenshot: the picture readers see, the earlier
 ones oldest first, and the marks on it in the picture's own size.
+Elements are where the page's buttons, fields and texts are in it.
 CanRetake is false once its product is no longer connected.
 */
 type ArticleCapture struct {
@@ -82,6 +83,7 @@ type ArticleCapture struct {
 	Height      float32       `json:"height"`
 	Marks       []markup.Mark `json:"marks"`
 	Crop        *markup.Crop  `json:"crop"`
+	Elements    []markup.Crop `json:"elements"`
 	CanRetake   bool          `json:"can_retake"`
 	TakenAt     *time.Time    `json:"taken_at"`
 	CreatedAt   time.Time     `json:"created_at"`
@@ -95,10 +97,12 @@ func NewArticleCapture(c models.ArticleCapture) ArticleCapture {
 	out := ArticleCapture{
 		ID: models.PublicID(models.PrefixArticleCapture, c.ID), Object: "article_capture", Status: c.Status,
 		Description: c.Description, PageTitle: c.PageTitle, Path: products.PathOf(c), Paths: c.Paths, Width: c.Width,
-		Height: c.Height, Marks: []markup.Mark{}, CanRetake: c.ConnectionID != nil, TakenAt: c.TakenAt,
+		Height: c.Height, Marks: []markup.Mark{}, Elements: []markup.Crop{},
+		CanRetake: c.ConnectionID != nil, TakenAt: c.TakenAt,
 		CreatedAt: c.CreatedAt, UpdatedAt: c.UpdatedAt,
 	}
 	_ = json.Unmarshal(c.Marks, &out.Marks)
+	_ = json.Unmarshal(c.Elements, &out.Elements)
 	var crop markup.Crop
 	if json.Unmarshal(c.Crop, &crop) == nil && crop.Width > 0 {
 		out.Crop = &crop
