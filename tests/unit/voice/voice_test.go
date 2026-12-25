@@ -1,0 +1,243 @@
+package voice_test
+
+import (
+	"encoding/json"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"testing"
+
+	coder "github.com/coder/websocket"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/dimmihq/dimmi/framework/httpclient"
+
+	"github.com/dimmihq/dimmi/app/contracts"
+	"github.com/dimmihq/dimmi/app/drivers/voice/gemini"
+	"github.com/dimmihq/dimmi/app/drivers/voice/openai"
+)
+
+/*
+provider is a voice provider's side of one call: what the driver sent,
+and a way to answer it.
+*/
+type provider struct {
+	address string
+	header  chan http.Header
+	sent    chan map[string]any
+	answer  chan string
+}
+
+/*
+startProvider serves one WebSocket call.
+*/
+func startProvider(t *testing.T) *provider {
+	t.Helper()
+	p := &provider{
+		header: make(chan http.Header, 1), sent: make(chan map[string]any, 32), answer: make(chan string, 32),
+	}
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		conn, err := coder.Accept(w, r, nil)
+		if err != nil {
+			return
+		}
+		p.header <- r.Header
+		go func() {
+			for text := range p.answer {
+				if text == "bye" {
+					_ = conn.Close(coder.StatusNormalClosure, "")
+					return
+				}
+				_ = conn.Write(r.Context(), coder.MessageText, []byte(text))
+			}
+		}()
+		for {
+			_, raw, err := conn.Read(r.Context())
+			if err != nil {
+				return
+			}
+			var m map[string]any
+			_ = json.Unmarshal(raw, &m)
+			p.sent <- m
+		}
+	}))
+	t.Cleanup(srv.Close)
+	p.address = "ws" + strings.TrimPrefix(srv.URL, "http")
+	return p
+}
+
+func client(t *testing.T) *httpclient.Client {
+	t.Helper()
+	hc, err := httpclient.New(httpclient.Config{AllowPrivateNetworks: true})
+	require.NoError(t, err)
+	return hc
+}
+
+/*
+dig walks nested objects by key.
+*/
+func dig(m map[string]any, keys ...string) any {
+	var at any = m
+	for _, k := range keys {
+		next, _ := at.(map[string]any)
+		at = next[k]
+	}
+	return at
+}
+
+/*
+next reads events until n arrived.
+*/
+func next(t *testing.T, s contracts.VoiceSession, n int) []contracts.VoiceEvent {
+	t.Helper()
+	out := make([]contracts.VoiceEvent, 0, n)
+	for range n {
+		e, err := s.Next(t.Context())
+		require.NoError(t, err)
+		out = append(out, e)
+	}
+	return out
+}
+
+func openGemini(t *testing.T) (*provider, contracts.VoiceSession) {
+	t.Helper()
+	p := startProvider(t)
+	p.answer <- `{"setupComplete":{}}`
+	s, err := gemini.New(gemini.Options{Address: p.address, APIKey: "g-key", HTTP: client(t)}).
+		Open(t.Context(), contracts.VoiceRequest{Instructions: "be brief"})
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = s.Close() })
+	return p, s
+}
+
+func openOpenAI(t *testing.T) (*provider, contracts.VoiceSession) {
+	t.Helper()
+	p := startProvider(t)
+	p.answer <- `{"type":"session.created"}`
+	p.answer <- `{"type":"session.updated"}`
+	s, err := openai.New(openai.Options{Address: p.address, APIKey: "o-key", HTTP: client(t)}).
+		Open(t.Context(), contracts.VoiceRequest{Instructions: "be brief"})
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = s.Close() })
+	return p, s
+}
+
+func TestGemini(t *testing.T) {
+	t.Parallel()
+
+	t.Run("sets the call up with the agent as its only tool and forgets old turns", func(t *testing.T) {
+		t.Parallel()
+		p, _ := openGemini(t)
+		assert.Equal(t, "g-key", (<-p.header).Get("X-Goog-Api-Key"))
+		setup, _ := (<-p.sent)["setup"].(map[string]any)
+		assert.Equal(t, "models/gemini-live-1", setup["model"])
+		assert.InDelta(t, 1200, dig(setup, "contextWindowCompression", "triggerTokens"), 0)
+		assert.Contains(t, jsonOf(t, setup["tools"]), "ask_agent")
+		assert.Contains(t, jsonOf(t, setup["systemInstruction"]), "be brief")
+	})
+
+	t.Run("passes sound and replies on without naming the tool again", func(t *testing.T) {
+		t.Parallel()
+		p, s := openGemini(t)
+		<-p.sent
+		require.NoError(t, s.Hear(t.Context(), []byte{1, 2}))
+		assert.Equal(t, "AQI=", dig(<-p.sent, "realtimeInput", "audio", "data"))
+		require.NoError(t, s.Reply(t.Context(), "q1", "It ships today."))
+		assert.JSONEq(t, `{"toolResponse":{"functionResponses":[{"id":"q1","response":{"result":"It ships today."}}]}}`,
+			jsonOf(t, <-p.sent))
+	})
+
+	t.Run("reads what happened in order", func(t *testing.T) {
+		t.Parallel()
+		p, s := openGemini(t)
+		p.answer <- `{"serverContent":{"inputTranscription":{"text":"Where is it?"}}}`
+		p.answer <- `{"toolCall":{"functionCalls":[{"id":"q1","name":"ask_agent","args":{"customer_said":"where"}}]}}`
+		p.answer <- `{"serverContent":{"modelTurn":{"parts":[{"inlineData":{"data":"AQI="}}]},` +
+			`"outputTranscription":{"text":"Today."},"turnComplete":true},` +
+			`"usageMetadata":{"promptTokensDetails":[{"modality":"AUDIO","tokenCount":9},{"modality":"TEXT","tokenCount":4}],` +
+			`"responseTokensDetails":[{"modality":"AUDIO","tokenCount":7}],"thoughtsTokenCount":2}}`
+		assert.Equal(t, []contracts.VoiceEvent{
+			{Kind: contracts.VoiceEventHeard, Text: "Where is it?"},
+			{Kind: contracts.VoiceEventAsked, AskID: "q1", Text: "where"},
+			{Kind: contracts.VoiceEventAudio, Audio: []byte{1, 2}},
+			{Kind: contracts.VoiceEventSaid, Text: "Today."},
+			{Kind: contracts.VoiceEventTurnDone},
+			{Kind: contracts.VoiceEventUsed, Usage: contracts.VoiceUsage{
+				TextInput: 4, AudioInput: 9, TextOutput: 2, AudioOutput: 7,
+			}},
+		}, next(t, s, 6))
+	})
+
+	t.Run("drops the sound of a turn the caller cut off", func(t *testing.T) {
+		t.Parallel()
+		p, s := openGemini(t)
+		p.answer <- `{"serverContent":{"interrupted":true,"modelTurn":{"parts":[{"inlineData":{"data":"AQI="}}]}}}`
+		p.answer <- `{"serverContent":{"turnComplete":true}}`
+		got := next(t, s, 2)
+		assert.Equal(t, contracts.VoiceEventInterrupted, got[0].Kind)
+		assert.Equal(t, contracts.VoiceEventTurnDone, got[1].Kind)
+	})
+}
+
+func TestOpenAI(t *testing.T) {
+	t.Parallel()
+
+	t.Run("sets the call up with the agent as its only tool", func(t *testing.T) {
+		t.Parallel()
+		p, _ := openOpenAI(t)
+		assert.Equal(t, "Bearer o-key", (<-p.header).Get("Authorization"))
+		sent := <-p.sent
+		assert.Equal(t, "be brief", dig(sent, "session", "instructions"))
+		assert.Contains(t, jsonOf(t, dig(sent, "session", "tools")), "ask_agent")
+		assert.Equal(t, "marin", dig(sent, "session", "audio", "output", "voice"))
+	})
+
+	t.Run("holds a reply back until the voice is silent", func(t *testing.T) {
+		t.Parallel()
+		p, s := openOpenAI(t)
+		<-p.sent
+		p.answer <- `{"type":"response.created"}`
+		p.answer <- `{"type":"response.function_call_arguments.done","call_id":"q1",` +
+			`"arguments":"{\"customer_said\":\"where\"}"}`
+		assert.Equal(t, []contracts.VoiceEvent{{Kind: contracts.VoiceEventAsked, AskID: "q1", Text: "where"}},
+			next(t, s, 1))
+		require.NoError(t, s.Reply(t.Context(), "q1", "Today."))
+		assert.Equal(t, "conversation.item.create", (<-p.sent)["type"])
+		assert.Empty(t, p.sent)
+
+		p.answer <- `{"type":"response.done","response":{"status":"completed","output":[{"type":"function_call"}],` +
+			`"usage":{"input_token_details":{"text_tokens":4,"audio_tokens":9,` +
+			`"cached_tokens_details":{"text_tokens":3,"audio_tokens":1}},` +
+			`"output_token_details":{"text_tokens":2,"audio_tokens":7}}}}`
+		assert.Equal(t, []contracts.VoiceEvent{{Kind: contracts.VoiceEventUsed, Usage: contracts.VoiceUsage{
+			TextInput: 4, AudioInput: 9, CachedTextInput: 3, CachedAudioInput: 1, TextOutput: 2, AudioOutput: 7,
+		}}}, next(t, s, 1))
+		assert.Equal(t, "response.create", (<-p.sent)["type"])
+	})
+
+	t.Run("speaks a reply at once when silent", func(t *testing.T) {
+		t.Parallel()
+		p, s := openOpenAI(t)
+		<-p.sent
+		require.NoError(t, s.Reply(t.Context(), "q1", "Today."))
+		assert.Equal(t, "conversation.item.create", (<-p.sent)["type"])
+		assert.Equal(t, "response.create", (<-p.sent)["type"])
+	})
+
+	t.Run("ends the call when a turn fails", func(t *testing.T) {
+		t.Parallel()
+		p, s := openOpenAI(t)
+		p.answer <- `{"type":"response.done","response":{"status":"failed",` +
+			`"status_details":{"error":{"code":"rate_limit_exceeded","message":"slow down"}}}}`
+		_, err := s.Next(t.Context())
+		require.ErrorContains(t, err, "rate_limit_exceeded")
+	})
+}
+
+func jsonOf(t *testing.T, v any) string {
+	t.Helper()
+	raw, err := json.Marshal(v)
+	require.NoError(t, err)
+	return string(raw)
+}
