@@ -334,8 +334,8 @@ The reasons a video cannot be made that a teammate can do something
 about.
 */
 var (
-	errMayNotChange = errors.New("its steps save something in the product, and saving is switched off for this " +
-		"product under Settings, Screenshots")
+	errMayNotChange = errors.New("its steps save something in the product, and Operator may only look there. An " +
+		"admin can turn on \"Allow changes in this account\" for the product under Settings, Screenshots")
 	errSignedOut = errors.New("the test account could not sign in. Check it under Settings, Screenshots")
 	errVoice     = errors.New("the voice could not be recorded. Try again in a little while")
 )

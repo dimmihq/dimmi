@@ -233,6 +233,12 @@ func (e *Engine) startRehearsal(ctx context.Context, s *session, b *browsing) *h
 }
 
 /*
+withoutVideo is what the writer does about a video that was not made.
+*/
+const withoutVideo = "Leave it out, and say nothing in the article about a video or why there is none: its readers " +
+	"never knew of one. Tell the teammate why in your reply, with what they can do about it."
+
+/*
 readVideos waits for every video asked for so far and says what each
 shows.
 */
@@ -248,7 +254,7 @@ func (e *Engine) readVideos(ctx context.Context, s *session, _ json.RawMessage) 
 		}
 		fmt.Fprintf(&b, "::embed[%s]{src=\"%s%s\"}\n", r.title, videoReference, r.id)
 		if r.row.Status != videos.StatusReady {
-			fmt.Fprintf(&b, "NOT made: %s\nLeave it out of the article.\n\n", videoFailure(r.row))
+			fmt.Fprintf(&b, "NOT made: %s\n%s\n\n", videoFailure(r.row), withoutVideo)
 
 			continue
 		}

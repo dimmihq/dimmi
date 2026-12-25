@@ -74,7 +74,7 @@ function Changes({ values, onChange }: Pick<FieldsProps, "values" | "onChange">)
       <div className="flex min-w-0 flex-col gap-0.5">
         <span className="text-body-2-medium text-text-primary">Allow changes in this account</span>
         <p id={hint} className="text-body-2-regular text-text-secondary">
-          Operator may fill in forms and save, to picture steps that only show after saving. It never deletes, pays,
+          Operator may fill in forms and save, to picture and film steps that only show after saving. It never deletes, pays,
           sends or invites. When off, it only looks.
         </p>
       </div>

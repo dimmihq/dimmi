@@ -153,7 +153,9 @@ func (e *Engine) rehearsalTools() []tool {
 				`others work without, such as a menu opened by mistake."}}}`, e.readyToRecord),
 		step("give_up", "Give up on the video, saying why.",
 			`{"type":"object","required":["reason"],"properties":{"reason":{"type":"string","maxLength":300,
-"description":"What you looked for, where, and what you found instead."}}}`, e.giveUpVideo),
+"description":"What you looked for, where, and what you found instead."},"needs_saving":{"type":"boolean",
+"description":"true when the way is there and all that stops you is that a step saves and you only look."}}}`,
+			e.giveUpVideo),
 	)
 }
 
@@ -381,12 +383,16 @@ giveUpVideo ends the rehearsal without steps.
 */
 func (e *Engine) giveUpVideo(ctx context.Context, s *session, args json.RawMessage) (result, error) {
 	var in struct {
-		Reason string `json:"reason"`
+		Reason      string `json:"reason"`
+		NeedsSaving bool   `json:"needs_saving"`
 	}
 	if err := decode(args, &in); err != nil {
 		return result{}, err
 	}
 	b := s.browse
+	if in.NeedsSaving && !b.signing && !b.conn.AllowChanges {
+		in.Reason = errMayNotChange.Error()
+	}
 	reason := cmp.Or(truncate(strings.TrimSpace(in.Reason), 300), "the helper found no way to show this")
 	b.video.missed = reason
 	if b.signing {

@@ -16,9 +16,7 @@ import (
 	"github.com/dimmihq/dimmi/framework/ids"
 	"github.com/dimmihq/dimmi/framework/tenancy"
 
-	"github.com/dimmihq/dimmi/app/actions/products"
 	"github.com/dimmihq/dimmi/app/actions/videos"
-	"github.com/dimmihq/dimmi/app/auth/authz"
 	"github.com/dimmihq/dimmi/app/drivers/llm/fake"
 	"github.com/dimmihq/dimmi/app/integrations/browser"
 	"github.com/dimmihq/dimmi/app/integrations/film"
@@ -94,7 +92,7 @@ func (n *narrator) Speak(_ context.Context, in voice.Speech) (voice.Spoken, erro
 /*
 withVideos lets the desk make videos of the connected product.
 */
-func (k *desk) withVideos(allowChanges bool) (*camera, *narrator) {
+func (k *desk) withVideos() (*camera, *narrator) {
 	k.t.Helper()
 	cam, voices := &camera{}, &narrator{}
 	engine := k.d.TC.App.Actions.OperatorAgent.Engine
@@ -102,33 +100,13 @@ func (k *desk) withVideos(allowChanges bool) (*camera, *narrator) {
 	engine.Clock = clock.System()
 	v := engine.Services.Videos
 	v.Recorder, v.Voice = cam, voices
+	/* The job has a context of its own, outside the transaction that queues it. */
+	job := k.t.Context()
 	v.Push = func(_ context.Context, _ *database.Tx, workspaceID, videoID ids.UUID) error {
-		/* The job has a context of its own, outside the transaction that queues it. */
-		go k.makeVideo(tenancy.With(k.t.Context(), workspaceID.String()), workspaceID, videoID)
+		go k.makeVideo(tenancy.With(job, workspaceID.String()), workspaceID, videoID)
 		return nil
 	}
-	if allowChanges {
-		k.allowChanges()
-	}
 	return cam, voices
-}
-
-/*
-allowChanges flips the switch that lets Operator save in the product.
-*/
-func (k *desk) allowChanges() {
-	k.t.Helper()
-	ws := k.d.TC.Workspace
-	admin := authz.NewMembership(ws.Workspace, ws.Owner, []string{"articles:read", "ai_actions:manage"})
-	k.d.TC.InWorkspace(func(ctx context.Context) error {
-		c := k.d.TC.App.Actions.Products.Connections
-		list, err := c.List(ctx, admin)
-		if err != nil {
-			return err
-		}
-		_, err = c.Update(ctx, list[0].ID, products.ConnectionInput{Membership: admin, AllowChanges: new(true)})
-		return err
-	})
 }
 
 var videoLine = regexp.MustCompile(`::embed\[[^\]]*\]\{src="video:avid_[0-9a-z]+"\}`)
@@ -160,16 +138,57 @@ func rehearsed(turn int, _ string) fake.Step {
 }
 
 /*
+createsLink is a helper that finds the way to a link and may not save it.
+*/
+func createsLink(turn int, _ string) fake.Step {
+	if s, ok := signIn(turn); ok {
+		return s
+	}
+	steps := []fake.Step{
+		tools(call("open_page", map[string]any{"address": "/board"})),
+		tools(call("click", map[string]any{"element": 4})),
+		tools(call("click", map[string]any{"element": 7})),
+		tools(call("give_up", map[string]any{"reason": "You only look.", "needs_saving": true})),
+	}
+	return steps[min(turn-4, len(steps)-1)]
+}
+
+/*
 scriptFor writes a script that fits one click on Share.
 */
 func scriptFor(last string) fake.Step {
-	return tools(call("write_video_script", map[string]any{"scenes": []map[string]any{
-		{
-			"kind": "act", "index": 1, "narration": "Click Share.",
-			"highlights": []map[string]any{{"phrase": "Share", "element": 4}},
+	return tools(call("write_video_script", map[string]any{
+		"last_screen": "The Share dialog is open.", "worked": true,
+		"scenes": []map[string]any{
+			{
+				"kind": "act", "index": 1, "narration": "Click Share.",
+				"highlights": []map[string]any{{"phrase": "Share", "element": 4}},
+			},
+			{"kind": "look", "index": 1, "narration": last, "highlights": []map[string]any{}},
 		},
-		{"kind": "look", "index": 1, "narration": last, "highlights": []map[string]any{}},
-	}}))
+	}))
+}
+
+/*
+notShown says that the last screen lacks what the video promises.
+*/
+func notShown(int, string) fake.Step {
+	return tools(call("write_video_script", map[string]any{
+		"last_screen": "The board, with no dialog.", "worked": false, "scenes": []map[string]any{},
+	}))
+}
+
+/*
+onlyVideo is an Operator that asks for the video, reads it and ends.
+*/
+func onlyVideo(turn int, _ string) fake.Step {
+	switch turn {
+	case 0:
+		return videoAsk()
+	case 1:
+		return tools(call("read_videos", map[string]any{}))
+	}
+	return reply("Done.")
 }
 
 /*
@@ -178,15 +197,13 @@ that queued it is through.
 */
 func (k *desk) makeVideo(ctx context.Context, workspaceID, videoID ids.UUID) {
 	engine := k.d.TC.App.Actions.OperatorAgent.Engine
-	for range 400 {
+	queued := assert.Eventually(k.t, func() bool {
 		row, err := engine.Services.Videos.Store.Find(ctx, workspaceID, videoID)
-		if err == nil && row.Status == videos.StatusWaiting {
-			assert.NoError(k.t, engine.MakeVideo(ctx, workspaceID, videoID))
-			return
-		}
-		time.Sleep(5 * time.Millisecond)
+		return err == nil && row.Status == videos.StatusWaiting
+	}, 2*time.Second, 5*time.Millisecond, "the video was never queued")
+	if queued {
+		assert.NoError(k.t, engine.MakeVideo(ctx, workspaceID, videoID))
 	}
-	assert.Fail(k.t, "the video was never queued")
 }
 
 /*
@@ -227,7 +244,7 @@ func TestOperatorMakesVideos(t *testing.T) {
 			return scriptFor("The dialog opens.")
 		})
 		w := k.withProduct(d)
-		cam, voices := k.withVideos(false)
+		cam, voices := k.withVideos()
 
 		res := k.ask(k.thread(""), "Write an article on sharing a board, with a video").AssertOK()
 
@@ -246,7 +263,8 @@ func TestOperatorMakesVideos(t *testing.T) {
 		assert.Equal(t, "Escape", cam.filmed[0].Undo[0].Key)
 		assert.False(t, cam.filmed[0].Changes)
 		assert.Equal(t, 1, cam.deleted)
-		assert.Equal(t, []string{"Click Share.", "The dialog opens."}, []string{voices.said[0].Text, voices.said[1].Text})
+		assert.Equal(t, "Click Share.", voices.said[0].Text)
+		assert.Equal(t, "The dialog opens.", voices.said[1].Text)
 
 		part := k.d.TC.Client().WithHeader("Range", "bytes=4-8").Send("GET", path, nil)
 		part.AssertStatus(206)
@@ -255,23 +273,16 @@ func TestOperatorMakesVideos(t *testing.T) {
 
 		assert.Equal(t, 2, k.count("SELECT count(*) FROM ai_runs WHERE config_snapshot->>'purpose' = 'video' "+
 			"AND status = 'completed'"))
-		assert.Equal(t, 20_000, k.count("SELECT sum(cost_micros) FROM ai_run_steps WHERE provider = 'voice:fish-audio'"))
+		assert.Equal(t, 20_000, k.count("SELECT sum(cost_micros) FROM ai_run_steps "+
+			"WHERE provider = 'voice:fish-audio'"))
 	})
 
 	t.Run("signs in again when a step is lost, and films the whole way", func(t *testing.T) {
 		t.Parallel()
 		k := newDesk(t)
-		d := k.filmCrew(func(turn int, _ string) fake.Step {
-			if turn == 0 {
-				return videoAsk()
-			}
-			if turn == 1 {
-				return tools(call("read_videos", map[string]any{}))
-			}
-			return reply("Done.")
-		}, rehearsed, func(int, string) fake.Step { return scriptFor("The dialog opens.") })
+		d := k.filmCrew(onlyVideo, rehearsed, func(int, string) fake.Step { return scriptFor("The dialog opens.") })
 		k.withProduct(d)
-		cam, _ := k.withVideos(false)
+		cam, _ := k.withVideos()
 		cam.lost = 1
 
 		k.ask(k.thread(""), "Make a video of sharing a board").AssertOK()
@@ -279,6 +290,39 @@ func TestOperatorMakesVideos(t *testing.T) {
 		assert.Len(t, cam.filmed, 2)
 		assert.Equal(t, 1, k.count("SELECT count(*) FROM article_videos WHERE status = 'ready'"))
 	})
+
+	t.Run("says which switch lets it save on film", func(t *testing.T) {
+		t.Parallel()
+		k := newDesk(t)
+		k.withProduct(k.filmCrew(onlyVideo, createsLink, func(int, string) fake.Step {
+			return scriptFor("The link is there.")
+		}))
+		cam, _ := k.withVideos()
+
+		k.ask(k.thread(""), "Make a video of creating a link").AssertOK()
+
+		assert.Empty(t, cam.filmed)
+		assert.Equal(t, 1, k.count("SELECT count(*) FROM article_videos WHERE status = 'failed' "+
+			"AND failure LIKE '%Allow changes in this account%'"))
+	})
+
+	t.Run("makes no video that promises what the recording does not show", func(t *testing.T) {
+		t.Parallel()
+		k := newDesk(t)
+		k.withProduct(k.filmCrew(onlyVideo, rehearsed, notShown))
+		cam, voices := k.withVideos()
+
+		k.ask(k.thread(""), "Make a video of sharing a board").AssertOK()
+
+		assert.Len(t, cam.filmed, 1)
+		assert.Empty(t, voices.said)
+		assert.Equal(t, 1, k.count("SELECT count(*) FROM article_videos WHERE status = 'failed' "+
+			"AND failure LIKE '%without showing the result%'"))
+	})
+}
+
+func TestOperatorGoesWithoutVideos(t *testing.T) {
+	t.Parallel()
 
 	t.Run("says why a video could not be made and refuses an article that names it", func(t *testing.T) {
 		t.Parallel()
@@ -299,14 +343,14 @@ func TestOperatorMakesVideos(t *testing.T) {
 				return suggest()
 			}
 			return reply("Suggested without it.")
-		}, func(turn int, read string) fake.Step {
+		}, func(turn int, _ string) fake.Step {
 			if s, ok := signIn(turn); ok {
 				return s
 			}
 			return tools(call("give_up", map[string]any{"reason": "there is no Share button"}))
 		}, nil)
 		k.withProduct(d)
-		k.withVideos(false)
+		k.withVideos()
 
 		res := k.ask(k.thread(""), "Write an article on sharing a board, with a video").AssertOK()
 

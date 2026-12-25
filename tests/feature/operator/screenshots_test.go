@@ -37,7 +37,7 @@ type director struct {
 
 	mu                    sync.Mutex
 	writes, look, scripts int
-	read         strings.Builder
+	read                  strings.Builder
 }
 
 /*
