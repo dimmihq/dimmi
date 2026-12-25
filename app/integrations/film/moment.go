@@ -8,12 +8,14 @@ import (
 /*
 How long pictures blend at a cut, how far apart two moments of the film
 must be to need it, and how long highlights and clicks take, in seconds.
+Two highlights within lightsNear CSS pixels are close by.
 */
 const (
 	blends     = 0.2
 	sameMoment = 0.12
 	lightsUp   = 0.3
 	lightsOut  = 0.25
+	lightsNear = 80
 	lightMoves = 0.45
 	clickShows = 0.5
 	clickDips  = 0.14
@@ -109,37 +111,49 @@ func (t Timeline) pointer(at float64) (x, y float64) {
 
 /*
 light is the element pointed at and how strongly. A highlight that
-follows another at once moves there instead of going out.
+follows another at once moves there when it is close by. From further
+away it goes out before the next comes up: a frame that flies across the
+window points at whatever it passes.
 */
 func (t Timeline) light(now float64) (Box, float64) {
 	for i, l := range t.lights {
 		follows := i > 0 && l.from-t.lights[i-1].until < 0.01
 		followed := i+1 < len(t.lights) && t.lights[i+1].from-l.until < 0.01
 
-		out := l.until + lightsOut
+		fades := l.until
 		if followed {
-			out = l.until
+			fades -= lightsOut
 		}
 
-		if now < l.from || now >= out {
+		if now < l.from || now >= fades+lightsOut {
 			continue
 		}
 
 		dim, box := 1.0, l.box
-		if follows {
+		if follows && closeBy(t.lights[i-1].box, l.box) {
 			box = between(t.lights[i-1].box, l.box, smooth((now-l.from)/lightMoves))
 		} else {
 			dim = smooth((now - l.from) / lightsUp)
 		}
 
-		if !followed {
-			dim = min(dim, 1-smooth((now-l.until)/lightsOut))
+		if !followed || !closeBy(l.box, t.lights[i+1].box) {
+			dim = min(dim, 1-smooth((now-fades)/lightsOut))
 		}
 
 		return box, dim
 	}
 
 	return Box{}, 0
+}
+
+/*
+closeBy reports whether a highlight may move from one box to another.
+*/
+func closeBy(a, b Box) bool {
+	across := max(b.X-a.X-a.Width, a.X-b.X-b.Width, 0)
+	down := max(b.Y-a.Y-a.Height, a.Y-b.Y-b.Height, 0)
+
+	return math.Hypot(across, down) < lightsNear
 }
 
 /*

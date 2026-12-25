@@ -1,0 +1,102 @@
+---
+title: "Add narrated videos of your product to articles"
+description: "Ask Operator for a short how-to video. It records your real product, narrates every step and puts the video in the article."
+---
+
+import { Callout } from "~docs/components/mdx";
+
+Some tasks are easier to watch than to read, such as dragging a card or picking from a long menu. Recording that by hand means a microphone, an editor, and a new take after every redesign.
+
+[Operator](/operator/work-with-operator/) makes the video for you. It opens your product in a real browser, does the task while a camera records, and edits the result. A voice explains each step while the video zooms in and marks where to look.
+
+## Connect your product first
+
+Videos use the same test account as screenshots. If you have not connected one yet, follow [Connect your product](/help-center/screenshots/#connect-your-product).
+
+Most tasks end by saving something, such as adding a project. To show that on video, an admin turns on **Allow changes in this account** under **Settings → Screenshots**. The switch is off until then, and Operator shows the steps up to the last button.
+
+Use an account with sample data. Readers see what is on its screens.
+
+## Ask for an article with a video
+
+Tell Operator what the video should show:
+
+> Write an article on moving a task to Done, with a narrated video. Drag the card on the board.
+
+A video takes about 2 minutes. Here is what Operator does in that time:
+
+1. **Tries the task** in your product and finds the shortest way.
+2. **Puts things back**, so the recording starts from the same place.
+3. **Records the steps** in a clean browser window.
+4. **Writes the narration** from what the recording shows, and checks that the last screen has the result.
+5. **Adds the voice, captions and highlights**, then writes the article around the video.
+
+You get a suggested draft and can play the video before you accept it. Readers see it once you publish.
+
+Name what to type when it matters, such as "Add a task called Book the venue". Without a name, Operator picks a believable one.
+
+## Choose the voice and the look
+
+An admin opens **Settings → Videos**. The preview shows each choice right away, and new videos use what you save.
+
+| Setting | What you can pick |
+| --- | --- |
+| **Language** | English, Spanish, French, German, Portuguese, Russian, Arabic, Hindi, Chinese, Japanese or Korean. |
+| **Voice** | Ethan, Hannah, Adrian or Sarah. Play a sample of each in the language you picked. |
+| **Background** | Soft, Sunset, Night, Paper, your own color, or none. |
+| **Captions** | Below the product, on the video, or off. |
+| **Highlight color** | The color of the frames and clicks. |
+| **Background music** | A ready-made track, your own file, or none. |
+
+Music gets quieter while the voice speaks. Upload only music you have the right to use.
+
+Videos you already made keep their look. To change one, record it again.
+
+## Fix a word the voice gets wrong
+
+Voices can trip over product names and abbreviations. Add the word under **Words said your way** and write how it sounds:
+
+| Word | How it sounds |
+| --- | --- |
+| `HMAC` | H-mac |
+| `Xero` | zero |
+
+Captions keep your spelling.
+
+## Record a video again
+
+Your product changed? Open the article, click the video and pick **Record again**. Operator takes the same steps in the new version of your product and writes new narration.
+
+You can keep editing while it records. When it is done, **Use the new recording** swaps it in. Your readers see it after you publish.
+
+If a step is no longer there, the button says that the recording failed. Ask Operator for a new video instead.
+
+## When there is no video
+
+Operator still writes the article and tells you why the video is missing.
+
+| Reason | What to do |
+| --- | --- |
+| A step saves something | Turn on **Allow changes in this account** for the product. |
+| The test account can't sign in | Check its email and password under **Settings → Screenshots**, then pick **Test sign-in**. |
+| Your product did not open | Check that its address works, then ask again. |
+| The recording did not show the result | Ask again and say how to do the task, such as "use the menu on the card". |
+
+## Rules and limits
+
+| Rule | Value |
+| --- | --- |
+| Videos in one request | 3 |
+| Steps in a video | 14 |
+| Video file | MP4, 1920 × 1080, 60 frames a second |
+| Uploaded music | 15 MB |
+| Who can change video settings | Admins, and roles that manage AI actions |
+
+You pay what the AI model and the voice cost us, with no markup. It shows as its own line on your bill and counts toward your workspace's [monthly spend cap](/ai/providers/#set-the-monthly-cap).
+
+<Callout type="caution">
+  Operator never deletes, so a task it adds while it practices stays in your test account. Clear the account now and
+  then, or connect one made only for this.
+</Callout>
+
+Running your own server? [Set up the recorder](/self-hosting/ai-providers/#a-recorder-for-videos) first.

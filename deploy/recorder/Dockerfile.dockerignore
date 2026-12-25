@@ -1,0 +1,7 @@
+**
+!go.mod
+!go.sum
+!app
+!cmd/dimmi-recorder
+!framework
+**/node_modules

@@ -169,6 +169,40 @@ jobs:
           [ "$PRERELEASE" = true ] && flags+=(--prerelease) || flags+=(--latest)
           gh release create "$VERSION" assets/* "${flags[@]}"
 
+  # The machine that records videos. On its own, so that nothing else waits
+  # for its slow build.
+  recorder:
+    needs: release
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      packages: write
+    env:
+      VERSION: ${{ inputs.version || github.ref_name }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: refs/tags/${{ inputs.version || github.ref_name }}
+      - run: echo "NUMBER=${VERSION#v}" >> "$GITHUB_ENV"
+      - uses: docker/setup-qemu-action@v3
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+      - name: Push the recorder image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: deploy/recorder/Dockerfile
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: |
+            ghcr.io/dimmihq/dimmi:${{ env.NUMBER }}-recorder
+            ${{ !contains(env.VERSION, '-') && 'ghcr.io/dimmihq/dimmi:latest-recorder' || '' }}
+
   production:
     needs: release
     if: ${{ !contains(inputs.version || github.ref_name, '-') }}
