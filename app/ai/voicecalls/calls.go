@@ -132,18 +132,30 @@ type Started struct {
 Offered reports whether visitors of the widget may call.
 */
 func (c *Calls) Offered(ctx context.Context, w models.WidgetSetting) (bool, error) {
-	if !w.CallsEnabled || w.CallsConfirmedAt == nil {
+	if !w.CallsEnabled {
 		return false, nil
 	}
 	return c.Available(ctx, w.WorkspaceID)
 }
 
 /*
-Available reports whether a key turns calls on for the workspace.
+Available reports whether the workspace may turn calls on: a key gives
+it a voice, and dimmi did not block its calls by hand in the database.
 */
 func (c *Calls) Available(ctx context.Context, ws ids.UUID) (bool, error) {
 	line, err := c.Lines.For(ctx, ws)
-	return line.Voice != nil, err
+	if err != nil || line.Voice == nil {
+		return false, err
+	}
+	var blocked bool
+	err = c.inWorkspace(ctx, ws, func(ctx context.Context, tx *database.Tx) error {
+		blocked, err = models.New(tx).WorkspaceCallsBlocked(ctx, ws)
+		return err
+	})
+	if err != nil {
+		return false, fmt.Errorf("read calls block: %w", err)
+	}
+	return !blocked, nil
 }
 
 /*

@@ -165,3 +165,22 @@ func TestCallsStartOnlyWhereOffered(t *testing.T) {
 	d.visitor.PostJSON("/widget/v1/calls", testkit.JSON{}).AssertCreated()
 	d.visitor.PostJSON("/widget/v1/calls", testkit.JSON{}).AssertStatus(429)
 }
+
+func TestCallsStopWhenDimmiBlocksTheWorkspace(t *testing.T) {
+	d := newCallDesk(t)
+	block := func(at string) {
+		d.operator("UPDATE workspaces SET calls_blocked_at = "+at+" WHERE id = $1", d.d.TC.Workspace.Workspace.ID)
+	}
+	available := func() string {
+		return d.d.Owner.GetJSON("/api/v1/widget-settings").AssertOK().String("data.0.calls_available")
+	}
+	assert.Equal(t, "true", available())
+
+	block("now()")
+	assert.Equal(t, "false", available())
+	d.setCalls(testkit.JSON{"calls_enabled": true}).AssertOK()
+	d.visitor.PostJSON("/widget/v1/calls", testkit.JSON{}).AssertStatus(503)
+
+	block("NULL")
+	d.visitor.PostJSON("/widget/v1/calls", testkit.JSON{}).AssertCreated()
+}

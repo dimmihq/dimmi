@@ -98,3 +98,8 @@ WHERE workspace_id = @workspace_id AND started_at >= @since AND started_at < @un
 UPDATE voice_calls SET state = 'agent', updated_at = @now::timestamptz
 WHERE workspace_id = @workspace_id AND id = @id AND state = 'ringing'
 RETURNING *;
+
+-- name: WorkspaceCallsBlocked :one
+-- WorkspaceCallsBlocked says whether dimmi took calls away from the
+-- workspace.
+SELECT (calls_blocked_at IS NOT NULL)::boolean AS blocked FROM workspaces WHERE id = @workspace_id;

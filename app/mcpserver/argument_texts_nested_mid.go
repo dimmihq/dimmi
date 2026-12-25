@@ -138,8 +138,6 @@ preview_widget_settings.
 func midNestedTextsFromPreviewWidgetSettings() map[string]map[string]string {
 	return map[string]map[string]string{
 		"preview_widget_settings": {
-			"request_body.calls_confirmed": "Confirms that the site is not meant for children and gives no medical " +
-				"advice. Calls stay off until this was sent as true once. Example: true.",
 			"request_body.calls_enabled": "Whether visitors may start a voice call with the AI agent. Off by " +
 				"default. Example: true.",
 			"request_body.calls_voice": "How the voice on calls sounds: warm, bright, calm or deep. " +

@@ -3572,7 +3572,6 @@ type WidgetSetting struct {
 	TextsByLocale           json.RawMessage `json:"texts_by_locale"`
 	CallsEnabled            bool            `json:"calls_enabled"`
 	CallsVoice              *string         `json:"calls_voice"`
-	CallsConfirmedAt        *time.Time      `json:"calls_confirmed_at"`
 }
 
 type Workflow struct {
@@ -3732,6 +3731,7 @@ type Workspace struct {
 	LogoPath               *string         `json:"logo_path"`
 	TicketSettings         json.RawMessage `json:"ticket_settings"`
 	NextTicketNumber       int64           `json:"next_ticket_number"`
+	CallsBlockedAt         *time.Time      `json:"calls_blocked_at"`
 }
 
 type WorkspaceAiSetting struct {

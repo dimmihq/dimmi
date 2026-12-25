@@ -1,23 +1,25 @@
 /*
  * Voice calls in the messenger: whether visitors can call the AI agent,
- * and the voice it speaks with. The provider's terms rule out sites for
- * children and medical advice, so turning calls on takes a confirmation,
- * asked once per messenger. An install without a voice to call with says
- * what is missing instead.
+ * and the voice it speaks with. A workspace that can't offer calls sees
+ * why: on the cloud dimmi blocked them, and an install of one's own has
+ * no voice key.
  */
-import { Checkbox } from "@/components/base/checkbox/checkbox";
-
 import { Choice, Toggle } from "../controls";
 import { Row, Section } from "../layout";
 import { labelled, type TabProps } from "./parts";
 
 const voices = labelled({ warm: "Warm", bright: "Bright", calm: "Calm", deep: "Deep" });
 
-export function CallsSection({ value, set, locked }: TabProps) {
+const missing = {
+  blocked: "Calls are turned off for this workspace. Contact dimmi support to ask about them.",
+  key: "Add a Gemini or OpenAI key to this install to offer calls.",
+};
+
+export function CallsSection({ value, set, locked, cloud }: TabProps & { cloud: boolean }) {
   if (!value.calls_available) {
     return (
       <Section title="Calls">
-        <Row label="Voice calls" description="Add a Gemini or OpenAI key to this install to offer calls.">
+        <Row label="Voice calls" description={cloud ? missing.blocked : missing.key}>
           <Toggle label="Voice calls" on={false} disabled onChange={() => undefined} />
         </Row>
       </Section>
@@ -33,18 +35,9 @@ export function CallsSection({ value, set, locked }: TabProps) {
         <Toggle
           label="Voice calls"
           on={value.calls_enabled}
-          disabled={locked || !value.calls_confirmed}
+          disabled={locked}
           onChange={(calls_enabled) => set({ calls_enabled })}
         />
-      </Row>
-      <Row label="Your site" description="The voice provider does not allow calls on these sites.">
-        <Checkbox
-          isSelected={value.calls_confirmed}
-          isDisabled={locked || value.calls_enabled}
-          onChange={(calls_confirmed) => set({ calls_confirmed })}
-        >
-          Not for under-18s, no medical advice
-        </Checkbox>
       </Row>
       <Row label="Voice">
         <Choice

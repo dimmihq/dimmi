@@ -140,11 +140,9 @@ export interface WidgetSettings extends WidgetSummary {
   native_apps_enabled: boolean;
   help_tab_enabled: boolean;
   changelog_tab_enabled: boolean;
-  /* calls_available says this install has a voice to call with. */
+  /* calls_available says the workspace may turn calls on. */
   calls_available: boolean;
   calls_enabled: boolean;
-  /* calls_confirmed says someone confirmed the site is fit for calls. */
-  calls_confirmed: boolean;
   calls_voice: "warm" | "bright" | "calm" | "deep";
   intercom_shim: boolean;
   show_branding: boolean | null;

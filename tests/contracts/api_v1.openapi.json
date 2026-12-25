@@ -49767,11 +49767,7 @@
             "$ref": "#/components/schemas/Branding"
           },
           "calls_available": {
-            "description": "True when a voice key is set up, so calls can be turned on.",
-            "type": "boolean"
-          },
-          "calls_confirmed": {
-            "description": "True once an admin confirmed that the site is not meant for children and gives no medical advice, which calls need.",
+            "description": "True when calls can be turned on: a voice key is set up and calls are not blocked for the workspace.",
             "type": "boolean"
           },
           "calls_enabled": {
@@ -49951,7 +49947,6 @@
           "show_branding",
           "calls_available",
           "calls_enabled",
-          "calls_confirmed",
           "calls_voice",
           "home_links",
           "audiences",
@@ -49989,10 +49984,6 @@
           },
           "attachments_enabled": {
             "description": "Whether visitors may upload files in the messenger. true allows attachments, false refuses uploads. New messengers start with true. Example: false.",
-            "type": "boolean"
-          },
-          "calls_confirmed": {
-            "description": "Confirms that the site is not meant for children and gives no medical advice. Calls stay off until this was sent as true once. Example: true.",
             "type": "boolean"
           },
           "calls_enabled": {

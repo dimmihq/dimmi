@@ -508,3 +508,16 @@ func (q *Queries) StopRingingVoiceCall(ctx context.Context, arg StopRingingVoice
 	)
 	return i, err
 }
+
+const workspaceCallsBlocked = `-- name: WorkspaceCallsBlocked :one
+SELECT (calls_blocked_at IS NOT NULL)::boolean AS blocked FROM workspaces WHERE id = $1
+`
+
+// WorkspaceCallsBlocked says whether dimmi took calls away from the
+// workspace.
+func (q *Queries) WorkspaceCallsBlocked(ctx context.Context, workspaceID ids.UUID) (bool, error) {
+	row := q.db.QueryRow(ctx, workspaceCallsBlocked, workspaceID)
+	var blocked bool
+	err := row.Scan(&blocked)
+	return blocked, err
+}

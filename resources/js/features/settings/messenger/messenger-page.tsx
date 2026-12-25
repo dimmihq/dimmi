@@ -120,6 +120,7 @@ function useMessengerDraft(workspace: string, saved: WidgetSettings) {
 function Editor({ workspace, saved }: { workspace: string; saved: WidgetSettings }) {
   const edit = useMessengerDraft(workspace, saved);
   const canWrite = usePermission(workspace, "settings:write");
+  const { cloud } = useAccount();
   const locked = !(usePermission(workspace, "widgets:manage") && canWrite);
   const sent = forPreview(edit.draft);
   const [language, setLanguage] = useState(allLanguages);
@@ -156,7 +157,7 @@ function Editor({ workspace, saved }: { workspace: string; saved: WidgetSettings
           <TextsSection {...props} locales={locales} language={language} onLanguage={setLanguage} />
           <VisitorsSection {...props} />
           <LinksSection {...props} problems={problems} />
-          <CallsSection {...props} />
+          <CallsSection {...props} cloud={cloud} />
           <TabsSection {...props} />
           <AudiencesSection
             workspace={workspace}

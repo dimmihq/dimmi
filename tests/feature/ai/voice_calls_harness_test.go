@@ -57,7 +57,7 @@ func newCallDesk(t *testing.T) *callDesk {
 	}))
 	d := &callDesk{harness: h, voice: voice, url: h.d.TC.URL()}
 	d.widget = h.d.Owner.GetJSON("/api/v1/widget-settings").AssertOK().String("data.0.id")
-	d.setCalls(testkit.JSON{"calls_enabled": true, "calls_confirmed": true, "calls_voice": "calm"}).AssertOK()
+	d.setCalls(testkit.JSON{"calls_enabled": true, "calls_voice": "calm"}).AssertOK()
 	token := h.d.TC.Client().PostJSON("/widget/v1/sessions", testkit.JSON{"app_id": d.widget}).AssertCreated().
 		String("data.token")
 	d.visitor = h.d.TC.Client().WithHeader("Authorization", "Bearer "+token)

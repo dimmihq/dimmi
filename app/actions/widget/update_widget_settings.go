@@ -67,7 +67,6 @@ type SettingsChange struct {
 	IntercomShim            *bool
 	NativeAppsEnabled       *bool
 	CallsEnabled            *bool
-	CallsConfirmed          *bool
 	CallsVoice              *string
 	ShowBranding            *bool
 	ShowBrandingSent        bool
@@ -184,7 +183,7 @@ func (a *UpdateWidgetSettings) apply(
 		return before, err
 	}
 
-	if err := applyCalls(&params, in.Change, now); err != nil {
+	if err := applyCalls(&params, in.Change); err != nil {
 		return before, err
 	}
 
@@ -269,7 +268,7 @@ func changedParams(w models.WidgetSetting, c SettingsChange) (models.SaveWidgetS
 		MaxAttachmentMb: w.MaxAttachmentMb, HelpCenterID: w.HelpCenterID, HelpTabEnabled: w.HelpTabEnabled,
 		ChangelogTabEnabled: w.ChangelogTabEnabled, IntercomShim: w.IntercomShim,
 		NativeAppsEnabled: w.NativeAppsEnabled, ShowBranding: w.ShowBranding, HomeLinks: w.HomeLinks,
-		CallsEnabled: w.CallsEnabled, CallsVoice: w.CallsVoice, CallsConfirmedAt: w.CallsConfirmedAt,
+		CallsEnabled: w.CallsEnabled, CallsVoice: w.CallsVoice,
 	}
 
 	applySwitches(&p, c)
@@ -488,7 +487,7 @@ func changedFields(before models.WidgetSetting, p models.SaveWidgetSettingsParam
 	after.ChangelogTabEnabled, after.IntercomShim = p.ChangelogTabEnabled, p.IntercomShim
 	after.NativeAppsEnabled, after.ShowBranding = p.NativeAppsEnabled, p.ShowBranding
 	after.HomeLinks, after.TextsByLocale = p.HomeLinks, p.TextsByLocale
-	after.CallsEnabled, after.CallsVoice, after.CallsConfirmedAt = p.CallsEnabled, p.CallsVoice, p.CallsConfirmedAt
+	after.CallsEnabled, after.CallsVoice = p.CallsEnabled, p.CallsVoice
 
 	left, right := asFields(before), asFields(after)
 	changes := []string{}
