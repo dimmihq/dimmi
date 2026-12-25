@@ -14,6 +14,7 @@ package resources
 import (
 	"time"
 
+	"github.com/dimmihq/dimmi/app/actions/helpcenters"
 	"github.com/dimmihq/dimmi/app/models"
 )
 
@@ -32,12 +33,22 @@ type Article struct {
 	Status                string     `json:"status"`
 	Visibility            string     `json:"visibility"`
 	AudienceID            *string    `json:"audience_id"`
+	SEO                   ArticleSEO `json:"seo"`
 	HasUnpublishedChanges bool       `json:"has_unpublished_changes"`
 	LockVersion           int32      `json:"lock_version"`
 	WordCount             int32      `json:"word_count"`
 	PublishedAt           *time.Time `json:"published_at"`
 	CreatedAt             time.Time  `json:"created_at"`
 	UpdatedAt             time.Time  `json:"updated_at"`
+}
+
+/*
+ArticleSEO is what an article tells search engines and link previews.
+*/
+type ArticleSEO struct {
+	Title    *string `json:"title"`
+	NoIndex  bool    `json:"noindex"`
+	ImageURL *string `json:"image_url"`
 }
 
 /*
@@ -53,10 +64,12 @@ func NewArticle(a models.Article) Article {
 articleSummary shapes an article without its body, as lists show it.
 */
 func articleSummary(a models.Article) Article {
+	seo := helpcenters.SEOOf(a.Seo)
 	out := Article{
 		ID: models.PublicID(models.PrefixArticle, a.ID), Object: "article",
 		HelpCenterID: models.PublicID(models.PrefixHelpCenter, a.HelpCenterID), Title: a.Title, Slug: a.Slug,
 		Description: a.Description, Status: a.Status, Visibility: a.Visibility,
+		SEO:                   ArticleSEO{nonEmpty(seo.Title), seo.NoIndex, nonEmpty(seo.ImageURL)},
 		HasUnpublishedChanges: a.HasUnpublishedChanges && a.Status == "published", LockVersion: a.LockVersion,
 		WordCount: a.WordCount, PublishedAt: a.PublishedAt, CreatedAt: a.CreatedAt, UpdatedAt: a.UpdatedAt,
 	}

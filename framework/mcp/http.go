@@ -51,8 +51,11 @@ no challenge. ResourceMetadata is the URL of the protected resource
 metadata named in 401 responses. AllowedOrigins lists the origin
 patterns browsers may call from, such as "https://app.example.com";
 requests without an Origin header, from programs, are always let in.
+Public serves a server that holds nothing private: nobody is asked who
+they are, whatever Auth says, and any site and any host name may call.
 */
 type Options struct {
+	Public           bool
 	MaxBody          int64
 	Auth             auth.Guard
 	ResourceMetadata string
@@ -82,9 +85,35 @@ request.
 func (s *Server) HTTPHandler(opts Options) http.Handler {
 	streamable := sdk.NewStreamableHTTPHandler(
 		func(*http.Request) *sdk.Server { return s.sdk },
-		&sdk.StreamableHTTPOptions{Stateless: true, JSONResponse: true, MaxRequestBodyBytes: opts.MaxBody},
+		&sdk.StreamableHTTPOptions{
+			Stateless: true, JSONResponse: true, MaxRequestBodyBytes: opts.MaxBody,
+			DisableLocalhostProtection: opts.Public,
+		},
 	)
 
+	served := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		ctx, err := s.WithToolsets(r.Context(), toolsets(r)...)
+		if err != nil {
+			s.errors.Render(w, r, err)
+
+			return
+		}
+
+		streamable.ServeHTTP(w, r.WithContext(ctx))
+	})
+
+	if opts.Public {
+		return served
+	}
+
+	return s.admit(served, opts)
+}
+
+/*
+admit lets a request through to the next handler with its caller in the
+context, and refuses one whose origin or credential is not allowed.
+*/
+func (s *Server) admit(next http.Handler, opts Options) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if err := checkOrigin(r, opts.AllowedOrigins); err != nil {
 			s.errors.Render(w, r, err)
@@ -104,14 +133,7 @@ func (s *Server) HTTPHandler(opts Options) http.Handler {
 			ctx = tenancy.With(ctx, tenant)
 		}
 
-		ctx, err = s.WithToolsets(ctx, toolsets(r)...)
-		if err != nil {
-			s.errors.Render(w, r, err)
-
-			return
-		}
-
-		streamable.ServeHTTP(w, r.WithContext(ctx))
+		next.ServeHTTP(w, r.WithContext(ctx))
 	})
 }
 

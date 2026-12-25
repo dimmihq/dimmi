@@ -5,8 +5,8 @@
 |
 | What a save may write to an article's working copy: a title, a slug
 | made from it when none is given, a description, the Markdown body, who
-| may read it and its collection, each checked before anything is
-| stored.
+| may read it, its collection and what it tells search engines, each
+| checked before anything is stored.
 |
 */
 
@@ -54,7 +54,7 @@ changedDraft writes a change over an article's working copy.
 func changedDraft(c models.Article, in ArticleInput) (draft, error) {
 	d := draft{
 		title: c.Title, slug: c.Slug, description: deref(c.Description), body: c.BodyMarkdown,
-		visibility: c.Visibility, collection: c.CollectionID,
+		visibility: c.Visibility, collection: c.CollectionID, seo: SEOOf(c.Seo),
 	}
 	if in.Title != nil {
 		d.title = strings.TrimSpace(*in.Title)
@@ -100,7 +100,9 @@ func (d *draft) overlay(in ArticleInput) error {
 		}
 		d.visibility = *in.Visibility
 	}
-	return nil
+	var err error
+	d.seo, err = in.SEO.over(d.seo)
+	return err
 }
 
 /*

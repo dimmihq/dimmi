@@ -45,17 +45,21 @@ function greet(root: ParentNode): void {
   }
 }
 
+/*
+ * copy puts on the clipboard what the button names: the text itself in
+ * data-copy-text, or the page fetched from the address in data-copy.
+ */
 async function copy(button: HTMLButtonElement): Promise<void> {
-  const source = button.dataset.copy;
-  if (!source) {
+  const { copy: source, copyText } = button.dataset;
+  if (!source && !copyText) {
     return;
   }
 
   const label = button.querySelector("[data-copy-label]");
   const before = label?.textContent;
   try {
-    const response = await fetch(source, { headers: { Accept: "text/markdown" } });
-    await navigator.clipboard.writeText(await response.text());
+    const text = copyText ?? (await (await fetch(source ?? "", { headers: { Accept: "text/markdown" } })).text());
+    await navigator.clipboard.writeText(text);
     if (label) {
       label.textContent = button.dataset.copied ?? "Copied";
     }
@@ -518,7 +522,7 @@ document.addEventListener("click", (event) => {
   if (summary && slide(summary)) {
     event.preventDefault();
   }
-  const button = target.closest<HTMLButtonElement>("button[data-copy]");
+  const button = target.closest<HTMLButtonElement>("button[data-copy], button[data-copy-text]");
   if (button) {
     void copy(button);
   }

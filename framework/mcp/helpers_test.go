@@ -244,7 +244,8 @@ func addContent(t *testing.T, s *mcp.Server) {
 /*
 newHTTP serves the server on a test HTTP server through the router: at
 /mcp behind its own guard, at /routed behind the route's auth
-middleware, and at /open with no authentication at all.
+middleware, at /open with no authentication at all, and at /public
+open to everyone.
 */
 func newHTTP(t *testing.T, s *mcp.Server) *httptest.Server {
 	t.Helper()
@@ -267,6 +268,7 @@ func newHTTP(t *testing.T, s *mcp.Server) *httptest.Server {
 	r.Handle(http.MethodGet, "/mcp", "mcp.stream", s.HTTPHandler(opts))
 	r.Handle(http.MethodPost, "/routed", "mcp.routed", s.HTTPHandler(mcp.Options{})).Middleware("auth")
 	r.Handle(http.MethodPost, "/open", "mcp.open", s.HTTPHandler(mcp.Options{ResourceMetadata: metadataURL}))
+	r.Handle(http.MethodPost, "/public", "mcp.public", s.HTTPHandler(mcp.Options{Public: true}))
 	r.Handle(http.MethodGet, "/.well-known/oauth-protected-resource/mcp", "mcp.metadata",
 		mcp.ProtectedResourceHandler(mcp.ResourceMetadata{
 			Resource:            "https://api.example.com/mcp",

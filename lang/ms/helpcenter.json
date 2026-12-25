@@ -51,6 +51,8 @@
   "view_markdown_detail": "Teks biasa untuk orang dan ejen",
   "open_in": "Buka dalam {{.app}}",
   "ask_about_page": "Tanya tentang halaman ini",
+  "connect_ai": "Sambung ke Claude, ChatGPT atau Cursor",
+  "connect_ai_detail": "Salin alamat MCP pusat bantuan ini",
   "in_this_article": "Dalam artikel ini",
   "helpful_question": "Adakah artikel ini membantu?",
   "yes": "Ya",

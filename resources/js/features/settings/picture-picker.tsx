@@ -9,17 +9,19 @@ import { type ReactNode, useRef } from "react";
 import { Button } from "@/components/base/buttons/button";
 
 const accepted = "image/png,image/jpeg,image/webp,image/gif";
-const maxBytes = 2 * 1024 * 1024;
+const logoBytes = 2 * 1024 * 1024;
 
 export function PicturePicker({
   onPick,
   onTooLarge,
   isPending = false,
+  maxBytes = logoBytes,
   children,
 }: {
   onPick: (file: File) => void;
   onTooLarge: () => void;
   isPending?: boolean;
+  maxBytes?: number;
   children: ReactNode;
 }) {
   const input = useRef<HTMLInputElement>(null);

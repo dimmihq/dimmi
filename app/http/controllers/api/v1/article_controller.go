@@ -176,6 +176,9 @@ func (c *ArticleController) input(ctx context.Context, b requests.ArticleBody) (
 		Membership: membership(ctx), Title: b.Title, Slug: b.Slug, Description: b.Description, Body: b.BodyMarkdown,
 		Visibility: b.Visibility,
 	}
+	if b.SEO != nil {
+		out.SEO = helpcenters.SEOChange{Title: b.SEO.Title, NoIndex: b.SEO.NoIndex, ImageURL: b.SEO.ImageURL}
+	}
 	if b.CollectionID == nil {
 		return out, nil
 	}

@@ -235,6 +235,7 @@ Center is help_center, on every page.
 | `search_url` | text | The search page; search forms send q to it. |
 | `changelog_url` | text | The changelog. |
 | `feedback_url` | text | The feature requests page. |
+| `mcp_url` | text | The full address AI assistants connect to over MCP, empty in the sample help center. |
 | `subscribe_url` | text | Where the changelog's subscribe form posts. |
 | `tickets_url` | text | The signed-in reader's requests. |
 | `sections` | list of [Section](#section) | The portal's sections in navigation order, the help center first. |
@@ -465,6 +466,7 @@ Page is page: what the page says about itself.
 | `trail` | list of [Crumb](#crumb) | The trail from the section's start to the page. |
 | `markdown_url` | text | The page's Markdown twin, empty for none. |
 | `no_index` | true or false | Search engines should skip the page. |
+| `image_url` | text | The full address of the picture link previews show, empty for none. |
 | `has_drawer` | true or false | The page lists something to browse in a drawer. |
 | `drawer_title` | text | The drawer's title. |
 
