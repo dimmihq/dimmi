@@ -82,10 +82,11 @@ export function maskedHint(hint: string | null): string | null {
 
 /*
  * usableKeys are the connections the agent can answer with: the
- * built-in one and every key whose check passed.
+ * built-in one and every key whose check passed, but for a provider that
+ * has no models that write.
  */
 export function usableKeys(keys: AiProviderKey[]): AiProviderKey[] {
-  return keys.filter((key) => keyStatus(key) === "ok");
+  return keys.filter((key) => keyStatus(key) === "ok" && key.provider !== "fishaudio");
 }
 
 /*
@@ -99,7 +100,9 @@ export function modelsFor(key: AiProviderKey | undefined, catalog: AgentView["ca
   }
   const own = catalog[key.provider];
   if (own && own.length > 0) {
-    return own;
+    const listed = own.filter((entry) => key.models?.includes(entry.id));
+
+    return listed.length > 0 ? listed : own;
   }
   const known = new Map(
     Object.values(catalog)

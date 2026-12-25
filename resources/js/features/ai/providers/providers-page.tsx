@@ -14,6 +14,7 @@ import { Section, SettingsPage } from "@/features/settings/layout";
 
 import { useAgent } from "../use-agent";
 import { AddProviderModal } from "./add-provider-modal";
+import { CoverageSection } from "./coverage-section";
 import { BuiltInOffRow, BuiltInRow, KeyRow } from "./key-row";
 
 /*
@@ -32,7 +33,8 @@ function NoProviders({ canKeys, onAdd }: { canKeys: boolean; onAdd: () => void }
       <div className="flex max-w-sm flex-col gap-1">
         <p className="text-body-medium text-text-primary">No providers yet</p>
         <p className="text-body-2-regular text-text-secondary">
-          Connect Anthropic, OpenAI or your own server so the agent has a model to answer with.
+          Your agent needs a model to answer with. One OpenRouter key covers everything, or add keys from other
+          providers.
         </p>
       </div>
       {canKeys ? (
@@ -57,7 +59,7 @@ export function ProvidersSettings() {
   return (
     <SettingsPage
       title="AI providers"
-      description="The models the agent answers with. Your own keys are billed by the provider, at their prices."
+      description="The models behind dimmi's AI. Your own keys are billed by the provider, at their prices."
     >
       <Section
         title="Connections"
@@ -79,6 +81,7 @@ export function ProvidersSettings() {
           <KeyRow key={connection.id} workspace={workspace} connection={connection} manage={canKeys} />
         ))}
       </Section>
+      {view.data ? <CoverageSection view={view.data} /> : null}
       <AddProviderModal
         workspace={workspace}
         providers={view.data?.providers ?? []}
