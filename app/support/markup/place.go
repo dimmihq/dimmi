@@ -1,0 +1,180 @@
+/*
+|--------------------------------------------------------------------------
+| Where A Mark Goes
+|--------------------------------------------------------------------------
+|
+| An arrow and a number sit beside what they are about, never on it, and
+| there is often text on one side and room on another. Each place a mark
+| could go is weighed by how much of the picture it would cover, and the
+| emptiest wins. Places that are as good as each other are taken in a
+| fixed order, so numbers down a column line up.
+|
+*/
+
+package markup
+
+import (
+	stdimage "image"
+	"math"
+
+	"github.com/dimmihq/dimmi/framework/image"
+)
+
+/*
+What covering something costs. Outside the picture is worse than on top
+of another marked area, and both are worse than any amount of text.
+*/
+const (
+	coverText    = 1
+	coverMark    = 40
+	coverNothing = 400
+	contrast     = 28
+	sampleStep   = 2.0
+	badgeGap     = 5
+)
+
+/*
+place is where an arrow can go: its tip and the way to its tail.
+*/
+type place struct {
+	tip, direction image.Point
+	length         float64
+}
+
+/*
+arrowPlaces are the places an arrow can point at the area from, the usual
+one first: each side, from slightly below and slightly above, long and
+then short.
+*/
+func arrowPlaces(m Mark) []place {
+	middleX, middleY := m.X+m.Width/2, m.Y+m.Height/2
+	size := math.Hypot(1, arrowSlope)
+	along, across := 1/size, arrowSlope/size
+
+	var out []place
+
+	for _, length := range []float64{arrowLength, arrowShort} {
+		for _, lean := range []float64{across, -across} {
+			out = append(out,
+				place{image.Point{X: m.X + m.Width + arrowGap, Y: middleY}, image.Point{X: along, Y: lean}, length},
+				place{image.Point{X: m.X - arrowGap, Y: middleY}, image.Point{X: -along, Y: lean}, length},
+				place{image.Point{X: middleX, Y: m.Y + m.Height + arrowGap}, image.Point{X: lean, Y: along}, length},
+				place{image.Point{X: middleX, Y: m.Y - arrowGap}, image.Point{X: lean, Y: -along}, length},
+			)
+		}
+	}
+
+	return out
+}
+
+/*
+bestArrow is the place whose arrow covers the least.
+*/
+func (p *pen) bestArrow(m Mark) place {
+	places := arrowPlaces(m)
+	best, least := places[0], math.Inf(1)
+
+	for _, at := range places {
+		cost := 0.0
+
+		for d := 0.0; d <= at.length; d += sampleStep {
+			for side := -arrowHead * 0.6; side <= arrowHead*0.6; side += sampleStep {
+				cost += p.cost(m, image.Point{
+					X: at.tip.X + at.direction.X*d - at.direction.Y*side,
+					Y: at.tip.Y + at.direction.Y*d + at.direction.X*side,
+				})
+			}
+		}
+
+		if cost < least {
+			best, least = at, cost
+		}
+	}
+
+	return best
+}
+
+/*
+bestBadge is the center of the numbered disc that covers the least:
+beside the area, over a corner of it, or above or below it.
+*/
+func (p *pen) bestBadge(m Mark) image.Point {
+	reach := badgeRadius + haloWidth + badgeGap
+	left, right := m.X-reach, m.X+m.Width+reach
+	top, bottom := m.Y-reach, m.Y+m.Height+reach
+	middle := m.Y + m.Height/2
+
+	places := []image.Point{
+		{X: left, Y: middle},
+		{X: right, Y: middle},
+		{X: left, Y: m.Y},
+		{X: right, Y: m.Y},
+		{X: m.X + badgeRadius, Y: top},
+		{X: m.X + m.Width - badgeRadius, Y: top},
+		{X: m.X + badgeRadius, Y: bottom},
+		{X: m.X, Y: m.Y},
+	}
+	best, least := places[0], math.Inf(1)
+
+	for _, at := range places {
+		cost, radius := 0.0, badgeRadius+haloWidth
+
+		for y := -radius; y <= radius; y += sampleStep {
+			for x := -radius; x <= radius; x += sampleStep {
+				if math.Hypot(x, y) <= radius {
+					cost += p.cost(m, image.Point{X: at.X + x, Y: at.Y + y})
+				}
+			}
+		}
+
+		if cost < least {
+			best, least = at, cost
+		}
+	}
+
+	return best
+}
+
+/*
+cost is what covering one spot of the picture costs, for a mark.
+*/
+func (p *pen) cost(m Mark, at image.Point) float64 {
+	if at.X < haloWidth || at.Y < haloWidth || at.X > p.crop.Width-haloWidth || at.Y > p.crop.Height-haloWidth {
+		return coverNothing
+	}
+
+	for _, taken := range p.taken {
+		if taken != m && at.X >= taken.X && at.X <= taken.X+taken.Width &&
+			at.Y >= taken.Y && at.Y <= taken.Y+taken.Height {
+			return coverMark
+		}
+	}
+
+	if p.busy(at) {
+		return coverText
+	}
+
+	return 0
+}
+
+/*
+busy reports whether something is drawn at the spot: the picture changes
+within a pixel or two of it, as it does in text and at an icon's edge.
+*/
+func (p *pen) busy(at image.Point) bool {
+	spot := stdimage.Pt(p.px(at.X+p.crop.X), p.px(at.Y+p.crop.Y))
+	step := max(1, p.px(sampleStep))
+	here := p.light(spot)
+
+	return math.Abs(here-p.light(spot.Add(stdimage.Pt(step, 0)))) > contrast ||
+		math.Abs(here-p.light(spot.Add(stdimage.Pt(0, step)))) > contrast
+}
+
+/*
+light is how bright the clean picture is at a pixel, from 0 to 255.
+*/
+func (p *pen) light(at stdimage.Point) float64 {
+	r, g, b, _ := p.clean.At(at.X, at.Y).RGBA()
+
+	return (0.299*float64(r) + 0.587*float64(g) + 0.114*float64(b)) / 257
+}

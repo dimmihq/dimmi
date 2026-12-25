@@ -1,16 +1,24 @@
 package products
 
-import "github.com/dimmihq/dimmi/app/integrations/browser"
+import (
+	"encoding/json"
+	"fmt"
+
+	"github.com/dimmihq/dimmi/app/integrations/browser"
+	"github.com/dimmihq/dimmi/app/models"
+)
 
 /*
 Step is one step of a recipe: open an address, or click, point at or
-press a key on what the target names.
+press a key on what the target names. Label is the text people see on
+it, empty for an icon.
 */
 type Step struct {
 	Do      string          `json:"do"`
 	Address string          `json:"address,omitempty"`
 	Key     string          `json:"key,omitempty"`
 	Target  *browser.Target `json:"target,omitempty"`
+	Label   string          `json:"label,omitempty"`
 }
 
 /*
@@ -21,6 +29,7 @@ type RecipeMark struct {
 	Kind   string         `json:"kind"`
 	Number int            `json:"number,omitempty"`
 	Target browser.Target `json:"target"`
+	Label  string         `json:"label,omitempty"`
 }
 
 /*
@@ -32,4 +41,22 @@ type Recipe struct {
 	Around   []browser.Target `json:"around,omitempty"`
 	Marks    []RecipeMark     `json:"marks,omitempty"`
 	Pointing bool             `json:"pointing,omitempty"`
+	/* A teammate placed the marks by hand, so taking it again leaves them where they are. */
+	Edited bool `json:"edited,omitempty"`
+}
+
+/*
+RecipeOf reads how a capture was taken.
+*/
+func RecipeOf(row models.ArticleCapture) (Recipe, error) {
+	var out Recipe
+	if err := json.Unmarshal(row.Recipe, &out); err != nil {
+		return out, fmt.Errorf("read a capture's recipe: %w", err)
+	}
+
+	if len(out.Steps) == 0 {
+		return out, ErrNoPicture
+	}
+
+	return out, nil
 }

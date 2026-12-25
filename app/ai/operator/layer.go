@@ -320,12 +320,13 @@ func loadTools(set *toolset.Set, args json.RawMessage) (result, error) {
 }
 
 /*
-readWhole reports whether a tool's result is a guide the model needs in
-one piece. Cut into pages, the workflow reference took a chat's every
-turn to read, and none was left to write the draft.
+readWhole reports whether the model needs a tool's result in one piece.
+Cut into pages, the workflow reference took a chat's every turn to read,
+and none was left to write the draft. Screenshots read without the last
+one were reported as not taken.
 */
 func readWhole(name string) bool {
-	return name == "get_workflow_reference" || name == "get_series_reference"
+	return name == "get_workflow_reference" || name == "get_series_reference" || name == toolReadShots
 }
 
 /*

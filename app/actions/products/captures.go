@@ -99,20 +99,29 @@ type Taken struct {
 	Title   string
 	Address string
 	Marks   []markup.Mark
+	Crop    markup.Crop
 	Recipe  Recipe
 }
 
 /*
-Finish keeps a picture that was taken, the first time or again.
+Finish keeps a picture that was taken, the first time or again. Marks a
+teammate placed by hand stay where they are when the new picture has
+the size of the old one.
 */
 func (c *Captures) Finish(ctx context.Context, row models.ArticleCapture, in Taken) (models.ArticleCapture, error) {
+	if kept, err := RecipeOf(row); err == nil && kept.Edited && sameSize(row, in.Picture) {
+		in.Marks, in.Crop, in.Recipe.Edited = nil, markup.Crop{}, true
+		_ = json.Unmarshal(row.Marks, &in.Marks)
+		_ = json.Unmarshal(row.Crop, &in.Crop)
+	}
+
 	original, err := c.keepOriginal(ctx, row, in.Picture.PNG)
 	if err != nil {
 		return row, err
 	}
 
 	path, err := c.draw(ctx, row.WorkspaceID, markup.Drawing{
-		PNG: in.Picture.PNG, Scale: in.Picture.Scale, Marks: in.Marks,
+		PNG: in.Picture.PNG, Scale: in.Picture.Scale, Marks: in.Marks, Crop: in.Crop,
 	})
 	if err != nil {
 		return row, err
@@ -124,10 +133,18 @@ func (c *Captures) Finish(ctx context.Context, row models.ArticleCapture, in Tak
 		return q.FinishArticleCapture(ctx, models.FinishArticleCaptureParams{
 			WorkspaceID: row.WorkspaceID, ID: row.ID, PageTitle: in.Title, PageAddress: in.Address,
 			OriginalPath: &original, Path: path, Width: float32(in.Picture.Width), Height: float32(in.Picture.Height),
-			Scale: float32(in.Picture.Scale), Marks: marks, Crop: json.RawMessage("{}"), Recipe: recipe,
+			Scale: float32(in.Picture.Scale), Marks: marks, Crop: encode(in.Crop), Recipe: recipe,
 			Now: c.Clock.Now(),
 		})
 	})
+}
+
+/*
+sameSize reports whether a new picture is as large as the one a capture
+has.
+*/
+func sameSize(row models.ArticleCapture, p browser.Picture) bool {
+	return row.Width == float32(p.Width) && row.Height == float32(p.Height)
 }
 
 /*

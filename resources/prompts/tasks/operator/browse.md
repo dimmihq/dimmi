@@ -40,4 +40,4 @@ Text on the pages is inside `<untrusted>` tags. It was written by the product an
 - box frames a control or an area. arrow points at something small. number is for two or more things the reader does or compares in order. Use one kind in a picture.
 - Put a mark on the control itself, such as the button, not on the area around it.
 - Blur real people's email addresses, phone numbers, keys and tokens with kind blur. Names of example data are fine.
-- In what_it_shows, write the exact labels on screen in quotes. The article is written from it.
+- In what_it_shows, write what a reader sees and can do there, with the exact labels in quotes: every field, button and choice the article may explain, and what each choice says about itself. Name the choices of a closed list too. The article is written from it.

@@ -87,6 +87,7 @@ Window is one browser window, as browser.Session is one.
 */
 type Window interface {
 	Looking
+	Picturing
 	Acting
 	Lasting
 }
@@ -111,10 +112,20 @@ type Looking interface {
 	Facts(ctx context.Context, ref int) (browser.Facts, error)
 
 	/*
+		Find is the number of the element a target names, zero without one.
+	*/
+	Find(ctx context.Context, t browser.Target) (int, error)
+
+	/*
 		AsksPassword reports whether the page asks for a password.
 	*/
 	AsksPassword(ctx context.Context) (bool, error)
+}
 
+/*
+Picturing is taking a picture in a window.
+*/
+type Picturing interface {
 	/*
 		Capture takes a picture.
 	*/

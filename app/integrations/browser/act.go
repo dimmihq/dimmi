@@ -323,12 +323,15 @@ func (s *Session) Restore(ctx context.Context, in Storage) error {
 /*
 Facts are what an element is to the page, beyond its role and name:
 whether clicking it sends a form that asks for more than a search,
-whether it is inside a dialog, and whether it is a password field.
+whether it is inside a dialog, whether it is a password field, and the
+text people see on it, which can differ from the name it gives a screen
+reader. Reads is empty for an icon.
 */
 type Facts struct {
-	Submits  bool `json:"submits"`
-	InDialog bool `json:"in_dialog"`
-	Password bool `json:"password"`
+	Submits  bool   `json:"submits"`
+	InDialog bool   `json:"in_dialog"`
+	Password bool   `json:"password"`
+	Reads    string `json:"reads"`
 }
 
 /*
@@ -344,7 +347,19 @@ func (s *Session) Facts(ctx context.Context, ref int) (Facts, error) {
   const sends = button && (button.type === "submit" || button.type === "image");
   const fields = form ? Array.from(form.elements).filter((f) => f.matches("input, textarea, select") &&
     !["hidden", "submit", "button", "search"].includes(f.type) && f.getAttribute("role") !== "searchbox") : [];
+  const hidden = (n) => {
+    for (; n && n !== el.parentElement; n = n.parentElement) {
+      const r = n.getBoundingClientRect(), look = getComputedStyle(n);
+      if (look.visibility === "hidden" || (look.display !== "contents" && (r.width <= 1 || r.height <= 1)) ||
+        look.clip.startsWith("rect(0") || look.clipPath === "inset(50%)") return true;
+    }
+    return false;
+  };
+  const words = [], texts = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+  while (texts.nextNode()) if (!hidden(texts.currentNode.parentElement)) words.push(texts.currentNode.data);
+  const reads = el.matches("select, textarea") ? "" : words.join(" ") || el.placeholder || "";
   return {
+    reads: reads.replace(/\s+/g, " ").trim().slice(0, 80),
     submits: Boolean(sends && fields.length > 0),
     in_dialog: Boolean(el.closest("dialog, [role=dialog], [role=alertdialog], [aria-modal=true]")),
     password: el.matches("input[type=password]"),

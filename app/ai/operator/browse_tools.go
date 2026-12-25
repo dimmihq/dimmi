@@ -173,10 +173,14 @@ func (e *Engine) clickElement(ctx context.Context, s *session, args json.RawMess
 	if err := b.refuseClick(ctx, ref); err != nil {
 		return result{}, err
 	}
+	step, err := b.stepOn(ctx, "click", ref, target)
+	if err != nil {
+		return result{}, err
+	}
 	if err := b.window.Click(ctx, ref); err != nil {
 		return result{}, err
 	}
-	b.trail, b.pointing = append(b.trail, products.Step{Do: "click", Target: &target}), false
+	b.trail, b.pointing = append(b.trail, step), false
 	return e.arrived(ctx, s, "Clicked "+named(target))
 }
 
@@ -189,21 +193,15 @@ func (e *Engine) pointAt(ctx context.Context, s *session, args json.RawMessage) 
 	if err != nil {
 		return result{}, err
 	}
+	step, err := b.stepOn(ctx, "point", ref, target)
+	if err != nil {
+		return result{}, err
+	}
 	if err := b.window.Hover(ctx, ref); err != nil {
 		return result{}, err
 	}
-	b.trail, b.pointing = append(b.trail, products.Step{Do: "point", Target: &target}), true
+	b.trail, b.pointing = append(b.trail, step), true
 	return e.arrived(ctx, s, "Pointed at "+named(target))
-}
-
-/*
-named is an element in words.
-*/
-func named(t browser.Target) string {
-	if t.Name == "" {
-		return "a " + t.Role
-	}
-	return fmt.Sprintf("%q", truncate(t.Name, 60))
 }
 
 /*
@@ -326,14 +324,19 @@ func (e *Engine) finishSignIn(ctx context.Context, s *session, _ json.RawMessage
 capturing is one picture as the helper asks for it.
 */
 type capturing struct {
-	Screenshot int    `json:"screenshot"`
-	Around     []int  `json:"around"`
-	Shows      string `json:"what_it_shows"`
-	Marks      []struct {
-		Kind    string `json:"kind"`
-		Element int    `json:"element"`
-		Number  int    `json:"number"`
-	} `json:"marks"`
+	Screenshot int         `json:"screenshot"`
+	Around     []int       `json:"around"`
+	Shows      string      `json:"what_it_shows"`
+	Marks      []askedMark `json:"marks"`
+}
+
+/*
+askedMark is one mark as the helper asks for it.
+*/
+type askedMark struct {
+	Kind    string `json:"kind"`
+	Element int    `json:"element"`
+	Number  int    `json:"number"`
 }
 
 /*
@@ -402,8 +405,14 @@ func (b *browsing) capture(ctx context.Context, in capturing) (products.Taken, e
 		if m.Kind == markup.KindNumber && m.Number == 0 {
 			m.Number = i + 1
 		}
+		facts, err := b.window.Facts(ctx, m.Element)
+		if err != nil {
+			return out, err
+		}
 		shot.Marked = append(shot.Marked, m.Element)
-		recipe.Marks = append(recipe.Marks, products.RecipeMark{Kind: m.Kind, Number: m.Number, Target: target})
+		recipe.Marks = append(recipe.Marks, products.RecipeMark{
+			Kind: m.Kind, Number: m.Number, Target: target, Label: facts.Reads,
+		})
 	}
 	picture, err := b.window.Capture(ctx, shot)
 	if err != nil {
@@ -442,39 +451,6 @@ func marksOn(in capturing, picture browser.Picture) ([]markup.Mark, error) {
 }
 
 /*
-told is what the writer reads of a picture: what it shows, the clicks
-that led there and what is marked on it.
-*/
-func (b *browsing) told(in capturing, taken products.Taken) string {
-	var out strings.Builder
-	out.WriteString("Shows: " + untrusted(strings.TrimSpace(in.Shows)) + "\nSteps to it: ")
-	for i, st := range taken.Recipe.Steps {
-		if i > 0 {
-			out.WriteString(", then ")
-		}
-		switch st.Do {
-		case "open":
-			out.WriteString("open " + st.Address)
-		case "press":
-			out.WriteString("press " + st.Key)
-		default:
-			out.WriteString(st.Do + " " + st.Target.Role + " " + untrusted(named(*st.Target)))
-		}
-	}
-	for i, m := range taken.Recipe.Marks {
-		if i == 0 {
-			out.WriteString("\nMarked on it:")
-		}
-		what := m.Kind
-		if m.Kind == markup.KindNumber {
-			what = fmt.Sprintf("number %d", m.Number)
-		}
-		out.WriteString(" " + what + " on " + untrusted(named(m.Target)) + ";")
-	}
-	return strings.TrimSuffix(out.String(), ";")
-}
-
-/*
 skipScreenshot gives up on one picture.
 */
 func (e *Engine) skipScreenshot(ctx context.Context, s *session, args json.RawMessage) (result, error) {
@@ -486,11 +462,15 @@ func (e *Engine) skipScreenshot(ctx context.Context, s *session, args json.RawMe
 		return result{}, err
 	}
 	b := s.browse
+	reason := truncate(strings.TrimSpace(in.Reason), 300)
+	if b.onlySignIn {
+		b.refused = reason
+		return result{text: "Noted.", step: Step{Tool: toolTakeShots, Summary: "Could not sign in"}}, nil
+	}
 	if _, err := b.pendingShot(in.Screenshot); err != nil {
 		return result{}, err
 	}
-	reason := strings.TrimSpace(in.Reason)
-	b.missed[in.Screenshot] = truncate(reason, 300)
+	b.missed[in.Screenshot] = reason
 	if b.signing {
 		unsaved(ctx, "product_sign_in_note_failed", e.Services.Products.Connections.SignInFailed(ctx, b.conn, reason))
 	}

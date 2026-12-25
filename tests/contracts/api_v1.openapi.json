@@ -4121,6 +4121,98 @@
         },
         "type": "object"
       },
+      "ArticleCapture": {
+        "additionalProperties": false,
+        "properties": {
+          "can_retake": {
+            "type": "boolean"
+          },
+          "created_at": {
+            "description": "When it was created, as an RFC 3339 time, such as 2026-01-31T09:00:00Z.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "crop": {
+            "$ref": "#/components/schemas/Crop"
+          },
+          "description": {
+            "type": "string"
+          },
+          "height": {
+            "format": "float",
+            "type": "number"
+          },
+          "id": {
+            "description": "The id of this record. Send it wherever an endpoint asks for this record; never use its name or title in its place.",
+            "type": "string"
+          },
+          "marks": {
+            "items": {
+              "$ref": "#/components/schemas/Mark"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "object": {
+            "description": "The kind of record this is, the same for every record of its kind, such as article.",
+            "type": "string"
+          },
+          "page_title": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string"
+          },
+          "paths": {
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "status": {
+            "type": "string"
+          },
+          "taken_at": {
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "updated_at": {
+            "description": "When it last changed, as an RFC 3339 time, such as 2026-01-31T09:00:00Z.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "width": {
+            "format": "float",
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "object",
+          "status",
+          "description",
+          "page_title",
+          "path",
+          "paths",
+          "width",
+          "height",
+          "marks",
+          "crop",
+          "can_retake",
+          "taken_at",
+          "created_at",
+          "updated_at"
+        ],
+        "type": "object"
+      },
       "ArticleFeedNote": {
         "additionalProperties": false,
         "properties": {
@@ -8717,6 +8809,71 @@
         "required": [
           "data",
           "meta"
+        ],
+        "type": "object"
+      },
+      "CollectionArticleCapture": {
+        "additionalProperties": false,
+        "properties": {
+          "data": {
+            "description": "The items of this page, as a list; empty when nothing matches.",
+            "items": {
+              "$ref": "#/components/schemas/ArticleCapture"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "links": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Addresses of related pages by name, such as next; left out when there are none.",
+            "type": "object"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/CollectionArticleCaptureMetaStruct"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ],
+        "type": "object"
+      },
+      "CollectionArticleCaptureMetaStruct": {
+        "additionalProperties": false,
+        "properties": {
+          "next_cursor": {
+            "description": "Send it as cursor to read the next page; null on the last page.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "per_page": {
+            "description": "How many items a page holds at most, such as 25.",
+            "format": "int64",
+            "type": "integer"
+          },
+          "prev_cursor": {
+            "description": "Send it as cursor to read the page before; null on the first page.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "total": {
+            "description": "How many items match in all; left out when the list does not count them.",
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "next_cursor",
+          "prev_cursor",
+          "per_page"
         ],
         "type": "object"
       },
@@ -19161,6 +19318,34 @@
         ],
         "type": "object"
       },
+      "Crop": {
+        "additionalProperties": false,
+        "properties": {
+          "height": {
+            "format": "double",
+            "type": "number"
+          },
+          "width": {
+            "format": "double",
+            "type": "number"
+          },
+          "x": {
+            "format": "double",
+            "type": "number"
+          },
+          "y": {
+            "format": "double",
+            "type": "number"
+          }
+        },
+        "required": [
+          "x",
+          "y",
+          "width",
+          "height"
+        ],
+        "type": "object"
+      },
       "CustomerRating": {
         "additionalProperties": false,
         "properties": {
@@ -25865,6 +26050,42 @@
         ],
         "type": "object"
       },
+      "Mark": {
+        "additionalProperties": false,
+        "properties": {
+          "height": {
+            "format": "double",
+            "type": "number"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "number": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "width": {
+            "format": "double",
+            "type": "number"
+          },
+          "x": {
+            "format": "double",
+            "type": "number"
+          },
+          "y": {
+            "format": "double",
+            "type": "number"
+          }
+        },
+        "required": [
+          "kind",
+          "x",
+          "y",
+          "width",
+          "height"
+        ],
+        "type": "object"
+      },
       "Me": {
         "additionalProperties": false,
         "properties": {
@@ -31575,6 +31796,180 @@
         ],
         "type": "object"
       },
+      "ProductConnection": {
+        "additionalProperties": false,
+        "properties": {
+          "address": {
+            "type": "string"
+          },
+          "created_at": {
+            "description": "When it was created, as an RFC 3339 time, such as 2026-01-31T09:00:00Z.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "has_password": {
+            "type": "boolean"
+          },
+          "hosts": {
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "id": {
+            "description": "The id of this record. Send it wherever an endpoint asks for this record; never use its name or title in its place.",
+            "type": "string"
+          },
+          "instructions": {
+            "type": "string"
+          },
+          "last_error": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "last_error_at": {
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "object": {
+            "description": "The kind of record this is, the same for every record of its kind, such as article.",
+            "type": "string"
+          },
+          "sign_in_address": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "signed_in_at": {
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "updated_at": {
+            "description": "When it last changed, as an RFC 3339 time, such as 2026-01-31T09:00:00Z.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "username": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "object",
+          "name",
+          "address",
+          "sign_in_address",
+          "username",
+          "has_password",
+          "instructions",
+          "hosts",
+          "signed_in_at",
+          "last_error",
+          "last_error_at",
+          "created_at",
+          "updated_at"
+        ],
+        "type": "object"
+      },
+      "ProductConnectionBody": {
+        "additionalProperties": false,
+        "properties": {
+          "address": {
+            "description": "Address: text of at most 512 characters.",
+            "maxLength": 512,
+            "type": "string"
+          },
+          "authenticator_key": {
+            "description": "Authenticator key: text of at most 512 characters.",
+            "maxLength": 512,
+            "type": "string"
+          },
+          "hosts": {
+            "description": "Hosts: a list, such as [\"...\"].",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 20,
+            "type": "array"
+          },
+          "instructions": {
+            "description": "Instructions: text of at most 2000 characters.",
+            "maxLength": 2000,
+            "type": "string"
+          },
+          "name": {
+            "description": "The name of the product connection, at most 60 characters.",
+            "maxLength": 60,
+            "type": "string"
+          },
+          "password": {
+            "description": "The password, as text. It is stored encrypted and never shown again.",
+            "maxLength": 1024,
+            "type": "string"
+          },
+          "sign_in_address": {
+            "description": "Sign in address: text of at most 512 characters.",
+            "maxLength": 512,
+            "type": "string"
+          },
+          "username": {
+            "description": "The user name to sign in with, such as api-user.",
+            "maxLength": 256,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ProductConnectionsOutputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "browser_available": {
+            "type": "boolean"
+          },
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/ProductConnection"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "links": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/MetaStruct"
+          }
+        },
+        "required": [
+          "browser_available",
+          "data",
+          "meta"
+        ],
+        "type": "object"
+      },
       "Provider": {
         "additionalProperties": false,
         "properties": {
@@ -33151,6 +33546,18 @@
         "properties": {
           "data": {
             "$ref": "#/components/schemas/Article"
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "type": "object"
+      },
+      "ResourceArticleCapture": {
+        "additionalProperties": false,
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/ArticleCapture"
           }
         },
         "required": [
@@ -34888,6 +35295,18 @@
         "properties": {
           "data": {
             "$ref": "#/components/schemas/ProcedureVersion"
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "type": "object"
+      },
+      "ResourceProductConnection": {
+        "additionalProperties": false,
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/ProductConnection"
           }
         },
         "required": [
@@ -45568,6 +45987,29 @@
         },
         "type": "object"
       },
+      "UpdateArticleCaptureRequestBody": {
+        "additionalProperties": false,
+        "properties": {
+          "crop": {
+            "$ref": "#/components/schemas/Crop"
+          },
+          "marks": {
+            "description": "Marks: a list, such as [\"...\"].",
+            "items": {
+              "$ref": "#/components/schemas/Mark"
+            },
+            "maxItems": 20,
+            "type": [
+              "array",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "marks"
+        ],
+        "type": "object"
+      },
       "UpdateArticleRequestBody": {
         "additionalProperties": false,
         "properties": {
@@ -53698,6 +54140,204 @@
         "x-abilities": [
           "ai:read"
         ]
+      }
+    },
+    "/article-captures": {
+      "get": {
+        "operationId": "article-captures.index",
+        "parameters": [
+          {
+            "description": "Paths: a list, such as [\"...\"].",
+            "explode": false,
+            "in": "query",
+            "name": "paths",
+            "schema": {
+              "items": {
+                "type": "string"
+              },
+              "maxItems": 100,
+              "type": [
+                "array",
+                "null"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CollectionArticleCapture"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseError"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "x-abilities": [
+          "articles:read"
+        ],
+        "x-internal": true
+      }
+    },
+    "/article-captures/{capture}": {
+      "patch": {
+        "operationId": "article-captures.update",
+        "parameters": [
+          {
+            "description": "Capture: text.",
+            "in": "path",
+            "name": "capture",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateArticleCaptureRequestBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResourceArticleCapture"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseError"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "x-abilities": [
+          "articles:write"
+        ],
+        "x-internal": true
+      }
+    },
+    "/article-captures/{capture}/original": {
+      "get": {
+        "operationId": "article-captures.original.show",
+        "parameters": [
+          {
+            "description": "Capture: text.",
+            "in": "path",
+            "name": "capture",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "contentEncoding": "base64",
+                  "type": "string"
+                }
+              }
+            },
+            "description": "OK",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Content-Type": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseError"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "x-abilities": [
+          "articles:write"
+        ],
+        "x-internal": true
+      }
+    },
+    "/article-captures/{capture}/retakes": {
+      "post": {
+        "operationId": "article-captures.retakes.store",
+        "parameters": [
+          {
+            "description": "Capture: text.",
+            "in": "path",
+            "name": "capture",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResourceArticleCapture"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseError"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "x-abilities": [
+          "articles:write"
+        ],
+        "x-internal": true
       }
     },
     "/articles/{article}": {
@@ -76835,6 +77475,203 @@
         "x-abilities": [
           "ai:write"
         ]
+      }
+    },
+    "/product-connections": {
+      "get": {
+        "operationId": "product-connections.index",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductConnectionsOutputBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseError"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "x-abilities": [
+          "ai:read"
+        ],
+        "x-internal": true
+      },
+      "post": {
+        "operationId": "product-connections.store",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProductConnectionBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResourceProductConnection"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseError"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "x-abilities": [
+          "ai:actions"
+        ],
+        "x-internal": true
+      }
+    },
+    "/product-connections/{connection}": {
+      "delete": {
+        "operationId": "product-connections.destroy",
+        "parameters": [
+          {
+            "description": "Id of the action connection, starting with acn_, such as acn_01jx2m8k4t. Find it with GET /ai/action-connections.",
+            "in": "path",
+            "name": "connection",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseError"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "x-abilities": [
+          "ai:actions"
+        ],
+        "x-internal": true
+      },
+      "patch": {
+        "operationId": "product-connections.update",
+        "parameters": [
+          {
+            "description": "Id of the action connection, starting with acn_, such as acn_01jx2m8k4t. Find it with GET /ai/action-connections.",
+            "in": "path",
+            "name": "connection",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProductConnectionBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResourceProductConnection"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseError"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "x-abilities": [
+          "ai:actions"
+        ],
+        "x-internal": true
+      }
+    },
+    "/product-connections/{connection}/tests": {
+      "post": {
+        "operationId": "product-connections.tests.store",
+        "parameters": [
+          {
+            "description": "Id of the action connection, starting with acn_, such as acn_01jx2m8k4t. Find it with GET /ai/action-connections.",
+            "in": "path",
+            "name": "connection",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResourceProductConnection"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseError"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "x-abilities": [
+          "ai:actions"
+        ],
+        "x-internal": true
       }
     },
     "/push-config": {

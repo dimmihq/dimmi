@@ -322,7 +322,7 @@ func (q *Queries) LockArticleCapture(ctx context.Context, arg LockArticleCapture
 }
 
 const markArticleCapture = `-- name: MarkArticleCapture :one
-UPDATE article_captures SET marks = $1, crop = $2, paths = paths || $3::text, updated_at = $4::timestamptz
+UPDATE article_captures SET marks = $1, crop = $2, recipe = recipe || '{"edited": true}', paths = paths || $3::text, updated_at = $4::timestamptz
 WHERE workspace_id = $5 AND id = $6
 RETURNING id, workspace_id, connection_id, ai_run_id, created_by_member_id, status, failure, description, page_title, page_address, original_path, paths, width, height, scale, marks, crop, recipe, taken_at, created_at, updated_at
 `

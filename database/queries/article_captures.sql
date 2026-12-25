@@ -43,6 +43,6 @@ RETURNING *;
 -- name: MarkArticleCapture :one
 -- MarkArticleCapture stores new marks and crop, and the picture drawn
 -- with them.
-UPDATE article_captures SET marks = @marks, crop = @crop, paths = paths || @path::text, updated_at = @now::timestamptz
+UPDATE article_captures SET marks = @marks, crop = @crop, recipe = recipe || '{"edited": true}', paths = paths || @path::text, updated_at = @now::timestamptz
 WHERE workspace_id = @workspace_id AND id = @id
 RETURNING *;

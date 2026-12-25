@@ -68,6 +68,12 @@ type browsing struct {
 	pointing bool
 	/* Why pictures were given up on, by number: in this pass, and in the one before. */
 	missed, earlier map[int]string
+
+	/* A visit that only signs in, and what the product said when it refused. */
+	onlySignIn        bool
+	refused, unopened string
+	/* The steps kept with a picture that is taken again. */
+	replay *products.Recipe
 }
 
 /*
@@ -106,17 +112,27 @@ func (e *Engine) browse(ctx context.Context, parent *session, b *browsing) int64
 			continue
 		default:
 		}
-		row, err := e.Services.Products.Captures.Fail(saved, h.row, cmp.Or(b.missed[i+1], b.earlier[i+1], why,
+		e.giveUp(saved, b, h, cmp.Or(b.missed[i+1], b.earlier[i+1], why,
 			"the helper ran out of steps before it found this screen"))
-		unsaved(saved, "capture_save_failed", err)
-		if err == nil {
-			h.row = row
-		} else {
-			h.row.Status = products.StatusFailed
-		}
-		h.settle()
 	}
 	return s.tally.cost
+}
+
+/*
+giveUp marks a picture as not taken. One that was only taken again keeps
+the picture it has.
+*/
+func (e *Engine) giveUp(ctx context.Context, b *browsing, h *shot, why string) {
+	defer h.settle()
+	h.row.Status, h.row.Failure = products.StatusFailed, &why
+	if b.replay != nil {
+		return
+	}
+	row, err := e.Services.Products.Captures.Fail(ctx, h.row, why)
+	unsaved(ctx, "capture_save_failed", err)
+	if err == nil {
+		h.row = row
+	}
 }
 
 /*
@@ -139,7 +155,8 @@ func (e *Engine) look(ctx context.Context, s *session) string {
 	status, why := "done", ""
 	if err := e.openWindow(ctx, s); err != nil {
 		s.failure, status, why = err, "failed", "the browser could not open the product: "+plainBrowser(err)
-	} else {
+		b.unopened = why
+	} else if !e.again(ctx, s) {
 		status = e.takeAll(ctx, s)
 	}
 	saved := context.WithoutCancel(ctx)
@@ -160,12 +177,15 @@ more by the second model for the ones it could not find.
 */
 func (e *Engine) takeAll(ctx context.Context, s *session) string {
 	b := s.browse
+	if s.finished() {
+		return "done"
+	}
 	second := secondBrowserModel(s)
 	status := e.pass(ctx, s)
 	if second != "" && len(b.missed) > 0 {
 		b.earlier, b.missed = b.missed, map[int]string{}
 	}
-	if len(b.left()) == 0 || ctx.Err() != nil {
+	if s.finished() || ctx.Err() != nil {
 		return status
 	}
 	s.model = cmp.Or(second, s.model)
@@ -267,6 +287,10 @@ func (e *Engine) browseQuestion(ctx context.Context, s *session) (string, error)
 		}
 		signIn += ". Once you are in, or if you already are, call finish_sign_in."
 	}
+	if b.onlySignIn {
+		list.WriteString("None. This visit only tests the sign-in: call finish_sign_in once you are in. If the " +
+			"product refuses the account, call skip_screenshot with number 0 and what it said.")
+	}
 	page, err := e.page(ctx, s, 0)
 	if err != nil {
 		return "", err
@@ -317,7 +341,14 @@ finished reports whether a helper has nothing left to do, so no model
 call is spent on saying so.
 */
 func (s *session) finished() bool {
-	return s.browse != nil && len(s.browse.left()) == 0
+	b := s.browse
+	if b == nil {
+		return false
+	}
+	if b.onlySignIn {
+		return !b.signing || b.refused != ""
+	}
+	return len(b.left()) == 0
 }
 
 /*

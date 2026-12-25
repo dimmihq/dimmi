@@ -57,7 +57,7 @@ type Target struct {
 Toggles reports whether clicking the element flips a setting.
 */
 func (t Target) Toggles() bool {
-	return t.Role == "switch" || t.Role == "checkbox"
+	return slices.Contains([]string{"switch", "checkbox"}, t.Role)
 }
 
 /*

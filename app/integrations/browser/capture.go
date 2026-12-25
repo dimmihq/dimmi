@@ -104,6 +104,26 @@ const measure = `function (scroll) {
 }`
 
 /*
+panel is the box of the largest filled panel inside an element that
+covers the window, as the layer around a dialog does. It is null when
+there is none.
+*/
+const panel = `function () {
+  const root = this.nodeType === 1 ? this : this.parentElement, all = innerWidth * innerHeight;
+  let best = null;
+  for (const el of root.querySelectorAll("*")) {
+    const fill = getComputedStyle(el).backgroundColor.match(/[\d.]+/g) || [];
+    if (fill.length < 3 || (fill.length > 3 && +fill[3] < 0.9)) continue;
+    const r = el.getBoundingClientRect(), x = Math.max(r.left, 0), y = Math.max(r.top, 0);
+    const width = Math.min(r.right, innerWidth) - x, height = Math.min(r.bottom, innerHeight) - y;
+    const area = width > 0 && height > 0 ? width * height : 0;
+    if (area > all * 0.04 && area < all * 0.8 && (!best || area > best.width * best.height))
+      best = { x, y, width, height };
+  }
+  return best;
+}`
+
+/*
 boxOf measures an element in the window, nil when none of it shows.
 */
 func (s *Session) boxOf(ctx context.Context, ref int, scroll bool) (*Box, error) {
@@ -115,6 +135,28 @@ func (s *Session) boxOf(ctx context.Context, ref int, scroll bool) (*Box, error)
 	var box *Box
 	if err := json.Unmarshal(value, &box); err != nil {
 		return nil, fmt.Errorf("measure [%d]: %w", ref, err)
+	}
+
+	return box, nil
+}
+
+/*
+panelOf is the panel inside an element that covers the window, or all of
+the element when it holds none.
+*/
+func (s *Session) panelOf(ctx context.Context, ref int, whole Box) (*Box, error) {
+	value, err := s.on(ctx, ref, panel)
+	if err != nil {
+		return nil, err
+	}
+
+	var box *Box
+	if err := json.Unmarshal(value, &box); err != nil {
+		return nil, fmt.Errorf("measure the panel in [%d]: %w", ref, err)
+	}
+
+	if box == nil {
+		return &whole, nil
 	}
 
 	return box, nil
@@ -148,22 +190,40 @@ func (s *Session) Capture(ctx context.Context, shot Shot) (Picture, error) {
 		}
 	}
 
+	if out.PNG, err = s.shoot(ctx, frame); err != nil {
+		return out, err
+	}
+
+	return out, nil
+}
+
+/*
+shoot pictures an area of the window. Chrome counts from the top of the
+page and not of the window, so what is scrolled past is added.
+*/
+func (s *Session) shoot(ctx context.Context, frame Box) ([]byte, error) {
+	var past spot
+	if err := s.evaluate(ctx, `({ x: scrollX, y: scrollY })`, &past); err != nil {
+		return nil, err
+	}
+
 	var shown struct {
 		Data string `json:"data"`
 	}
 
-	err = s.do(ctx, "Page.captureScreenshot", params{"format": "png", "clip": params{
-		"x": frame.X, "y": frame.Y, "width": frame.Width, "height": frame.Height, "scale": 1,
+	err := s.do(ctx, "Page.captureScreenshot", params{"format": "png", "clip": params{
+		"x": frame.X + past.X, "y": frame.Y + past.Y, "width": frame.Width, "height": frame.Height, "scale": 1,
 	}, "captureBeyondViewport": false}, &shown)
 	if err != nil {
-		return out, err
+		return nil, err
 	}
 
-	if out.PNG, err = base64.StdEncoding.DecodeString(shown.Data); err != nil {
-		return out, fmt.Errorf("read the picture: %w", err)
+	png, err := base64.StdEncoding.DecodeString(shown.Data)
+	if err != nil {
+		return nil, fmt.Errorf("read the picture: %w", err)
 	}
 
-	return out, nil
+	return png, nil
 }
 
 /*
@@ -215,6 +275,12 @@ func (s *Session) frame(ctx context.Context, around []int) (Box, error) {
 		box, err := s.boxOf(ctx, ref, false)
 		if err != nil {
 			return window, err
+		}
+
+		if box != nil && box.Width >= width*0.95 && box.Height >= height*0.95 {
+			if box, err = s.panelOf(ctx, ref, *box); err != nil {
+				return window, err
+			}
 		}
 
 		if box == nil {

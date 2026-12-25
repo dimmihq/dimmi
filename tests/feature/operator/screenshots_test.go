@@ -142,7 +142,8 @@ func (w *window) TargetOf(ref int) (browser.Target, bool) {
 }
 
 func (w *window) Facts(_ context.Context, ref int) (browser.Facts, error) {
-	return browser.Facts{Password: ref == 2, InDialog: ref == 7, Submits: ref == 3}, nil
+	target, _ := w.TargetOf(ref)
+	return browser.Facts{Password: ref == 2, InDialog: ref == 7, Submits: ref == 3, Reads: target.Name}, nil
 }
 
 func (w *window) AsksPassword(context.Context) (bool, error) { return !w.in, nil }

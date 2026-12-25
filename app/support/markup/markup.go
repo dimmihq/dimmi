@@ -93,6 +93,7 @@ const (
 	badgeRadius  = 14
 	badgeFont    = 16
 	arrowLength  = 84
+	arrowShort   = 52
 	arrowHead    = 17
 	arrowGap     = 6
 	arrowSlope   = 0.45
@@ -156,12 +157,12 @@ func Draw(d Drawing) ([]byte, error) {
 		crop = Crop{Width: float64(cfg.Width) / d.Scale, Height: float64(cfg.Height) / d.Scale}
 	}
 
-	p := &pen{scale: d.Scale, crop: crop}
+	p := &pen{scale: d.Scale, crop: crop, clean: src, taken: moved(d.Marks, crop)}
 	p.canvas = image.NewCanvas(p.px(crop.Width), p.px(crop.Height))
 	p.canvas.DrawImage(src, stdimage.Rect(0, 0, cfg.Width, cfg.Height).Sub(stdimage.Pt(p.px(crop.X), p.px(crop.Y))))
 
 	for _, layer := range [][]string{{KindBlur}, {KindBox}, {KindArrow}, {KindNumber}} {
-		for _, m := range d.Marks {
+		for _, m := range p.taken {
 			if m.Kind != layer[0] {
 				continue
 			}
@@ -181,12 +182,27 @@ func Draw(d Drawing) ([]byte, error) {
 }
 
 /*
-pen draws in CSS pixels on a canvas of picture pixels.
+pen draws in CSS pixels on a canvas of picture pixels. Clean is the
+picture without marks, and taken the areas the marks are about.
 */
 type pen struct {
 	canvas *image.Canvas
+	clean  stdimage.Image
 	scale  float64
 	crop   Crop
+	taken  []Mark
+}
+
+/*
+moved is the marks measured from where the crop starts.
+*/
+func moved(marks []Mark, crop Crop) []Mark {
+	out := slices.Clone(marks)
+	for i := range out {
+		out[i].X, out[i].Y = out[i].X-crop.X, out[i].Y-crop.Y
+	}
+
+	return out
 }
 
 /*
@@ -208,11 +224,9 @@ func (p *pen) px(v float64) int {
 }
 
 /*
-mark draws one mark, moved to where the crop starts.
+mark draws one mark.
 */
 func (p *pen) mark(m Mark) error {
-	m.X, m.Y = m.X-p.crop.X, m.Y-p.crop.Y
-
 	switch m.Kind {
 	case KindBlur:
 		area := stdimage.Rect(p.px(m.X), p.px(m.Y), p.px(m.X+m.Width), p.px(m.Y+m.Height))
@@ -265,64 +279,42 @@ func (p *pen) box(m Mark) {
 }
 
 /*
-arrow points at the area from the side with the most room.
+arrow points at the area from where it covers the least.
 */
 func (p *pen) arrow(m Mark) {
-	centerX, centerY := m.X+m.Width/2, m.Y+m.Height/2
+	at := p.bestArrow(m)
 
-	horizontal := 1.0
-	tip := image.Point{X: m.X + m.Width + arrowGap, Y: centerY}
-
-	if p.crop.Width-(m.X+m.Width) < arrowLength+arrowGap {
-		horizontal, tip.X = -1, m.X-arrowGap
-	}
-
-	if tip.X < arrowLength && horizontal < 0 {
-		horizontal, tip = 1, image.Point{X: centerX, Y: m.Y + m.Height + arrowGap}
-		if centerX > p.crop.Width/2 {
-			horizontal = -1
-		}
-	}
-
-	vertical := 1.0
-	if tip.Y+arrowLength*arrowSlope > p.crop.Height {
-		vertical = -1
-	}
-
-	size := math.Hypot(1, arrowSlope)
-	direction := image.Point{X: horizontal / size, Y: vertical * arrowSlope / size}
-
-	p.fill(paper(), arrowPath(tip, direction, haloWidth))
-	p.fill(ink(), arrowPath(tip, direction, 0))
+	p.fill(paper(), arrowPath(at, haloWidth))
+	p.fill(ink(), arrowPath(at, 0))
 }
 
 /*
-arrowPath is an arrow's outline, its tip at the point and its tail the
-way the direction goes, thicker by the halo on every side.
+arrowPath is an arrow's outline, thicker by the halo on every side.
 */
-func arrowPath(tip, direction image.Point, halo float64) image.Path {
+func arrowPath(p place, halo float64) image.Path {
 	at := func(along, across float64) image.Point {
 		return image.Point{
-			X: tip.X + direction.X*along - direction.Y*across, Y: tip.Y + direction.Y*along + direction.X*across,
+			X: p.tip.X + p.direction.X*along - p.direction.Y*across,
+			Y: p.tip.Y + p.direction.Y*along + p.direction.X*across,
 		}
 	}
 
 	half, wing := lineWidth*0.75+halo, arrowHead*0.55+halo*1.6
 
 	return image.Path{
-		at(-halo*2, 0), at(arrowHead+halo, wing), at(arrowHead*0.8+halo, half), at(arrowLength+halo, half),
-		at(arrowLength+halo, -half), at(arrowHead*0.8+halo, -half), at(arrowHead+halo, -wing),
+		at(-halo*2, 0), at(arrowHead+halo, wing), at(arrowHead*0.8+halo, half), at(p.length+halo, half),
+		at(p.length+halo, -half), at(arrowHead*0.8+halo, -half), at(arrowHead+halo, -wing),
 	}
 }
 
 /*
-number draws a numbered disc over the area's top left corner, kept whole
-inside the picture.
+number draws a numbered disc beside the area, kept whole inside the
+picture.
 */
 func (p *pen) number(m Mark) error {
 	room := float64(badgeRadius + haloWidth + 1)
-	x := min(max(m.X-2, room), p.crop.Width-room)
-	y := min(max(m.Y-2, room), p.crop.Height-room)
+	at := p.bestBadge(m)
+	x, y := min(max(at.X, room), p.crop.Width-room), min(max(at.Y, room), p.crop.Height-room)
 
 	disc := func(r float64) image.Path {
 		return image.Area{X: x - r, Y: y - r, Width: 2 * r, Height: 2 * r}.Rounded(r)
@@ -336,8 +328,8 @@ func (p *pen) number(m Mark) error {
 	}
 
 	text := strconv.Itoa(m.Number)
-	at := stdimage.Pt(p.px(x)-face.Measure(text)/2, p.px(y+badgeFont*0.36))
-	p.canvas.DrawText(face, text, at, paper())
+	start := stdimage.Pt(p.px(x)-face.Measure(text)/2, p.px(y+badgeFont*0.36))
+	p.canvas.DrawText(face, text, start, paper())
 
 	return nil
 }
