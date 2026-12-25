@@ -49,7 +49,7 @@ export default function ServerScreen() {
       <View style={{ gap: 10 }}>
         <Field
           label="Server address"
-          value={typed}
+          defaultValue={typed}
           onChangeText={setTyped}
           placeholder="support.yourcompany.com"
           keyboardType="url"

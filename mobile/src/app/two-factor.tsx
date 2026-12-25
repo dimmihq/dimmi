@@ -35,8 +35,8 @@ export default function TwoFactorScreen() {
       detail={recovering ? "Enter one of your recovery codes." : "Enter the code from your authenticator app."}
     >
       <Field
+        key={method}
         label={recovering ? "Recovery code" : "Code"}
-        value={code}
         onChangeText={setCode}
         autoFocus
         autoCapitalize="none"

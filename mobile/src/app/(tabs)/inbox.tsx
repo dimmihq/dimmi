@@ -104,7 +104,7 @@ export default function InboxScreen() {
             <View style={styles.search}>
               <SearchField
                 label={filter.list ? "Search conversations" : "Search tickets"}
-                value={typed}
+                start={typed}
                 onChange={setTyped}
               />
             </View>

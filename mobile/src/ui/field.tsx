@@ -4,13 +4,15 @@ import { Icon } from "./icon";
 import { font, Text } from "./text";
 import { useColors, useScheme } from "./theme";
 
-interface Props extends TextInputProps {
+interface Props extends Omit<TextInputProps, "value"> {
   label: string;
   error?: string;
 }
 
 /*
- * Field is a labeled input, with what is wrong under it.
+ * Field is a labeled input, with what is wrong under it. The phone keeps
+ * the text and only reports it: sent back in on every letter, it can
+ * overwrite the ones typed since.
  */
 export function Field({ label, error, style, ...input }: Props) {
   const colors = useColors();
@@ -49,12 +51,12 @@ export function Field({ label, error, style, ...input }: Props) {
  */
 export function SearchField({
   label,
-  value,
+  start,
   onChange,
   autoFocus,
 }: {
   label: string;
-  value: string;
+  start?: string;
   onChange: (text: string) => void;
   autoFocus?: boolean;
 }) {
@@ -71,7 +73,7 @@ export function SearchField({
         selectionColor={colors.accent}
         keyboardAppearance={scheme}
         maxFontSizeMultiplier={1.4}
-        value={value}
+        defaultValue={start}
         onChangeText={onChange}
         autoFocus={autoFocus}
         autoCapitalize="none"

@@ -62,7 +62,6 @@ export default function LoginScreen() {
       <View style={styles.form}>
         <Field
           label="Work email"
-          value={email}
           onChangeText={setEmail}
           placeholder="you@company.com"
           keyboardType="email-address"

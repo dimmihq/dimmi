@@ -39,7 +39,6 @@ export default function EmailScreen() {
     <FormScreen title="Check your email" detail={detail}>
       <Field
         label="Code"
-        value={code}
         onChangeText={setCode}
         autoFocus
         autoCapitalize="none"

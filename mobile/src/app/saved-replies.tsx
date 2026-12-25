@@ -26,7 +26,7 @@ export default function SavedRepliesScreen() {
   return (
     <Sheet title="Saved replies" scroll>
       <View style={{ gap: 12 }}>
-        <SearchField label="Search saved replies" value={typed} onChange={setTyped} />
+        <SearchField label="Search saved replies" onChange={setTyped} />
         {isPending ? <ActivityIndicator style={{ paddingVertical: 32 }} /> : null}
         {replies?.length === 0 ? (
           <Text color="text2" style={{ textAlign: "center", paddingVertical: 32 }}>
