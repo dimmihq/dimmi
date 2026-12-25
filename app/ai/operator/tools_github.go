@@ -139,8 +139,12 @@ func (s *session) repository(name string) (*GitHubScope, string, error) {
 	scope := s.routine.scope.GitHub
 	name = strings.TrimSpace(name)
 	allowed := func(r string) bool { return strings.EqualFold(r, name) }
-	if scope == nil || !slices.ContainsFunc(scope.Repositories, allowed) {
-		return nil, "", fmt.Errorf("%w: %q is not one of this routine's repositories", errBadArguments, name)
+	if scope == nil {
+		return nil, "", fmt.Errorf("%w: this routine has no repositories", errBadArguments)
+	}
+	if !slices.ContainsFunc(scope.Repositories, allowed) {
+		return nil, "", fmt.Errorf("%w: %q is not one of this routine's repositories, which are %s",
+			errBadArguments, name, strings.Join(scope.Repositories, ", "))
 	}
 	return scope, name, nil
 }

@@ -16,7 +16,9 @@ package operator
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/dimmihq/dimmi/framework/database"
@@ -63,6 +65,9 @@ the cost, and records how the run went on the run and the routine.
 */
 func (e *Engine) finishRoutine(ctx context.Context, s *session, text, status string) error {
 	r := s.routine
+	if status == "done" && sawNoCode(s) {
+		s.failure, text, status = errNoCode, noCodeText, "failed"
+	}
 	outcome := outcomeOf(s, status)
 	var answered models.OperatorMessage
 	err := e.DB.Transaction(ctx, func(ctx context.Context, tx *database.Tx) error {
@@ -91,6 +96,36 @@ func (e *Engine) finishRoutine(ctx context.Context, s *session, text, status str
 	}
 	e.publishRun(ctx, r.run)
 	return nil
+}
+
+/*
+noCodeText is what a run says when every GitHub call it made failed.
+*/
+const noCodeText = "I could not read any of this routine's repositories, so I checked nothing. The next run " +
+	"looks at the same pull requests again."
+
+/*
+errNoCode fails a run whose every GitHub call failed.
+*/
+var errNoCode = errors.New("no GitHub repository could be read")
+
+/*
+sawNoCode reports whether a run asked GitHub for something, never got
+an answer and suggests nothing. Counting it as "nothing to change" would
+move the next run's window past pull requests nobody read.
+*/
+func sawNoCode(s *session) bool {
+	asked := false
+	for _, st := range s.steps {
+		if !strings.HasPrefix(st.Tool, "github_") {
+			continue
+		}
+		if st.OK {
+			return false
+		}
+		asked = true
+	}
+	return asked && len(s.proposed) == 0
 }
 
 /*
