@@ -57,6 +57,10 @@ func (s *studio) Dress(_ context.Context, _ presenter.Access, in presenter.Dress
 	return presenter.Drawn{Pictures: [][]byte{[]byte("dressed")}, CostMicros: 40_000}, nil
 }
 
+func (s *studio) Turn(_ context.Context, _ presenter.Access, picture []byte) (presenter.Drawn, error) {
+	return presenter.Drawn{Pictures: [][]byte{append([]byte("side of "), picture...)}, CostMicros: 40_000}, nil
+}
+
 func (s *studio) Say(_ context.Context, _ presenter.Access, in presenter.Saying) (presenter.Clip, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -210,7 +214,7 @@ askedFor is Operator's order of an explainer with a presenter.
 func askedFor(who string) fake.Step {
 	return tools(call("make_video", map[string]any{
 		"kind": "explainer", "title": "How webhooks work", "facts": "A failed delivery is tried again.",
-		"look": map[string]any{"presenter": who, "presenter_place": "home"},
+		"look": map[string]any{"presenter": who, "presenter_place": "home", "presenter_style": "opening"},
 	}))
 }
 

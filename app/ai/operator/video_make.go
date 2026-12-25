@@ -344,6 +344,7 @@ func (e *Engine) speak(ctx context.Context, s *session, plan film.Plan, on filmi
 		out.Lines, out.Voices = append(out.Lines, said.Line), append(out.Voices, said.Sound)
 	}
 	if !on.hosted() || !e.host(ctx, s, &out, on) {
+		as.PresenterStyle = videos.PresenterOpens
 		e.present(ctx, s, &out, as)
 	}
 	var err error

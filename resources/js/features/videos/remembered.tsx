@@ -52,13 +52,13 @@ function looks(kept: VideoPreference, options: Options): string[] {
 
   return [
     nobody ? "No presenter" : kept.presenter && `Presenter: ${named(options.presenters, kept.presenter)}`,
-    !nobody && kept.presenter_shown === "always" && "Presenter stays on screen",
+    nobody ? "" : kept.presenter_style && `Presenter appears: ${named(options.presenter_styles, kept.presenter_style)}`,
     nobody ? "" : kept.presenter_place && `Room: ${named(options.presenter_places, kept.presenter_place)}`,
     kept.backdrop && `Background: ${backdropNames[kept.backdrop]}`,
     kept.voice && `Voice: ${named(options.voices, kept.voice)}`,
     kept.language && `Language: ${named(options.languages, kept.language)}`,
     kept.captions && `Captions: ${captionNames[kept.captions]}`,
-    kept.accent && `Color: ${kept.accent}`,
+    kept.accent && `Theme color: ${kept.accent}`,
     kept.music && `Music: ${music}`,
   ].filter((each) => typeof each === "string" && each !== "");
 }

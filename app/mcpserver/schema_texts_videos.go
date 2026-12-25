@@ -29,7 +29,8 @@ func schemaTextsVideos() map[string]map[string]string {
 			"title": "What the video is called in its article.",
 		},
 		"VideoSettings": {
-			"accent":     "The color of highlights and clicks, such as #2563eb.",
+			"accent": "The color of the videos, such as #2563eb: highlights, clicks and the presenter's set." +
+				" Starts as the help center's color.",
 			"backdrop":   "What is behind the product: soft, sunset, night, paper, brand or none.",
 			"captions":   "Where captions go: below the product, box for on the video, or off.",
 			"language":   "The language narration is spoken in, as a code such as en.",
@@ -37,7 +38,8 @@ func schemaTextsVideos() map[string]map[string]string {
 			"music_name": "The name of the uploaded file; empty when there is none.",
 			"presenter": "Who is on camera: the key of a presenter that comes with dimmi, the id of one of your own, " +
 				"or empty for nobody.",
-			"presenter_place": "Where the presenter stands: studio, office or home.",
+			"presenter_place": "Where the presenter is: studio, office or home.",
+			"presenter_style": "How the presenter appears: desk, beside, front, corner or opening.",
 			"pronunciations":  "The words the voice says another way than they are written.",
 			"voice":           "The key of the voice that narrates.",
 		},
@@ -45,15 +47,7 @@ func schemaTextsVideos() map[string]map[string]string {
 			"presenters_available": "Whether this server can put a presenter on camera.",
 			"videos_available":     "Whether this server has a recorder and a voice to make videos with.",
 		},
-		"VideoOptions": {
-			"backdrops":        "What can be behind the product, the default first.",
-			"captions":         "Where captions can go, the default first.",
-			"languages":        "The languages narration can be spoken in, the default first.",
-			"presenters":       "The presenters that come with dimmi.",
-			"presenter_places": "Where a presenter can stand, the default first.",
-			"tracks":           "The background tracks that come with dimmi.",
-			"voices":           "The voices to pick from, the default first.",
-		},
+		"VideoOptions": videoOptionTexts(),
 		"VideoPronunciation": {
 			"say":  "How the word sounds, spelled the way it is read.",
 			"word": "The word as it is written.",
@@ -62,6 +56,22 @@ func schemaTextsVideos() map[string]map[string]string {
 			"say":  "How the word sounds, spelled the way it is read.",
 			"word": "The word as it is written.",
 		},
+	}
+}
+
+/*
+videoOptionTexts says what there is to choose from.
+*/
+func videoOptionTexts() map[string]string {
+	return map[string]string{
+		"backdrops":        "What can be behind the product, the default first.",
+		"captions":         "Where captions can go, the default first.",
+		"languages":        "The languages narration can be spoken in, the default first.",
+		"presenters":       "The presenters that come with dimmi.",
+		"presenter_places": "Where a presenter can be, the default first.",
+		"presenter_styles": "The ways a presenter can appear, the default first.",
+		"tracks":           "The background tracks that come with dimmi.",
+		"voices":           "The voices to pick from, the default first.",
 	}
 }
 
@@ -103,7 +113,7 @@ func videoPreferenceTexts() map[string]string {
 		"music":           "The track for this kind, or none; empty follows the settings.",
 		"presenter":       "Who presents this kind on camera, or none; empty follows the settings.",
 		"presenter_place": "Where the presenter stands for this kind; empty follows the settings.",
-		"presenter_shown": "When the presenter is seen: opening for the start and the end, always for the whole video; empty is opening.",
+		"presenter_style": "How the presenter appears for this kind; empty follows the settings.",
 		"voice":           "The voice for this kind; empty follows the settings.",
 		"wishes":          "What the workspace wants, in the words Operator keeps to.",
 	}

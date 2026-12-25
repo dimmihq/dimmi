@@ -65,10 +65,14 @@ type Script struct {
 }
 
 /*
-Footage is an MP4 that is seen from a moment of the video on.
+Footage is an MP4 that is seen from a moment of the video on. Lead is how
+much of its start is passed over. It melts in from the one before, or with
+Cut takes its place at once.
 */
 type Footage struct {
 	From  float64 `json:"from"`
+	Lead  float64 `json:"lead,omitempty"`
+	Cut   bool    `json:"cut,omitempty"`
 	Video []byte  `json:"video"`
 }
 
@@ -77,8 +81,8 @@ checkHost refuses a plan with a host and no footage of them, and footage
 nobody asked for.
 */
 func (s Script) checkHost() error {
-	if s.Plan.Hosted() != (len(s.Host) > 0) {
-		return fmt.Errorf("%w: a host needs footage", film.ErrPlan)
+	if s.Plan.Hosted() != (len(s.Host) > 0) || (len(s.Host) > 0) != (s.Style.Staging != "") {
+		return fmt.Errorf("%w: a host needs footage and a staging", film.ErrPlan)
 	}
 
 	return nil
@@ -115,6 +119,30 @@ func (r *rendering) voicePath(scene int) string {
 }
 
 /*
+unpack writes the voices and the host's footage to the scratch directory,
+and returns where the footage comes in.
+*/
+func (s *stage) unpack(in Script) ([]film.Cue, error) {
+	for i, voice := range in.Voices {
+		if err := s.scratch.Write(voiceFile+strconv.Itoa(i), voice); err != nil {
+			return nil, err
+		}
+	}
+
+	reels := make([]film.Cue, 0, len(in.Host))
+
+	for i, f := range in.Host {
+		reels = append(reels, film.Cue{From: f.From, Lead: f.Lead, Cut: f.Cut})
+
+		if err := s.scratch.Write(hostFile+strconv.Itoa(i), f.Video); err != nil {
+			return nil, err
+		}
+	}
+
+	return reels, nil
+}
+
+/*
 render makes the video of a take that is in the stage's scratch
 directory, and leaves it there with its poster.
 */
@@ -132,23 +160,11 @@ func (s *stage) render(ctx context.Context, take film.Take, in Script) (Result, 
 		return Result{}, fmt.Errorf("%w: every scene needs its voice", film.ErrPlan)
 	}
 
-	for i, voice := range in.Voices {
-		if err := s.scratch.Write(voiceFile+strconv.Itoa(i), voice); err != nil {
-			return Result{}, err
-		}
+	reels, err := s.unpack(in)
+	if err != nil {
+		return Result{}, err
 	}
 
-	reels := make([]float64, 0, len(in.Host))
-
-	for i, f := range in.Host {
-		reels = append(reels, f.From)
-
-		if err := s.scratch.Write(hostFile+strconv.Itoa(i), f.Video); err != nil {
-			return Result{}, err
-		}
-	}
-
-	style = style.For(in.Plan)
 	r := &rendering{
 		run: s.run, scratch: s.scratch, program: s.programs.Film,
 		line:  film.Cut(take, in.Plan, in.Lines).With(reels),
@@ -399,7 +415,7 @@ func (r *rendering) order(ctx context.Context, from *reel, moments []film.Moment
 		now := look{moment: m, Pictures: pictures}
 		now.moment.Picture, now.moment.Under = 0, 0
 		now.moment.On.Frame, now.moment.Was.Frame = 0, 0
-		now.moment.Host.Frame, now.moment.Host.Ended = 0, 0
+		now.moment.Host.Frame, now.moment.Host.Ended, now.moment.HostWas.Frame = 0, 0, 0
 
 		if same == nil || now != before {
 			before, same = now, &sheet{ready: make(chan struct{})}
@@ -446,6 +462,10 @@ func gather(ctx context.Context, m film.Moment, from *reel, played *clips) (film
 	}
 
 	if out.Clip, err = played.of(ctx, m.On); err != nil {
+		return out, err
+	}
+
+	if out.HostWas, err = played.play(ctx, hostFile, m.HostWas.Reel, m.HostWas.Frame); err != nil {
 		return out, err
 	}
 

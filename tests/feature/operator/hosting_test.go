@@ -43,16 +43,44 @@ silence is a sound file a take can be made from.
 */
 func silence() []byte { return append([]byte("RIFF"), make([]byte, 1000)...) }
 
+func TestAPresenterHostsFromTheirDesk(t *testing.T) {
+	t.Parallel()
+	k := newDesk(t)
+	read := tools(call("read_videos", map[string]any{}))
+	d := k.filmCrew(says(hostedBy(map[string]any{"presenter": "elin", "accent": "#7c3aed"}), read), nil, hosted)
+	k.withProduct(d)
+	cam, voices := k.withVideos()
+	voices.sound = silence()
+	s := k.withPresenters()
+
+	k.ask(k.thread(""), "Make an explainer about webhooks with Elin").AssertOK()
+
+	assert.Contains(t, d.systems.String(), "hosts this video from their desk")
+	assert.Contains(t, d.systems.String(), "as a director would put it")
+	require.Len(t, s.dressed, 1)
+	assert.Equal(t, film.StagingDesk, s.dressed[0].Staging)
+	assert.Equal(t, "#7c3aed", s.dressed[0].Color)
+	require.Len(t, s.hosts, 2, "the slide between them is seen alone")
+
+	require.Len(t, cam.scripts, 1)
+	script := cam.scripts[0]
+	assert.Equal(t, film.StagingDesk, script.Style.Staging)
+	assert.Equal(t, film.BackdropBrand, script.Style.Backdrop)
+	assert.Empty(t, script.Plan.Scenes[1].Host)
+	require.Len(t, script.Host, 2)
+}
+
 func TestOperatorKeepsThePresenterInThePicture(t *testing.T) {
 	t.Parallel()
 
 	read := tools(call("read_videos", map[string]any{}))
-	always := map[string]any{"presenter": "elin", "presenter_place": "office", "presenter_shown": "always"}
+	always := map[string]any{"presenter": "elin", "presenter_place": "office", "presenter_style": "beside"}
 
 	t.Run("films one take of all lines, at a desk", func(t *testing.T) {
 		t.Parallel()
 		k := newDesk(t)
-		d := k.filmCrew(says(hostedBy(map[string]any{"presenter_shown": "always"}), hostedBy(always), read), nil, hosted)
+		nobody := hostedBy(map[string]any{"presenter_style": "beside"})
+		d := k.filmCrew(says(nobody, hostedBy(always), read), nil, hosted)
 		k.withProduct(d)
 		cam, voices := k.withVideos()
 		voices.sound = silence()
@@ -64,12 +92,12 @@ func TestOperatorKeepsThePresenterInThePicture(t *testing.T) {
 		assert.Contains(t, d.read.String(), "the first and the last scene are slides with on_camera set")
 		assert.Contains(t, d.systems.String(), "in the picture all the way through")
 		require.Len(t, s.dressed, 1)
-		assert.True(t, s.dressed[0].Seated)
+		assert.Equal(t, film.StagingBeside, s.dressed[0].Staging)
 		assert.Empty(t, s.said)
 		require.Len(t, s.hosts, 1)
-		require.Len(t, s.hosts[0].Beats, 3)
-		assert.True(t, s.hosts[0].Beats[0].ToViewer)
-		assert.False(t, s.hosts[0].Beats[1].ToViewer)
+		require.Len(t, s.hosts[0].Reel.Beats, 3)
+		assert.True(t, s.hosts[0].Reel.Beats[0].ToViewer)
+		assert.False(t, s.hosts[0].Reel.Beats[1].ToViewer)
 
 		require.Len(t, cam.scripts, 1)
 		script := cam.scripts[0]
@@ -118,6 +146,6 @@ func TestOperatorKeepsThePresenterInThePicture(t *testing.T) {
 
 		assert.Len(t, s.hosts, 1)
 		k.d.Owner.GetJSON("/api/v1/video-preferences").AssertOK().
-			AssertJSONPath("data.0.presenter_shown", "always")
+			AssertJSONPath("data.0.presenter_style", "beside")
 	})
 }

@@ -3,11 +3,10 @@
 | The Host
 |--------------------------------------------------------------------------
 |
-| A host is a presenter who never leaves the picture. They fill it while
-| they speak to the viewer, and move to a card at its side while the
-| product is shown next to them. Their footage runs through the whole
-| video in one or more reels, made after the narration, since only then is
-| it known when they say what and where they look.
+| A host is a presenter who takes part in the whole video: they fill the
+| picture while they speak to the viewer, and are somewhere in it while
+| the product is shown. Where that is, is a staging. Their footage is made
+| after the narration, since only then is it known when they say what.
 |
 */
 
@@ -19,47 +18,77 @@ import (
 )
 
 /*
-How long the host takes from the whole picture to the card and back, how
-far the shadow of a moving host reaches in pixels and how dark it is, and
-the shortest reel, in seconds.
+The stagings. At a desk the host is seen from two sides, is beside the
+product for a while and leaves the picture to it when there is more to
+see. In the others they never leave: beside it, cut out in front of it,
+or small in its corner.
+*/
+const (
+	StagingDesk   = "desk"
+	StagingBeside = "beside"
+	StagingFront  = "front"
+	StagingCorner = "corner"
+)
+
+/*
+Stagings are all of them, the default first.
+*/
+func Stagings() []string { return []string{StagingDesk, StagingBeside, StagingFront, StagingCorner} }
+
+/*
+Where a host is in a scene. Nowhere is empty.
+*/
+const (
+	HostFull   = "full"
+	HostBeside = "beside"
+	HostFront  = "front"
+	HostCorner = "corner"
+)
+
+/*
+How long the host takes from one place to another, in seconds, how far
+the shadow around them reaches in pixels and how dark it is.
 */
 const (
 	hostMoves   = 0.9
 	shadowReach = 36
 	shadowDark  = 0.22
-	reelLeast   = 4.0
 )
 
 /*
-Beat is a line the host says in a reel, in seconds from its start, and
-whether they look at the viewer or at their work.
+How many scenes in a row the host of a desk is beside the product, and
+how many seconds they are seen in one video at most, about, before the
+product has the picture to itself.
 */
-type Beat struct {
-	From, Until float64
-	Text        string
-	ToViewer    bool
-}
+const (
+	besideMost = 2
+	seenMost   = 30.0
+	aroundLine = pause + early*3
+)
 
 /*
-Reel is a stretch of a video that one piece of the host's footage covers.
-*/
-type Reel struct {
-	From, Until float64
-	Beats       []Beat
-}
-
-/*
-hosting is where a frame shows the host: how far they are on their way to
-the card, from 0 to 1, the reel and its picture, and what that melts from.
+hosting is where a frame shows the host: on their way from one place to
+another and how far, the reel and its picture, and what that melts from.
 Reel and Before are -1 for none.
 */
 type hosting struct {
 	Reel, Frame   int
 	Before, Ended int
 
-	aside  float64
-	melted float64
+	from, to string
+	moved    float64
+	melted   float64
 }
+
+/*
+nobody is a frame without a host.
+*/
+func nobody() hosting { return hosting{Reel: -1, Before: -1, moved: 1, melted: 1} }
+
+/*
+fills reports whether the host is all there is to see.
+*/
+func (h hosting) fills() bool { return h.Reel >= 0 && h.to == HostFull && h.moved == 1 }
 
 /*
 Hosted reports whether a plan has a host.
@@ -69,23 +98,89 @@ func (p Plan) Hosted() bool {
 }
 
 /*
-For fits a style to a plan: a host needs room beside the product.
+Staged gives the scenes on camera to the host, and says where they are in
+the others.
 */
-func (s Style) For(p Plan) Style {
-	s.hosted = p.Hosted()
+func (p Plan) Staged(staging string, lines []Line) Plan {
+	out := Plan{Scenes: slices.Clone(p.Scenes)}
+	seen, row := 0.0, besideMost
+
+	for i := range out.Scenes {
+		if s := &out.Scenes[i]; s.OnCamera {
+			s.Kind = SceneHost
+			seen += lines[i].Seconds + aroundLine
+		}
+	}
+
+	if !out.Hosted() {
+		return p
+	}
+
+	for i := range out.Scenes {
+		s, lasts := &out.Scenes[i], lines[i].Seconds+aroundLine
+
+		switch {
+		case s.Kind == SceneHost:
+			s.Host, row = HostFull, 0
+		case staging != StagingDesk:
+			s.Host = staging
+		case s.Kind != SceneSlide && row < besideMost && seen+lasts <= seenMost:
+			s.Host = HostBeside
+			seen += lasts
+			row++
+		default:
+			row = besideMost
+		}
+	}
+
+	return out
+}
+
+/*
+Beside is the style while the host is beside the product.
+*/
+func (s Style) Beside() Style {
+	s.beside = true
 
 	return s
 }
 
 /*
-hostCard is where the host is beside the product, and hostedPanel where
-the product is then.
+spot is a place for the host: how close the picture of them is there, and
+how far down its middle, from 0 to 1.
 */
-func (s Style) hostCard() panel {
-	return panel{x: 48, y: s.hostedPanel().y, width: 460, height: 754, radius: 16}
+type spot struct {
+	panel
+
+	close, down float64
 }
 
-func (s Style) hostedPanel() panel {
+/*
+hostAt is a place of the host in this style.
+*/
+func (s Style) hostAt(place string) spot {
+	product := s.panel()
+	bottom := product.y + product.height
+
+	switch place {
+	case HostBeside:
+		at := s.besidePanel()
+
+		return spot{panel{x: 48, y: at.y, width: 460, height: at.height, radius: 16}, 1, 0.5}
+	case HostFront:
+		/* They stand on the lower edge of the product, over its right end only. */
+		return spot{panel{x: 1070, y: bottom - 670, width: 1190, height: 670}, 1, 0.5}
+	case HostCorner:
+		return spot{panel{x: 56, y: min(bottom+24, Height-40) - 270, width: 270, height: 270, radius: 28}, 1.45, 0.36}
+	default:
+		return spot{panel{width: Width, height: Height}, 1, 0.5}
+	}
+}
+
+/*
+besidePanel is where the product is while the host is beside it.
+*/
+func (s Style) besidePanel() panel {
 	const height = 754
 
 	/* Captions under the product need the room that is theirs without a host. */
@@ -98,12 +193,27 @@ func (s Style) hostedPanel() panel {
 }
 
 /*
+frontPanel is where the product is while the host stands in front of it:
+to the left, so that they hide little of it.
+*/
+func (s Style) frontPanel() panel {
+	const height = 846
+
+	top := (Height - height) / 2
+	if s.Captions == CaptionsBelow {
+		top = (captionsTop - height) / 2
+	}
+
+	return panel{x: 40, y: top, width: 1504, height: height, radius: 16}
+}
+
+/*
 host adds a scene in which the host fills the picture. What was beside
 them waits.
 */
 func (c *cutter) host(s Scene, l Line, lead, tail float64) {
 	said := c.now + lead
-	c.out.shows = append(c.out.shows, showing{from: c.now, kind: s.Kind, slide: -1, clip: -1})
+	c.out.shows = append(c.out.shows, showing{from: c.now, kind: s.Kind, slide: -1, clip: -1, host: HostFull})
 	c.out.Said = append(c.out.Said, said)
 
 	list := captions(s.Narration, l, said)
@@ -116,92 +226,70 @@ func (c *cutter) host(s Scene, l Line, lead, tail float64) {
 }
 
 /*
-Reels divides a video into stretches of the host's footage, none longer
-than most seconds. A new one starts with a scene, if it can with one in
-which the host is small.
+Cue is where a reel of the host's footage comes in: the moment, how much
+of the footage is passed over, and whether it cuts in at once instead of
+melting in.
 */
-func (t Timeline) Reels(p Plan, lines []Line, most float64) []Reel {
-	var out []Reel
-
-	for from := 0.0; from < t.Length; {
-		until := t.Length
-		if until-from > most {
-			until = t.changes(from, most)
-		}
-
-		reel := Reel{From: from, Until: until}
-
-		for i, said := range t.Said {
-			if said >= from && said < until {
-				reel.Beats = append(reel.Beats, Beat{
-					From: said - from, Until: said - from + lines[i].Seconds, Text: p.Scenes[i].Narration,
-					ToViewer: p.Scenes[i].Kind == SceneHost,
-				})
-			}
-		}
-
-		out = append(out, reel)
-		from = until
-	}
-
-	return out
+type Cue struct {
+	From, Lead float64
+	Cut        bool
 }
 
 /*
-changes is where a reel that starts at a moment makes way for the next.
+With returns the timeline with the host's footage in it.
 */
-func (t Timeline) changes(from, most float64) float64 {
-	best, small := from+most, false
-
-	for _, s := range t.shows {
-		if s.from < from+reelLeast || s.from > from+most || t.Length-s.from < reelLeast {
-			continue
-		}
-
-		if beside := s.kind != SceneHost; beside || !small {
-			best, small = s.from, beside
-		}
-	}
-
-	return best
-}
-
-/*
-With returns the timeline with the host's footage in it, by the moments
-its reels start at.
-*/
-func (t Timeline) With(reels []float64) Timeline {
+func (t Timeline) With(reels []Cue) Timeline {
 	t.reels = reels
 
 	return t
 }
 
 /*
-hosting is where the host is at a moment.
+hosting is where the host is at a moment, and where they are in what that
+melts from.
 */
-func (t Timeline) hosting(now float64) hosting {
-	out := hosting{Reel: -1, Before: -1, melted: 1}
+func (t Timeline) hosting(now float64) (is, was hosting) {
 	if len(t.reels) == 0 {
-		return out
-	}
-
-	out.Reel = max(t.reel(now), 0)
-	from := t.reels[out.Reel]
-	out.Frame = max(int(math.Round((now-from)*Rate)), 0)
-
-	if past := now - from; out.Reel > 0 && past < melts {
-		out.Before, out.melted = out.Reel-1, smooth(past/melts)
-		out.Ended = max(int(math.Round((from-t.reels[out.Before])*Rate))-1, 0)
+		return nobody(), nobody()
 	}
 
 	i := t.showing(now)
-	if t.shows[i].kind != SceneHost {
-		out.aside = 1
+	on := t.shows[i]
+	is, was = t.footage(on.host, now), nobody()
+
+	if i == 0 {
+		return is, was
 	}
 
-	if i > 0 && (t.shows[i].kind == SceneHost) != (t.shows[i-1].kind == SceneHost) {
-		k := smooth((now - t.shows[i].from) / hostMoves)
-		out.aside = out.aside*k + (1-out.aside)*(1-k)
+	before := t.shows[i-1]
+	if on.host != "" && before.host != "" && on.host != before.host {
+		is.from, is.moved = before.host, smooth((now-on.from)/hostMoves)
+	}
+
+	if now-on.from < melts && on.melts(before) {
+		was = t.footage(before.host, now)
+	}
+
+	return is, was
+}
+
+/*
+footage is the host at rest in a place.
+*/
+func (t Timeline) footage(place string, now float64) hosting {
+	out := nobody()
+	if place == "" {
+		return out
+	}
+
+	out.Reel, out.from, out.to = max(t.reel(now), 0), place, place
+	cue := t.reels[out.Reel]
+	out.Frame = max(int(math.Round((now-cue.From+cue.Lead)*Rate)), 0)
+
+	if past := now - cue.From; out.Reel > 0 && past < melts && !cue.Cut {
+		before := t.reels[out.Reel-1]
+		out.Before, out.melted = out.Reel-1, smooth(past/melts)
+		out.Ended = max(int(math.Round((cue.From-before.From+before.Lead)*Rate))-1, 0)
 	}
 
 	return out
@@ -211,137 +299,19 @@ func (t Timeline) hosting(now float64) hosting {
 reel is the number of the one that runs at a moment.
 */
 func (t Timeline) reel(now float64) int {
-	i, found := slices.BinarySearch(t.reels, now)
+	i, found := slices.BinarySearchFunc(t.reels, now, func(c Cue, at float64) int {
+		switch {
+		case c.From < at-1e-9:
+			return -1
+		case c.From > at+1e-9:
+			return 1
+		default:
+			return 0
+		}
+	})
 	if found {
 		return i
 	}
 
 	return i - 1
-}
-
-/*
-frame is where the host is on their way to the card, in parts of a pixel.
-*/
-func (h hosting) frame(card panel) (area Box, radius float64) {
-	k := h.aside
-	between := func(from, to int) float64 { return float64(from)*(1-k) + float64(to)*k }
-
-	return Box{
-		X: between(0, card.x), Y: between(0, card.y),
-		Width: between(Width, card.width), Height: between(Height, card.height),
-	}, card.radius * min(k*4, 1)
-}
-
-/*
-hosted puts the host into a frame, which is nil while they fill it.
-*/
-func (b *Brush) hosted(frame *Picture, h hosting, p Pictures) *Picture {
-	footage := p.Host
-	if p.HostBefore != nil && h.melted < 1 {
-		footage = footage.clone()
-		blend(footage.Pix, p.HostBefore.Pix, h.melted)
-	}
-
-	if frame == nil {
-		return footage.clone()
-	}
-
-	b.present(frame, footage, h)
-
-	return frame
-}
-
-/*
-present draws the host over what is beside them.
-*/
-func (b *Brush) present(out, footage *Picture, h hosting) {
-	area, radius := h.frame(b.card)
-	shape := rounded{
-		x: area.X + area.Width/2, y: area.Y + area.Height/2,
-		halfWidth: area.Width / 2, halfHeight: area.Height / 2, radius: radius,
-	}
-	left, top := int(math.Floor(area.X)), int(math.Floor(area.Y))
-	right := min(int(math.Ceil(area.X+area.Width)), out.Width)
-	bottom := min(int(math.Ceil(area.Y+area.Height)), out.Height)
-	picture := cropped(footage, area, left, top, right-left, bottom-top)
-
-	/* The card at rest has its shadow painted behind it. */
-	if h.aside < 1 {
-		shade(out, shape)
-	}
-
-	round := int(math.Ceil(radius)) + 1
-
-	for y := top; y < bottom; y++ {
-		src := picture.Pix[(y-top)*picture.Width*3:][:picture.Width*3]
-		dst := out.Pix[(y*out.Width+left)*3:][:picture.Width*3]
-		edge := 1
-
-		if y < top+round || y >= bottom-round {
-			edge = round
-		}
-
-		copy(dst[edge*3:len(dst)-edge*3], src[edge*3:])
-
-		for i := range edge {
-			for _, x := range [2]int{i, picture.Width - 1 - i} {
-				k := cover(shape.edge(float64(left+x)+0.5, float64(y)+0.5))
-				px := dst[x*3:][:3]
-				blendPixel(px, src[x*3:][:3], k)
-			}
-		}
-	}
-}
-
-/*
-blendPixel lays a pixel over another.
-*/
-func blendPixel(dst, src []byte, k float64) {
-	for i, v := range src {
-		dst[i] = byte(float64(dst[i])*(1-k) + float64(v)*k + 0.5)
-	}
-}
-
-/*
-shade darkens what is close around a shape, the more the closer.
-*/
-func shade(out *Picture, shape rounded) {
-	left, right := int(shape.x-shape.halfWidth)-shadowReach, int(shape.x+shape.halfWidth)+shadowReach
-	top, bottom := int(shape.y-shape.halfHeight)-shadowReach, int(shape.y+shape.halfHeight)+shadowReach
-	inner := int(shape.radius) + 1
-
-	for y := max(top, 0); y < min(bottom, out.Height); y++ {
-		row := out.Pix[y*out.Width*3:][:out.Width*3]
-		across := y >= top+shadowReach+inner && y < bottom-shadowReach-inner
-
-		for x := max(left, 0); x < min(right, out.Width); x++ {
-			/* The middle of a row is under the shape. */
-			if across && x == left+shadowReach+inner {
-				x = max(x, right-shadowReach-inner)
-			}
-
-			d := shape.edge(float64(x)+0.5, float64(y)+0.5)
-			if d <= -1 || d >= shadowReach {
-				continue
-			}
-
-			far := 1 - max(d, 0)/shadowReach
-			for i, v := range row[x*3 : x*3+3] {
-				row[x*3+i] = byte(float64(v)*(1-shadowDark*far*far) + 0.5)
-			}
-		}
-	}
-}
-
-/*
-cropped fills an area with the middle of a picture, and returns the part
-of that which starts at a pixel and has a size.
-*/
-func cropped(src *Picture, area Box, left, top, width, height int) *Picture {
-	per := min(float64(src.Width)/area.Width, float64(src.Height)/area.Height)
-	fromX := (float64(src.Width)-area.Width*per)/2 + (float64(left)-area.X)*per
-	fromY := (float64(src.Height)-area.Height*per)/2 + (float64(top)-area.Y)*per
-
-	return resampled(src, tapsFor(width, fromX, float64(width)*per, src.Width),
-		tapsFor(height, fromY, float64(height)*per, src.Height))
 }

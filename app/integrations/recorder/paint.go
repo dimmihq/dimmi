@@ -35,6 +35,10 @@ func (p painter) paint(ctx context.Context, plan film.Plan, captions []film.Capt
 		return out, err
 	}
 
+	if err := p.staging(ctx, &out); err != nil {
+		return out, err
+	}
+
 	if out.Pointer, err = page.Paint(ctx, film.PointerPage()); err != nil {
 		return out, err
 	}
@@ -53,6 +57,23 @@ func (p painter) paint(ctx context.Context, plan film.Plan, captions []film.Capt
 	}
 
 	return out, nil
+}
+
+/*
+staging draws what is behind a host, where they need something else there
+than the product does.
+*/
+func (p painter) staging(ctx context.Context, out *film.Painted) error {
+	var err error
+
+	switch p.style.Staging {
+	case film.StagingDesk, film.StagingBeside:
+		out.Beside, err = p.page.Paint(ctx, p.style.Beside().BackPage())
+	case film.StagingFront:
+		out.Bare, err = p.page.Paint(ctx, p.style.SlideBack())
+	}
+
+	return err
 }
 
 /*

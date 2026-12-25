@@ -22,7 +22,7 @@ export interface VideoSettings {
   language: string;
   backdrop: VideoBackdrop;
   captions: VideoCaptions;
-  /* The color things are pointed out in, such as #2563eb. */
+  /* The color of highlights, clicks and the presenter's set, such as #2563eb. */
   accent: string;
   /* Empty for none, a track's key, or own for the uploaded file. */
   music: string;
@@ -31,6 +31,8 @@ export interface VideoSettings {
   /* Who is on camera: a ready-made presenter's key, an own one's id, or empty for nobody. */
   presenter: string;
   presenter_place: string;
+  /* How they appear, by the key of one of the options. */
+  presenter_style: string;
 }
 
 export type VideoSettingsChange = Partial<Omit<VideoSettings, "object" | "music_name">>;
@@ -59,6 +61,7 @@ export interface VideoSettingsView {
     tracks: VideoChoice[];
     presenters: ReadyMadePresenter[];
     presenter_places: VideoChoice[];
+    presenter_styles: VideoChoice[];
   };
   /* Whether this install has a recorder and a voice to make videos with. */
   videos_available: boolean;
@@ -188,8 +191,7 @@ export interface VideoPreference {
   /* Who presents this kind, by key or by name, or none. */
   presenter: string;
   presenter_place: string;
-  /* Always has them in the picture for the whole video. */
-  presenter_shown: "opening" | "always" | "";
+  presenter_style: string;
 }
 
 export function videoPreferencesQuery(workspace: string) {

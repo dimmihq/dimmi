@@ -95,8 +95,8 @@ type Timeline struct {
 	shots  []shotAt
 	frames []float64
 	trace  []trail
-	/* When each reel of the host starts, none without a host. */
-	reels []float64
+	/* The host's footage, none without a host. */
+	reels []Cue
 }
 
 /*
@@ -196,7 +196,7 @@ func (c *cutter) scene(s Scene, l Line, lead, tail float64) {
 	c.out.Said = append(c.out.Said, said)
 	on := c.take.Screens[s.screen()]
 	lights := pointed(s, l, said, on)
-	c.out.shows = append(c.out.shows, showing{from: started, kind: s.Kind, slide: -1, clip: -1})
+	c.out.shows = append(c.out.shows, showing{from: started, kind: s.Kind, slide: -1, clip: -1, host: s.Host})
 	/* The camera moves while nobody sees the product, unless it has not been seen yet. */
 	c.shoot(s, started-c.unseen(), lights)
 	c.away = false

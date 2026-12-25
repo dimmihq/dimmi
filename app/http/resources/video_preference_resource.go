@@ -29,7 +29,7 @@ type VideoPreference struct {
 
 	Presenter      string `json:"presenter"`
 	PresenterPlace string `json:"presenter_place"`
-	PresenterShown string `json:"presenter_shown"`
+	PresenterStyle string `json:"presenter_style"`
 }
 
 /*
@@ -39,6 +39,6 @@ func NewVideoPreference(p videos.Preset) VideoPreference {
 	return VideoPreference{
 		Object: "video_preference", Kind: p.Kind, Wishes: p.Wishes, Voice: p.Look.Voice, Language: p.Look.Language,
 		Backdrop: p.Look.Backdrop, Captions: p.Look.Captions, Accent: p.Look.Accent, Music: p.Look.Music,
-		Presenter: p.Look.Presenter, PresenterPlace: p.Look.PresenterPlace, PresenterShown: p.Look.PresenterShown,
+		Presenter: p.Look.Presenter, PresenterPlace: p.Look.PresenterPlace, PresenterStyle: p.Look.PresenterStyle,
 	}
 }

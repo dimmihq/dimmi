@@ -51,7 +51,9 @@ Scene is one part of the video. An act plays step Index, counted from
 one, and its narration is said over the screen before it. A look holds
 the screen after step Index. Wide keeps the whole window in the picture.
 OnCamera asks for a slide's line to be spoken by the presenter instead;
-the slide is shown when there is none.
+the slide is shown when there is none. Direction is how they say it, as
+a director would put it. Host is where the presenter is while something
+else is shown, empty when they are not seen.
 */
 type Scene struct {
 	Kind       string      `json:"kind"`
@@ -61,6 +63,8 @@ type Scene struct {
 	Wide       bool        `json:"wide,omitempty"`
 	Slide      *Slide      `json:"slide,omitempty"`
 	OnCamera   bool        `json:"on_camera,omitempty"`
+	Direction  string      `json:"direction,omitempty"`
+	Host       string      `json:"host,omitempty"`
 }
 
 /*

@@ -102,15 +102,19 @@ func lookSchema() string {
 		`the teammate asked for it.","properties":{` + strings.Join([]string{
 		field("voice", voices...), field("language", languages...), field("backdrop", film.Backdrops()...),
 		field("captions", film.CaptionPlaces()...), field("music", append(tracks, videos.NoMusic, videos.OwnMusic)...),
-		`"accent":{"type":"string","description":"A color such as #2563eb."}`,
-		`"presenter":{"type":"string","description":"Who opens and closes the video on camera: ` +
+		`"accent":{"type":"string","description":"The color of the video, such as #2563eb: ` +
+			`highlights, clicks, the brand background and the light on the wall behind the presenter."}`,
+		`"presenter":{"type":"string","description":"Who presents the video on camera: ` +
 			strings.Join(people, ", ") + `, the name of a presenter the workspace made, or none for nobody. When the ` +
 			`teammate wants a presenter and names nobody, pick one."}`,
 		field("presenter_place", places...),
-		`"presenter_shown":{"type":"string","enum":` + jsonList(videos.PresenterShowings()...) + `,"description":"` +
-			`opening: on camera as the video opens and closes, the usual. always: they stay in the picture all the way ` +
-			`through, seated at a laptop beside the product while they show it. Always only when the teammate asks ` +
-			`for that, since every second of it costs money."}`,
+		`"presenter_style":{"type":"string","enum":` + jsonList(videos.PresenterStyleKeys()...) + `,"description":"` +
+			`How the presenter appears. desk: at a desk with a laptop, filmed from two sides, beside the ` +
+			`product for a while and gone when there is more to see. beside: in a card next to the product all ` +
+			`the time. front: cut out, standing in front of the product all the time. corner: small in a corner ` +
+			`all the time. opening: only as the video opens and closes, which costs least. When they ask for ` +
+			`somebody who is always visible and ` +
+			`say no more, beside."}`,
 	}, ",") + `}}`
 }
 
@@ -139,7 +143,8 @@ func (e *Engine) wishTools() []tool {
 					`video they spoke of. every only when they said all videos, or named no kind."},
 "wishes":{"type":"string","maxLength":2000,"description":"Everything the workspace wants for this kind, as short `+
 					`plain instructions, one a line: length, how it opens and ends, what to show or leave out, tone, `+
-					`words to use. The presenter, background, voice, language, captions, music and color go in `+
+					`words to use. The presenter and how they appear, background, voice, language, captions, `+
+					`music and color go in `+
 					`look and nowhere else: only from there do they work. Empty forgets it."},
 "look":LOOK}}`, append(kindKeys(), videos.KindEvery))),
 			}, handle: e.saveWishes, mainOnly: true,
@@ -239,13 +244,14 @@ func lookInWords(p videos.Preset) string {
 		{"voice", `voices?`, p.Look.Voice},
 		{"captions", `captions?|subtitles?`, p.Look.Captions},
 		{"music", `music`, p.Look.Music},
-		{"accent color", `accent colou?r`, p.Look.Accent},
+		{"accent color", `(accent|theme|brand) colou?rs?`, p.Look.Accent},
 		{"presenter", `presenters?`, p.Look.Presenter},
 		{
-			"presenter who stays in the picture, which is presenter_shown",
-			`(always|stays?|staying|keeps?|remains?|throughout|whole time)[^.]{0,40}(visible|on[- ]screen|on camera|in the ` +
+			"presenter who stays in the picture, which is presenter_style",
+			`(always|stays?|staying|keeps?|remains?|throughout|whole time)[^.]{0,40}(visible|on[- ` +
+				`]screen|on camera|in the ` +
 				`(picture|frame|corner))|(visible|on[- ]screen|on camera)[^.]{0,30}(always|throughout|whole|entire)`,
-			p.Look.PresenterShown,
+			p.Look.PresenterStyle,
 		},
 	}
 	for _, part := range parts {

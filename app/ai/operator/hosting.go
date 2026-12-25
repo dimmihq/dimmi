@@ -3,12 +3,12 @@
 | Hosting
 |--------------------------------------------------------------------------
 |
-| A presenter may stay in the picture for a whole video: they open it full
-| screen, move aside to their laptop while the product is shown beside
-| them, and close it full screen again. Every second of that is footage
-| that is paid for, so it is only made for a teammate who asked for it,
-| the script is kept short, and the footage is made last, once it is known
-| to the second what the video is.
+| A presenter who hosts a video opens and closes it and is somewhere in it
+| while the product is shown: at a desk seen from two sides, beside it, in
+| front of it or in its corner. Every second they are seen is footage that
+| is paid for, so it is only ordered for those, the script says little on
+| camera, and it is made last, once it is known to the second what the
+| video is.
 |
 */
 
@@ -31,11 +31,13 @@ import (
 )
 
 /*
-The most letters a video with a host says, about 45 seconds of speech,
-the longest one that footage is made for, and how often a take is tried.
+The most letters a video says whose host never leaves the picture, about
+45 seconds of speech, and the most a host says on camera when they do. The
+most seconds of footage one video gets, and how often a take is tried.
 */
 const (
 	maxHostedLetters = 700
+	maxDeskLetters   = 420
 	maxHostedSeconds = 90
 	takeTries        = 2
 )
@@ -44,46 +46,55 @@ const (
 errTooLongToHost means a video would take more footage than anybody meant
 to pay for.
 */
-var errTooLongToHost = errors.New("operator: the video is too long to have its presenter in all of it")
+var errTooLongToHost = errors.New("operator: the presenter would be on screen for too long")
 
 /*
-hosted reports whether the presenter stays in the picture.
+hosted reports whether the presenter takes part in all of the video.
 */
 func (on filming) hosted() bool {
-	return on.presents && on.settings.PresenterShown == videos.PresenterAlways
+	return on.presents && on.settings.PresenterStyle != videos.PresenterOpens
 }
 
 /*
-checkHost refuses a look that keeps a presenter in the picture when it is
-not known whom.
+checkHost refuses a look that says how a presenter appears when it is not
+known who.
 */
 func (e *Engine) checkHost(ctx context.Context, s *session, l videos.Look) error {
-	if l.PresenterShown != videos.PresenterAlways || (l.Presenter != "" && l.Presenter != videos.NoPresenter) {
+	if l.PresenterStyle == "" || l.Presenter != "" {
 		return nil
 	}
 	settings, err := e.Services.Videos.Settings.Of(ctx, s.m.Workspace.ID)
 	if err != nil {
 		return err
 	}
-	if l.Presenter == "" && settings.Presenter != "" {
+	if settings.Presenter != "" {
 		return nil
 	}
 
-	return fmt.Errorf("%w: no video was started yet. presenter_shown is always and nobody presents. Name the "+
+	return fmt.Errorf("%w: no video was started yet. look has a presenter_style and nobody presents. Name the "+
 		"presenter in look too", errBadArguments)
 }
 
 /*
 checkHosted refuses a script a host cannot carry: they open and close it
-themselves, and it is short.
+themselves, and say little.
 */
-func checkHosted(p film.Plan) error {
+func checkHosted(p film.Plan, staging string) error {
 	var wrong []string
 	if n := len(p.Scenes); n > 0 && (!p.Scenes[0].OnCamera || !p.Scenes[n-1].OnCamera) {
 		wrong = append(wrong, "the first and the last scene are slides with on_camera set, since the presenter opens "+
 			"and closes this video")
 	}
-	if n := len([]rune(strings.Join(p.Narration(), " "))); n > maxHostedLetters {
+	if staging == film.StagingDesk {
+		if !slices.ContainsFunc(p.Scenes, func(s film.Scene) bool { return !isOnCamera(s) }) {
+			wrong = append(wrong, "between the lines on camera the viewer sees the product or slides: add scenes "+
+				"without on_camera that show how it works")
+		}
+		if n := letters(p, isOnCamera); n > maxDeskLetters {
+			wrong = append(wrong, fmt.Sprintf("the narrations on camera together have %d letters at most, these have "+
+				"%d: say less there", maxDeskLetters, n))
+		}
+	} else if n := letters(p, func(film.Scene) bool { return true }); n > maxHostedLetters {
 		wrong = append(wrong, fmt.Sprintf("all narrations together have %d letters at most, these have %d: say less, "+
 			"in fewer looks", maxHostedLetters, n))
 	}
@@ -95,22 +106,37 @@ func checkHosted(p film.Plan) error {
 }
 
 /*
-host puts the presenter in all of a video that was spoken, and reports
-whether it tried: a script that is too long, or has nobody on camera, is
-left to be presented the usual way.
+letters counts what some of the scenes say.
 */
-func (e *Engine) host(ctx context.Context, s *session, script *recorder.Script, on filming) bool {
-	plan := film.Plan{Scenes: slices.Clone(script.Plan.Scenes)}
-	for i := range plan.Scenes {
-		if plan.Scenes[i].OnCamera {
-			plan.Scenes[i].Kind = film.SceneHost
+func letters(p film.Plan, which func(film.Scene) bool) int {
+	n := 0
+	for _, s := range p.Scenes {
+		if which(s) {
+			n += len([]rune(s.Narration))
 		}
 	}
+
+	return n
+}
+
+/*
+host puts the presenter in a video that was spoken, and reports whether it
+tried: one that would take too much footage, or has nobody on camera, is
+left to be presented at its start and its end.
+*/
+func (e *Engine) host(ctx context.Context, s *session, script *recorder.Script, on filming) bool {
+	staging := on.settings.PresenterStyle
+	plan := script.Plan.Staged(staging, script.Lines)
 	if !plan.Hosted() {
 		return false
 	}
 	line := film.Cut(on.take, plan, script.Lines)
-	if line.Length > maxHostedSeconds {
+	reels := line.Reels(plan, script.Lines, staging, presenter.ReelMost)
+	seconds := 0.0
+	for _, r := range reels {
+		seconds += r.Seconds()
+	}
+	if seconds > maxHostedSeconds {
 		unsaved(ctx, "presenter_too_long", errTooLongToHost)
 		return false
 	}
@@ -118,31 +144,21 @@ func (e *Engine) host(ctx context.Context, s *session, script *recorder.Script, 
 	if who == nil {
 		return true
 	}
-	reels := line.Reels(plan, script.Lines, presenter.ReelMost)
-	takes, ok := make([]presented, len(reels)), true
-	var wg sync.WaitGroup
-	var steps sync.Mutex
-	for i, reel := range reels {
-		wg.Go(func() {
-			for range takeTries {
-				takes[i] = who.take(ctx, reel, line.Said, script.Voices)
-				steps.Lock()
-				e.record(ctx, s, takes[i].step)
-				steps.Unlock()
-				if takes[i].step.err == nil || ctx.Err() != nil {
-					return
-				}
-			}
-		})
+	track, err := voice.Track(line.Length, line.Said, script.Voices)
+	if err != nil {
+		unsaved(ctx, "presenter_unheard", err)
+		return true
 	}
-	wg.Wait()
-	footage := make([]recorder.Footage, 0, len(reels))
-	for i, t := range takes {
-		ok = ok && t.step.err == nil
-		footage = append(footage, recorder.Footage{From: reels[i].From, Video: t.video})
+	if len(film.Cameras(reels)) > 1 {
+		e.turn(ctx, s, who)
 	}
+	footage, ok := e.takes(ctx, s, who, shooting{reels: reels, track: track, staging: staging})
 	if ok {
-		script.Plan, script.Host = plan, footage
+		script.Plan, script.Host, script.Style.Staging = plan, footage, staging
+		/* The desk is in the color of the video, and so is what is around the product. */
+		if staging == film.StagingDesk && script.Style.Backdrop == film.BackdropSoft {
+			script.Style.Backdrop = film.BackdropBrand
+		}
 	}
 
 	/* Without the footage the lines are narrated over their slides. More clips would only fail and cost again. */
@@ -150,30 +166,89 @@ func (e *Engine) host(ctx context.Context, s *session, script *recorder.Script, 
 }
 
 /*
-take makes the footage of one reel from the lines that are said in it.
+turn draws the presenter as the second camera sees them. Without that
+picture the front camera films everything.
 */
-func (p *presenting) take(ctx context.Context, reel film.Reel, said []float64, voices [][]byte) presented {
-	started, seconds := p.clock.Now(), reel.Until-reel.From
-	var (
-		at     []float64
-		sounds [][]byte
-	)
-	for i, from := range said {
-		if from >= reel.From && from < reel.Until {
-			at, sounds = append(at, from-reel.From), append(sounds, voices[i])
+func (e *Engine) turn(ctx context.Context, s *session, who *presenting) {
+	started := e.Clock.Now()
+	drawn, err := e.Services.Videos.Painter.Turn(ctx, who.painted, who.picture)
+	e.record(ctx, s, step{
+		kind: enums.AIRunStepKindToolCall, name: "presenter_second_camera", started: started,
+		provider: paidTo(who.painted, providerPicture), cost: drawn.CostMicros, request: "the side", err: err,
+	})
+	if err == nil {
+		who.side = drawn.Pictures[0]
+	}
+}
+
+/*
+shooting is all footage a video needs, and its narration as one sound.
+*/
+type shooting struct {
+	reels   []film.Reel
+	track   []byte
+	staging string
+}
+
+/*
+takes makes the footage of all reels at once, and reports whether none is
+missing.
+*/
+func (e *Engine) takes(ctx context.Context, s *session, who *presenting, all shooting) ([]recorder.Footage, bool) {
+	made := make([]presented, len(all.reels))
+	var wg sync.WaitGroup
+	var steps sync.Mutex
+	for i, reel := range all.reels {
+		wg.Go(func() {
+			for range takeTries {
+				made[i] = who.take(ctx, presenter.Hosting{Staging: all.staging, Number: i, Reel: reel}, all.track)
+				steps.Lock()
+				e.record(ctx, s, made[i].step)
+				steps.Unlock()
+				if made[i].step.err == nil || ctx.Err() != nil {
+					return
+				}
+			}
+		})
+	}
+	wg.Wait()
+	ok := true
+	footage := make([]recorder.Footage, 0, len(all.reels))
+	for i, m := range made {
+		ok = ok && m.step.err == nil
+		footage = append(footage, recorder.Footage{
+			From: all.reels[i].From, Lead: all.reels[i].Lead, Cut: all.reels[i].Cut, Video: m.video,
+		})
+	}
+
+	return footage, ok
+}
+
+/*
+take makes the footage of one reel from its part of the narration.
+*/
+func (p *presenting) take(ctx context.Context, in presenter.Hosting, track []byte) presented {
+	started := p.clock.Now()
+	in.Picture = p.picture
+	if in.Reel.Camera == film.CameraSide {
+		if p.side == nil {
+			in.Reel.Camera = film.CameraFront
+		} else {
+			in.Picture = p.side
 		}
 	}
-	var made presenter.Clip
-	sound, err := voice.Track(seconds, at, sounds)
-	if err == nil {
-		made, err = p.animator.Host(ctx, p.with, presenter.Hosting{
-			Picture: p.picture, Seconds: seconds, Beats: reel.Beats, Sound: sound,
-		})
+	var (
+		made presenter.Clip
+		err  error
+	)
+	if in.Sound, err = voice.Cut(track, in.Reel.From, in.Reel.Heard(), in.Reel.Lead); err == nil {
+		made, err = p.animator.Host(ctx, p.with, in)
 	}
 
 	return presented{video: made.Video, step: step{
 		kind: enums.AIRunStepKindToolCall, name: "presenter_take", started: started,
 		provider: paidTo(p.with, providerClip), cost: made.CostMicros,
-		request: fmt.Sprintf("%.1f seconds from %.1f", seconds, reel.From), err: err,
+		request: fmt.Sprintf("%.1f seconds from %.1f, %s camera", in.Reel.Seconds(), in.Reel.From, in.Reel.Camera),
+		err:     err,
 	}}
 }

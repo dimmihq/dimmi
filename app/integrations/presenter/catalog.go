@@ -5,6 +5,9 @@ import (
 	"errors"
 	"fmt"
 	"slices"
+	"strings"
+
+	"github.com/dimmihq/dimmi/app/integrations/film"
 )
 
 /*
@@ -56,7 +59,8 @@ func Picture(key string) ([]byte, error) {
 
 /*
 Place is where a presenter is. Looks is how a model is told of it, and
-desk the same for somebody who sits there.
+desk the same for somebody who sits there, with COLOR for the color of the
+video.
 */
 type Place struct {
 	Key   string
@@ -72,18 +76,20 @@ func Places() []Place {
 	return []Place{
 		{
 			"studio", "Studio", "a plain seamless pale warm-grey studio wall with a soft light falloff",
-			"a pale oak desk in front of a plain seamless warm-grey studio wall with a soft light falloff",
+			"a dark walnut desk in a film studio. The wall behind them is one flat field of light in COLOR, " +
+				"brighter near the desk. In front of that wall, out of focus: on the left a dark wooden bookcase " +
+				"with books, a small plant and one warm amber lamp, on the right a low walnut sideboard with a bowl",
 		},
 		{
 			"office", "Office", "a bright modern office, out of focus, with plants and daylight",
 			"a long oak desk in a striking modern design office, late morning. Behind them, out of focus: a " +
-				"double-height loft with black steel windows, a city view, a green wall, warm pendant lamps and a " +
-				"glass meeting room",
+				"double-height loft with black steel windows, a city view, plants, warm pendant lamps and one wall " +
+				"washed in light of COLOR",
 		},
 		{
 			"home", "Home", "a warm home office, out of focus, with a bookshelf and a warm lamp",
 			"a wooden desk in a warm home office. Behind them, out of focus: a full bookshelf, a plant by the " +
-				"window and a warm lamp",
+				"window, a warm lamp and one wall washed in light of COLOR",
 		},
 	}
 }
@@ -136,4 +142,17 @@ func Outfit(n int) string {
 	list := outfits()
 
 	return list[max(n, 0)%len(list)]
+}
+
+/*
+OutfitFor is the outfit of a workspace's nth video in a staging. Whoever is
+cut out of a green wall wears no green.
+*/
+func OutfitFor(n int, staging string) string {
+	outfit := Outfit(n)
+	if staging == film.StagingFront && strings.Contains(outfit, "green") {
+		return Outfit(n + 1)
+	}
+
+	return outfit
 }

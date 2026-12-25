@@ -82,6 +82,22 @@ func Track(lasts float64, at []float64, sounds [][]byte) ([]byte, error) {
 }
 
 /*
+Cut is a part of a WAV file as Track returns it, between two moments, with
+silence of this many seconds in front.
+*/
+func Cut(sound []byte, from, until, wait float64) ([]byte, error) {
+	if len(sound) <= wavHeader || string(sound[:4]) != "RIFF" {
+		return nil, ErrSpeak
+	}
+
+	pcm := sound[wavHeader:]
+	first := min(max(int(from*sampleRate), 0)*sampleBytes, len(pcm))
+	after := min(max(int(until*sampleRate)*sampleBytes, first), len(pcm))
+
+	return wav(append(make([]byte, int(wait*sampleRate)*sampleBytes), pcm[first:after]...)), nil
+}
+
+/*
 silences are the stretches in which nothing is said, and trimmed the
 sound without the one at its end.
 */

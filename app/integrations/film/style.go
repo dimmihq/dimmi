@@ -64,17 +64,19 @@ ErrStyle means a style names something there is not.
 var ErrStyle = errors.New("film: there is no such style")
 
 /*
-Style is how a video looks. Accent is a color such as #2563eb, and
-Language the language of the captions, such as en.
+Style is how a video looks. Accent is a color such as #2563eb, Language
+the language of the captions, such as en, and Staging where its host is,
+empty for a video without one.
 */
 type Style struct {
 	Backdrop string `json:"backdrop"`
 	Captions string `json:"captions"`
 	Accent   string `json:"accent"`
 	Language string `json:"language"`
+	Staging  string `json:"staging,omitempty"`
 
-	/* Whether a host is beside the product. */
-	hosted bool
+	/* Whether this is the look of the moments in which a host is beside the product. */
+	beside bool
 }
 
 /*
@@ -98,6 +100,10 @@ func (s Style) Check() (Style, error) {
 
 	if !slices.Contains(Backdrops(), s.Backdrop) || !slices.Contains(CaptionPlaces(), s.Captions) {
 		return s, fmt.Errorf("%w: %q with captions %q", ErrStyle, s.Backdrop, s.Captions)
+	}
+
+	if s.Staging != "" && !slices.Contains(Stagings(), s.Staging) {
+		return s, fmt.Errorf("%w: %q for the host", ErrStyle, s.Staging)
 	}
 
 	if _, err := parse(s.Accent); err != nil {
@@ -133,6 +139,36 @@ func parse(hex string) (color.RGBA, error) {
 }
 
 /*
+Hue tells a color by its place on the color wheel in degrees and how light
+it is from 0 to 1, and whether it is too gray to have a hue.
+*/
+func Hue(hex string) (degrees, light float64, gray bool) {
+	c, _ := parse(hex)
+	r, g, b := float64(c.R)/255, float64(c.G)/255, float64(c.B)/255
+	most, least := max(r, g, b), min(r, g, b)
+	light = (most + least) / 2
+
+	if most-least < 0.12 {
+		return 0, light, true
+	}
+
+	switch most {
+	case r:
+		degrees = 60 * (g - b) / (most - least)
+	case g:
+		degrees = 60*(b-r)/(most-least) + 120
+	default:
+		degrees = 60*(r-g)/(most-least) + 240
+	}
+
+	if degrees < 0 {
+		degrees += 360
+	}
+
+	return degrees, light, false
+}
+
+/*
 panel is where the product is in the video, and how round its corners.
 */
 type panel struct {
@@ -145,8 +181,10 @@ panel leaves room for what is around the product.
 */
 func (s Style) panel() panel {
 	switch {
-	case s.hosted:
-		return s.hostedPanel()
+	case s.beside:
+		return s.besidePanel()
+	case s.Staging == StagingFront:
+		return s.frontPanel()
 	case s.Backdrop == BackdropNone:
 		return panel{width: Width, height: Height}
 	case s.Captions == CaptionsBelow:
@@ -207,8 +245,8 @@ func (s Style) BackPage() string {
 	css, _ := s.behind()
 	boxes := s.panel().box()
 
-	if s.hosted {
-		boxes += s.hostCard().box()
+	if s.beside {
+		boxes += s.hostAt(HostBeside).box()
 	}
 
 	return fmt.Sprintf(`<!doctype html><style>*{margin:0}body{width:%dpx;height:%dpx;background:%s}`+

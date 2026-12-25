@@ -47,7 +47,8 @@ func unexposedDocsFromVideoSettingsShow() map[string]Doc {
 				"accent":          "The color things are pointed out in, such as #2563eb.",
 				"music":           "A track's key, own for the uploaded file, or empty for none.",
 				"presenter":       "Who is on camera: a presenter's key or id, or empty for nobody.",
-				"presenter_place": "Where the presenter stands: studio, office or home.",
+				"presenter_place": "Where the presenter is: studio, office or home.",
+				"presenter_style": "How the presenter appears: desk, beside, front, corner or opening.",
 				"pronunciations": "Every word of the workspace's own and how it is said, at most 100. Replaces the " +
 					"list.",
 			},

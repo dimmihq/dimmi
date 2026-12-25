@@ -48900,7 +48900,12 @@
             "type": "string"
           },
           "presenter_place": {
-            "description": "Where the presenter stands: studio, office or home.",
+            "description": "Where the presenter is: studio, office or home.",
+            "maxLength": 40,
+            "type": "string"
+          },
+          "presenter_style": {
+            "description": "How the presenter appears: desk, beside, front, corner or opening.",
             "maxLength": 40,
             "type": "string"
           },
@@ -49228,7 +49233,17 @@
             ]
           },
           "presenter_places": {
-            "description": "Where a presenter can stand, the default first.",
+            "description": "Where a presenter can be, the default first.",
+            "items": {
+              "$ref": "#/components/schemas/VideoChoice"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "presenter_styles": {
+            "description": "The ways a presenter can appear, the default first.",
             "items": {
               "$ref": "#/components/schemas/VideoChoice"
             },
@@ -49275,7 +49290,8 @@
           "captions",
           "tracks",
           "presenters",
-          "presenter_places"
+          "presenter_places",
+          "presenter_styles"
         ],
         "type": "object"
       },
@@ -49318,6 +49334,10 @@
             "description": "Where the presenter stands for this kind; empty follows the settings.",
             "type": "string"
           },
+          "presenter_style": {
+            "description": "How the presenter appears for this kind; empty follows the settings.",
+            "type": "string"
+          },
           "voice": {
             "description": "The voice for this kind; empty follows the settings.",
             "type": "string"
@@ -49338,7 +49358,8 @@
           "accent",
           "music",
           "presenter",
-          "presenter_place"
+          "presenter_place",
+          "presenter_style"
         ],
         "type": "object"
       },
@@ -49469,7 +49490,7 @@
         "additionalProperties": false,
         "properties": {
           "accent": {
-            "description": "The color of highlights and clicks, such as #2563eb.",
+            "description": "The color of the videos, such as #2563eb: highlights, clicks and the presenter's set. Starts as the help center's color.",
             "type": "string"
           },
           "backdrop": {
@@ -49501,7 +49522,11 @@
             "type": "string"
           },
           "presenter_place": {
-            "description": "Where the presenter stands: studio, office or home.",
+            "description": "Where the presenter is: studio, office or home.",
+            "type": "string"
+          },
+          "presenter_style": {
+            "description": "How the presenter appears: desk, beside, front, corner or opening.",
             "type": "string"
           },
           "pronunciations": {
@@ -49530,7 +49555,8 @@
           "music_name",
           "pronunciations",
           "presenter",
-          "presenter_place"
+          "presenter_place",
+          "presenter_style"
         ],
         "type": "object"
       },

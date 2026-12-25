@@ -121,12 +121,16 @@ func TestAVideoWithAHost(t *testing.T) {
 	said := film.Line{Seconds: 1, Words: []film.Word{{To: 6, End: 0.8}}}
 	script := recorder.Script{
 		Plan: film.Plan{Scenes: []film.Scene{
-			{Kind: film.SceneHost, Narration: "Hello."},
-			{Kind: film.SceneSlide, Narration: "Slide.", Slide: &film.Slide{Layout: film.LayoutTitle, Title: "Hello"}},
-			{Kind: film.SceneHost, Narration: "Goodby"},
+			{Kind: film.SceneHost, Host: film.HostFull, Narration: "Hello."},
+			{
+				Kind: film.SceneSlide, Host: film.HostBeside, Narration: "Slide.",
+				Slide: &film.Slide{Layout: film.LayoutTitle, Title: "Hello"},
+			},
+			{Kind: film.SceneHost, Host: film.HostFull, Narration: "Goodby"},
 		}},
 		Lines:  []film.Line{said, said, said},
 		Voices: [][]byte{sound, sound, sound},
+		Style:  film.Style{Staging: film.StagingBeside},
 		Host: []recorder.Footage{
 			{Video: made(t, "one.mp4", "-f", "lavfi", "-i", "color=red:s=1280x720:r=24:d=2")},
 			{From: 2, Video: made(t, "two.mp4", "-f", "lavfi", "-i", "color=blue:s=1280x720:r=24:d=4")},
