@@ -210,6 +210,25 @@ func TestHelpCenterSubfolders(t *testing.T) {
 		}
 	})
 
+	t.Run("answers AI assistants and draws link pictures in the folder", func(t *testing.T) {
+		t.Parallel()
+		c := newCenter(t)
+		c.published(t, testkit.JSON{"title": "Export data", "body_markdown": "Open Settings."})
+		c.inFolder(t)
+
+		page := string(c.folderPage("/articles/export-data").AssertOK().Body)
+		assert.Contains(t, page, siteFolder+"/articles/export-data/social.png")
+		assert.Contains(t, page, siteFolder+"/mcp")
+		c.folderPage("/articles/export-data/social.png").AssertOK().AssertHeader("Content-Type", "image/png")
+
+		res := c.d.TC.Client().WithHeader("Accept", "application/json, text/event-stream").
+			PostJSON(c.address("/help/mcp"), testkit.JSON{
+				"jsonrpc": "2.0", "id": 1, "method": "tools/call",
+				"params": testkit.JSON{"name": "fetch", "arguments": testkit.JSON{"id": "export-data"}},
+			}).AssertOK()
+		assert.Contains(t, string(res.Body), siteFolder+"/articles/export-data")
+	})
+
 	t.Run("signs a reader in and keeps them in the folder", func(t *testing.T) {
 		t.Parallel()
 		c := newCenter(t)
