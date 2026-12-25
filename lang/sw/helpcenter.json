@@ -51,6 +51,8 @@
   "view_markdown_detail": "Maandishi matupu kwa watu na mawakala",
   "open_in": "Fungua kwenye {{.app}}",
   "ask_about_page": "Uliza maswali kuhusu ukurasa huu",
+  "connect_ai": "Unganisha na Claude, ChatGPT au Cursor",
+  "connect_ai_detail": "Nakili anwani ya MCP ya kituo hiki cha usaidizi",
   "in_this_article": "Katika makala hii",
   "helpful_question": "Je, makala hii imekusaidia?",
   "yes": "Ndiyo",

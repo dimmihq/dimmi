@@ -35,8 +35,9 @@ MessengerSrc, empty to load none; MessengerAI says the AI agent answers
 it first, and the messenger asks MessengerIdentity who is signed in.
 HomeTitle is the question the home page asks, empty for the default,
 and FooterText closes every page. Canonical is the page's address on the
-help center's own domain, which search engines should keep, and NoIndex
-keeps every page out of them. Locale is the language the page is in,
+help center's own domain, which search engines should keep, MCPURL is
+where AI assistants connect to it, empty for nowhere, and NoIndex keeps
+every page out of search engines. Locale is the language the page is in,
 empty for English; Languages are the languages a reader may switch to,
 none when the help center speaks one, and Alternates are this page's
 addresses in the other languages it exists in, for search engines.
@@ -71,6 +72,7 @@ type Center struct {
 	FooterText        string
 
 	Canonical string
+	MCPURL    string
 	NoIndex   bool
 
 	Locale     string

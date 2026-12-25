@@ -68,6 +68,8 @@ type CenterVars struct {
 	ChangelogURL string
 	// The feature requests page.
 	FeedbackURL string
+	// The full address AI assistants connect to over MCP, empty in the sample help center.
+	MCPURL string `liquid:"mcp_url"`
 	// Where the changelog's subscribe form posts.
 	SubscribeURL string
 	// The signed-in reader's requests.
@@ -162,7 +164,7 @@ func (c Center) helpCenterVars() CenterVars {
 		Origin: c.Origin, Base: c.Base,
 		ConversationsURL: c.url("/conversations"), NewConversationURL: c.url("/conversations/new"),
 		DemoSignInURL: c.url("/sign-in"), DemoSignOutURL: c.url("/sign-out"),
-		HomeTitle: c.HomeTitle,
+		HomeTitle: c.HomeTitle, MCPURL: c.MCPURL,
 	}
 	if v.HomeTitle == "" {
 		v.HomeTitle = c.T("home_title")

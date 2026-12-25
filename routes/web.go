@@ -17,6 +17,8 @@
 package routes
 
 import (
+	"time"
+
 	fhttp "github.com/dimmihq/dimmi/framework/http"
 	"github.com/dimmihq/dimmi/framework/http/middleware"
 	"github.com/dimmihq/dimmi/framework/routing"
@@ -189,14 +191,59 @@ func helpCenter(pages *routing.Router, a *app.App) {
 	post("/sso/codes", "hc.sso.codes.store", hc.SendCode)
 	post("/sso/codes/check", "hc.sso.codes.check", hc.CheckCode)
 	changelogPages(get, post, pages, cl)
-	get("/help-images/{file}", "hc.help-images.show", images.Show)
 	portal := web.PortalController{HelpCenterController: hc, Requests: a.Actions.Tickets}
 	portalPages(get, post, portal)
 	feedbackUpdateLinks(pages, portal)
+	pageFiles(get, hc, images)
+	siteFiles(get, hc)
+	helpCenterMCP(pages, a)
+	get("/*", "hc.missing", hc.NotFound)
+}
+
+/*
+helpMCPPerMinute caps the MCP messages one address may send one help
+center a minute. One question takes an assistant several messages, and
+hosted assistants send many readers' from a few addresses.
+*/
+const helpMCPPerMinute = 300
+
+/*
+helpMCPMaxBody caps one MCP message to a help center, whose tools take
+a few words.
+*/
+const helpMCPMaxBody = 64 << 10
+
+/*
+helpCenterMCP declares each help center's MCP endpoint, where readers'
+AI assistants search and read its public articles. It takes no sign-in.
+Only posts carry messages; the other methods are routed so a client
+that asks for a stream hears that there is none.
+*/
+func helpCenterMCP(pages *routing.Router, a *app.App) {
+	c := &web.HelpMCPController{
+		Public: a.Actions.HelpPublic, Addresses: a.Actions.HelpCenterAddresses, Errors: a.Errors,
+		Version: a.Version, MaxBody: helpMCPMaxBody,
+	}
+	limited := middleware.Throttle(a.Limiter, middleware.ThrottleOptions{
+		Name: "help-mcp", MaxAttempts: helpMCPPerMinute, Decay: time.Minute, FailOpen: true, Clock: a.Clock,
+		Key: func(r *fhttp.Request) string { return r.PathValue("center") + ":" + fhttp.ClientIP(r) },
+	})(fhttp.HandlerFunc(c.Serve))
+
+	pages.Handle(fhttp.MethodPost, "/hc/{center}/mcp", "hc.mcp.store", limited)
+	pages.Handle(fhttp.MethodGet, "/hc/{center}/mcp", "hc.mcp.show", limited)
+	pages.Handle(fhttp.MethodDelete, "/hc/{center}/mcp", "hc.mcp.destroy", limited)
+}
+
+/*
+pageFiles declares the files a help center's pages show: the pictures in
+its articles, the sample's and the theme's own.
+*/
+func pageFiles(get func(path, name string, h fhttp.HandlerFunc), hc *web.HelpCenterController,
+	images *web.HelpImageController,
+) {
+	get("/help-images/{file}", "hc.help-images.show", images.Show)
 	get("/assets/{file}", "hc.assets", hc.Asset)
 	get("/theme-assets/*", "hc.theme-assets", hc.ThemeAsset)
-	siteFiles(get, hc)
-	get("/*", "hc.missing", hc.NotFound)
 }
 
 /*

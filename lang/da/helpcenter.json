@@ -51,6 +51,8 @@
   "view_markdown_detail": "Ren tekst til mennesker og agenter",
   "open_in": "Åbn i {{.app}}",
   "ask_about_page": "Stil spørgsmål om denne side",
+  "connect_ai": "Forbind til Claude, ChatGPT eller Cursor",
+  "connect_ai_detail": "Kopiér MCP-adressen til dette hjælpecenter",
   "in_this_article": "I denne artikel",
   "helpful_question": "Var denne artikel nyttig?",
   "yes": "Ja",

@@ -133,6 +133,7 @@ func (c *HelpCenterController) centerOf(snap helpcenters.Snapshot, base string) 
 		Lang: c.Lang, Name: h.Name, Product: h.Name, Base: base, Brand: brand, Tagline: s.HomeSubtitle,
 		ContactURL: s.ContactURL,
 		Appearance: s.Appearance, HomeTitle: s.HomeTitle, FooterText: s.FooterText, NoIndex: !h.IndexingEnabled,
+		MCPURL: c.Addresses.Root(h) + prefixOf(h, snap.Locale) + helpMCPPath,
 	}
 	if snap.Logo != "" {
 		center.Mark = strings.TrimSuffix(c.AppURL, "/") + "/" + snap.Logo
