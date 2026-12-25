@@ -113,12 +113,16 @@ func TestOperatorKeepsHowVideosAreWanted(t *testing.T) {
 	k := newDesk(t)
 	everyone := save("every", "Never say customer.", "")
 	d := k.filmCrew(says(
+		/* A background is kept as a setting, not as words nobody may act on. */
+		save("explainer", "Open with a question. Use the night background.", ""),
 		/* What was said of one kind goes for all only when it is meant: the second time. */
 		save("explainer", "Open with a question.", film.BackdropNight), everyone, everyone,
 	), nil, slides)
 	k.withProduct(d)
 	cam, _ := k.withVideos()
 	k.ask(k.thread(""), "Our explainers should open with a question, on a dark background").AssertOK()
+
+	assert.Contains(t, d.read.String(), "wishes speaks of the background")
 
 	/* Another thread, so nothing of the first is left but what was kept. */
 	d.writes, d.writer = 0, says(explainer(), tools(call("read_videos", map[string]any{})))

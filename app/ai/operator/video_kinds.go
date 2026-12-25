@@ -16,6 +16,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"regexp"
 	"slices"
 	"strings"
 
@@ -133,7 +134,8 @@ func (e *Engine) wishTools() []tool {
 					`video they spoke of. every only when they said all videos, or named no kind."},
 "wishes":{"type":"string","maxLength":2000,"description":"Everything the workspace wants for this kind, as short ` +
 					`plain instructions, one a line: length, how it opens and ends, what to show or leave out, tone, ` +
-					`words to use. Empty forgets it."},
+					`words to use. The background, voice, language, captions, music and color go in look and nowhere else: only ` +
+					`from there do they work. Empty forgets it."},
 "look":` + lookSchema() + `}}`),
 			}, handle: e.saveWishes, mainOnly: true,
 		},
@@ -184,6 +186,13 @@ func (e *Engine) saveWishes(ctx context.Context, s *session, args json.RawMessag
 		return result{}, err
 	}
 	settings := e.Services.Videos.Settings
+	if misplaced := lookInWords(in); misplaced != "" && !s.lookAsked {
+		s.lookAsked = true
+
+		return result{}, fmt.Errorf("%w: nothing was kept yet. wishes speaks of the %s, and that works only from "+
+			"look. Send it again with that in look and out of wishes; when look has nothing like it, send it as it was",
+			errBadArguments, misplaced)
+	}
 	if !s.wishesRead {
 		saved, err := settings.Presets(ctx, s.m)
 		if err != nil {
@@ -212,6 +221,28 @@ func (e *Engine) saveWishes(ctx context.Context, s *session, args json.RawMessag
 		text: "Kept. Every next video of this kind follows it.",
 		step: Step{Tool: toolSaveWishes, Summary: "Noted how you like " + kindInWords(in.Kind)},
 	}, nil
+}
+
+/*
+lookInWords names a part of the look that a preference only has in words,
+when they are English. The tool's description asks for the same in any
+language.
+*/
+func lookInWords(p videos.Preset) string {
+	parts := []struct{ name, says, kept string }{
+		{"background", `backgrounds?|backdrops?`, p.Look.Backdrop},
+		{"voice", `voices?`, p.Look.Voice},
+		{"captions", `captions?|subtitles?`, p.Look.Captions},
+		{"music", `music`, p.Look.Music},
+		{"accent color", `accent colou?r`, p.Look.Accent},
+	}
+	for _, part := range parts {
+		if part.kept == "" && regexp.MustCompile(`(?i)\b(`+part.says+`)\b`).MatchString(p.Wishes) {
+			return part.name
+		}
+	}
+
+	return ""
 }
 
 /*
