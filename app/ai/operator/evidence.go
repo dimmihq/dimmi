@@ -38,6 +38,9 @@ type evidence struct {
 	strict, checking  bool
 	/* A large pull request was read, and the articles left as they are were asked about once. */
 	large, asked bool
+	/* How many affected articles were open when the run was last kept from closing, and from answering. */
+	heldAt     int
+	heldAnswer bool
 	/* What a large pull request changed for each article, and how often that was brought up again. */
 	marked   []marked
 	recalls  int

@@ -253,6 +253,40 @@ func TestOperatorLargePullRequestArticles(t *testing.T) {
 }
 
 /*
+TestOperatorLargePullRequestCloses is that a run cannot mark a large pull
+request as done, or answer, over an affected article without being asked,
+and that what it still leaves out is named under its message.
+*/
+func TestOperatorLargePullRequestCloses(t *testing.T) {
+	t.Parallel()
+	k, reader, routine := largeDesk(t, func(string) fake.Step {
+		return reply("- exports hold more (src/zz/exports.ts)")
+	})
+	exports := k.published("Exports", "Exports hold 10,000 rows.")
+	k.published("Plans", "Pro exports 10,000 rows.")
+	k.published("Seats", "A seat exports 10,000 rows.")
+	reader.match = func(string) fake.Step { return reply("- \"10,000 rows\" · now more (src/zz/exports.ts)") }
+	save := tools(call("save_routine_state", map[string]any{"state": map[string]any{"processed_prs": []int{412}}}))
+	k.llm.Script(
+		largeDiff(), save,
+		tools(call("propose_article_edits", map[string]any{"fixes": []map[string]any{{
+			"article_id": exports, "edits": []map[string]any{{"find": "Exports hold", "replace": "An export holds"}},
+			"suggestion_title": "Fix it", "reason": "It changed.",
+		}}})),
+		save, save, reply("I fixed **Exports**."), reply("I fixed **Exports**. **Seats** needs nothing."),
+	)
+
+	run := k.runRoutine(routine, true)
+
+	assert.Contains(t, k.lastResult(2), "also affects 3 article(s)")
+	assert.Contains(t, k.lastResult(4), "also affects 2 article(s)", "it got further, so it is asked again")
+	assert.Contains(t, k.lastResult(5), "Saved", "asked and unchanged, it may save")
+	assert.Contains(t, k.lastResult(6), "Your message says nothing about these articles")
+	message := k.d.Owner.GetJSON("/api/v1/operator/threads/" + run.String("data.thread_id")).AssertOK().String("data")
+	assert.Contains(t, message, "Someone should check them: **Plans**.")
+}
+
+/*
 TestGitHubFilePages is that every page of a pull request's files is read.
 */
 func TestGitHubFilePages(t *testing.T) {

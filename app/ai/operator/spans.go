@@ -53,6 +53,10 @@ func (e *Engine) converse(ctx context.Context, s *session) (string, string) {
 	}
 	span.Set("dimmi.outcome", status)
 
+	if text != "" {
+		text += s.leftOut(text)
+	}
+
 	return text, status
 }
 
