@@ -313,7 +313,7 @@ func (a *ListWidgetConversations) authors(
 	}
 
 	for _, row := range found {
-		name := firstName(row.Name)
+		name := FirstName(row.Name)
 		author := Author{Type: string(enums.AuthorTypeMember), Name: &name}
 
 		if row.AvatarPath != nil {
@@ -421,10 +421,10 @@ func reverse(rows []models.Message) {
 }
 
 /*
-firstName returns the first word of a teammate's name, which is all a
+FirstName returns the first word of a teammate's name, which is all a
 visitor sees of it.
 */
-func firstName(name string) string {
+func FirstName(name string) string {
 	first, _, _ := strings.Cut(strings.TrimSpace(name), " ")
 
 	return first

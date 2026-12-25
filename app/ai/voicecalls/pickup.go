@@ -26,6 +26,7 @@ import (
 	"github.com/dimmihq/dimmi/framework/websocket"
 
 	"github.com/dimmihq/dimmi/app/actions/conversations"
+	"github.com/dimmihq/dimmi/app/actions/widget"
 	"github.com/dimmihq/dimmi/app/auth/authz"
 	"github.com/dimmihq/dimmi/app/enums"
 	"github.com/dimmihq/dimmi/app/exceptions"
@@ -146,7 +147,7 @@ func (l *live) handOver(ctx context.Context, member ids.UUID) {
 	l.mu.Unlock()
 	l.show(ctx, says{
 		Type: saysState, State: StateTeammate, Servers: servers,
-		Teammate: &Person{Name: l.calls.memberName(ctx, l.call.WorkspaceID, member)},
+		Teammate: &Person{Name: widget.FirstName(l.calls.memberName(ctx, l.call.WorkspaceID, member))},
 	})
 }
 

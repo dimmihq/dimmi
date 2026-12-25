@@ -39,6 +39,15 @@
   white-space: nowrap;
 }
 
+.whoami small span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.whoami .online {
+  flex: none;
+}
+
 .online {
   inline-size: 7px;
   block-size: 7px;

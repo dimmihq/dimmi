@@ -12,6 +12,11 @@ import { IconButton } from "@/components/base/buttons/icon-button";
 
 import { type CurrentCall, useCallDesk } from "./use-call-desk";
 
+/*
+ * unnamed stands in for a visitor who never said who they are.
+ */
+const unnamed = "A visitor";
+
 function Card({ label, children }: { label: string; children: ReactNode }) {
   return (
     <section
@@ -84,7 +89,7 @@ function OnCall({
       <div className="flex items-center gap-3">
         <Light level={level} />
         <div className="min-w-0 flex-1">
-          <p className="truncate text-body-medium text-text-primary">{current.call.visitor.name}</p>
+          <p className="truncate text-body-medium text-text-primary">{current.call.visitor.name || unnamed}</p>
           <p className="text-body-2-regular text-text-secondary tabular-nums">{clock ?? "Connecting…"}</p>
         </div>
         <IconButton
@@ -122,7 +127,7 @@ export function CallDesk({ workspace }: { workspace: string }) {
           <RiPhoneFill className="size-5" />
         </span>
         <div className="min-w-0 flex-1">
-          <p className="truncate text-body-medium text-text-primary">{ringing.visitor.name}</p>
+          <p className="truncate text-body-medium text-text-primary">{ringing.visitor.name || unnamed}</p>
           <p className="text-body-2-regular text-text-secondary">On the line with your AI agent, asking for a person</p>
         </div>
       </div>

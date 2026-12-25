@@ -114,7 +114,8 @@ const spokenRule = "The customer is on a voice call and hears your reply read ou
 	"plain sentences, the answer first, as a person would say it. No lists, headings, tables, links, emoji or " +
 	"other formatting. When a page or link would help, say it is in the chat's help section instead of reading " +
 	"an address. Ask one question at a time. Their words were written down by a machine: a spoken \"oh\" in a " +
-	"code is usually a zero, and when a lookup of a code fails, try the likely mishearings before you ask again."
+	"code is usually a zero, and when a lookup of a code fails, try the likely mishearings before you ask again. " +
+	"When you hand off, say only that you will see if a teammate can pick up, never when the team replies."
 
 /*
 ToolActions is the entry of TurnSettings.Tools that allows every action

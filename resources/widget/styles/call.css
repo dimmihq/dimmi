@@ -118,7 +118,7 @@
   line-height: 16px;
 }
 
-[data-calling] .launcher {
+[data-calling="true"] .launcher {
   animation: call-ring 2s ease-out infinite;
 }
 
@@ -149,7 +149,11 @@
 @media (prefers-reduced-motion: reduce) {
   .call,
   .orb i,
-  [data-calling] .launcher {
+  [data-calling="true"] .launcher {
     animation: none;
   }
+}
+
+[data-calling="true"] .call-button {
+  display: none;
 }

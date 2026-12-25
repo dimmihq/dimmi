@@ -1,6 +1,7 @@
 package ai_test
 
 import (
+	"strings"
 	"testing"
 	"time"
 
@@ -65,7 +66,7 @@ func TestTeammatePicksUpACall(t *testing.T) {
 	assert.Len(t, teammate.until("state").says.Servers, 1)
 	taken := visitor.until("state").says
 	assert.Equal(t, "teammate", taken.State)
-	assert.Equal(t, d.d.TC.Owner.Name, taken.Teammate.Name)
+	assert.Equal(t, strings.Fields(d.d.TC.Owner.Name)[0], taken.Teammate.Name)
 	assert.Len(t, taken.Servers, 1)
 
 	visitor.send(`{"type":"signal","data":{"sdp":"offer"}}`)
@@ -91,6 +92,7 @@ func TestTeammatePicksUpACall(t *testing.T) {
 	assert.Contains(t, lines, "contact: My order is late.")
 	assert.Contains(t, lines, "member: Let me check that.")
 	assert.Contains(t, lines, "conversation.assigned")
+	assert.NotContains(t, sentText(d.llm.answer), `"mode":"later"`, "a call rings now, whatever the office hours")
 }
 
 func TestNobodyPicksUpACall(t *testing.T) {

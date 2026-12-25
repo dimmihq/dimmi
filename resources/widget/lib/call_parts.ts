@@ -83,11 +83,12 @@ export class Calls {
     if (!messenger || !slot) {
       return;
     }
-    messenger.toggleAttribute("data-calling", !this.#hidden);
     if (this.#hidden) {
+      messenger.removeAttribute("data-calling");
       slot.replaceChildren();
       return;
     }
+    messenger.dataset.calling = String(this.active);
     if (this.#began !== undefined && this.active) {
       this.#view.seconds = Math.floor((performance.now() - this.#began) / 1000);
     }
