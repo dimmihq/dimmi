@@ -95,6 +95,8 @@ type Timeline struct {
 	shots  []shotAt
 	frames []float64
 	trace  []trail
+	/* When each reel of the host starts, none without a host. */
+	reels []float64
 }
 
 /*
@@ -151,6 +153,8 @@ func Cut(t Take, p Plan, lines []Line) Timeline {
 		switch s.Kind {
 		case SceneSlide:
 			c.slide(s, lines[i], lead, tail)
+		case SceneHost:
+			c.host(s, lines[i], lead, tail)
 		case SceneClip:
 			c.clip(s, i, lines[i], tail-early*3)
 		default:

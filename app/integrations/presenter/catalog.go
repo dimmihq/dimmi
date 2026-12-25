@@ -55,12 +55,14 @@ func Picture(key string) ([]byte, error) {
 }
 
 /*
-Place is where a presenter stands. Looks is how a model is told.
+Place is where a presenter is. Looks is how a model is told of it, and
+desk the same for somebody who sits there.
 */
 type Place struct {
 	Key   string
 	Name  string
 	looks string
+	desk  string
 }
 
 /*
@@ -68,9 +70,21 @@ Places are the ones to pick from, the default first.
 */
 func Places() []Place {
 	return []Place{
-		{"studio", "Studio", "a plain seamless pale warm-grey studio wall with a soft light falloff"},
-		{"office", "Office", "a bright modern office, out of focus, with plants and daylight"},
-		{"home", "Home", "a warm home office, out of focus, with a bookshelf and a warm lamp"},
+		{
+			"studio", "Studio", "a plain seamless pale warm-grey studio wall with a soft light falloff",
+			"a pale oak desk in front of a plain seamless warm-grey studio wall with a soft light falloff",
+		},
+		{
+			"office", "Office", "a bright modern office, out of focus, with plants and daylight",
+			"a long oak desk in a striking modern design office, late morning. Behind them, out of focus: a " +
+				"double-height loft with black steel windows, a city view, a green wall, warm pendant lamps and a " +
+				"glass meeting room",
+		},
+		{
+			"home", "Home", "a warm home office, out of focus, with a bookshelf and a warm lamp",
+			"a wooden desk in a warm home office. Behind them, out of focus: a full bookshelf, a plant by the " +
+				"window and a warm lamp",
+		},
 	}
 }
 

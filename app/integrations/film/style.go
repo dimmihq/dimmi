@@ -72,6 +72,9 @@ type Style struct {
 	Captions string `json:"captions"`
 	Accent   string `json:"accent"`
 	Language string `json:"language"`
+
+	/* Whether a host is beside the product. */
+	hosted bool
 }
 
 /*
@@ -142,6 +145,8 @@ panel leaves room for what is around the product.
 */
 func (s Style) panel() panel {
 	switch {
+	case s.hosted:
+		return s.hostedPanel()
 	case s.Backdrop == BackdropNone:
 		return panel{width: Width, height: Height}
 	case s.Captions == CaptionsBelow:
@@ -200,12 +205,24 @@ BackPage is the page behind the product, with the product's shadow.
 */
 func (s Style) BackPage() string {
 	css, _ := s.behind()
-	p := s.panel()
+	boxes := s.panel().box()
+
+	if s.hosted {
+		boxes += s.hostCard().box()
+	}
 
 	return fmt.Sprintf(`<!doctype html><style>*{margin:0}body{width:%dpx;height:%dpx;background:%s}`+
-		`div{position:absolute;left:%dpx;top:%dpx;width:%dpx;height:%dpx;border-radius:%.0fpx;background:#fff;`+
+		`div{position:absolute;background:#fff;`+
 		`box-shadow:0 0 0 1px rgba(15,23,42,.08),0 4px 12px rgba(15,23,42,.10),0 18px 50px rgba(15,23,42,.22)}`+
-		`</style><div></div>`, Width, Height, css, p.x, p.y, p.width, p.height, p.radius)
+		`</style>%s`, Width, Height, css, boxes)
+}
+
+/*
+box is the element something is laid on, for its shadow.
+*/
+func (p panel) box() string {
+	return fmt.Sprintf(`<div style="left:%dpx;top:%dpx;width:%dpx;height:%dpx;border-radius:%.0fpx"></div>`,
+		p.x, p.y, p.width, p.height, p.radius)
 }
 
 /*

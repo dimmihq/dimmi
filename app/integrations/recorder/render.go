@@ -16,6 +16,7 @@ package recorder
 import (
 	"bytes"
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"strconv"
@@ -43,13 +44,16 @@ const (
 	posterFile = "poster.jpg"
 	musicFile  = "music"
 	voiceFile  = "voice-"
+	hostFile   = "host-"
 )
 
 /*
 Script is what a video is made from besides its take: the plan, its
 lines as they were spoken, and the look. Voices and Music are sound
 files of any kind ffmpeg reads; Music may be empty. The voice of a clip
-is the clip itself, an MP4 with its picture and its sound.
+is the clip itself, an MP4 with its picture and its sound. Host is the
+footage of a presenter who stays in the picture, reel by reel; its sound
+is not used.
 */
 type Script struct {
 	Plan   film.Plan   `json:"plan"`
@@ -57,6 +61,27 @@ type Script struct {
 	Style  film.Style  `json:"style"`
 	Voices [][]byte    `json:"voices"`
 	Music  []byte      `json:"music,omitempty"`
+	Host   []Footage   `json:"host,omitempty"`
+}
+
+/*
+Footage is an MP4 that is seen from a moment of the video on.
+*/
+type Footage struct {
+	From  float64 `json:"from"`
+	Video []byte  `json:"video"`
+}
+
+/*
+checkHost refuses a plan with a host and no footage of them, and footage
+nobody asked for.
+*/
+func (s Script) checkHost() error {
+	if s.Plan.Hosted() != (len(s.Host) > 0) {
+		return fmt.Errorf("%w: a host needs footage", film.ErrPlan)
+	}
+
+	return nil
 }
 
 /*
@@ -96,7 +121,7 @@ directory, and leaves it there with its poster.
 func (s *stage) render(ctx context.Context, take film.Take, in Script) (Result, error) {
 	style, err := in.Style.Check()
 	if err == nil {
-		err = in.Plan.Check(take)
+		err = errors.Join(in.Plan.Check(take), in.checkHost())
 	}
 
 	if err != nil {
@@ -113,8 +138,20 @@ func (s *stage) render(ctx context.Context, take film.Take, in Script) (Result, 
 		}
 	}
 
+	reels := make([]float64, 0, len(in.Host))
+
+	for i, f := range in.Host {
+		reels = append(reels, f.From)
+
+		if err := s.scratch.Write(hostFile+strconv.Itoa(i), f.Video); err != nil {
+			return Result{}, err
+		}
+	}
+
+	style = style.For(in.Plan)
 	r := &rendering{
-		run: s.run, scratch: s.scratch, program: s.programs.Film, line: film.Cut(take, in.Plan, in.Lines),
+		run: s.run, scratch: s.scratch, program: s.programs.Film,
+		line:  film.Cut(take, in.Plan, in.Lines).With(reels),
 		films: in.Plan.Films(),
 	}
 
@@ -346,7 +383,7 @@ func (r *rendering) order(ctx context.Context, from *reel, moments []film.Moment
 	var (
 		before look
 		same   *sheet
-		played = &clips{rendering: r, open: map[int]*clip{}}
+		played = &clips{rendering: r, open: map[string]*clip{}}
 	)
 
 	slots := make(chan struct{}, drawers)
@@ -362,6 +399,7 @@ func (r *rendering) order(ctx context.Context, from *reel, moments []film.Moment
 		now := look{moment: m, Pictures: pictures}
 		now.moment.Picture, now.moment.Under = 0, 0
 		now.moment.On.Frame, now.moment.Was.Frame = 0, 0
+		now.moment.Host.Frame, now.moment.Host.Ended = 0, 0
 
 		if same == nil || now != before {
 			before, same = now, &sheet{ready: make(chan struct{})}
@@ -407,7 +445,15 @@ func gather(ctx context.Context, m film.Moment, from *reel, played *clips) (film
 		return out, err
 	}
 
-	out.Clip, err = played.of(ctx, m.On)
+	if out.Clip, err = played.of(ctx, m.On); err != nil {
+		return out, err
+	}
+
+	if out.HostBefore, err = played.play(ctx, hostFile, m.Host.Before, m.Host.Ended); err != nil {
+		return out, err
+	}
+
+	out.Host, err = played.play(ctx, hostFile, m.Host.Reel, m.Host.Frame)
 
 	return out, err
 }

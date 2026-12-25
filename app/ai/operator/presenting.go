@@ -73,6 +73,11 @@ type Animator interface {
 		Say makes the clip of one line.
 	*/
 	Say(ctx context.Context, with presenter.Access, in presenter.Saying) (presenter.Clip, error)
+
+	/*
+		Host makes a take of them at work, saying several lines.
+	*/
+	Host(ctx context.Context, with presenter.Access, in presenter.Hosting) (presenter.Clip, error)
 }
 
 /*
@@ -192,7 +197,7 @@ func (e *Engine) onCamera(ctx context.Context, s *session, as videos.Settings) *
 	}
 	outfit, started := presenter.Outfit(count), e.Clock.Now()
 	drawn, err := v.Painter.Dress(ctx, on.pictures, presenter.Dressing{
-		Picture: picture, Outfit: outfit, Place: as.PresenterPlace,
+		Picture: picture, Outfit: outfit, Place: as.PresenterPlace, Seated: as.PresenterShown == videos.PresenterAlways,
 	})
 	e.record(ctx, s, step{
 		kind: enums.AIRunStepKindToolCall, name: "presenter_outfit", started: started,
@@ -263,6 +268,9 @@ presenter, nothing when nobody presents the video.
 func (on filming) presenterRules() string {
 	if !on.presents {
 		return ""
+	}
+	if on.hosted() {
+		return prompts.Task(taskPlanVideoHost, nil)
 	}
 	return prompts.Task(taskPlanVideoPresenter, nil)
 }

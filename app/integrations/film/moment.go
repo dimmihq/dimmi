@@ -31,6 +31,7 @@ type Moment struct {
 	Picture int
 	Under   int
 	On, Was Show
+	Host    hosting
 
 	melted  float64
 	blend   float64
@@ -57,6 +58,12 @@ func (t Timeline) Moment(frame int) Moment {
 	m.caption = slices.IndexFunc(t.Captions, func(c Caption) bool { return now >= c.From && now < c.Until })
 
 	m.On, m.Was, m.melted = t.on(now)
+
+	m.Host = t.hosting(now)
+	if m.Host.Reel >= 0 && m.Host.aside == 0 {
+		return m
+	}
+
 	if !m.On.Product() && (m.melted == 1 || !m.Was.Product()) {
 		return m
 	}

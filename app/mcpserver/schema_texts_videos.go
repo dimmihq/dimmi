@@ -103,6 +103,7 @@ func videoPreferenceTexts() map[string]string {
 		"music":           "The track for this kind, or none; empty follows the settings.",
 		"presenter":       "Who presents this kind on camera, or none; empty follows the settings.",
 		"presenter_place": "Where the presenter stands for this kind; empty follows the settings.",
+		"presenter_shown": "When the presenter is seen: opening for the start and the end, always for the whole video; empty is opening.",
 		"voice":           "The voice for this kind; empty follows the settings.",
 		"wishes":          "What the workspace wants, in the words Operator keeps to.",
 	}

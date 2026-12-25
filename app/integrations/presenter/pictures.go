@@ -75,12 +75,13 @@ func (p *Painter) Draw(ctx context.Context, with Access, description string, ver
 
 /*
 Dressing is a picture of somebody, the clothes they get and the key of the
-place they are put in.
+place they are put in. Seated has them sit at a desk with a laptop.
 */
 type Dressing struct {
 	Picture []byte
 	Outfit  string
 	Place   string
+	Seated  bool
 }
 
 /*
@@ -93,7 +94,12 @@ func (p *Painter) Dress(ctx context.Context, with Access, in Dressing) (Drawn, e
 		return Drawn{}, err
 	}
 
-	return p.ask(ctx, with, picturing{prompt: dressPrompt(in.Outfit, at.looks), versions: 1, from: in.Picture})
+	prompt := dressPrompt(in.Outfit, at.looks)
+	if in.Seated {
+		prompt = seatPrompt(in.Outfit, at.desk)
+	}
+
+	return p.ask(ctx, with, picturing{prompt: prompt, versions: 1, from: in.Picture})
 }
 
 /*
@@ -121,6 +127,21 @@ func dressPrompt(outfit, place string) string {
 		"pose, hands, body, framing and size in frame exactly as they are. Change only two things. Clothes: they " +
 		"wear " + outfit + ", with dark trousers. Background: " + place + ", with light on the person that matches " +
 		"it. Realistic camera footage, no text, no logos."
+}
+
+/*
+seatPrompt sits the same person down at a desk. The laptop is on the side
+of the frame the product comes in on, so they look at it as they work.
+*/
+func seatPrompt(outfit, desk string) string {
+	return "A new photograph of the same person. Keep the face, age, skin, hair, glasses, jewelry and build exactly " +
+		"as they are. They are now seated on a chair at " + desk + ". They wear " + outfit + ". An open slim laptop " +
+		"without a logo stands on the desk in front of them, turned three quarters away so that its back and one " +
+		"side are seen, right of the middle of the frame. Both hands rest on its keyboard, with natural fingers. " +
+		"They look straight into the camera with a relaxed, friendly half smile, mouth closed. They sit in the " +
+		"center of the frame, seen from the waist up with room above the head, the edge of the desk along the " +
+		"bottom. Eye level, 35mm lens, shallow depth of field, soft daylight from the left. Natural skin texture, " +
+		"realistic camera footage, nobody else in focus, no text, no logos. 16:9."
 }
 
 /*

@@ -63,6 +63,25 @@ func After(sound []byte, wait float64) ([]byte, error) {
 }
 
 /*
+Track lays spoken lines, WAV files as Speak returns them, into silence of
+this many seconds, each at its moment.
+*/
+func Track(lasts float64, at []float64, sounds [][]byte) ([]byte, error) {
+	out := make([]byte, int(lasts*sampleRate)*sampleBytes)
+
+	for i, sound := range sounds {
+		from := int(at[i]*sampleRate) * sampleBytes
+		if len(sound) <= wavHeader || string(sound[:4]) != "RIFF" || from < 0 || from >= len(out) {
+			return nil, ErrSpeak
+		}
+
+		copy(out[from:], sound[wavHeader:])
+	}
+
+	return wav(out), nil
+}
+
+/*
 silences are the stretches in which nothing is said, and trimmed the
 sound without the one at its end.
 */

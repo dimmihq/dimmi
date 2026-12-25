@@ -188,6 +188,8 @@ export interface VideoPreference {
   /* Who presents this kind, by key or by name, or none. */
   presenter: string;
   presenter_place: string;
+  /* Always has them in the picture for the whole video. */
+  presenter_shown: "opening" | "always" | "";
 }
 
 export function videoPreferencesQuery(workspace: string) {

@@ -207,6 +207,36 @@ func TestAnimator(t *testing.T) {
 	})
 }
 
+func TestAHostIsToldWhereToLook(t *testing.T) {
+	t.Parallel()
+
+	client, fake := fakeHTTP(t)
+	fake.Stub("POST https://openrouter.ai/api/v1/videos", answer(202, `{"id":"gen-1","status":"completed"}`)).
+		Stub("GET https://openrouter.ai/api/v1/videos/gen-1/content", httpclient.Response{Status: 200, Body: []byte("take")})
+
+	a := &presenter.Animator{HTTP: client, Clock: clock.System()}
+	with := presenter.Access{Service: presenter.OpenRouter, URL: presenter.OpenRouterURL, Key: "k"}
+	in := presenter.Hosting{Picture: []byte("face"), Seconds: 8.2, Sound: []byte("sound"), Beats: []film.Beat{
+		{From: 0.6, Until: 2, Text: "Let me show you.", ToViewer: true},
+		{From: 2.5, Until: 5, Text: "I'll open the project."},
+		{From: 5.6, Until: 7, Text: "That's it.", ToViewer: true},
+	}}
+	out, err := a.Host(t.Context(), with, in)
+	require.NoError(t, err)
+	assert.Equal(t, "take", string(out.Video))
+	assert.Equal(t, int64(720_000), out.CostMicros)
+
+	var sent struct{ Prompt string }
+	require.NoError(t, json.Unmarshal(fake.Sent()[0].Body, &sent))
+	assert.Contains(t, sent.Prompt, "2.0-2.5s: they turn their head and shoulders to the laptop")
+	assert.Contains(t, sent.Prompt, "5.0-5.6s: they lift their eyes from the laptop")
+	assert.Contains(t, sent.Prompt, "7.0-8.2s: mouth closed, warm smile")
+
+	in.Seconds = 31
+	_, err = a.Host(t.Context(), with, in)
+	require.ErrorIs(t, err, presenter.ErrTooLong)
+}
+
 func TestAccessHidesItsKey(t *testing.T) {
 	t.Parallel()
 	with := presenter.Access{Service: presenter.Meta, Key: "secret"}

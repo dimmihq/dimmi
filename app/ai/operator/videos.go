@@ -345,7 +345,9 @@ func missedPresenter(row models.ArticleVideo, plan film.Plan) bool {
 		return true
 	}
 
-	return slices.ContainsFunc(plan.Scenes, func(s film.Scene) bool { return s.OnCamera && s.Kind != film.SceneClip })
+	return slices.ContainsFunc(plan.Scenes, func(s film.Scene) bool {
+		return s.OnCamera && s.Kind != film.SceneClip && s.Kind != film.SceneHost
+	})
 }
 
 /*

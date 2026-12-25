@@ -54,7 +54,8 @@ const (
 Settings are how a workspace's videos sound and look. Music is empty for
 none, a track's key, or "own" for the workspace's file. Presenter is
 empty for nobody, the key of one that comes with dimmi, or the public id
-of one of the workspace's own.
+of one of the workspace's own. PresenterShown is empty for the default and
+only ever comes from a look.
 */
 type Settings struct { //nolint:recvcheck // The checks tidy what they read.
 	Voice          string                `json:"voice"`
@@ -67,6 +68,7 @@ type Settings struct { //nolint:recvcheck // The checks tidy what they read.
 	Pronunciations []voice.Pronunciation `json:"pronunciations"`
 	Presenter      string                `json:"presenter,omitempty"`
 	PresenterPlace string                `json:"presenter_place,omitempty"`
+	PresenterShown string                `json:"presenter_shown,omitempty"`
 
 	musicPath string
 }
@@ -278,6 +280,10 @@ func (s *Settings) check() error {
 
 	if !presenter.IsPlace(s.PresenterPlace) {
 		return invalid("presenter_place", "Choose where the presenter stands.")
+	}
+
+	if s.PresenterShown != "" && !slices.Contains(PresenterShowings(), s.PresenterShown) {
+		return invalid("presenter_shown", "Choose when the presenter is seen.")
 	}
 
 	if s.Music == OwnMusic && s.musicPath == "" {

@@ -107,6 +107,10 @@ func lookSchema() string {
 			strings.Join(people, ", ") + `, the name of a presenter the workspace made, or none for nobody. When the ` +
 			`teammate wants a presenter and names nobody, pick one."}`,
 		field("presenter_place", places...),
+		`"presenter_shown":{"type":"string","enum":` + jsonList(videos.PresenterShowings()...) + `,"description":"` +
+			`opening: on camera as the video opens and closes, the usual. always: they stay in the picture all the way ` +
+			`through, seated at a laptop beside the product while they show it. Always only when the teammate asks ` +
+			`for that, since every second of it costs money."}`,
 	}, ",") + `}}`
 }
 
@@ -135,7 +139,7 @@ func (e *Engine) wishTools() []tool {
 					`video they spoke of. every only when they said all videos, or named no kind."},
 "wishes":{"type":"string","maxLength":2000,"description":"Everything the workspace wants for this kind, as short ` +
 					`plain instructions, one a line: length, how it opens and ends, what to show or leave out, tone, ` +
-					`words to use. The presenter, background, voice, language, captions, music and color go in ` +
+					`words to use. The presenter and when they are seen, background, voice, language, captions, music and color go in ` +
 					`look and nowhere else: only from there do they work. Empty forgets it."},
 "look":` + lookSchema() + `}}`),
 			}, handle: e.saveWishes, mainOnly: true,
@@ -237,6 +241,12 @@ func lookInWords(p videos.Preset) string {
 		{"music", `music`, p.Look.Music},
 		{"accent color", `accent colou?r`, p.Look.Accent},
 		{"presenter", `presenters?`, p.Look.Presenter},
+		{
+			"presenter who stays in the picture, which is presenter_shown",
+			`(always|stays?|staying|keeps?|remains?|throughout|whole time)[^.]{0,40}(visible|on[- ]screen|on camera|in the ` +
+				`(picture|frame|corner))|(visible|on[- ]screen|on camera)[^.]{0,30}(always|throughout|whole|entire)`,
+			p.Look.PresenterShown,
+		},
 	}
 	for _, part := range parts {
 		if part.kept == "" && regexp.MustCompile(`(?i)\b(`+part.says+`)\b`).MatchString(p.Wishes) {

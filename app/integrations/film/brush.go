@@ -44,7 +44,9 @@ const (
 Brush draws the frames of one video.
 */
 type Brush struct {
-	panel    panel
+	panel panel
+	/* Where the host is beside it, of no size without one. */
+	card     panel
 	accent   color.RGBA
 	back     *Picture
 	pointer  *stdimage.RGBA
@@ -91,6 +93,9 @@ func NewBrush(s Style, p Painted) (*Brush, error) {
 	}
 
 	b := &Brush{panel: s.panel(), accent: accent}
+	if s.hosted {
+		b.card = s.hostCard()
+	}
 
 	back, err := decoded(p.Back)
 	if err != nil {

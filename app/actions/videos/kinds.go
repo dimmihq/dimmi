@@ -87,6 +87,7 @@ type Look struct {
 
 	Presenter      string `json:"presenter,omitempty"`
 	PresenterPlace string `json:"presenter_place,omitempty"`
+	PresenterShown string `json:"presenter_shown,omitempty"`
 }
 
 /*
@@ -98,6 +99,21 @@ const NoMusic = "none"
 NoPresenter is what a look says to have a video with nobody on camera.
 */
 const NoPresenter = "none"
+
+/*
+When the presenter is seen: as the video opens and closes, or all the way
+through, beside the product. No setting asks for the second, since every
+second of it costs money: a teammate asks for it.
+*/
+const (
+	PresenterOpens  = "opening"
+	PresenterAlways = "always"
+)
+
+/*
+PresenterShowings are all of them, the default first.
+*/
+func PresenterShowings() []string { return []string{PresenterOpens, PresenterAlways} }
 
 /*
 On lays a look over settings, all but who presents, which only
@@ -118,6 +134,7 @@ func (l Look) On(s Settings) (Settings, error) {
 		{&next.Accent, l.Accent},
 		{&next.Music, l.Music},
 		{&next.PresenterPlace, l.PresenterPlace},
+		{&next.PresenterShown, l.PresenterShown},
 	} {
 		if f.from != "" {
 			*f.to = f.from

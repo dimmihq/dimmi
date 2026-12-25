@@ -37,6 +37,7 @@ type studio struct {
 	drew    []string
 	dressed []presenter.Dressing
 	said    []presenter.Saying
+	hosts   []presenter.Hosting
 }
 
 func (s *studio) Draw(_ context.Context, _ presenter.Access, who string, versions int) (presenter.Drawn, error) {
@@ -64,6 +65,16 @@ func (s *studio) Say(_ context.Context, _ presenter.Access, in presenter.Saying)
 		return presenter.Clip{}, presenter.ErrClip
 	}
 	return presenter.Clip{Video: []byte("clip"), Line: in.Spoken.Line, CostMicros: 480_000}, nil
+}
+
+func (s *studio) Host(_ context.Context, _ presenter.Access, in presenter.Hosting) (presenter.Clip, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.hosts = append(s.hosts, in)
+	if s.offline {
+		return presenter.Clip{}, presenter.ErrClip
+	}
+	return presenter.Clip{Video: []byte("take"), CostMicros: 800_000}, nil
 }
 
 /*

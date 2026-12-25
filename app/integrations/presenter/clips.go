@@ -105,13 +105,33 @@ func (a *Animator) Say(ctx context.Context, with Access, in Saying) (Clip, error
 	ctx, cancel := context.WithTimeout(ctx, clipTimeout)
 	defer cancel()
 
+	out, err := a.make(ctx, with, plays, sayPrompt(in.Text, in.Spoken.Line.Seconds), in.Picture, sound)
+	if err != nil {
+		return out, err
+	}
+
+	for _, w := range in.Spoken.Line.Words {
+		w.Start, w.End = w.Start+breath, w.End+breath
+		out.Line.Words = append(out.Line.Words, w)
+	}
+
+	return out, nil
+}
+
+/*
+make orders a clip that plays so long, waits for it and brings it back.
+Its cost is known as soon as it is made, also when the file is lost.
+*/
+func (a *Animator) make(
+	ctx context.Context, with Access, plays float64, prompt string, picture, sound []byte,
+) (Clip, error) {
 	var asked work
 
 	lasts := max(int(math.Ceil(plays)), clipLeast)
 
-	err = a.read(with, &asked, func(r *httpclient.Request) (*httpclient.Response, error) {
-		return r.Post(ctx, with.URL+"/videos", order(with.Service, lasts, sayPrompt(in.Text, in.Spoken.Line.Seconds),
-			[2]string{dataURL(jpeg, in.Picture), dataURL(soundType, sound)}))
+	err := a.read(with, &asked, func(r *httpclient.Request) (*httpclient.Response, error) {
+		return r.Post(ctx, with.URL+"/videos", order(with.Service, lasts, prompt,
+			[2]string{dataURL(jpeg, picture), dataURL(soundType, sound)}))
 	})
 	if err != nil {
 		return Clip{}, err
@@ -125,11 +145,6 @@ func (a *Animator) Say(ctx context.Context, with Access, in Saying) (Clip, error
 	out := Clip{CostMicros: int64(lasts) * clipMicros, Line: film.Line{Seconds: plays}}
 	if done.Usage.Cost > 0 {
 		out.CostMicros = micros(done.Usage.Cost)
-	}
-
-	for _, w := range in.Spoken.Line.Words {
-		w.Start, w.End = w.Start+breath, w.End+breath
-		out.Line.Words = append(out.Line.Words, w)
 	}
 
 	out.Video, err = a.download(ctx, with, done.ID)

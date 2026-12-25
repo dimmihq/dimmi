@@ -22,13 +22,15 @@ import (
 /*
 The kinds of scene: one plays a step, one holds a screen still, one shows
 a slide, and one plays a clip that was made elsewhere and says its line
-itself, such as a presenter who looks at the viewer.
+itself, such as a presenter who looks at the viewer. In a host scene the
+presenter who is in the picture all the time fills it.
 */
 const (
 	SceneAct   = "act"
 	SceneLook  = "look"
 	SceneSlide = "slide"
 	SceneClip  = "clip"
+	SceneHost  = "host"
 )
 
 /*
@@ -188,7 +190,7 @@ wrong is what is wrong with a scene by itself.
 */
 func (s Scene) wrong(t Take) []string {
 	switch s.Kind {
-	case SceneClip:
+	case SceneClip, SceneHost:
 		return s.checkWords()
 	case SceneSlide:
 		return append(s.checkWords(), s.Slide.check(s.Narration, len(t.Screens))...)
