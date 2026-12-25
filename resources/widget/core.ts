@@ -43,7 +43,6 @@ import { SearchController } from "./controllers/search_controller";
 import { VoiceController } from "./controllers/voice_controller";
 import { drawCall, startCall } from "./lib/calls";
 import { Application } from "./lib/controller";
-import { showFilmLinks } from "./lib/films";
 import { Live } from "./lib/live";
 import { type Config, fromConfig, links } from "./lib/map";
 import { report } from "./lib/report";
@@ -466,7 +465,6 @@ export function boot(win: Window & DimmiWindow, doc: Document): Widget | undefin
         void live?.send(sent.body, sent.files, sent.choice);
       }
     });
-    showFilmLinks(root);
     root.addEventListener("dimmi:call", (event) => {
       const { fresh } = (event as CustomEvent<{ fresh: boolean }>).detail;
       void startCall(live, root, fresh);
