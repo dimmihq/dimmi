@@ -19,7 +19,7 @@ import { type Routine, type RoutineRun, routineRunsQuery } from "@/lib/api/routi
 import { formatDateTime, formatRelative } from "@/lib/i18n/format";
 import { cx } from "@/utils/cx";
 
-import { type Ended, endings, lastLine, readLine, runLine, shownRuns, tookOf, triggers } from "./runs";
+import { type Ended, endings, lastLine, readLine, runLine, shownRuns, startedBy, tookOf } from "./runs";
 import { describeRoutine } from "./timing";
 
 export function Runs({
@@ -116,7 +116,7 @@ function RunRow({ routine, run: r, onOpen }: { routine: string; run: RoutineRun;
     <Item
       mark={<KindMark icon={r.trigger === "dry_run" ? RiFlaskLine : RiPlayLine} tint={runTint(r)} />}
       title={runLine(r)}
-      detail={[triggers[r.trigger], formatDateTime(r.started_at ?? r.created_at), tookOf(r), readLine(r)]
+      detail={[startedBy(r), formatDateTime(r.started_at ?? r.created_at), tookOf(r), readLine(r)]
         .filter(Boolean)
         .join(" · ")}
     >

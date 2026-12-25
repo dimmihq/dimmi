@@ -86,8 +86,8 @@ func knowledgeTemplates() []RoutineTemplate {
 		},
 		{
 			Key: TemplateGitHubDocsSync, Name: "Pull requests to docs",
-			Description: "Every morning, reads the pull requests merged the day before and suggests edits to " +
-				"the help articles they made out of date.",
+			Description: "Soon after a merge and every morning, reads the pull requests merged since the last " +
+				"run and suggests edits to the help articles they made out of date.",
 			Prompt: "Read the pull requests merged since the last run, and suggest edits to any help article " +
 				"they made out of date.",
 			Cadence: "daily", Expr: "30 8 * * *", NotifyPolicy: "on_findings",

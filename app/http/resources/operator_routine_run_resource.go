@@ -26,10 +26,12 @@ went, what it suggested, the thread it wrote on, and the steps
 it has finished, which grow while it runs.
 */
 type OperatorRoutineRun struct {
-	ID              string     `json:"id"`
-	Object          string     `json:"object"`
-	RoutineID       string     `json:"routine_id"`
-	Trigger         string     `json:"trigger"`
+	ID        string `json:"id"`
+	Object    string `json:"object"`
+	RoutineID string `json:"routine_id"`
+	Trigger   string `json:"trigger"`
+	// Whether merged code started the run ahead of the schedule.
+	OnMerge         bool       `json:"on_merge"`
 	TriggeredBy     *string    `json:"triggered_by"`
 	ScheduledFor    *time.Time `json:"scheduled_for"`
 	ThreadID        *string    `json:"thread_id"`
@@ -119,7 +121,7 @@ still wait for a teammate.
 func NewOperatorRoutineRun(r models.OperatorRoutineRun, waiting int32) OperatorRoutineRun {
 	out := OperatorRoutineRun{
 		ID: models.PublicID(models.PrefixOperatorRoutineRun, r.ID), Object: "operator_routine_run",
-		RoutineID: models.PublicID(models.PrefixOperatorRoutine, r.RoutineID), Trigger: r.Trigger,
+		RoutineID: models.PublicID(models.PrefixOperatorRoutine, r.RoutineID), Trigger: r.Trigger, OnMerge: r.OnMerge,
 		TriggeredBy:  optionalID(models.PrefixMember, r.TriggeredByMemberID),
 		ScheduledFor: r.ScheduledFor, ThreadID: optionalID(models.PrefixOperatorThread, r.ThreadID),
 		AIRunID: optionalID(models.PrefixAiRun, r.AiRunID), Status: r.Status, Outcome: r.Outcome,

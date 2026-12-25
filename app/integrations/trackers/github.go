@@ -13,6 +13,8 @@
 | The repositories dimmi links get a webhook for issues, comments and
 | deployment statuses, signed with the install's GitHub webhook secret.
 | A successful deployment is how dimmi knows a fix reached production.
+| A repository a routine watches for merges gets the same webhook, with
+| pull requests added to what it delivers.
 |
 */
 
@@ -309,26 +311,50 @@ func (g *GitHub) Impact(ctx context.Context, c Call, is Issue, impact Impact) er
 }
 
 /*
-Hook is a repository webhook: the repository, where it delivers and
-the secret it signs with.
+What a repository webhook delivers: news of linked issues, and pull
+requests.
+*/
+const (
+	hookIssues      = "issues"
+	hookComments    = "issue_comment"
+	hookDeployments = "deployment_status"
+	hookPulls       = "pull_request"
+)
+
+/*
+Hook is a repository webhook: the repository, where it delivers, the
+secret it signs with, and whether it delivers pull requests too.
 */
 type Hook struct {
 	Repository string
 	URL        string
 	Secret     string
+	Pulls      bool
 }
 
 /*
-Subscribe adds the webhook to the repository, a hook already there
-counting as done.
+events are what the webhook delivers.
+*/
+func (h Hook) events() []string {
+	out := []string{hookIssues, hookComments, hookDeployments}
+	if h.Pulls {
+		out = append(out, hookPulls)
+	}
+
+	return out
+}
+
+/*
+Subscribe adds the webhook to the repository. One already there is made
+to deliver what this one would, and keeps what it delivered before.
 */
 func (g *GitHub) Subscribe(ctx context.Context, c Call, h Hook) error {
 	err := g.call(ctx, c, post("/repos/"+h.Repository+"/hooks", map[string]any{
-		"name": "web", "active": true, "events": []string{"issues", "issue_comment", "deployment_status"},
+		"name": "web", "active": true, "events": h.events(),
 		"config": map[string]any{"url": h.URL, "content_type": "json", "secret": h.Secret},
 	}, nil))
 	if errors.Is(err, ErrProvider) && strings.Contains(err.Error(), "422") {
-		return nil
+		return g.widen(ctx, c, h, err)
 	}
 
 	if err != nil {
@@ -336,6 +362,42 @@ func (g *GitHub) Subscribe(ctx context.Context, c Call, h Hook) error {
 	}
 
 	return nil
+}
+
+/*
+widen adds what the webhook delivers to the one the repository already
+has at its address. Without one there, GitHub refused the webhook for
+another reason, which is returned.
+*/
+func (g *GitHub) widen(ctx context.Context, c Call, h Hook, refused error) error {
+	var hooks []struct {
+		ID     int64 `json:"id"`
+		Config struct {
+			URL string `json:"url"`
+		} `json:"config"`
+	}
+
+	if err := g.call(ctx, c, get("/repos/"+h.Repository+"/hooks?per_page=100", &hooks)); err != nil {
+		return fmt.Errorf("list github hooks: %w", err)
+	}
+
+	for _, there := range hooks {
+		if there.Config.URL != h.URL {
+			continue
+		}
+
+		err := g.call(ctx, c, request{
+			method: fhttp.MethodPatch, url: "/repos/" + h.Repository + "/hooks/" + formatInt(there.ID),
+			body: map[string]any{"active": true, "add_events": h.events()},
+		})
+		if err != nil {
+			return fmt.Errorf("widen github hook: %w", err)
+		}
+
+		return nil
+	}
+
+	return fmt.Errorf("github hook: %w", refused)
 }
 
 /*

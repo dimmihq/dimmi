@@ -59,6 +59,7 @@ const (
 	taskLastCall           = "operator/last_call"
 	taskBrief              = "operator/brief"
 	taskTriage             = "operator/triage"
+	taskMergeLook          = "operator/merge_look"
 )
 
 /*

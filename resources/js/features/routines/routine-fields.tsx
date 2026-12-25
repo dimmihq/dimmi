@@ -15,7 +15,7 @@ import { Input } from "@/components/base/input/input";
 import { SegmentedControl, SegmentedControlItem } from "@/components/base/segmented-control/segmented-control";
 import { Select, SelectItem } from "@/components/base/select/select";
 import { MultiPick } from "@/features/automation/pick";
-import { Action } from "@/features/settings/controls";
+import { Action, Toggle } from "@/features/settings/controls";
 import { Row, Section } from "@/features/settings/layout";
 import { inboxesQuery } from "@/lib/api/inboxes";
 import { integrationsQuery } from "@/lib/api/integrations";
@@ -24,7 +24,7 @@ import { destinationsQuery } from "@/lib/api/notification-destinations";
 import type { NotifyPolicy, RoutineCadence } from "@/lib/api/routines";
 import { membersQuery } from "@/lib/api/workspace";
 
-import type { NotifyChannel, RoutineDraft } from "./draft";
+import type { GitHubPick, NotifyChannel, RoutineDraft } from "./draft";
 import { RoutineWriter } from "./routine-writer";
 import { ordinal, summarize, type Timing, WEEKDAYS } from "./timing";
 import { useMentionables } from "./use-mentionables";
@@ -346,8 +346,25 @@ function Repositories({
           />
         </Row>
       ) : null}
+      {gh.repositories.length > 0 ? (
+        <Row label="Run when code merges" description={mergeNote(gh)}>
+          <Toggle label="Run when code merges" on={gh.runOnMerge} onChange={(runOnMerge) => set({ runOnMerge })} />
+        </Row>
+      ) : null}
     </>
   );
+}
+
+/*
+ * mergeNote says when a merge starts the routine, or which repositories
+ * cannot start it and what to do about that.
+ */
+function mergeNote(gh: GitHubPick): string {
+  const deaf = gh.runOnMerge ? gh.repositories.filter((r) => gh.unwatched.includes(r)) : [];
+  if (deaf.length === 0) {
+    return "It starts 10 minutes after a merge, and still runs on its schedule.";
+  }
+  return `Merges in ${deaf.join(", ")} can't start it yet. Make the connected GitHub account an admin there. Until then, it reads them on its schedule.`;
 }
 
 function Delivery({ workspace, draft, onChange }: { workspace: string; draft: RoutineDraft; onChange: Change }) {

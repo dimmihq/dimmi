@@ -24,6 +24,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/dimmihq/dimmi/framework/archive"
 	"github.com/dimmihq/dimmi/framework/ids"
 
 	"github.com/dimmihq/dimmi/app/contracts"
@@ -56,6 +57,12 @@ type GitHub interface {
 		PullDetail reads one pull request with its changed files.
 	*/
 	PullDetail(ctx context.Context, installation ids.UUID, repo string, number int) (PullDetail, error)
+
+	/*
+		Code downloads a repository's files at a branch, the default one
+		when it is empty. The caller closes the tree.
+	*/
+	Code(ctx context.Context, installation ids.UUID, repo, branch string) (*archive.Tree, error)
 }
 
 /*
@@ -275,6 +282,28 @@ func skippedFile(name string) bool {
 	}
 	return strings.HasPrefix(name, "vendor/") || strings.Contains(name, "/vendor/") ||
 		strings.Contains(name, "node_modules/")
+}
+
+/*
+internalFile reports whether a file is one no customer meets the result
+of: one whose patch says nothing about behavior, a test, or the
+repository's own automation.
+*/
+func internalFile(name string) bool {
+	if skippedFile(name) {
+		return true
+	}
+	lower := strings.ToLower(name)
+	for part := range strings.SplitSeq(path.Dir(lower), "/") {
+		switch part {
+		case "test", "tests", "__tests__", "__mocks__", "testdata", "e2e", ".github":
+			return true
+		}
+	}
+	base := path.Base(lower)
+	stem := strings.TrimSuffix(base, path.Ext(base))
+	return strings.HasSuffix(stem, "_test") || strings.HasSuffix(stem, ".test") || strings.HasSuffix(stem, "_spec") ||
+		strings.HasSuffix(stem, ".spec") || (strings.HasPrefix(stem, "test_") && path.Ext(base) == ".py")
 }
 
 /*

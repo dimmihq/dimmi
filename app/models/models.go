@@ -2588,6 +2588,7 @@ type OperatorRoutine struct {
 	DeletedAt              *time.Time      `json:"deleted_at"`
 	CreatedAt              time.Time       `json:"created_at"`
 	UpdatedAt              time.Time       `json:"updated_at"`
+	MergeRunAt             *time.Time      `json:"merge_run_at"`
 }
 
 type OperatorRoutineRun struct {
@@ -2614,6 +2615,7 @@ type OperatorRoutineRun struct {
 	CreatedAt           time.Time       `json:"created_at"`
 	UpdatedAt           time.Time       `json:"updated_at"`
 	Steps               json.RawMessage `json:"steps"`
+	OnMerge             bool            `json:"on_merge"`
 }
 
 type OperatorSetting struct {

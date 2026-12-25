@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { RoutineRun } from "@/lib/api/routines";
 
-import { lastLine, readLine, shownRuns, tookOf } from "./runs";
+import { lastLine, readLine, shownRuns, startedBy, tookOf } from "./runs";
 
 function run(over: Partial<RoutineRun>): RoutineRun {
   return {
@@ -16,6 +16,14 @@ function run(over: Partial<RoutineRun>): RoutineRun {
     ...over,
   } as RoutineRun;
 }
+
+describe("what started a run", () => {
+  it("tells a merge from the schedule", () => {
+    expect(startedBy(run({}))).toBe("On schedule");
+    expect(startedBy(run({ on_merge: true }))).toBe("After a merge");
+    expect(startedBy(run({ trigger: "manual" }))).toBe("Run now");
+  });
+});
 
 describe("tookOf", () => {
   it("says how long a finished run took", () => {

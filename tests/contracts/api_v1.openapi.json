@@ -29330,13 +29330,29 @@
               "array",
               "null"
             ]
+          },
+          "run_on_merge": {
+            "description": "True when it also runs about 10 minutes after a pull request merges into these repositories, on top of its schedule.",
+            "type": "boolean"
+          },
+          "unwatched_repositories": {
+            "description": "The repositories whose merges cannot start it, because the GitHub account is not an admin of them; its schedule still reads them. Empty for none.",
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
           }
         },
         "required": [
           "installation_id",
           "repositories",
           "base_branch",
-          "ignore_labels"
+          "ignore_labels",
+          "run_on_merge",
+          "unwatched_repositories"
         ],
         "type": "object"
       },
@@ -29370,6 +29386,10 @@
               "array",
               "null"
             ]
+          },
+          "run_on_merge": {
+            "description": "Send true to also run the routine about 10 minutes after a pull request merges into its repositories; the schedule keeps running. The GitHub account must be an admin of each repository. False by default, such as true.",
+            "type": "boolean"
           }
         },
         "required": [
@@ -29441,6 +29461,10 @@
           "object": {
             "description": "The kind of record this is, the same for every record of its kind, such as article.",
             "type": "string"
+          },
+          "on_merge": {
+            "description": "True when a merged pull request started it. Its trigger is then scheduled.",
+            "type": "boolean"
           },
           "outcome": {
             "description": "How it ended: findings (it suggested changes), noop (nothing to change), failed or skipped. Null until it ends.",
@@ -29515,6 +29539,7 @@
           "object",
           "routine_id",
           "trigger",
+          "on_merge",
           "triggered_by",
           "scheduled_for",
           "thread_id",
