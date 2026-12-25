@@ -40,7 +40,14 @@ export function tookOf(r: Pick<RoutineRun, "started_at" | "completed_at">): stri
   return rest ? `took ${Math.floor(seconds / 60)} min ${rest} s` : `took ${Math.floor(seconds / 60)} min`;
 }
 
-export const triggers = { scheduled: "On schedule", manual: "Run now", dry_run: "Dry run" } as const;
+const triggers = { scheduled: "On schedule", manual: "Run now", dry_run: "Dry run" } as const;
+
+/*
+ * startedBy says what started a run.
+ */
+export function startedBy(r: Pick<RoutineRun, "trigger" | "on_merge">): string {
+  return r.on_merge ? "After a merge" : triggers[r.trigger];
+}
 
 function counted(n: number, one: string, many: string): string {
   return n === 0 ? "" : `${n.toLocaleString()} ${n === 1 ? one : many}`;

@@ -130,6 +130,7 @@ type Operation struct {
 	After        json.RawMessage `json:"after,omitempty"`
 	Created      *ids.UUID       `json:"created_id,omitempty"`
 	Outcome      string          `json:"outcome,omitempty"`
+	Proof        []Proof         `json:"proof,omitempty"`
 	Note         string          `json:"-"`
 	Current      string          `json:"-"`
 }

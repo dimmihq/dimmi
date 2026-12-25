@@ -37,9 +37,20 @@ type Article struct {
 	HasUnpublishedChanges bool       `json:"has_unpublished_changes"`
 	LockVersion           int32      `json:"lock_version"`
 	WordCount             int32      `json:"word_count"`
+	FactCheck             *FactCheck `json:"fact_check"`
 	PublishedAt           *time.Time `json:"published_at"`
 	CreatedAt             time.Time  `json:"created_at"`
 	UpdatedAt             time.Time  `json:"updated_at"`
+}
+
+/*
+FactCheck is when Operator last checked an article's facts and what came
+of it: right, wrong or unsure. Outdated says the text changed since.
+*/
+type FactCheck struct {
+	CheckedAt time.Time `json:"checked_at"`
+	Result    string    `json:"result"`
+	Outdated  bool      `json:"outdated"`
 }
 
 /*
@@ -72,6 +83,12 @@ func articleSummary(a models.Article) Article {
 		SEO:                   ArticleSEO{nonEmpty(seo.Title), seo.NoIndex, nonEmpty(seo.ImageURL)},
 		HasUnpublishedChanges: a.HasUnpublishedChanges && a.Status == "published", LockVersion: a.LockVersion,
 		WordCount: a.WordCount, PublishedAt: a.PublishedAt, CreatedAt: a.CreatedAt, UpdatedAt: a.UpdatedAt,
+	}
+	if a.FactCheckedAt != nil {
+		out.FactCheck = &FactCheck{
+			CheckedAt: *a.FactCheckedAt, Result: deref(a.FactCheckResult),
+			Outdated: deref(a.FactCheckedHash) != a.ContentHash,
+		}
 	}
 	if a.CollectionID != nil {
 		out.CollectionID = new(models.PublicID(models.PrefixCollection, *a.CollectionID))

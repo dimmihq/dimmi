@@ -13,6 +13,7 @@
 package aiprices
 
 import (
+	"cmp"
 	"encoding/json"
 	"math/big"
 	"strings"
@@ -108,7 +109,8 @@ type TokenCounts struct {
 
 /*
 Cost computes the micro-USD cost of one usage, nil when the model has
-no price.
+no price. Tokens written to a cache cost what fresh input does when the
+model has no price of its own for them.
 */
 func (t *Table) Cost(provider, model string, u TokenCounts) *int64 {
 	p := t.Find(provider, model)
@@ -130,7 +132,7 @@ func (t *Table) Cost(provider, model string, u TokenCounts) *int64 {
 
 	add(p.InputPerMtok, u.Input)
 	add(p.CachedInputPerMtok, u.CachedInput)
-	add(p.CacheWritePerMtok, u.CacheWrite)
+	add(cmp.Or(p.CacheWritePerMtok, p.InputPerMtok), u.CacheWrite)
 	add(p.OutputPerMtok, u.Output)
 
 	micros := new(big.Rat).Mul(total, big.NewRat(1_000_000, 1))

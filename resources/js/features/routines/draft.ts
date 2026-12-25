@@ -9,11 +9,17 @@ import type { NotifyPolicy, Routine, RoutineDelivery, RoutineInput, RoutineTempl
 
 import { cronOf, instantOf, type Timing, timingOf } from "./timing";
 
-/* GitHubPick is the repositories a routine reads; none picked reads none. */
+/*
+ * GitHubPick is the repositories a routine reads; none picked reads none.
+ * unwatched are the ones dimmi could not hear merges from, as last saved.
+ */
 export interface GitHubPick {
   installationId: string;
   repositories: string[];
   baseBranch: string;
+  ignoreLabels: string[];
+  runOnMerge: boolean;
+  unwatched: string[];
 }
 
 export type NotifyChannel = "in_app" | "email" | "slack";
@@ -40,7 +46,17 @@ export interface RoutineDraft {
   notify: Notify;
 }
 
-const noGitHub: GitHubPick = { installationId: "", repositories: [], baseBranch: "" };
+const noGitHub: GitHubPick = {
+  installationId: "",
+  repositories: [],
+  baseBranch: "",
+  ignoreLabels: [],
+  runOnMerge: false,
+  unwatched: [],
+};
+
+/* The template that keeps the docs in step with merged code runs on a merge from the start. */
+const DOCS_SYNC = "tpl_github_pr_docs_sync";
 
 /*
  * notifyOf reads a saved delivery as channels, people and Slack channels.
@@ -86,7 +102,7 @@ export function draftFromTemplate(t: RoutineTemplate, timezone: string, me: stri
     prompt: t.prompt,
     timing: timingOf(t.cadence, t.cron_expression, null, timezone),
     inboxIds: [],
-    github: { ...noGitHub },
+    github: { ...noGitHub, runOnMerge: t.key === DOCS_SYNC },
     notifyPolicy: t.notify_policy,
     notify: { channels: ["in_app", "email"], people: [me], slack: [] },
   };
@@ -104,7 +120,14 @@ export function draftFromRoutine(r: Routine): RoutineDraft {
     timing: timingOf(r.cadence, r.cron_expression, r.run_at, r.timezone),
     inboxIds: [...r.inbox_ids],
     github: gh
-      ? { installationId: gh.installation_id, repositories: [...gh.repositories], baseBranch: gh.base_branch ?? "" }
+      ? {
+          installationId: gh.installation_id,
+          repositories: [...gh.repositories],
+          baseBranch: gh.base_branch ?? "",
+          ignoreLabels: [...gh.ignore_labels],
+          runOnMerge: gh.run_on_merge,
+          unwatched: [...gh.unwatched_repositories],
+        }
       : { ...noGitHub },
     notifyPolicy: r.notify_policy,
     notify: notifyOf(r.delivery),
@@ -138,6 +161,8 @@ export function inputOf(d: RoutineDraft): RoutineInput {
         installation_id: d.github.installationId,
         repositories: d.github.repositories,
         base_branch: d.github.baseBranch.trim() || undefined,
+        ignore_labels: d.github.ignoreLabels.length > 0 ? d.github.ignoreLabels : undefined,
+        run_on_merge: d.github.runOnMerge,
       },
     };
   }

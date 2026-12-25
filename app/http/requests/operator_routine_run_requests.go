@@ -22,14 +22,15 @@ type OperatorRoutineScopeInput struct {
 
 /*
 OperatorRoutineGitHubScopeInput is the GitHub connection a routine reads,
-the repositories it may read, the branch merged into, and the labels it
-skips.
+the repositories it may read, the branch merged into, the labels it
+skips, and whether it also runs soon after a pull request merges.
 */
 type OperatorRoutineGitHubScopeInput struct {
 	InstallationID string   `json:"installation_id"         validate:"required,max=64"`
 	Repositories   []string `json:"repositories"            validate:"required,min=1,max=20"`
 	BaseBranch     string   `json:"base_branch,omitempty"   validate:"omitempty,max=200"`
 	IgnoreLabels   []string `json:"ignore_labels,omitempty" validate:"omitempty,max=50"`
+	RunOnMerge     bool     `json:"run_on_merge,omitempty"`
 }
 
 /*

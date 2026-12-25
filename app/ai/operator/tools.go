@@ -88,6 +88,8 @@ type tool struct {
 	routine bool
 	group   string
 	was     map[string]string
+	/* Whether a chat is offered a routine's tool too, when it has repositories to read. */
+	chat bool
 	/* Whether subagents are kept from the tool, and whether it runs with no other call beside it. */
 	mainOnly, alone bool
 }
@@ -96,10 +98,22 @@ type tool struct {
 registry returns every tool by name.
 */
 func (e *Engine) registry(s *session) map[string]tool {
+	if s.browse != nil {
+		return byName(e.browserTools())
+	}
 	all := slices.Concat(e.conversationTools(), e.knowledgeTools(), e.insightTools(), e.procedureTools(),
-		e.writeTools(), e.actionTools(s), e.routineTools(), e.githubTools(), e.workflowTools(), e.seriesTools(),
-		e.automationTools(), e.simulationTools(),
-		[]tool{e.subagentsTool(), e.suggestionTool(), e.relatedTool()}, e.catalogTools(s))
+		e.writeTools(), e.actionTools(s), e.routineTools(), e.githubTools(), e.codeTools(),
+		e.workflowTools(), e.seriesTools(), e.automationTools(), e.simulationTools(),
+		[]tool{e.subagentsTool(), e.suggestionTool(), e.relatedTool()}, e.screenshotTools(), e.factCheckTools(),
+		e.catalogTools(s))
+	return byName(all)
+}
+
+/*
+byName files tools by name. A tool whose arguments were renamed reads
+the old names too.
+*/
+func byName(all []tool) map[string]tool {
 	out := make(map[string]tool, len(all))
 	for _, t := range all {
 		if handle, was := t.handle, t.was; len(was) > 0 {
@@ -142,7 +156,13 @@ the routine tools only to a routine. A subagent is offered no tool that
 suggests a change: the main agent suggests, from what subagents report.
 */
 func (e *Engine) offers(s *session, t tool) bool {
-	if s.routine == nil && t.routine {
+	if s.browse != nil {
+		return true
+	}
+	if s.sub != nil && s.sub.checks != nil && !slices.Contains(checkerTools(), t.spec.Name) {
+		return false
+	}
+	if s.routine == nil && t.routine && (!t.chat || len(s.repos) == 0 || e.Services.GitHub == nil) {
 		return false
 	}
 	if s.sub != nil && (t.mainOnly || len(t.writes) > 0) {

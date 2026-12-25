@@ -129,7 +129,7 @@ ownGroups are Operator's own groups, one line each.
 func ownGroups() []toolset.Group {
 	return []toolset.Group{
 		{Name: groupConversations, Line: "list conversations, read customers, tags and teammates"},
-		{Name: groupKnowledge, Line: "help center articles and procedures"},
+		{Name: groupKnowledge, Line: "help center articles and procedures, and screenshots of the product for them"},
 		{Name: groupInsights, Line: "workspace reports and the AI agent's past runs"},
 		{Name: groupChanges, Line: "draft replies, propose changes the teammate applies, remember notes"},
 		{Name: groupActions, Line: "the workspace's own actions on its systems"},
@@ -149,9 +149,12 @@ func ownGroupOf(t tool) string {
 		return groupAutomation
 	case len(t.writes) > 0 || t.spec.Name == "remember" || t.spec.Name == "draft_reply":
 		return groupChanges
+	case t.chat:
+		return groupKnowledge
 	case t.spec.Name == "get_workspace_report" || t.spec.Name == "get_ai_agent_runs":
 		return groupInsights
-	case strings.Contains(t.spec.Name, "article") || strings.Contains(t.spec.Name, "procedure"):
+	case strings.Contains(t.spec.Name, "screenshot") ||
+		strings.Contains(t.spec.Name, "article") || strings.Contains(t.spec.Name, "procedure"):
 		return groupKnowledge
 	default:
 		return groupConversations
@@ -177,7 +180,7 @@ func (e *Engine) openLayer(ctx context.Context, s *session) {
 	}
 	groups := ownGroups()
 	ls := &layerState{catalog: map[string]bool{}, fixed: fixed}
-	if e.Catalog != nil && s.routine == nil {
+	if e.Catalog != nil && s.routine == nil && s.sub == nil {
 		seen := map[string]bool{}
 		for _, c := range e.Catalog.Tools() {
 			entries = append(entries, toolset.Entry{Spec: c.Spec, Group: c.Group, Reads: true})
@@ -319,12 +322,14 @@ func loadTools(set *toolset.Set, args json.RawMessage) (result, error) {
 }
 
 /*
-readWhole reports whether a tool's result is a guide the model needs in
-one piece. Cut into pages, the workflow reference took a chat's every
-turn to read, and none was left to write the draft.
+readWhole reports whether the model needs a tool's result in one piece.
+Cut into pages, the workflow reference took a chat's every turn to read,
+and none was left to write the draft. Screenshots read without the last
+one were reported as not taken, and a diff's end was never reached.
 */
 func readWhole(name string) bool {
-	return name == "get_workflow_reference" || name == "get_series_reference"
+	return name == "get_workflow_reference" || name == "get_series_reference" || name == toolReadShots ||
+		name == toolPulls || name == toolPullDiff
 }
 
 /*

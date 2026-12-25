@@ -37,6 +37,7 @@ import (
 	"github.com/dimmihq/dimmi/app/actions/erasures"
 	"github.com/dimmihq/dimmi/app/actions/knowledge"
 	"github.com/dimmihq/dimmi/app/actions/workspaces"
+	"github.com/dimmihq/dimmi/app/ai/aidecision"
 	"github.com/dimmihq/dimmi/app/ai/pipeline"
 	"github.com/dimmihq/dimmi/app/ai/voicecalls"
 	"github.com/dimmihq/dimmi/app/auth"
@@ -79,7 +80,8 @@ ContactErasers what each part removes when a customer is erased, and
 ContactExporters what each adds to a customer's export.
 Retention is asked before any purge destroys data. Knowledge is what
 the agent retrieves from, Embeddings builds embedding drivers and
-Vectors is the workspace vector index behind semantic search.
+Vectors is the workspace vector index behind semantic search. Decisions
+answers the small judgments automations make about text.
 Entitlements answers what a workspace may have, BillingStatus
 whether it ever paid and CardGate whether its dashboard waits for a
 card.
@@ -135,6 +137,7 @@ type App struct {
 	AI                    *pipeline.Runner
 	CallLines             voicecalls.Lines
 	CallRelay             contracts.CallRelay
+	Decisions             aidecision.Service
 	EmailChannel          *email.Channel
 	EmailDomains          *emailactions.Domains
 	EmailReputation       *emailactions.Reputation

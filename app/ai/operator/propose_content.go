@@ -82,34 +82,51 @@ func (r resolver) articleOp(ctx context.Context, in opInput) (Operation, error) 
 		op.Body = &body
 	}
 	if in.Kind == KindArticleNew {
+		if err := noDoubts("", body); err != nil {
+			return op, err
+		}
 		return r.newArticleOp(ctx, op, in)
 	}
-	if strings.TrimSpace(in.Article) == "" {
-		return op, fmt.Errorf("%w: \"article_id\" is missing; send the id of the article to edit, as "+
-			"get_article_by_id and list_articles show it (art_...)", errBadArguments)
-	}
-	id, err := r.e.publicID(in.Article, models.PrefixArticle)
-	if err != nil {
-		return op, fmt.Errorf("%w: there is no article %q; \"article_id\" is the id get_article_by_id and "+
-			"list_articles show (art_...), never the title", errBadArguments, in.Article)
-	}
-	a, err := r.e.Services.Articles.Show(ctx, r.s.m, id)
-	if errors.Is(err, exceptions.ErrNotFound) {
-		return op, fmt.Errorf("%w: there is no article %q; \"article_id\" is the id get_article_by_id and "+
-			"list_articles show (art_...)", errBadArguments, in.Article)
-	}
+	a, err := r.articleOf(ctx, in.Article)
 	if err != nil {
 		return op, err
 	}
 	current := a.BodyMarkdown
-	if text, ok := r.s.suggested(id); ok {
+	if text, ok := r.s.suggested(a.ID); ok {
 		current = text
 	}
-	if err := editBody(&op, current, in.Edits); err != nil {
+	if err := editBody(&op, current, startText(&op, current, in.Edits)); err != nil {
 		return op, fmt.Errorf("article %q: %w", a.Title, err)
 	}
-	op.Article, op.Current, op.Label = &id, current, fmt.Sprintf("Edit the draft of “%s”", a.Title)
-	return op, nil
+	if op.Body != nil {
+		if err := errors.Join(noDoubts(current, *op.Body), r.s.unsupported(current, *op.Body)); err != nil {
+			return op, fmt.Errorf("article %q: %w", a.Title, err)
+		}
+	}
+	op.Article, op.Current, op.Label = &a.ID, current, fmt.Sprintf("Edit the draft of “%s”", a.Title)
+	err = r.s.proveFix(&op, in.Proof)
+	return op, err
+}
+
+/*
+articleOf finds the article an edit names.
+*/
+func (r resolver) articleOf(ctx context.Context, name string) (models.Article, error) {
+	if strings.TrimSpace(name) == "" {
+		return models.Article{}, fmt.Errorf("%w: \"article_id\" is missing; send the id of the article to edit, "+
+			"as get_article_by_id and list_articles show it (art_...)", errBadArguments)
+	}
+	id, err := r.e.publicID(name, models.PrefixArticle)
+	if err != nil {
+		return models.Article{}, fmt.Errorf("%w: there is no article %q; \"article_id\" is the id "+
+			"get_article_by_id and list_articles show (art_...), never the title", errBadArguments, name)
+	}
+	a, err := r.e.Services.Articles.Show(ctx, r.s.m, id)
+	if errors.Is(err, exceptions.ErrNotFound) {
+		return models.Article{}, fmt.Errorf("%w: there is no article %q; \"article_id\" is the id "+
+			"get_article_by_id and list_articles show (art_...)", errBadArguments, name)
+	}
+	return a, err
 }
 
 /*

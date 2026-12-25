@@ -74,15 +74,16 @@ FROM rated;
 -- name: BillingCreditUsage :one
 -- BillingCreditUsage sums what Operator runs, routines and simulations
 -- cost on dimmi's managed models in a period, and counts the runs. Runs
--- on the workspace's own key cost nothing and are left out.
+-- on the workspace's own key cost nothing and are left out, except for
+-- the hosted browser they opened, which is dimmi's whoever's key it is.
 SELECT
     count(DISTINCT r.id)::bigint AS runs,
     coalesce(sum(s.cost_micros), 0)::bigint AS cost_micros
 FROM ai_runs r
 JOIN ai_run_steps s ON s.run_id = r.id
-JOIN ai_provider_keys k ON k.id = s.provider_key_id
+LEFT JOIN ai_provider_keys k ON k.id = s.provider_key_id
 WHERE r.workspace_id = @workspace_id AND r.kind IN ('task', 'simulation', 'judge')
-  AND k.auth_type = 'managed' AND r.created_at >= @since AND r.created_at < @until;
+  AND (k.auth_type = 'managed' OR s.provider = 'cloudflare:browser-run') AND r.created_at >= @since AND r.created_at < @until;
 
 -- name: BillingEmailUsage :one
 -- BillingEmailUsage counts the broadcast and series emails the workspace

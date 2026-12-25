@@ -110,8 +110,8 @@ func aiTextsFromCreateAiActionConnection() map[string]map[string]string {
 				"8601 time still to come, such as \"2026-12-01T09:00:00Z\".",
 			"scope": "What the routine works on beyond its inboxes, as an object: help_center_ids (at most 20 " +
 				"help center ids) and github with installation_id, repositories (1 to 20, as owner/repo), " +
-				"base_branch and ignore_labels, such as {\"help_center_ids\": [\"hc_abc123\"], \"github\": " +
-				"{\"installation_id\": \"itg_abc123\", \"repositories\": [\"acme/app\"]}}.",
+				"base_branch, ignore_labels and run_on_merge, such as {\"help_center_ids\": [\"hc_abc123\"], " +
+				"\"github\": {\"installation_id\": \"itg_abc123\", \"repositories\": [\"acme/app\"]}}.",
 		},
 	}
 }
@@ -127,7 +127,7 @@ func aiTextsFromCreateOperatorRoutine() map[string]map[string]string {
 				"One of tpl_knowledge_gap_finder, tpl_github_pr_docs_sync, tpl_knowledge_staleness_audit, " +
 				"tpl_qa_procedure_digest, tpl_voice_of_customer, tpl_feature_request_roundup, " +
 				"tpl_unhappy_customer_watch, tpl_waiting_conversations, tpl_ai_handover_review, " +
-				"tpl_simulation_review or tpl_custom. Left out, it is tpl_custom. Such as " +
+				"tpl_simulation_review, tpl_fact_check or tpl_custom. Left out, it is tpl_custom. Such as " +
 				"\"tpl_knowledge_gap_finder\".",
 		},
 		"create_procedure_test_case": {
@@ -308,8 +308,8 @@ func aiTextsFromUpdateOperatorRoutine() map[string]map[string]string {
 				"8601 time still to come, such as \"2026-12-01T09:00:00Z\".",
 			"scope": "What the routine works on beyond its inboxes, as an object: help_center_ids (at most 20 " +
 				"help center ids) and github with installation_id, repositories (1 to 20, as owner/repo), " +
-				"base_branch and ignore_labels, such as {\"help_center_ids\": [\"hc_abc123\"], \"github\": " +
-				"{\"installation_id\": \"itg_abc123\", \"repositories\": [\"acme/app\"]}}.",
+				"base_branch, ignore_labels and run_on_merge, such as {\"help_center_ids\": [\"hc_abc123\"], " +
+				"\"github\": {\"installation_id\": \"itg_abc123\", \"repositories\": [\"acme/app\"]}}.",
 			"status": "Pauses or resumes the routine: \"paused\" or \"active\". Resuming forgets past failures " +
 				"and works out the next run from now; a one-off routine with no run left also needs a new " +
 				"run_at. Such as \"paused\".",

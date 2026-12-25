@@ -126,6 +126,44 @@ func (s *helloStream) Next(context.Context) (contracts.StreamEvent, error) {
 
 func (s *helloStream) Close() error { return nil }
 
+/*
+writing sends the pieces of a long tool call, one each two seconds of
+the clock, then the whole call.
+*/
+type writing struct {
+	scripted
+	clk    *clock.Fake
+	pieces int
+}
+
+func (s *writing) Stream(ctx context.Context, _ contracts.ChatRequest) (contracts.ChatStream, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.calls++
+	return &pieceStream{ctx: ctx, clk: s.clk, left: s.pieces}, nil
+}
+
+type pieceStream struct {
+	ctx  context.Context //nolint:containedctx // the watchdog speaks through it
+	clk  *clock.Fake
+	left int
+}
+
+func (s *pieceStream) Next(context.Context) (contracts.StreamEvent, error) {
+	s.clk.Travel(2 * time.Second)
+	if err := s.ctx.Err(); err != nil {
+		return contracts.StreamEvent{}, &contracts.LLMError{Kind: contracts.LLMErrorCanceled, Message: err.Error()}
+	}
+	if s.left == 0 {
+		call := contracts.ToolCall{ID: "call_1", Name: "propose"}
+		return contracts.StreamEvent{Kind: contracts.StreamEventToolCallDone, ToolCall: &call}, nil
+	}
+	s.left--
+	return contracts.StreamEvent{Kind: contracts.StreamEventProgress}, nil
+}
+
+func (s *pieceStream) Close() error { return nil }
+
 func failure(kind contracts.LLMErrorKind, status int) error {
 	return &contracts.LLMError{Kind: kind, HTTPStatus: status, Message: string(kind)}
 }
@@ -212,6 +250,23 @@ func TestRetryWrapper(t *testing.T) {
 		assert.Equal(t, 3, inner.count())
 	})
 
+	t.Run("a rate limit that names a short wait does not open the breaker", func(t *testing.T) {
+		t.Parallel()
+		limited := &contracts.LLMError{
+			Kind: contracts.LLMErrorRateLimited, HTTPStatus: 429, RetryAfter: time.Millisecond, Message: "slow down",
+		}
+		inner := &scripted{errs: []error{limited, limited}}
+		breaker := llmretry.NewBreaker(clock.System(), 1, time.Minute, time.Minute)
+		w := llmretry.Wrap(inner, llmretry.Options{
+			Backoff: noWait, BreakerFor: func(string) *llmretry.Breaker { return breaker },
+		})
+
+		_, err := w.Chat(t.Context(), contracts.ChatRequest{})
+
+		require.NoError(t, err)
+		assert.Equal(t, 3, inner.count())
+	})
+
 	t.Run("bounds a call by its total timeout", func(t *testing.T) {
 		t.Parallel()
 		clk := clock.NewFake(time.Date(2026, 11, 6, 10, 0, 0, 0, time.UTC))
@@ -274,6 +329,23 @@ func TestRetryWrapper(t *testing.T) {
 
 		assert.Equal(t, contracts.LLMErrorTimeout, llmError(t, <-done).Kind)
 		assert.Equal(t, 2, inner.count())
+	})
+
+	t.Run("waits for a long tool call that is still being written", func(t *testing.T) {
+		t.Parallel()
+		clk := clock.NewFake(time.Date(2026, 11, 6, 10, 0, 0, 0, time.UTC))
+		inner := &writing{clk: clk, pieces: 10}
+		w := llmretry.Wrap(inner, llmretry.Options{Clock: clk, Backoff: noWait})
+
+		bounds := contracts.StepTimeouts{FirstToken: 3 * time.Second, Idle: 3 * time.Second}
+		stream, err := w.Stream(t.Context(), contracts.ChatRequest{Timeout: bounds})
+		require.NoError(t, err)
+		ev, err := stream.Next(t.Context())
+
+		require.NoError(t, err)
+		assert.Equal(t, contracts.StreamEventToolCallDone, ev.Kind, "the pieces stay inside the wrapper")
+		assert.Equal(t, 1, inner.count())
+		require.NoError(t, stream.Close())
 	})
 
 	t.Run("does not try again once a stream has sent something", func(t *testing.T) {

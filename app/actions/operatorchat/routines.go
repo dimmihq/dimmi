@@ -62,6 +62,7 @@ type Routines struct {
 	Clock clock.Clock
 	Audit *audit.RecordAuditLog
 	Push  operator.PushRun
+	Watch operator.WatchMerges
 }
 
 /*
@@ -98,13 +99,15 @@ type RoutineInput struct {
 
 /*
 RoutineView is a routine with when it runs next, what it spent this
-month, and how many of its suggestions are in each status.
+month, how many of its suggestions are in each status, and the
+repositories whose merges it asked to run on but cannot hear of.
 */
 type RoutineView struct {
 	Routine     models.OperatorRoutine
 	NextRuns    []time.Time
 	MonthSpend  int64
 	Suggestions map[string]int64
+	Unwatched   []string
 }
 
 /*
@@ -145,6 +148,9 @@ func (a *Routines) List(ctx context.Context, m authz.Membership, status *string)
 		for _, r := range rows {
 			v := a.schedule(r)
 			v.MonthSpend, v.Suggestions = spend[r.ID], counts[r.ID]
+			if v.Unwatched, err = unwatched(ctx, q, r); err != nil {
+				return err
+			}
 			out = append(out, v)
 		}
 		return nil
@@ -205,7 +211,11 @@ func (a *Routines) view(ctx context.Context, q *models.Queries, r models.Operato
 		return out, err
 	}
 	counts, err := suggestionCounts(ctx, q, r.WorkspaceID)
+	if err != nil {
+		return out, err
+	}
 	out.Suggestions = counts[r.ID]
+	out.Unwatched, err = unwatched(ctx, q, r)
 	return out, err
 }
 
@@ -266,6 +276,9 @@ func (a *Routines) Create(ctx context.Context, in RoutineInput) (RoutineView, er
 		if err != nil {
 			return fmt.Errorf("create routine: %w", err)
 		}
+		if err := a.watch(ctx, tx, row, in); err != nil {
+			return err
+		}
 		if err := a.record(ctx, m, row, routineEvent{name: "operator.routine_created"}); err != nil {
 			return err
 		}
@@ -323,6 +336,9 @@ func (a *Routines) Update(ctx context.Context, id ids.UUID, in RoutineInput) (Ro
 		row, err := q.UpdateOperatorRoutine(ctx, updateParams(r, a.Clock.Now()))
 		if err != nil {
 			return fmt.Errorf("update routine: %w", err)
+		}
+		if err := a.watch(ctx, tx, row, in); err != nil {
+			return err
 		}
 		event := "operator.routine_updated"
 		switch {

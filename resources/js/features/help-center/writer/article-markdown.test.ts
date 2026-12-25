@@ -2,7 +2,7 @@ import { Editor } from "@tiptap/react";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { settleUpload } from "./article-image";
-import { articleExtensions, articleMarkdown } from "./article-markdown";
+import { articleExtensions, articleMarkdown, asOpened } from "./article-markdown";
 import { findCommands, runCommand } from "./slash-commands";
 
 const editors: Editor[] = [];
@@ -21,6 +21,20 @@ afterEach(() => {
 });
 
 describe("article markdown", () => {
+  it("is as it was opened until somebody changes it", () => {
+    const source = "## Limits\n\n* one\n* two\n\n| Rule | Value |\n|---|---|\n| Rows | 10 |\n";
+    const editor = open(source);
+    const written = articleMarkdown(editor.getMarkdown());
+    const now = () => asOpened(articleMarkdown(editor.getMarkdown()), { source, written });
+
+    // Any step, such as showing a suggestion, adds the empty last line.
+    editor.view.dispatch(editor.state.tr.setMeta("shown", true));
+    expect(now()).toBe(source);
+
+    editor.commands.insertContentAt(1, "New ");
+    expect(now()).toContain("New Limits");
+  });
+
   it.each([
     ["heading", "## Getting started"],
     ["small heading", "### Install"],

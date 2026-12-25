@@ -17,6 +17,7 @@
 package fake
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -43,6 +44,8 @@ type Step struct {
 	Err       error
 	Delay     time.Duration
 	RequestID string
+	/* Why the answer ended, StopReasonEnd when empty. */
+	Stop contracts.StopReason
 }
 
 /*
@@ -203,7 +206,7 @@ func (l *LLM) Stream(_ context.Context, req contracts.ChatRequest) (contracts.Ch
 		contracts.StreamEvent{
 			Kind: contracts.StreamEventUsage, Usage: &usage, RequestID: step.RequestID, Model: req.Model,
 		},
-		contracts.StreamEvent{Kind: contracts.StreamEventDone, StopReason: contracts.StopReasonEnd},
+		contracts.StreamEvent{Kind: contracts.StreamEventDone, StopReason: cmp.Or(step.Stop, contracts.StopReasonEnd)},
 	)
 
 	return &stream{events: events}, nil

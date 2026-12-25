@@ -35,7 +35,7 @@ const (
 publishDelta sends a piece of the answer's text.
 */
 func (e *Engine) publishDelta(ctx context.Context, s *session, text string) {
-	if text == "" || s.sub != nil {
+	if text == "" || s.sub != nil || s.browse != nil || s.reads {
 		return
 	}
 	e.publish(ctx, s, fbroadcasting.Message{

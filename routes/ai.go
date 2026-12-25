@@ -58,6 +58,7 @@ func aiRoutes(r *routing.Router, a *app.App) {
 
 	aiTraceRoutes(r, a)
 	aiActionRoutes(r, a)
+	productRoutes(r, a)
 
 	k := &v1.KnowledgeSettingsController{Settings: a.Actions.KnowledgeSettings, IDs: a.IDs}
 	routing.Get(r, "/knowledge/settings", "knowledge.settings.show", k.Show).Ability("ai:read")

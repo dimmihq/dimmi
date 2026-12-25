@@ -4,10 +4,11 @@
 |--------------------------------------------------------------------------
 |
 | Each wire chunk becomes events as it arrives: text at once, tool
-| calls whole once the model finishes them, usage when the provider
-| reports it, and a final done carrying why the model stopped. Nothing
-| is buffered beyond the chunk being read, so the first token reaches
-| the customer as soon as the provider sends it.
+| calls whole once the model finishes them, with a progress event for
+| each piece until then, usage when the provider reports it, and a
+| final done carrying why the model stopped. Text is never held back,
+| so the first token reaches the customer as soon as the provider
+| sends it.
 |
 */
 
@@ -116,6 +117,9 @@ func (s *chatStream) handle(chunk oai.ChatCompletionChunk) {
 		}
 		for _, delta := range choice.Delta.ToolCalls {
 			s.collect(delta)
+		}
+		if len(choice.Delta.ToolCalls) > 0 {
+			s.pend = append(s.pend, contracts.StreamEvent{Kind: contracts.StreamEventProgress})
 		}
 		if choice.FinishReason != "" {
 			s.stop = MapFinish(choice.FinishReason)

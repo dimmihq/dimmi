@@ -70,3 +70,11 @@ export function articleExtensions(helpers: AnyExtension[] = []): AnyExtension[] 
 export function articleMarkdown(markdown: string): string {
   return markdown.replace(/^(>\s*)\\\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\\\]/gm, "$1[!$2]");
 }
+
+/*
+ * asOpened gives the article back word for word while nobody changed it:
+ * the writer spaces Markdown its own way, and adds an empty last line.
+ */
+export function asOpened(markdown: string, opened: { source: string; written: string }): string {
+  return markdown.trim() === opened.written.trim() ? opened.source : markdown;
+}

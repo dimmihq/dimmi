@@ -120,15 +120,16 @@ offer.
 func (e *Engine) execCall(ctx context.Context, s *session, p *pending) {
 	p.started = e.Clock.Now()
 	p.err = errors.New("unknown tool " + p.call.Name)
+	reopens := p.known && p.tool.spec.Name == "get_article_by_id" && len(s.openArticles()) > 0
+	if s.closing && p.known && !closes(p.tool.spec.Name) && !reopens {
+		p.err = errSpent
+		return
+	}
 	if p.layer {
 		p.out, p.err = e.layerCall(ctx, s, p)
 		return
 	}
 	if !p.known {
-		return
-	}
-	if s.closing && !closes(p.tool.spec.Name) {
-		p.err = errSpent
 		return
 	}
 	args := p.call.Arguments
@@ -139,6 +140,17 @@ func (e *Engine) execCall(ctx context.Context, s *session, p *pending) {
 		}
 	}
 	p.out, p.err = p.tool.handle(ctx, s, args)
+}
+
+/*
+keepFigures keeps the figures a reading tool returned. What subagents
+report is left out: they kept what they read themselves, and a report
+may repeat a guess.
+*/
+func (e *Engine) keepFigures(s *session, p *pending, text string) {
+	if len(p.tool.writes) == 0 && p.tool.spec.Name != toolSubagents {
+		s.evidence.saw(text)
+	}
 }
 
 /*
@@ -154,7 +166,11 @@ func (e *Engine) finishCall(ctx context.Context, s *session, p *pending) contrac
 	out.step.OK = err == nil
 	if err != nil {
 		out.text, out.step.Summary = refusal(err), out.step.Summary+": "+refusal(err)
-	} else if s.layer != nil {
+	} else {
+		e.keepFigures(s, p, out.text)
+		s.keepReading(p.tool.spec.Name, out)
+	}
+	if err == nil && s.layer != nil {
 		out.text = s.layer.set.Compact(out.text)
 	}
 	if !out.quiet || err != nil {

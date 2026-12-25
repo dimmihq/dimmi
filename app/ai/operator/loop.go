@@ -6,10 +6,9 @@
 | The model reads the thread and calls tools until it writes its answer.
 | Each call streams: its text reaches the teammate as it is written, and
 | each tool it runs shows as a step. After a set number of model calls
-| or tool calls the tools are withdrawn, so the model has to answer with
 | or tool calls the model is told to answer with what it has found. A
-| routine may still close its run for a few calls more, so a run that
-| read too much can still suggest what it found.
+| routine, or a subagent, may still close its run for a few calls more,
+| so a run that read too much can still suggest or record what it found.
 |
 */
 
@@ -38,7 +37,7 @@ The bounds of one run: model calls, tool calls, and the answer's length.
 const (
 	maxModelCalls   = 12
 	maxToolCalls    = 40
-	maxOutputTokens = 4096
+	maxOutputTokens = 8192
 )
 
 /*
@@ -61,6 +60,8 @@ type streamed struct {
 	firstToken time.Duration
 	requestID  string
 	model      string
+	/* The answer was cut at the output limit. */
+	cut bool
 }
 
 /*
@@ -89,10 +90,14 @@ func (e *Engine) converseLoop(ctx context.Context, s *session) (string, string) 
 			return strings.TrimSpace(out.text), statusOf(err)
 		}
 		if len(out.calls) == 0 {
-			if strings.TrimSpace(out.text) == "" {
-				return e.conclude(ctx, s, p)
+			if back := s.holdAnswer(out.text); back != "" {
+				e.note(ctx, s, out.text)
+				p.messages = append(p.messages,
+					contracts.ChatMessage{Role: contracts.ChatRoleAssistant, Parts: textParts(out.text)},
+					contracts.ChatMessage{Role: contracts.ChatRoleUser, Parts: textParts(back)})
+				continue
 			}
-			return strings.TrimSpace(out.text), "done"
+			return e.answered(ctx, s, p, out)
 		}
 		e.note(ctx, s, out.text)
 		p.messages = append(p.messages, contracts.ChatMessage{
@@ -100,10 +105,25 @@ func (e *Engine) converseLoop(ctx context.Context, s *session) (string, string) 
 		})
 		p.messages = append(p.messages, e.callTools(ctx, s, out.calls)...)
 		remind(p.messages, e.running(s, calls))
+		s.forgetPages(p.messages)
 		if ctx.Err() != nil {
 			return "", statusOf(ctx.Err())
 		}
+		if s.finished() {
+			return "", "done"
+		}
 	}
+}
+
+/*
+answered is the answer of a call that asked for no tools; one that
+wrote nothing either is asked for it.
+*/
+func (e *Engine) answered(ctx context.Context, s *session, p prompt, out streamed) (string, string) {
+	if text := strings.TrimSpace(out.text); text != "" {
+		return text, "done"
+	}
+	return e.conclude(ctx, s, p)
 }
 
 /*
@@ -115,21 +135,30 @@ const (
 )
 
 /*
-closes reports whether a tool closes a routine's run: suggesting,
-saving what the next run needs, or saying nothing needs attention.
+closes reports whether a tool closes a run: suggesting, recording what a
+check found, saving what the next run needs, or saying nothing needs
+attention.
 */
 func closes(name string) bool {
 	switch name {
-	case "report_nothing_to_change", "save_routine_state", "propose_changes", toolArticleEdit, toolArticleNew:
+	case "report_nothing_to_change", "save_routine_state", "propose_changes", toolArticleEdit, toolArticleNew,
+		toolRecordChecks:
 		return true
 	}
 	return false
 }
 
 /*
+chatting reports whether a teammate waits for this very session's
+answer, unlike a routine's or a subagent's.
+*/
+func (s *session) chatting() bool { return s.routine == nil && s.sub == nil }
+
+/*
 bounds reports where a run stands before a model call: spent when it
 may call no more tools, closing when a routine has used up its reading
-and may only close. The tools offered never change, so the provider's
+and may only close, with a few turns more while affected articles are
+open. The tools offered never change, so the provider's
 prompt cache holds to the end; a closing run is refused the others.
 */
 func (e *Engine) bounds(s *session, calls int) (spent, closing bool) {
@@ -137,7 +166,9 @@ func (e *Engine) bounds(s *session, calls int) (spent, closing bool) {
 	if calls < modelCalls && s.toolCalls < toolCalls {
 		return false, false
 	}
-	if s.routine == nil || calls >= modelCalls+closingModelCalls || s.toolCalls >= toolCalls+closingToolCalls {
+	extra := min(len(s.openArticles()), openTurnsMost)
+	if s.chatting() || calls >= modelCalls+closingModelCalls+extra ||
+		s.toolCalls >= toolCalls+closingToolCalls+2*extra {
 		return true, false
 	}
 	return false, true
@@ -159,7 +190,7 @@ for a run with plenty left, and for one already closing, which the
 refusals speak for.
 */
 func (e *Engine) running(s *session, calls int) string {
-	if s.routine == nil {
+	if s.chatting() {
 		return ""
 	}
 
@@ -192,9 +223,15 @@ func remind(messages []contracts.ChatMessage, note string) {
 conclude asks for the answer once the run may call no more tools. The
 tools stay in the request so the prompt cache holds; any call the model
 still makes is dropped, and a model that wrote nothing is asked once
-more without them.
+more without them. A screenshot helper and a checker owe no answer.
+Everything is read by now, so the model need not think long: thinking
+before the first word can outlast the wait for it.
 */
 func (e *Engine) conclude(ctx context.Context, s *session, p prompt) (string, string) {
+	if s.browse != nil || s.sub != nil && s.sub.checks != nil {
+		return "", "done"
+	}
+	s.settings.Effort = contracts.EffortLow
 	last := contracts.ChatMessage{Role: contracts.ChatRoleUser, Parts: textParts(prompts.Task(taskLastCall, nil))}
 	p.messages = append(p.messages, last)
 	out, err := e.generateWithRetry(ctx, s, p, e.toolSpecs(s))
@@ -240,7 +277,7 @@ a teammate's question fails at once, since they can ask again.
 func (e *Engine) generateWithRetry(ctx context.Context, s *session, p prompt, tools []contracts.ToolSpec,
 ) (streamed, error) {
 	out, err := e.generate(ctx, s, p, tools)
-	for try := 1; try <= routineRetries && s.routine != nil && retriable(out, err); try++ {
+	for try := 1; try <= routineRetries && (!s.chatting() || s.browse != nil) && retriable(out, err); try++ {
 		if e.RetryWait > 0 {
 			select {
 			case <-ctx.Done():
@@ -365,13 +402,14 @@ func (e *Engine) collect(ctx context.Context, s *session, c *collector, ev contr
 		if ev.ToolCall != nil {
 			c.out.calls = append(c.out.calls, *ev.ToolCall)
 		}
+	case contracts.StreamEventProgress:
 	case contracts.StreamEventUsage:
 		if ev.Usage != nil {
 			c.out.usage = *ev.Usage
 		}
 		c.out.requestID, c.out.model = ev.RequestID, ev.Model
 	case contracts.StreamEventDone:
-		return
+		c.out.cut = ev.StopReason == contracts.StopReasonMaxTokens
 	}
 }
 
@@ -393,7 +431,7 @@ func (e *Engine) transcript(s *session) []contracts.ChatMessage {
 	if s.looking != "" {
 		question.Parts = append(question.Parts, contracts.ContentPart{Text: s.looking})
 	}
-	if s.sub == nil {
+	if s.sub == nil && s.browse == nil {
 		question.Parts = append(question.Parts, contracts.ContentPart{Text: writeReminder()})
 	}
 	if s.layer != nil {

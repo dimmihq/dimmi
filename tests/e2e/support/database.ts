@@ -174,3 +174,53 @@ export function stopMail(ownerEmail: string, email: string) {
 export function resumeMail(email: string) {
   psql("DELETE FROM email_suppressions WHERE email = :'email'", { email });
 }
+
+/*
+ * keepScreenshot makes a picture of the workspace the owner with
+ * ownerEmail created a screenshot Operator took of a connected product,
+ * with one frame drawn on it and one thing in it to click at 700, 300. The picture stands in for its own clean
+ * original, and is width by height at one pixel to a point.
+ */
+export function keepScreenshot(ownerEmail: string, path: string, width: number, height: number) {
+  psql(
+    `WITH ws AS (
+       SELECT m.id AS member_id, m.workspace_id FROM workspace_members m JOIN users u ON u.id = m.user_id
+       WHERE u.email = :'owner' AND m.role = 'owner'
+     ), product AS (
+       SELECT p.id FROM product_connections p JOIN ws ON ws.workspace_id = p.workspace_id LIMIT 1
+     )
+     INSERT INTO article_captures (workspace_id, connection_id, created_by_member_id, status, description,
+       original_path, paths, width, height, marks, elements, taken_at)
+     SELECT workspace_id, (SELECT id FROM product), member_id, 'ready', 'The inbox', ltrim(:'path', '/'),
+       ARRAY[:'path'], :'width'::real, :'height'::real,
+       '[{"kind":"box","x":300,"y":200,"width":160,"height":40}]',
+       '[{"x":700,"y":300,"width":120,"height":40}]', now() FROM ws`,
+    { owner: ownerEmail, path, width: String(width), height: String(height) },
+  );
+}
+
+/*
+ * factCheck records that Operator checked the owner's article with that
+ * title and found one passage wrong: the check itself, and the fix it
+ * suggests with the line that proves it.
+ */
+export function factCheck(ownerEmail: string, title: string, fix: { find: string; replace: string; quote: string }) {
+  psql(
+    `WITH ws AS (
+       SELECT m.id AS member_id, m.workspace_id FROM workspace_members m JOIN users u ON u.id = m.user_id
+       WHERE u.email = :'owner' AND m.role = 'owner'
+     ), checked AS (
+       UPDATE articles a SET fact_checked_at = now(), fact_check_result = 'wrong', fact_checked_hash = content_hash
+       FROM ws WHERE a.workspace_id = ws.workspace_id AND a.title = :'title'
+       RETURNING a.id, a.workspace_id, a.title, a.body_markdown, ws.member_id
+     )
+     INSERT INTO operator_changesets (workspace_id, member_id, title, reason, operations)
+     SELECT workspace_id, member_id, 'Correct the export window',
+       'This page says exports expire after 14 days. The product keeps them for 7 days.',
+       jsonb_build_array(jsonb_build_object('kind', 'article.edit_draft', 'article_id', id,
+         'label', 'Edit the draft of “' || title || '”', 'body', replace(body_markdown, :'find', :'replace'),
+         'proof', jsonb_build_array(jsonb_build_object('quote', :'quote', 'source', 'src/export.ts in acme/app'))))
+     FROM checked`,
+    { owner: ownerEmail, title, ...fix },
+  );
+}

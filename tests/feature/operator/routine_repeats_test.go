@@ -52,7 +52,7 @@ func TestOperatorRoutineRepeats(t *testing.T) {
 		t.Parallel()
 		k := newDesk(t)
 		article := k.article("Batches")
-		routine := k.routine(testkit.JSON{"name": "Audit", "prompt": "Audit articles."})
+		routine := k.routine(testkit.JSON{"name": "Audit", "prompt": "Audit articles. Free has 40 labels now."})
 		k.llm.Script(
 			batchFix(article, "Fix the batch limit", "stale:batch", "- A batch can hold at most 1,000 shipments."),
 			reply("Suggested one fix."),

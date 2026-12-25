@@ -42,7 +42,6 @@ export function RoutineThread({ routine, thread }: { routine: string; thread: st
       ) : (
         <div className="flex min-h-0 flex-1 flex-col">
           <OperatorChat
-            key={data?.id ?? "opening"}
             thread={data}
             chat={chat}
             wide

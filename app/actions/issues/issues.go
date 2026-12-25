@@ -61,7 +61,9 @@ var (
 
 /*
 Issues links tickets to engineering work. AppURL is where links back
-to dimmi point; Services holds the apps' webhook secrets.
+to dimmi point; Services holds the apps' webhook secrets. Merged hears
+of each pull request that merged in a repository of the installation;
+nil hears of none.
 */
 type Issues struct {
 	DB       *database.DB
@@ -74,6 +76,7 @@ type Issues struct {
 	Trackers trackers.Set
 	Services appconfig.ServicesConfig
 	AppURL   string
+	Merged   func(ctx context.Context, row models.IntegrationInstallation, e trackers.Event) error
 }
 
 /*

@@ -43,6 +43,7 @@ import (
 	"github.com/dimmihq/dimmi/app/actions/workflows"
 	"github.com/dimmihq/dimmi/app/actions/workflowsims"
 	"github.com/dimmihq/dimmi/app/ai/actionkit"
+	"github.com/dimmihq/dimmi/app/ai/aidecision"
 	"github.com/dimmihq/dimmi/app/auth/authz"
 	appbroadcasting "github.com/dimmihq/dimmi/app/broadcasting"
 	"github.com/dimmihq/dimmi/app/contracts"
@@ -78,6 +79,10 @@ type Services struct {
 	Actions      *actionkit.Kit
 	GitHub       GitHub
 	Memory       Memory
+	/* Products takes screenshots of the customer's own product; nil offers no screenshots. */
+	Products *Products
+	/* Decisions tells, before a run a merge started, whether customers would see anything of it. */
+	Decisions aidecision.Service
 }
 
 /*
@@ -119,6 +124,8 @@ type Engine struct {
 	Catalog       Catalog
 	RetryWait     time.Duration
 	Finished      PushRun
+	/* Watch asks the repositories of a routine that runs on a merge again, once per scheduled run, to report merges. */
+	Watch WatchMerges
 	/* Telemetry receives a span for each run and tool call; nil sends none. */
 	Telemetry *telemetry.Telemetry
 }
@@ -168,6 +175,7 @@ func (e *Engine) Ask(ctx context.Context, q Question) (Answer, error) {
 	if err != nil {
 		return Answer{}, err
 	}
+	defer s.code.close()
 	s.viewing = q.Viewing
 	s.looking = e.lookAt(ctx, s)
 	text, status := e.converse(ctx, s)

@@ -83,6 +83,7 @@ func catalog() map[string]Doc {
 		trackerDocs(),
 		slaDocs(), ticketIssueDocs(), ticketReportDocs(), channelDocs(), noteDocs(), unexposedDocs(),
 		catalogVoiceCalls(),
+		unexposedProductDocs(),
 	} {
 		maps.Copy(out, area)
 	}
@@ -97,7 +98,11 @@ agent could never complete them. Billing is the dashboard's own: paying
 dimmi is for a person, never an agent.
 */
 func excluded() map[string]string {
-	const billingOnly = "Billing is managed by a person in the dashboard, never by an agent."
+	const (
+		billingOnly = "Billing is managed by a person in the dashboard, never by an agent."
+		productOnly = "A product's test account is managed in the dashboard, so its password never reaches a model."
+		captureOnly = "Marks on a screenshot are placed by a person who looks at it."
+	)
 
 	return map[string]string{
 		"billing.show":                           billingOnly,
@@ -121,6 +126,15 @@ func excluded() map[string]string {
 		"channels.instagram.signups.store":       "Finishes Meta's sign-in in a browser; only the browser calls it.",
 		"migrations.records.store": "Records carry customer data, which never passes through an AI model; " +
 			"the dimmi CLI sends them.",
+		"product-connections.index":        productOnly,
+		"product-connections.store":        productOnly,
+		"product-connections.update":       productOnly,
+		"product-connections.destroy":      productOnly,
+		"product-connections.tests.store":  productOnly,
+		"article-captures.index":           captureOnly,
+		"article-captures.update":          captureOnly,
+		"article-captures.original.show":   captureOnly,
+		"article-captures.retakes.store":   captureOnly,
 		"help-centers.themes.store":        "Takes a theme's folder as a zip file; the dimmi CLI uploads it.",
 		"help-centers.themes.archive.show": "Answers with a zip file; the dimmi CLI downloads it.",
 		"help-centers.theme-preview.show":  "Feeds the dimmi CLI's local theme preview, which renders it.",

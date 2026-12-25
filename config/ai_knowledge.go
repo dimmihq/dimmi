@@ -46,7 +46,11 @@ Cloudflare API token, websites are crawled through Cloudflare's
 Browser Run instead, which renders pages that need JavaScript; the
 account is found from the token unless CloudflareAccountID names it.
 CloudflareBrowserHourMicros is what an hour of that browser costs, in
-millionths of a dollar, so crawl time can be billed on.
+millionths of a dollar, so crawl time can be billed on. The same token
+opens the browser that takes screenshots of a workspace's product for
+its help articles. BrowserURL is the DevTools address of a Chrome the
+install runs itself, such as http://localhost:9222, and is used for the
+screenshots instead when it is set.
 */
 type AIKnowledgeConfig struct {
 	QueryEmbedTimeoutMS int    `default:"1000" koanf:"query_embed_timeout_ms"`
@@ -57,5 +61,6 @@ type AIKnowledgeConfig struct {
 	CloudflareAPIToken  string `koanf:"cloudflare_api_token"  secret:"true"`
 	CloudflareAccountID string `koanf:"cloudflare_account_id"`
 
-	CloudflareBrowserHourMicros int64 `default:"90000" koanf:"cloudflare_browser_hour_micros"`
+	CloudflareBrowserHourMicros int64  `default:"90000" koanf:"cloudflare_browser_hour_micros"`
+	BrowserURL                  string `koanf:"browser_url"`
 }

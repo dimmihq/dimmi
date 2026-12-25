@@ -13,7 +13,7 @@ import { routineQuery, routineRunQuery } from "@/lib/api/routines";
 import { formatDateTime } from "@/lib/i18n/format";
 
 import { RunView } from "./run-view";
-import { triggers } from "./runs";
+import { startedBy } from "./runs";
 
 export function RunPage({ routine, run }: { routine: string; run: string }) {
   const workspace = useAccount().workspace.id;
@@ -40,7 +40,7 @@ export function RunPage({ routine, run }: { routine: string; run: string }) {
         ) : null}
         {data ? (
           <span className="hidden truncate text-body-2-regular text-text-tertiary sm:inline">
-            {triggers[data.trigger]} · {formatDateTime(data.started_at ?? data.created_at)}
+            {startedBy(data)} · {formatDateTime(data.started_at ?? data.created_at)}
           </span>
         ) : null}
       </header>

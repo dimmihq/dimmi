@@ -80,6 +80,17 @@ type OperatorOperation struct {
 	SeriesID     *string `json:"series_id,omitempty"`
 	Title        *string `json:"title,omitempty"`
 	Visibility   *string `json:"visibility,omitempty"`
+
+	Proof []OperatorProof `json:"proof,omitempty"`
+}
+
+/*
+OperatorProof is a line that shows a suggested fix is right, copied word
+for word from what Operator read, and the name of where it stands.
+*/
+type OperatorProof struct {
+	Quote  string `json:"quote"`
+	Source string `json:"source"`
 }
 
 /*
@@ -110,6 +121,9 @@ func NewOperatorChangeset(c models.OperatorChangeset) OperatorChangeset {
 			ProcedureID:  optionalID(models.PrefixProcedure, op.Procedure), Title: op.Title, Visibility: op.Visibility,
 			WorkflowID: optionalID(models.PrefixWorkflow, op.Workflow),
 			SeriesID:   optionalID(models.PrefixSeries, op.Series),
+		}
+		for _, p := range op.Proof {
+			out.Operations[i].Proof = append(out.Operations[i].Proof, OperatorProof{Quote: p.Quote, Source: p.Source})
 		}
 	}
 	return out

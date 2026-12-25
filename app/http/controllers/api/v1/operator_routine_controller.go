@@ -264,6 +264,7 @@ func (c *OperatorRoutineController) scope(s requests.OperatorRoutineScopeInput) 
 		}
 		out.GitHub = &operator.GitHubScope{
 			InstallationID: inst, Repositories: g.Repositories, BaseBranch: g.BaseBranch, IgnoreLabels: g.IgnoreLabels,
+			RunOnMerge: g.RunOnMerge,
 		}
 	}
 	return out, nil

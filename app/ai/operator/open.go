@@ -85,7 +85,17 @@ type session struct {
 	toolCalls    int
 	layer        *layerState
 	routine      *routineRun
+	evidence     *evidence
 	sub          *subagent
+	crew         *crew
+	/* The screenshots the run asked for, and the browser when the session is the helper taking them. */
+	gallery *gallery
+	browse  *browsing
+	/* The repositories a chat may read the code of, by way of the routines that read them. */
+	repos []GitHubScope
+	code  *codebase
+	/* The session only reads one part of a large pull request. */
+	reads bool
 	/* What the teammate has open, the note that says so, and the suggestion shown on it. */
 	viewing Viewing
 	looking string
@@ -100,7 +110,7 @@ func (e *Engine) open(ctx context.Context, q Question) (*session, *models.Operat
 	if text == "" {
 		return nil, nil, fault.New(fault.Invalid, "message_required", "Ask Operator something.").OnField("body")
 	}
-	s := &session{m: q.Membership, question: text}
+	s := &session{m: q.Membership, question: text, evidence: &evidence{}}
 	var asked *models.OperatorMessage
 	err := e.DB.Transaction(ctx, func(ctx context.Context, tx *database.Tx) error {
 		mq := models.New(tx)
@@ -156,6 +166,9 @@ func (e *Engine) load(ctx context.Context, q *models.Queries, s *session, in Que
 	asker, err := q.FindAuditActor(ctx, models.FindAuditActorParams{WorkspaceID: ws, ID: s.m.Member.ID})
 	if err == nil {
 		s.askerName = asker.Name
+	}
+	if err := e.loadRepos(ctx, q, s); err != nil {
+		return err
 	}
 	return e.loadMemory(ctx, q, s)
 }

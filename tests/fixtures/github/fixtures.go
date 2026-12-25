@@ -4,8 +4,9 @@
 |--------------------------------------------------------------------------
 |
 | GitHub's REST API answers for an account and issue acme/app#88, and the
-| deliveries a repository webhook sends when it closes and when a
-| deployment succeeds. No test ever reaches GitHub.
+| deliveries a repository webhook sends when it closes, when a
+| deployment succeeds, and when a pull request merges or closes without
+| merging. No test ever reaches GitHub.
 |
 */
 

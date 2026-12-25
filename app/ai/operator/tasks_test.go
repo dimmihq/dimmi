@@ -27,6 +27,9 @@ func TestTaskFiles(t *testing.T) {
 		{name: taskChatSkills, vars: []string{"list"}},
 		{name: taskRoutine, vars: []string{"workspace", "today", "name", "suggesting", "window", "skills"}},
 		{name: taskSubagent, vars: []string{"workspace", "today", "name", "window", "skills"}},
+		{name: taskChatSubagent, vars: []string{"workspace", "today"}},
+		{name: taskCheckArticle, vars: []string{"title", "id", "statements", "code", "body"}},
+		{name: taskMatchChanges},
 		{name: taskRoutineSuggesting},
 		{name: taskRoutineWindow, vars: []string{"start", "end", "start_date", "end_date", "last_run"}},
 		{name: taskRoutineFirstRun},
@@ -40,6 +43,8 @@ func TestTaskFiles(t *testing.T) {
 		{name: taskMemories, vars: []string{"memories"}},
 		{name: taskBrief},
 		{name: taskTriage},
+		{name: taskMergeLook},
+		{name: taskSecondLook},
 	}
 	for _, c := range cases {
 		require.NotEmpty(t, prompts.Task(c.name, nil), c.name)
@@ -64,4 +69,14 @@ func TestTaskFiles(t *testing.T) {
 		assert.NotEmpty(t, skillBody(name), "the skill %s has a file", name)
 		assert.Contains(t, skillList(), "- "+name+": when ", "the list of skills offers %s", name)
 	}
+}
+
+/*
+TestMergeLookFits holds the question before a merge's run to the length
+the decision model reads of its instructions.
+*/
+func TestMergeLookFits(t *testing.T) {
+	t.Parallel()
+
+	assert.LessOrEqual(t, len([]rune(prompts.Task(taskMergeLook, nil))), 1000)
 }

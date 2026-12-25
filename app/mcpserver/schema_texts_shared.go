@@ -203,6 +203,9 @@ func sharedTextsFromOperatorRoutineDeliveryInputEmailMemberIDs() map[string]stri
 			"dimmi_list_integrations.",
 		"OperatorRoutineGitHubScopeInput.repositories": "The only repositories the routine may " +
 			"read, as a list of 1 to 20 names written owner/repo, such as [\"acme/app\"].",
+		"OperatorRoutineGitHubScopeInput.run_on_merge": "Send true to also run the routine about 10 " +
+			"minutes after a pull request merges into its repositories; the schedule keeps running. The " +
+			"GitHub account must be an admin of each repository. False by default, such as true.",
 		"OperatorRoutineScopeInput.help_center_ids": "Ids of the help centers the routine works " +
 			"and drafts in, as a list of up to 20, each starting with hc_, such as [\"hc_01jx2m8k4t\"]. " +
 			"Find them with dimmi_list_help_centers.",
