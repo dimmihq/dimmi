@@ -186,7 +186,7 @@ func attempt[T any](ctx context.Context, w *Wrapper, req contracts.ChatRequest,
 		}
 
 		res, err := call(ctx, w.inner)
-		record(breaker, err)
+		w.record(breaker, err)
 		if err == nil {
 			return res, nil
 		}
@@ -231,9 +231,11 @@ func allow(ctx context.Context, b *Breaker) error {
 /*
 record feeds one outcome to the breaker: a retryable failure counts
 against the provider, a cancellation says nothing about it, and any
-other answer, a refused request included, proves it is up.
+other answer, a refused request included, proves it is up. A provider
+that is over a rate limit and names a short wait is up too, so it does
+not count either: the call waits as it was told.
 */
-func record(b *Breaker, err error) {
+func (w *Wrapper) record(b *Breaker, err error) {
 	if b == nil {
 		return
 	}
@@ -241,7 +243,7 @@ func record(b *Breaker, err error) {
 	switch {
 	case err == nil:
 		b.Success()
-	case isLLM && llmErr.Kind == contracts.LLMErrorCanceled:
+	case isLLM && (llmErr.Kind == contracts.LLMErrorCanceled || w.briefly(llmErr)):
 		b.Release()
 	case retryable(err):
 		b.Failure()
@@ -251,9 +253,18 @@ func record(b *Breaker, err error) {
 }
 
 /*
+briefly reports a rate limit that clears within a wait the wrapper honors.
+*/
+func (w *Wrapper) briefly(err *contracts.LLMError) bool {
+	return err.Kind == contracts.LLMErrorRateLimited && err.RetryAfter > 0 && err.RetryAfter <= w.opts.MaxRetryAfter
+}
+
+/*
 wait decides whether to retry and sleeps until the next attempt: only
 retryable failures, never past the last attempt, and never when the
-provider asks for a longer pause than the wrapper honors.
+provider asks for a longer pause than the wrapper honors. The backoff is
+added to the pause asked for, so calls that were refused together do not
+all come back at once.
 */
 func (w *Wrapper) wait(ctx context.Context, err error, n int) bool {
 	if n >= w.opts.MaxAttempts || !retryable(err) {
@@ -265,7 +276,7 @@ func (w *Wrapper) wait(ctx context.Context, err error, n int) bool {
 		if llmErr.RetryAfter > w.opts.MaxRetryAfter {
 			return false
 		}
-		delay = llmErr.RetryAfter
+		delay += llmErr.RetryAfter
 	}
 
 	select {

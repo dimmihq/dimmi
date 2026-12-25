@@ -212,6 +212,23 @@ func TestRetryWrapper(t *testing.T) {
 		assert.Equal(t, 3, inner.count())
 	})
 
+	t.Run("a rate limit that names a short wait does not open the breaker", func(t *testing.T) {
+		t.Parallel()
+		limited := &contracts.LLMError{
+			Kind: contracts.LLMErrorRateLimited, HTTPStatus: 429, RetryAfter: time.Millisecond, Message: "slow down",
+		}
+		inner := &scripted{errs: []error{limited, limited}}
+		breaker := llmretry.NewBreaker(clock.System(), 1, time.Minute, time.Minute)
+		w := llmretry.Wrap(inner, llmretry.Options{
+			Backoff: noWait, BreakerFor: func(string) *llmretry.Breaker { return breaker },
+		})
+
+		_, err := w.Chat(t.Context(), contracts.ChatRequest{})
+
+		require.NoError(t, err)
+		assert.Equal(t, 3, inner.count())
+	})
+
 	t.Run("bounds a call by its total timeout", func(t *testing.T) {
 		t.Parallel()
 		clk := clock.NewFake(time.Date(2026, 11, 6, 10, 0, 0, 0, time.UTC))
