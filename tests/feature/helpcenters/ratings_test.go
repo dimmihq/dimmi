@@ -2,6 +2,7 @@ package helpcenters_test
 
 import (
 	"net/url"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -56,7 +57,9 @@ func TestArticleRatings(t *testing.T) {
 		c.answer(path+"/feedback/comment", url.Values{"comment": {"A note on a yes"}})
 		c.feedbackOf(id).AssertJSONPath("data.helpful", float64(1)).AssertJSONPath("data.comments", float64(0))
 
-		assert.Contains(t, c.answer(path+"/feedback", url.Values{"helpful": {"no"}}), "helpful=no")
+		back := c.answer(path+"/feedback", url.Values{"helpful": {"no"}})
+		assert.Contains(t, back, "helpful=no")
+		assert.True(t, strings.HasPrefix(back, c.local(path)), back)
 		assert.Contains(t, string(c.page(path+"?helpful=no").Body), "What were you looking for?")
 		to := c.answer(path+"/feedback/comment", url.Values{"comment": {"  How do I reset with SSO?  "}})
 		assert.Contains(t, to, "commented=1")

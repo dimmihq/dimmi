@@ -4,7 +4,7 @@
 |--------------------------------------------------------------------------
 |
 | Adding and deleting a workspace's help centers, the custom domain a
-| help center answers on, and what readers did there.
+| help center answers on, the folder of the team's site it answers in, and what readers did there.
 |
 */
 
@@ -24,12 +24,13 @@ import (
 )
 
 /*
-HelpCenterSiteController serves help centers' lifecycle, domains and
-analytics.
+HelpCenterSiteController serves help centers' lifecycle, domains,
+folders and analytics.
 */
 type HelpCenterSiteController struct {
 	HelpCenters *helpcenters.HelpCenters
 	Domains     *helpcenters.Domains
+	Subfolders  *helpcenters.Subfolders
 	Counts      *helpcenters.Analytics
 	Addresses   helpcenters.Addresses
 	IDs         *ids.Registry
@@ -134,6 +135,80 @@ func (c *HelpCenterSiteController) DestroyDomain(ctx context.Context, in *reques
 		return nil, err
 	}
 	return &struct{}{}, c.Domains.Remove(ctx, membership(ctx), id)
+}
+
+/*
+HelpCenterSubfolderOutput is the folder of the team's site a help center
+answers in, null without one.
+*/
+type HelpCenterSubfolderOutput struct {
+	Body struct {
+		Data *resources.HelpCenterSubfolder `json:"data"`
+	}
+}
+
+/*
+ShowSubfolder answers the help center's folder.
+*/
+func (c *HelpCenterSiteController) ShowSubfolder(ctx context.Context, in *requests.HelpCenterRequest,
+) (*HelpCenterSubfolderOutput, error) {
+	id, err := c.id(in.HelpCenter)
+	if err != nil {
+		return nil, err
+	}
+	f, found, err := c.Subfolders.Show(ctx, membership(ctx), id)
+	if err != nil || !found {
+		return &HelpCenterSubfolderOutput{}, err
+	}
+	return subfolderOutput(f, nil)
+}
+
+/*
+StoreSubfolder has the help center answer in a folder of the team's
+site.
+*/
+func (c *HelpCenterSiteController) StoreSubfolder(ctx context.Context, in *requests.StoreHelpCenterSubfolderRequest,
+) (*HelpCenterSubfolderOutput, error) {
+	id, err := c.id(in.HelpCenter)
+	if err != nil {
+		return nil, err
+	}
+	f, err := c.Subfolders.Attach(ctx, membership(ctx), id, in.Body.URL)
+	return subfolderOutput(f, err)
+}
+
+/*
+CheckSubfolder checks the help center's folder again now.
+*/
+func (c *HelpCenterSiteController) CheckSubfolder(ctx context.Context, in *requests.HelpCenterRequest,
+) (*HelpCenterSubfolderOutput, error) {
+	id, err := c.id(in.HelpCenter)
+	if err != nil {
+		return nil, err
+	}
+	f, err := c.Subfolders.Recheck(ctx, membership(ctx), id)
+	return subfolderOutput(f, err)
+}
+
+/*
+DestroySubfolder removes the help center's folder.
+*/
+func (c *HelpCenterSiteController) DestroySubfolder(ctx context.Context, in *requests.HelpCenterRequest,
+) (*struct{}, error) {
+	id, err := c.id(in.HelpCenter)
+	if err != nil {
+		return nil, err
+	}
+	return &struct{}{}, c.Subfolders.Remove(ctx, membership(ctx), id)
+}
+
+func subfolderOutput(f helpcenters.Subfolder, err error) (*HelpCenterSubfolderOutput, error) {
+	if err != nil {
+		return nil, err
+	}
+	out := &HelpCenterSubfolderOutput{}
+	out.Body.Data = new(resources.NewHelpCenterSubfolder(f))
+	return out, nil
 }
 
 /*

@@ -238,7 +238,7 @@ func keepLanguage(w fhttp.ResponseWriter, r *fhttp.Request, h models.HelpCenter,
 		return
 	}
 	cookie := fhttp.Cookie{
-		Name: languageCookie, Value: picked, Path: cookiePath(base), HttpOnly: true, Secure: r.TLS != nil,
+		Name: languageCookie, Value: picked, Path: cookiePath(base), HttpOnly: true, Secure: secureHere(r),
 		SameSite: fhttp.SameSiteLaxMode, MaxAge: languageCookieAge,
 	}
 	w.Header().Add("Set-Cookie", cookie.String())

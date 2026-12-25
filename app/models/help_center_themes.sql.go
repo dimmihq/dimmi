@@ -235,7 +235,7 @@ func (q *Queries) NextHelpCenterThemeVersion(ctx context.Context, arg NextHelpCe
 const setHelpCenterTheme = `-- name: SetHelpCenterTheme :one
 UPDATE help_centers SET theme_id = $1, cache_version = cache_version + 1, updated_at = $2
 WHERE workspace_id = $3 AND id = $4
-RETURNING id, workspace_id, name, subdomain, locale, is_default, status, settings, indexing_enabled, ask_ai_enabled, cache_version, deleted_at, created_at, updated_at, custom_domain, locales, theme_id
+RETURNING id, workspace_id, name, subdomain, locale, is_default, status, settings, indexing_enabled, ask_ai_enabled, cache_version, deleted_at, created_at, updated_at, custom_domain, locales, theme_id, subfolder_url
 `
 
 type SetHelpCenterThemeParams struct {
@@ -274,6 +274,7 @@ func (q *Queries) SetHelpCenterTheme(ctx context.Context, arg SetHelpCenterTheme
 		&i.CustomDomain,
 		&i.Locales,
 		&i.ThemeID,
+		&i.SubfolderUrl,
 	)
 	return i, err
 }

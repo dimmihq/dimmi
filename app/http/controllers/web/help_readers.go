@@ -61,7 +61,7 @@ func (c *HelpCenterController) realSite(w fhttp.ResponseWriter, r *fhttp.Request
 	updates := c.announce(r, h, &center)
 	contact, until, signed := c.readerOf(r, h)
 	if !signed {
-		center.SignInURL = signInURL(snap, center, r.URL.Path)
+		center.SignInURL = signInURL(snap, center, pathHere(r))
 		s := newSite(r.Context(), c.Public, snap, nil)
 		s.updates, s.at = updates, at
 		return center, s, true
@@ -266,10 +266,7 @@ its pages live under.
 */
 func (c *HelpCenterController) helpCenter(w fhttp.ResponseWriter, r *fhttp.Request,
 ) (helpcenters.Snapshot, string, bool) {
-	base := "/hc/" + r.PathValue("center")
-	if hostedHere(r.Context()) {
-		base = ""
-	}
+	base := baseOf(r)
 
 	if c.Public == nil || c.Readers == nil {
 		w.WriteHeader(fhttp.StatusNotFound)
@@ -295,7 +292,7 @@ func (c *HelpCenterController) cookie(r *fhttp.Request, base string) *fhttp.Cook
 	}
 
 	return &fhttp.Cookie{
-		Name: readerCookie, Path: path, HttpOnly: true, Secure: r.TLS != nil, SameSite: fhttp.SameSiteLaxMode,
+		Name: readerCookie, Path: path, HttpOnly: true, Secure: secureHere(r), SameSite: fhttp.SameSiteLaxMode,
 	}
 }
 

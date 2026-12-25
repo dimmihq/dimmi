@@ -159,6 +159,7 @@ type Actions struct {
 	HelpReaders                *helpcenters.Readers
 	HelpRatings                *helpcenters.Ratings
 	HelpDomains                *helpcenters.Domains
+	HelpSubfolders             *helpcenters.Subfolders
 	HelpDomainHosts            *helpcenters.DomainHosts
 	HelpAnalytics              *helpcenters.Analytics
 	ConversationRatings        *ratings.Ratings

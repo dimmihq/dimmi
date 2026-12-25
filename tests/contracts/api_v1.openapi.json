@@ -21901,6 +21901,13 @@
             "description": "The part of the address picked for this help center: 3 to 40 lowercase letters, digits and dashes, such as acme.",
             "type": "string"
           },
+          "subfolder_url": {
+            "description": "The verified folder of the team's own site the help center answers in, such as https://acme.com/help. Null until one is set up and verified.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "theme_id": {
             "description": "Id of the theme version the help center's pages wear, starting with thm_. Null for the default theme.",
             "type": [
@@ -21914,7 +21921,7 @@
             "type": "string"
           },
           "url": {
-            "description": "The full public address readers open, on the verified custom domain once there is one.",
+            "description": "The full public address readers open: the verified folder of the team's site, else the verified custom domain, else the help center's own address.",
             "type": "string"
           }
         },
@@ -21925,6 +21932,7 @@
           "subdomain",
           "url",
           "custom_domain",
+          "subfolder_url",
           "locale",
           "default_locale",
           "locales",
@@ -22326,6 +22334,102 @@
             "type": "string"
           }
         },
+        "type": "object"
+      },
+      "HelpCenterSubfolder": {
+        "additionalProperties": false,
+        "properties": {
+          "created_at": {
+            "description": "When it was created, as an RFC 3339 time, such as 2026-01-31T09:00:00Z.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "failure_reason": {
+            "description": "Why the last check did not reach the help center, in words. Null when it did.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "forward_to": {
+            "description": "The address the team's site must forward the folder to, keeping the rest of the path, such as https://acme.dimmi.help/help.",
+            "type": "string"
+          },
+          "help_center_id": {
+            "description": "Id of the help center this folder belongs to, starting with hc_. Send it wherever a help center is asked for.",
+            "type": "string"
+          },
+          "hostname": {
+            "description": "The host of the team's site, such as acme.com.",
+            "type": "string"
+          },
+          "last_checked_at": {
+            "description": "When the folder was last opened through the site. Null before the first check.",
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "next_check_at": {
+            "description": "When the folder will be checked again. Null when no further check is planned, as after checks gave up.",
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "object": {
+            "description": "The kind of record this is, the same for every record of its kind, such as article.",
+            "type": "string"
+          },
+          "path": {
+            "description": "The folder on the team's site, such as /help.",
+            "type": "string"
+          },
+          "status": {
+            "description": "Where the check stands: pending, verified or failed. Links name the folder only once verified.",
+            "type": "string"
+          },
+          "url": {
+            "description": "The address readers use, such as https://acme.com/help.",
+            "type": "string"
+          },
+          "verified_at": {
+            "description": "When the folder passed its check. Null until it is verified.",
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "object",
+          "help_center_id",
+          "url",
+          "hostname",
+          "path",
+          "forward_to",
+          "status",
+          "failure_reason",
+          "last_checked_at",
+          "next_check_at",
+          "verified_at",
+          "created_at"
+        ],
+        "type": "object"
+      },
+      "HelpCenterSubfolderOutputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/HelpCenterSubfolder"
+          }
+        },
+        "required": [
+          "data"
+        ],
         "type": "object"
       },
       "HelpCenterTheme": {
@@ -41544,6 +41648,21 @@
         },
         "required": [
           "name"
+        ],
+        "type": "object"
+      },
+      "StoreHelpCenterSubfolderRequestBody": {
+        "additionalProperties": false,
+        "properties": {
+          "url": {
+            "description": "The folder's address on the team's site, such as https://example.com/help.",
+            "maxLength": 400,
+            "minLength": 4,
+            "type": "string"
+          }
+        },
+        "required": [
+          "url"
         ],
         "type": "object"
       },
@@ -69293,6 +69412,177 @@
           }
         },
         "summary": "Change the theme a help center wears",
+        "x-abilities": [
+          "settings:write"
+        ]
+      }
+    },
+    "/help-centers/{help_center}/subfolder": {
+      "delete": {
+        "description": "Stops a help center answering in a folder of the team's site; it keeps its other addresses.",
+        "operationId": "help-centers.subfolder.destroy",
+        "parameters": [
+          {
+            "description": "Id of the help center, starting with hc_, such as hc_01jx2m8k4t. Find it with GET /help-centers.",
+            "in": "path",
+            "name": "help_center",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseError"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Remove a help center's folder",
+        "x-abilities": [
+          "settings:write"
+        ]
+      },
+      "get": {
+        "description": "Reads the folder of the team's own site a help center answers in, the address the site must forward it to and where its check stands. Returns the folder with status pending, verified or failed, the reason it failed, and forward_to; null data when it has none.",
+        "operationId": "help-centers.subfolder.show",
+        "parameters": [
+          {
+            "description": "Id of the help center, starting with hc_, such as hc_01jx2m8k4t. Find it with GET /help-centers.",
+            "in": "path",
+            "name": "help_center",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HelpCenterSubfolderOutputBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseError"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Get a help center's folder on the team's site",
+        "x-abilities": [
+          "articles:read"
+        ]
+      },
+      "patch": {
+        "description": "Has a help center answer in a folder of the team's own site, such as https://example.com/help. The team's site must forward the folder and everything under it to forward_to, keeping the path; links change once the background check sees that it does. Returns the folder with the address to forward it to.",
+        "operationId": "help-centers.subfolder.update",
+        "parameters": [
+          {
+            "description": "Id of the help center, starting with hc_, such as hc_01jx2m8k4t. Find it with GET /help-centers.",
+            "in": "path",
+            "name": "help_center",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StoreHelpCenterSubfolderRequestBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HelpCenterSubfolderOutputBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseError"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Serve a help center in a folder of a site",
+        "x-abilities": [
+          "settings:write"
+        ]
+      }
+    },
+    "/help-centers/{help_center}/subfolder/checks": {
+      "post": {
+        "description": "Starts the folder's checks over, due at once, after the team changed what its site forwards. Returns the folder; its status changes once the check ran, within a minute.",
+        "operationId": "help-centers.subfolder.checks.store",
+        "parameters": [
+          {
+            "description": "Id of the help center, starting with hc_, such as hc_01jx2m8k4t. Find it with GET /help-centers.",
+            "in": "path",
+            "name": "help_center",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HelpCenterSubfolderOutputBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseError"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Check a help center's folder now",
         "x-abilities": [
           "settings:write"
         ]

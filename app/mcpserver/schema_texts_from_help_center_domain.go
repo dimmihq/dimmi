@@ -53,6 +53,31 @@ func schemaTextsFromHelpCenterDomain() map[string]map[string]string {
 }
 
 /*
+schemaTextsFromHelpCenterSubfolder returns the texts of
+HelpCenterSubfolder.
+*/
+func schemaTextsFromHelpCenterSubfolder() map[string]map[string]string {
+	return map[string]map[string]string{
+		"HelpCenterSubfolder": {
+			"failure_reason": "Why the last check did not reach the help center, in words. Null when it did.",
+			"forward_to": "The address the team's site must forward the folder to, keeping the rest of " +
+				"the path, such as https://acme.dimmi.help/help.",
+			"help_center_id": "Id of the help center this folder belongs to, starting with hc_. Send " +
+				"it wherever a help center is asked for.",
+			"hostname":        "The host of the team's site, such as acme.com.",
+			"last_checked_at": "When the folder was last opened through the site. Null before the first check.",
+			"next_check_at": "When the folder will be checked again. Null when no further check is " +
+				"planned, as after checks gave up.",
+			"path": "The folder on the team's site, such as /help.",
+			"status": "Where the check stands: pending, verified or failed. Links name the folder only " +
+				"once verified.",
+			"url":         "The address readers use, such as https://acme.com/help.",
+			"verified_at": "When the folder passed its check. Null until it is verified.",
+		},
+	}
+}
+
+/*
 schemaTextsFromHelpCenterSettings returns the texts from HelpCenterSettings on.
 */
 func schemaTextsFromHelpCenterSettings() map[string]map[string]string {

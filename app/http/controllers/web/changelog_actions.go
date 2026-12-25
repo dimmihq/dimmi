@@ -133,14 +133,14 @@ func (c ChangelogController) Feed(w fhttp.ResponseWriter, r *fhttp.Request) {
 	w.Header().Set("Content-Type", "application/rss+xml; charset=utf-8")
 	w.Header().Set("Cache-Control", "public, max-age=300")
 	w.WriteHeader(fhttp.StatusOK)
-	_ = feed.RSS(w, feedOf(s, p.Entries))
+	_ = feed.RSS(w, feedOf(r, s, p.Entries))
 }
 
 /*
 feedOf is the changelog's feed of entries, with links that work away
 from the site.
 */
-func feedOf(s liveSite, entries []cl.Published) feed.Feed {
+func feedOf(r *fhttp.Request, s liveSite, entries []cl.Published) feed.Feed {
 	root := s.center.Origin + s.center.Base
 	out := feed.Feed{
 		Title: s.help.Name + " " + strings.ToLower(helpcenters.ChangelogOf(s.help).Title), Link: root + "/changelog",
@@ -149,8 +149,9 @@ func feedOf(s liveSite, entries []cl.Published) feed.Feed {
 	for _, e := range entries {
 		out.Items = append(out.Items, feed.Item{
 			ID: "urn:uuid:" + e.ID.String(), Title: deref(e.PublishedTitle), Link: root + "/changelog/" + e.Slug,
-			Description: deref(e.PublishedSummary), Content: absoluteHTML(deref(e.PublishedBodyHtml), s.center.Origin),
-			Published: *e.PublishedAt, Updated: e.UpdatedAt,
+			Description: deref(e.PublishedSummary),
+			Content:     absoluteHTML(bodyHere(r, deref(e.PublishedBodyHtml)), s.center.Origin),
+			Published:   *e.PublishedAt, Updated: e.UpdatedAt,
 		})
 	}
 	if len(out.Items) > 0 {
@@ -170,7 +171,7 @@ inbox. A filled hidden field marks a bot, which gets the same answer.
 The portal's script sends it in the background and gets only a status.
 */
 func (c ChangelogController) Subscribe(w fhttp.ResponseWriter, r *fhttp.Request) {
-	to := strings.TrimSuffix(r.URL.Path, "/subscriptions") + "?subscribed#main"
+	to := strings.TrimSuffix(pathHere(r), "/subscriptions") + "?subscribed#main"
 	s, live, ok := c.live(w, r)
 	if !ok {
 		return
@@ -185,7 +186,7 @@ func (c ChangelogController) Subscribe(w fhttp.ResponseWriter, r *fhttp.Request)
 	case inPlace(r) && errors.Is(err, cl.ErrEmailInvalid):
 		w.WriteHeader(fhttp.StatusUnprocessableEntity)
 	case errors.Is(err, cl.ErrEmailInvalid):
-		back(w, strings.TrimSuffix(r.URL.Path, "/subscriptions")+"#main")
+		back(w, strings.TrimSuffix(pathHere(r), "/subscriptions")+"#main")
 	case err != nil:
 		c.Errors.Render(w, r, err)
 	case inPlace(r):
@@ -200,7 +201,7 @@ React takes a reaction to an entry and returns to the entry. Sent in the
 background, it answers each emoji's count instead.
 */
 func (c ChangelogController) React(w fhttp.ResponseWriter, r *fhttp.Request) {
-	to := strings.TrimSuffix(r.URL.Path, "/reactions")
+	to := strings.TrimSuffix(pathHere(r), "/reactions")
 	s, live, ok := c.live(w, r)
 	if !ok {
 		return
@@ -272,7 +273,7 @@ func (c ChangelogController) subscriberPage(w fhttp.ResponseWriter, r *fhttp.Req
 		return
 	}
 	link := cl.LinkRequest{Center: s.help, ID: id, Purpose: purpose, Token: r.PathValue("token")}
-	page := views.Subscription{Purpose: purpose, Action: r.URL.Path}
+	page := views.Subscription{Purpose: purpose, Action: pathHere(r)}
 	sub, err := c.Subscribers.Check(r.Context(), link)
 	switch {
 	case errors.Is(err, cl.ErrLinkInvalid):
