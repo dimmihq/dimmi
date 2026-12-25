@@ -44,6 +44,7 @@ type controllers struct {
 	me                *v1.MeController
 	sessions          *v1.SessionController
 	magicLinks        *v1.MagicLinkController
+	appSignIns        *v1.AppSignInController
 	resets            *v1.PasswordResetController
 	verifications     *v1.EmailVerificationController
 	confirmation      *v1.UserConfirmationController
@@ -80,6 +81,13 @@ func API(a *app.App) {
 			conversationRatingPageRoutes(guest, a)
 		})
 		api.Group("", func(user *routing.Router) { userRoutes(user, c) })
+
+		api.Group("", func(browser *routing.Router) {
+			browser.Middleware("csrf", "session", "auth:session", "api.throttle")
+
+			routing.Post(browser, "/app-sign-ins", "app-sign-ins.store", c.appSignIns.Store).Internal().
+				Status(fhttp.StatusCreated)
+		})
 
 		api.Group("", func(caller *routing.Router) {
 			caller.Middleware("csrf", "session", "auth", "api.throttle")
@@ -326,11 +334,12 @@ func newControllers(a *app.App) controllers {
 		me: &v1.MeController{LoadMe: acts.LoadMe, IDs: a.IDs, Server: server},
 		sessions: &v1.SessionController{
 			AttemptLogin: acts.AttemptLogin, ConsumeMagicLink: acts.ConsumeMagicLink,
-			TwoFactor: acts.CompleteTwoFactorChallenge, ListSessions: acts.ListSessions,
+			TwoFactor: acts.CompleteTwoFactorChallenge, AppSignIn: acts.CompleteAppSignIn, ListSessions: acts.ListSessions,
 			EndSession: acts.EndSession, EndOtherSessions: acts.EndOtherSessions, IDs: a.IDs, Cookies: a.Cookies,
 			Server: server,
 		},
 		magicLinks: &v1.MagicLinkController{SendMagicLink: acts.SendMagicLink, Cookies: a.Cookies},
+		appSignIns: &v1.AppSignInController{Start: acts.StartAppSignIn, Cookies: a.Cookies},
 		resets: &v1.PasswordResetController{
 			SendPasswordResetLink: acts.SendPasswordResetLink, ResetPassword: acts.ResetPassword, Cookies: a.Cookies,
 			Server: server,

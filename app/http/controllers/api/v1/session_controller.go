@@ -40,6 +40,7 @@ type SessionController struct {
 	AttemptLogin     *auth.AttemptLogin
 	ConsumeMagicLink *auth.ConsumeMagicLink
 	TwoFactor        *auth.CompleteTwoFactorChallenge
+	AppSignIn        *auth.CompleteAppSignIn
 	ListSessions     *auth.ListSessions
 	EndSession       *auth.EndSession
 	EndOtherSessions *auth.EndOtherSessions
@@ -86,6 +87,10 @@ func (c *SessionController) signIn(ctx context.Context, in *requests.StoreSessio
 	case requests.GrantEmailCode:
 		return c.ConsumeMagicLink.Handle(ctx, auth.ConsumeMagicLinkInput{
 			Email: in.Body.Email, Code: in.Body.Code, Reauth: in.Body.Reauth, Client: client,
+		})
+	case requests.GrantAppCode:
+		return c.AppSignIn.Handle(ctx, auth.CompleteAppSignInInput{
+			Code: in.Body.Token, Verifier: in.Body.CodeVerifier, Client: client,
 		})
 	default:
 		r, _ := fhttp.RequestFrom(ctx)

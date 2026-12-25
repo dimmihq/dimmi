@@ -230,6 +230,14 @@ export function signUp(input: {
   return request<Me>("POST", "/users", input);
 }
 
+/*
+ * handOverSignIn hands this browser's sign-in to the mobile app that
+ * opened it, and returns the address that opens the app again.
+ */
+export function handOverSignIn(challenge: string, state: string): Promise<{ redirect_to: string }> {
+  return request<{ redirect_to: string }>("POST", "/app-sign-ins", { challenge, state });
+}
+
 export function sendMagicLink(email: string, captchaToken?: string): Promise<Message> {
   return request<Message>("POST", "/magic-links", { email, ...(captchaToken ? { captcha_token: captchaToken } : {}) });
 }

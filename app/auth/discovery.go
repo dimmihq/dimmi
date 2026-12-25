@@ -50,17 +50,19 @@ hides what the server cannot do.
 const (
 	CapabilityMagicLink = "magic_link"
 	CapabilityEmailCode = "email_code"
+	CapabilityAppSignIn = "app_sign_in"
 )
 
 /*
 Capabilities returns what the install serves of the capabilities, in
-the order apps list them: signing in by mailed link and by mailed code
-while magic links are on.
+the order apps list them: signing in to the mobile app through the
+browser always, by mailed link and by mailed code while magic links are
+on.
 */
 func Capabilities(cfg config.AuthConfig) []string {
 	if !cfg.MagicLink.Enabled {
-		return []string{}
+		return []string{CapabilityAppSignIn}
 	}
 
-	return []string{CapabilityMagicLink, CapabilityEmailCode}
+	return []string{CapabilityAppSignIn, CapabilityMagicLink, CapabilityEmailCode}
 }

@@ -24,6 +24,7 @@ import (
 
 	"github.com/dimmihq/dimmi/app/actions/contacts"
 	"github.com/dimmihq/dimmi/app/actions/conversations"
+	"github.com/dimmihq/dimmi/app/actions/sla"
 	appbroadcasting "github.com/dimmihq/dimmi/app/broadcasting"
 	"github.com/dimmihq/dimmi/app/enums"
 	"github.com/dimmihq/dimmi/app/exceptions"
@@ -80,6 +81,7 @@ type ConversationController struct {
 	Trash     *conversations.TrashConversation
 	Restore   *conversations.RestoreConversation
 	Viewers   *appbroadcasting.Viewers
+	SLA       *sla.SLA
 	IDs       *ids.Registry
 	Cursors   *pagination.Cursors
 }
@@ -128,6 +130,10 @@ func (c *ConversationController) Index(ctx context.Context, _ *requests.NoInput)
 	}
 	if slices.Contains(query.Includes, "viewers") {
 		c.includeViewers(ctx, out.Items, page.Conversations)
+	}
+
+	if err := c.includeWork(ctx, query.Includes, out.Items, page.Conversations); err != nil {
+		return nil, err
 	}
 
 	if page.More && page.Last != nil {
@@ -406,6 +412,39 @@ func (c *ConversationController) includeViewers(
 		})
 		items[i].Viewers = new(appbroadcasting.NewViewerPayloads(others))
 	}
+}
+
+/*
+includeWork adds each conversation's customer ticket and the service
+level clock its row counts down to, when the list asked for them.
+*/
+func (c *ConversationController) includeWork(
+	ctx context.Context, includes []string, items []resources.Conversation, page []conversations.Loaded,
+) error {
+	in := sla.RowsInput{
+		Membership: membership(ctx), Tickets: slices.Contains(includes, "ticket"),
+		Clocks: slices.Contains(includes, "sla_clock"),
+	}
+	for _, l := range page {
+		in.Conversations = append(in.Conversations, l.Conversation.ID)
+	}
+
+	rows, err := c.SLA.Rows(ctx, in)
+	if err != nil {
+		return err
+	}
+
+	for i, id := range in.Conversations {
+		if t, ok := rows.Tickets[id]; ok {
+			items[i].Ticket = new(resources.NewConversationTicket(t))
+		}
+
+		if k, ok := rows.Clocks[id]; ok {
+			items[i].SLAClock = new(resources.NewSLAClock(k))
+		}
+	}
+
+	return nil
 }
 
 /*

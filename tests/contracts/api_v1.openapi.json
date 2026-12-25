@@ -3899,6 +3899,23 @@
         ],
         "type": "object"
       },
+      "AppSignIn": {
+        "additionalProperties": false,
+        "properties": {
+          "object": {
+            "description": "The kind of record this is, the same for every record of its kind, such as article.",
+            "type": "string"
+          },
+          "redirect_to": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "object",
+          "redirect_to"
+        ],
+        "type": "object"
+      },
       "Appearance": {
         "additionalProperties": false,
         "properties": {
@@ -18370,6 +18387,9 @@
             "description": "How urgent the conversation is: none, low, medium, high or urgent.",
             "type": "string"
           },
+          "sla_clock": {
+            "$ref": "#/components/schemas/SLAClock"
+          },
           "snoozed_until": {
             "description": "When a snoozed conversation wakes and reopens. Null unless status is snoozed.",
             "format": "date-time",
@@ -18405,6 +18425,9 @@
           },
           "team": {
             "$ref": "#/components/schemas/Named"
+          },
+          "ticket": {
+            "$ref": "#/components/schemas/ConversationTicket"
           },
           "unread": {
             "description": "True when the conversation has something the calling member has not read. Judged for the caller, not for the whole team.",
@@ -19106,6 +19129,36 @@
           "number",
           "subject",
           "status"
+        ],
+        "type": "object"
+      },
+      "ConversationTicket": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "description": "The id of this record. Send it wherever an endpoint asks for this record; never use its name or title in its place.",
+            "type": "string"
+          },
+          "object": {
+            "description": "The kind of record this is, the same for every record of its kind, such as article.",
+            "type": "string"
+          },
+          "reference": {
+            "type": "string"
+          },
+          "state_group": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "object",
+          "reference",
+          "title",
+          "state_group"
         ],
         "type": "object"
       },
@@ -34038,6 +34091,18 @@
         ],
         "type": "object"
       },
+      "ResourceAppSignIn": {
+        "additionalProperties": false,
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/AppSignIn"
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "type": "object"
+      },
       "ResourceArticle": {
         "additionalProperties": false,
         "properties": {
@@ -41148,6 +41213,27 @@
         ],
         "type": "object"
       },
+      "StoreAppSignInRequestBody": {
+        "additionalProperties": false,
+        "properties": {
+          "challenge": {
+            "description": "Challenge: text of at most 43 characters.",
+            "maxLength": 43,
+            "minLength": 43,
+            "type": "string"
+          },
+          "state": {
+            "description": "State: text of at most 128 characters.",
+            "maxLength": 128,
+            "type": "string"
+          }
+        },
+        "required": [
+          "challenge",
+          "state"
+        ],
+        "type": "object"
+      },
       "StoreArticleEditSuggestionRequestBody": {
         "additionalProperties": false,
         "properties": {
@@ -42791,6 +42877,11 @@
             "maxLength": 20,
             "type": "string"
           },
+          "code_verifier": {
+            "description": "Code verifier: text of at most 128 characters.",
+            "maxLength": 128,
+            "type": "string"
+          },
           "credential": {
             "description": "For two_factor with a passkey, the JSON object the device signed, sent instead of a code. At most 16 KB."
           },
@@ -42805,7 +42896,8 @@
               "password",
               "two_factor",
               "magic_link",
-              "email_code"
+              "email_code",
+              "app_code"
             ],
             "type": "string"
           },
@@ -55096,6 +55188,44 @@
         "x-abilities": [
           "ai:read"
         ]
+      }
+    },
+    "/app-sign-ins": {
+      "post": {
+        "operationId": "app-sign-ins.store",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StoreAppSignInRequestBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResourceAppSignIn"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseError"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "x-internal": true
       }
     },
     "/article-captures": {

@@ -293,3 +293,54 @@ func TestTicketClocks(t *testing.T) {
 		assert.Equal(t, "canceled", d.clocks(t, "/api/v1/tickets/"+ticket)["first_reply"].State)
 	})
 }
+
+func TestConversationRows(t *testing.T) {
+	t.Parallel()
+
+	const list = "/api/v1/conversations?filter[view]=all&include=ticket,sla_clock"
+
+	t.Run("carry the ticket and the soonest clock, only when asked for", func(t *testing.T) {
+		t.Parallel()
+		d := newDesk(t)
+		d.policy(t, testkit.JSON{
+			"name": "Both", "first_reply_seconds": 3600, "resolution_seconds": 86400,
+			"ticket_type_ids": []string{d.types["Question"]},
+		})
+		conv, ticket := d.ticket(t, "ada")
+
+		d.Owner.GetJSON(list).AssertOK().AssertJSONPath("data.0.id", conv).
+			AssertJSONPath("data.0.ticket.id", ticket).AssertJSONPath("data.0.ticket.reference", "T-1").
+			AssertJSONPath("data.0.sla_clock.target", "first_reply").
+			AssertJSONPath("data.0.sla_clock.state", "running")
+
+		plain := d.Owner.GetJSON("/api/v1/conversations?filter[view]=all").AssertOK()
+		assert.Empty(t, plain.String("data.0.ticket"))
+		assert.Empty(t, plain.String("data.0.sla_clock"))
+	})
+
+	t.Run("keep an overdue reply until the team answers", func(t *testing.T) {
+		t.Parallel()
+		d := newDesk(t)
+		d.policy(t, testkit.JSON{
+			"name": "Replies", "first_reply_seconds": 3600, "ticket_type_ids": []string{d.types["Question"]},
+		})
+		conv, _ := d.ticket(t, "bo")
+
+		d.TC.Clock.Travel(61 * time.Minute)
+		d.sweep(t)
+		d.Owner.GetJSON(list).AssertOK().AssertJSONPath("data.0.sla_clock.state", "breached")
+
+		d.Owner.PostJSON("/api/v1/conversations/"+conv+"/replies", testkit.JSON{"body": "Sorry."}).AssertCreated()
+		assert.Empty(t, d.Owner.GetJSON(list).AssertOK().String("data.0.sla_clock"))
+	})
+
+	t.Run("have neither for a conversation without a ticket or a policy", func(t *testing.T) {
+		t.Parallel()
+		d := newDesk(t)
+		d.Customer(t, "cy", "Hello")
+
+		res := d.Owner.GetJSON(list).AssertOK()
+		assert.Empty(t, res.String("data.0.ticket"))
+		assert.Empty(t, res.String("data.0.sla_clock"))
+	})
+}

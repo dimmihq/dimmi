@@ -99,6 +99,8 @@ type Actions struct {
 	ResetPassword           *auth.ResetPassword
 	SendMagicLink           *auth.SendMagicLink
 	ConsumeMagicLink        *auth.ConsumeMagicLink
+	StartAppSignIn          *auth.StartAppSignIn
+	CompleteAppSignIn       *auth.CompleteAppSignIn
 	ConfirmUser             *auth.ConfirmUser
 	CheckConfirmation       *auth.CheckConfirmation
 	SendConfirmCode         *auth.SendConfirmCode

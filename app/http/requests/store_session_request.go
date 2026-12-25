@@ -21,14 +21,15 @@ import (
 
 /*
 The grants a session can be created with: a password, a mailed link's
-token, a mailed code with its email, and the second factor that
-completes a sign-in.
+token, a mailed code with its email, the second factor that completes a
+sign-in, and the code a browser handed the mobile app.
 */
 const (
 	GrantPassword  = "password"
 	GrantTwoFactor = "two_factor"
 	GrantMagicLink = "magic_link"
 	GrantEmailCode = "email_code"
+	GrantAppCode   = "app_code"
 )
 
 /*
@@ -36,11 +37,12 @@ StoreSessionRequest is the input of POST /sessions. Reauth asks for a
 fresh sign-in of the session's own user. SSOBypass asks an owner's
 password sign-in to go around their company's identity
 provider. Credential is the answer a
-device signed for a passkey, sent instead of a code.
+device signed for a passkey, sent instead of a code. CodeVerifier is the
+secret behind the challenge the app started its sign-in with.
 */
 type StoreSessionRequest struct {
 	Body struct {
-		Grant    string `json:"grant,omitempty"    validate:"required,oneof=password two_factor magic_link email_code"`
+		Grant    string `json:"grant,omitempty"    validate:"required,oneof=password two_factor magic_link email_code app_code"`
 		Email    string `json:"email,omitempty"    validate:"omitempty,max=254"`
 		Password string `json:"password,omitempty" validate:"omitempty,max=256"`
 		Token    string `json:"token,omitempty"    validate:"omitempty,max=256"`
@@ -49,6 +51,8 @@ type StoreSessionRequest struct {
 		Reauth   bool   `json:"reauth,omitempty"`
 
 		SSOBypass bool `json:"sso_bypass,omitempty"`
+
+		CodeVerifier string `json:"code_verifier,omitempty" validate:"omitempty,max=128"`
 
 		Credential json.RawMessage `json:"credential,omitempty"`
 	}
@@ -88,6 +92,14 @@ type twoFactorGrant struct {
 }
 
 /*
+appCodeGrant holds the fields the app code grant requires.
+*/
+type appCodeGrant struct {
+	Token        string `json:"token"         validate:"required"`
+	CodeVerifier string `json:"code_verifier" validate:"required,min=43"`
+}
+
+/*
 Validate checks the fields of the chosen grant.
 */
 func (r *StoreSessionRequest) Validate(ctx context.Context, v *validation.Factory) error {
@@ -98,6 +110,8 @@ func (r *StoreSessionRequest) Validate(ctx context.Context, v *validation.Factor
 		return v.Struct(ctx, magicLinkGrant{Token: r.Body.Token})
 	case GrantEmailCode:
 		return v.Struct(ctx, emailCodeGrant{Email: r.Body.Email, Code: r.Body.Code})
+	case GrantAppCode:
+		return v.Struct(ctx, appCodeGrant{Token: r.Body.Token, CodeVerifier: r.Body.CodeVerifier})
 	case GrantTwoFactor:
 		return r.validateTwoFactor(ctx, v)
 	default:

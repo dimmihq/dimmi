@@ -56,7 +56,7 @@ func TestAuthConfigShow(t *testing.T) {
 
 		tc.Client().GetJSON("/api/v1/auth/config").AssertOK().
 			AssertJSONPath("data.magic_link", false).
-			AssertJSONPath("data.capabilities", []any{})
+			AssertJSONPath("data.capabilities", []any{"app_sign_in"})
 	})
 
 	t.Run("reports mail as configured once a real mailer is named", func(t *testing.T) {
