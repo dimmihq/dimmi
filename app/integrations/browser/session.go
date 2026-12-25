@@ -92,9 +92,40 @@ const oneTab = `(() => {
 })()`
 
 /*
-start opens the private window and its page.
+start opens the page the session works on.
 */
 func (s *Session) start(ctx context.Context) error {
+	target := s.openTarget
+	if s.opts.Hand != nil {
+		target = s.onlyTarget
+	}
+
+	if err := target(ctx); err != nil {
+		return err
+	}
+
+	var attached struct {
+		ID string `json:"sessionId"` //nolint:tagliatelle // Chrome's own field name.
+	}
+
+	err := s.conn.call(ctx, command{method: "Target.attachToTarget", params: params{
+		"targetId": s.target, "flatten": true,
+	}}, &attached)
+	if err != nil {
+		return err
+	}
+
+	s.mu.Lock()
+	s.page = attached.ID
+	s.mu.Unlock()
+
+	return s.prepare(ctx)
+}
+
+/*
+openTarget opens a private window and its page.
+*/
+func (s *Session) openTarget(ctx context.Context) error {
 	var window struct {
 		ID string `json:"browserContextId"` //nolint:tagliatelle // Chrome's own field name.
 	}
@@ -118,22 +149,35 @@ func (s *Session) start(ctx context.Context) error {
 
 	s.target = target.ID
 
-	var attached struct {
-		ID string `json:"sessionId"` //nolint:tagliatelle // Chrome's own field name.
+	return nil
+}
+
+/*
+onlyTarget takes over the page a browser was started with. A session
+that is filmed has the browser to itself, and its one window is the only
+one that covers the screen without a word from Chrome about it.
+*/
+func (s *Session) onlyTarget(ctx context.Context) error {
+	var open struct {
+		Targets []struct {
+			ID   string `json:"targetId"` //nolint:tagliatelle // Chrome's own field name.
+			Type string `json:"type"`
+		} `json:"targetInfos"` //nolint:tagliatelle // Chrome's own field name.
 	}
 
-	err = s.conn.call(ctx, command{method: "Target.attachToTarget", params: params{
-		"targetId": s.target, "flatten": true,
-	}}, &attached)
-	if err != nil {
+	if err := s.conn.call(ctx, command{method: "Target.getTargets"}, &open); err != nil {
 		return err
 	}
 
-	s.mu.Lock()
-	s.page = attached.ID
-	s.mu.Unlock()
+	for _, t := range open.Targets {
+		if t.Type == "page" {
+			s.target = t.ID
 
-	return s.prepare(ctx)
+			return nil
+		}
+	}
+
+	return ErrClosed
 }
 
 /*
@@ -154,14 +198,19 @@ func (s *Session) prepare(ctx context.Context) error {
 			"autoAttach": true, "waitForDebuggerOnStart": true, "flatten": true,
 		}},
 		{method: "Page.addScriptToEvaluateOnNewDocument", params: params{"source": oneTab}},
-		{method: "Emulation.setDeviceMetricsOverride", params: params{
-			"width": s.opts.Width, "height": s.opts.Height, "deviceScaleFactor": s.opts.Scale, "mobile": false,
-		}},
 		{method: "Emulation.setScrollbarsHidden", params: params{"hidden": true}},
-		{method: "Emulation.setEmulatedMedia", params: params{"features": []params{
-			{"name": "prefers-reduced-motion", "value": "reduce"}, {"name": "prefers-color-scheme", "value": "light"},
-		}}},
 	}
+
+	look := []params{{"name": "prefers-color-scheme", "value": "light"}}
+
+	if s.opts.Hand == nil {
+		look = append(look, params{"name": "prefers-reduced-motion", "value": "reduce"})
+		setup = append(setup, command{method: "Emulation.setDeviceMetricsOverride", params: params{
+			"width": s.opts.Width, "height": s.opts.Height, "deviceScaleFactor": s.opts.Scale, "mobile": false,
+		}})
+	}
+
+	setup = append(setup, command{method: "Emulation.setEmulatedMedia", params: params{"features": look}})
 
 	if s.opts.Locale != "" {
 		setup = append(setup, command{method: "Emulation.setLocaleOverride", params: params{"locale": s.opts.Locale}})

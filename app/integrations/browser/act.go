@@ -93,12 +93,18 @@ type spot struct {
 
 /*
 findSpot scrolls the element into view and finds a point of it nothing
-covers.
+covers. A session that is filmed scrolls gently, and only when it has to.
 */
-const findSpot = `async function () {
+const findSpot = `async function (gently) {
   const el = this.nodeType === 1 ? this : this.parentElement;
   if (!el || !el.isConnected) return { gone: true };
-  el.scrollIntoView({ block: "center", inline: "center", behavior: "instant" });
+  const now = el.getBoundingClientRect();
+  const away = now.top < 0 || now.left < 0 || now.bottom > innerHeight || now.right > innerWidth;
+  if (!gently) el.scrollIntoView({ block: "center", inline: "center", behavior: "instant" });
+  else if (away) {
+    el.scrollIntoView({ block: "center", inline: "nearest", behavior: "smooth" });
+    await new Promise((done) => setTimeout(done, 700));
+  }
   await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
   let box = null;
   if (this.nodeType === 3) {
@@ -131,7 +137,7 @@ spotOf finds where to point at an element.
 func (s *Session) spotOf(ctx context.Context, ref int) (spot, error) {
 	var at spot
 
-	value, err := s.on(ctx, ref, findSpot)
+	value, err := s.on(ctx, ref, findSpot, s.opts.Hand != nil)
 	if err != nil {
 		return at, err
 	}
@@ -172,10 +178,8 @@ func (s *Session) Click(ctx context.Context, ref int) error {
 		return err
 	}
 
-	for _, kind := range []string{"mouseMoved", "mousePressed", "mouseReleased"} {
-		if err := s.mouse(ctx, kind, at); err != nil {
-			return err
-		}
+	if err := s.clickAt(ctx, at); err != nil {
+		return err
 	}
 
 	return s.settle(ctx)
@@ -190,9 +194,12 @@ func (s *Session) Hover(ctx context.Context, ref int) error {
 		return err
 	}
 
-	if err := s.mouse(ctx, "mouseMoved", at); err != nil {
+	if err := s.move(ctx, at); err != nil {
 		return err
 	}
+
+	s.acted(false)
+	s.acted(true)
 
 	return s.settle(ctx)
 }
@@ -215,7 +222,7 @@ func (s *Session) Type(ctx context.Context, ref int, text string) error {
 		return err
 	}
 
-	if err := s.do(ctx, "Input.insertText", params{"text": text}, nil); err != nil {
+	if err := s.write(ctx, text); err != nil {
 		return err
 	}
 
@@ -238,6 +245,8 @@ func (s *Session) Press(ctx context.Context, key string) error {
 		return fmt.Errorf("%w: no key %q", ErrNoElement, key)
 	}
 
+	s.acted(false)
+
 	p := params{"key": key, "code": key, "windowsVirtualKeyCode": code}
 
 	for _, kind := range []string{"keyDown", "keyUp"} {
@@ -253,6 +262,8 @@ func (s *Session) Press(ctx context.Context, key string) error {
 			return err
 		}
 	}
+
+	s.acted(true)
 
 	return s.settle(ctx)
 }
@@ -278,13 +289,24 @@ GoString hides what is stored.
 func (Storage) GoString() string { return "[redacted]" }
 
 /*
+within names the session's private window, when it opened one.
+*/
+func (s *Session) within(p params) params {
+	if s.context != "" {
+		p["browserContextId"] = s.context
+	}
+
+	return p
+}
+
+/*
 Save returns what keeps this session signed in, to start the next one
 from.
 */
 func (s *Session) Save(ctx context.Context) (Storage, error) {
 	var out Storage
 
-	err := s.conn.call(ctx, command{method: "Storage.getCookies", params: params{"browserContextId": s.context}}, &out)
+	err := s.conn.call(ctx, command{method: "Storage.getCookies", params: s.within(params{})}, &out)
 	if err != nil {
 		return out, err
 	}
@@ -318,9 +340,9 @@ worst the product asks to sign in again.
 */
 func (s *Session) Restore(ctx context.Context, in Storage) error {
 	for _, kept := range in.Cookies {
-		err := s.conn.call(ctx, command{method: "Storage.setCookies", params: params{
-			"cookies": []any{cookie(kept)}, "browserContextId": s.context,
-		}}, nil)
+		err := s.conn.call(ctx, command{method: "Storage.setCookies", params: s.within(params{
+			"cookies": []any{cookie(kept)},
+		})}, nil)
 		if errors.Is(err, ErrClosed) || ctx.Err() != nil {
 			return err
 		}

@@ -150,9 +150,9 @@ const panel = `function () {
 }`
 
 /*
-boxOf measures an element in the window, nil when none of it shows.
+areaOf measures an element in the window, nil when none of it shows.
 */
-func (s *Session) boxOf(ctx context.Context, ref int, scroll bool) (*Box, error) {
+func (s *Session) areaOf(ctx context.Context, ref int, scroll bool) (*Box, error) {
 	value, err := s.on(ctx, ref, measure, scroll)
 	if err != nil {
 		return nil, err
@@ -171,7 +171,7 @@ markedBox measures an element a reader can see, nil when none of it
 shows or something lies over it.
 */
 func (s *Session) markedBox(ctx context.Context, ref int) (*Box, error) {
-	box, err := s.boxOf(ctx, ref, false)
+	box, err := s.areaOf(ctx, ref, false)
 	if err != nil || box == nil {
 		return nil, err
 	}
@@ -193,7 +193,7 @@ shownBox is the area to cut a picture to for an element, nil when it
 does not show: the panel inside one that covers the window.
 */
 func (s *Session) shownBox(ctx context.Context, ref int) (*Box, error) {
-	box, err := s.boxOf(ctx, ref, false)
+	box, err := s.areaOf(ctx, ref, false)
 	if err != nil || box == nil {
 		return nil, err
 	}
@@ -301,7 +301,7 @@ func (s *Session) compose(ctx context.Context, shot Shot) error {
 	}
 
 	for i := range bring {
-		if _, err := s.boxOf(ctx, bring[len(bring)-1-i], true); err != nil {
+		if _, err := s.areaOf(ctx, bring[len(bring)-1-i], true); err != nil {
 			return err
 		}
 	}
