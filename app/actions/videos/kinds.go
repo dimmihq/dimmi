@@ -83,6 +83,11 @@ type Look struct {
 	Captions string `json:"captions,omitempty"`
 	Accent   string `json:"accent,omitempty"`
 	Music    string `json:"music,omitempty"`
+
+	CaptionFont  string `json:"caption_font,omitempty"`
+	CaptionSize  string `json:"caption_size,omitempty"`
+	CaptionColor string `json:"caption_color,omitempty"`
+	CaptionBox   string `json:"caption_box,omitempty"`
 }
 
 /*
@@ -107,6 +112,10 @@ func (l Look) On(s Settings) (Settings, error) {
 		{&next.Captions, l.Captions},
 		{&next.Accent, l.Accent},
 		{&next.Music, l.Music},
+		{&next.CaptionFont, l.CaptionFont},
+		{&next.CaptionSize, l.CaptionSize},
+		{&next.CaptionColor, l.CaptionColor},
+		{&next.CaptionBox, l.CaptionBox},
 	} {
 		if f.from != "" {
 			*f.to = f.from

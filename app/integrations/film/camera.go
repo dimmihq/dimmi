@@ -6,7 +6,8 @@
 | Where the camera goes is not asked of the model: it follows from what a
 | scene points at and touches. It comes closer when that is small, keeps
 | still while the next thing is already in the picture, and never cuts
-| off what the viewer is told to look at.
+| off what the viewer is told to look at. When captions lie over the
+| product it keeps that above them, as far as the page goes on below.
 |
 */
 
@@ -44,30 +45,36 @@ height is how high a view is.
 func (v view) height() float64 { return v.width * FilmedHeight / WindowWidth }
 
 /*
-holds reports whether an area is in the view, with some room around it
-where the window has any.
+holds reports whether an area is in the part of the view that shows, with
+some room around it where the window has any. At the end of the window
+there is nothing to move up.
 */
-func (v view) holds(b Box, room float64) bool {
+func (v view) holds(b Box, room, shows float64) bool {
+	low := v.y + v.height()
+	if low < FilmedHeight-0.5 {
+		low = v.y + v.height()*shows
+	}
+
 	return max(b.X-room, 0) >= v.x-0.5 && max(b.Y-room, 0) >= v.y-0.5 &&
 		min(b.X+b.Width+room, WindowWidth) <= v.x+v.width+0.5 &&
-		min(b.Y+b.Height+room, FilmedHeight) <= v.y+v.height()+0.5
+		min(b.Y+b.Height+room, FilmedHeight) <= low+0.5
 }
 
 /*
-around is the closest view that holds an area.
+around is the closest view that holds an area in the part that shows.
 */
-func around(b Box) view {
+func around(b Box, shows float64) view {
 	left, top := max(b.X-viewRoom, 0), max(b.Y-viewRoom, 0)
 	right, bottom := min(b.X+b.Width+viewRoom, WindowWidth), min(b.Y+b.Height+viewRoom, FilmedHeight)
 
-	width := max(right-left, (bottom-top)*WindowWidth/FilmedHeight, WindowWidth/closest)
+	width := max(right-left, (bottom-top)/shows*WindowWidth/FilmedHeight, WindowWidth/closest)
 	if width > WindowWidth*0.92 {
 		return whole()
 	}
 
 	v := view{width: width}
 	v.x = min(max((left+right-width)/2, 0), WindowWidth-width)
-	v.y = min(max((top+bottom-v.height())/2, 0), FilmedHeight-v.height())
+	v.y = min(max((top+bottom-v.height()*shows)/2, 0), FilmedHeight-v.height())
 
 	return v
 }
@@ -109,8 +116,9 @@ func (c *cutter) shoot(s Scene, at float64, lights []spotlight) {
 	if len(matters) > 0 && !s.Wide {
 		area := union(matters)
 
-		next = around(area)
-		if c.last.width < WindowWidth && c.last.holds(area, viewRoom/2) && c.last.width <= next.width*goodEnough {
+		next = around(area, c.shows)
+		if c.last.width < WindowWidth && c.last.width <= next.width*goodEnough &&
+			c.last.holds(area, viewRoom/2, c.shows) {
 			next = c.last
 		}
 	}

@@ -16,7 +16,6 @@ package film
 import (
 	"errors"
 	"fmt"
-	"html"
 	"image/color"
 	"slices"
 	"strconv"
@@ -32,12 +31,12 @@ const (
 )
 
 /*
-Where captions go: under the product, in a dark box over it, or nowhere.
+Where captions go: in a box over the product, under it, or nowhere.
 The track a player can turn on is made in any case.
 */
 const (
-	CaptionsBelow = "below"
 	CaptionsBox   = "box"
+	CaptionsBelow = "below"
 	CaptionsOff   = "off"
 )
 
@@ -65,13 +64,20 @@ var ErrStyle = errors.New("film: there is no such style")
 
 /*
 Style is how a video looks. Accent is a color such as #2563eb, and
-Language the language of the captions, such as en.
+Language the language of the captions, such as en. CaptionColor and
+CaptionBox are the colors of the words over the product and of the box
+behind them, which is "none" for words without one.
 */
 type Style struct {
 	Backdrop string `json:"backdrop"`
 	Captions string `json:"captions"`
 	Accent   string `json:"accent"`
 	Language string `json:"language"`
+
+	CaptionFont  string `json:"caption_font"`
+	CaptionSize  string `json:"caption_size"`
+	CaptionColor string `json:"caption_color"`
+	CaptionBox   string `json:"caption_box"`
 }
 
 /*
@@ -84,13 +90,13 @@ func Backdrops() []string {
 /*
 CaptionPlaces are all of them, the default first.
 */
-func CaptionPlaces() []string { return []string{CaptionsBelow, CaptionsBox, CaptionsOff} }
+func CaptionPlaces() []string { return []string{CaptionsBox, CaptionsBelow, CaptionsOff} }
 
 /*
 Check fills in what a style leaves open and refuses what does not exist.
 */
 func (s Style) Check() (Style, error) {
-	s.Backdrop, s.Captions = or(s.Backdrop, BackdropSoft), or(s.Captions, CaptionsBelow)
+	s.Backdrop, s.Captions = or(s.Backdrop, BackdropSoft), or(s.Captions, CaptionsBox)
 	s.Accent, s.Language = or(s.Accent, DefaultAccent), or(s.Language, "en")
 
 	if !slices.Contains(Backdrops(), s.Backdrop) || !slices.Contains(CaptionPlaces(), s.Captions) {
@@ -106,7 +112,7 @@ func (s Style) Check() (Style, error) {
 		s.Captions = CaptionsBox
 	}
 
-	return s, nil
+	return s.checkCaptions()
 }
 
 func or(value, otherwise string) string {
@@ -206,35 +212,6 @@ func (s Style) BackPage() string {
 		`div{position:absolute;left:%dpx;top:%dpx;width:%dpx;height:%dpx;border-radius:%.0fpx;background:#fff;`+
 		`box-shadow:0 0 0 1px rgba(15,23,42,.08),0 4px 12px rgba(15,23,42,.10),0 18px 50px rgba(15,23,42,.22)}`+
 		`</style><div></div>`, Width, Height, css, p.x, p.y, p.width, p.height, p.radius)
-}
-
-/*
-The rows captions start at, under the product and in a box over it.
-*/
-const (
-	captionsTop = 968
-	boxTop      = 874
-)
-
-/*
-CaptionPage is the page with one caption on it and nothing behind.
-*/
-func (s Style) CaptionPage(c Caption) string {
-	place, look := fmt.Sprintf("top:%dpx;height:%dpx", captionsTop, Height-captionsTop), "color:#0f172a"
-	if _, light := s.behind(); light {
-		look = "color:#fff"
-	}
-
-	if s.Captions == CaptionsBox || c.Over {
-		place = fmt.Sprintf("top:%dpx;height:120px;align-items:end", boxTop)
-		look = "color:#fff;background:rgba(10,14,24,.82);border-radius:14px;padding:14px 28px"
-	}
-
-	return fmt.Sprintf(`<!doctype html><html lang="%s"><meta charset="utf-8"><style>*{margin:0}`+
-		`body{width:%dpx;height:%dpx;font:500 37px/1.28 %s}`+
-		`div{position:absolute;left:0;width:100%%;display:flex;justify-content:center;align-items:center;%s}`+
-		`p{max-width:1500px;text-align:center;text-wrap:balance;%s}</style><div><p dir="auto">%s</p></div>`,
-		html.EscapeString(s.Language), Width, Height, fonts, place, look, html.EscapeString(c.Text))
 }
 
 /*

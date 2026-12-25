@@ -23,6 +23,7 @@ h1{font-size:84px;line-height:1.08;font-weight:700;letter-spacing:-.025em;text-w
 .title .kicker{font-size:42px;margin-bottom:28px}
 .title{text-align:center;align-items:center}
 .list{display:grid;gap:22px}
+main>.list:has(.point:nth-child(4)){grid-template-columns:1fr 1fr}
 .point{display:flex;gap:28px;align-items:center;background:var(--card);border:1px solid var(--line);
 border-radius:22px;padding:26px 36px}
 .mark{flex:none;width:60px;height:60px;border-radius:50%%;background:var(--accent);color:var(--on);display:grid;
@@ -140,8 +141,19 @@ func (s Style) SlidePage(slide Slide, part int, picture []byte) string {
 
 	return `<!doctype html><html lang="` + html.EscapeString(s.Language) + `" dir="` + direction +
 		`"><meta charset="utf-8"><style>` + s.slideCSS() + `</style><body class="` + beside + `"><main class="` +
-		slide.Layout + `">` + body + "</main>"
+		slide.Layout + `">` + body + "</main>" + fitted
 }
+
+/*
+fitted makes a slide that holds more than there is room for smaller as a
+whole. Every part of it is painted with the same words, so all of them
+shrink alike.
+*/
+const fitted = `<script>document.fonts.ready.then(() => {
+  const main = document.querySelector("main"), parts = Array.from(main.children, (el) => el.getBoundingClientRect());
+  const tall = Math.max(...parts.map((r) => r.bottom)) - Math.min(...parts.map((r) => r.top)) + 72;
+  if (tall > main.clientHeight) main.style.transform = "scale(" + main.clientHeight / tall + ")";
+});</script>`
 
 /*
 drawing is an icon by its name, nothing when there is none.

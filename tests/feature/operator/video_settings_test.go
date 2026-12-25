@@ -27,13 +27,17 @@ func TestVideoSettings(t *testing.T) {
 		assert.NotEmpty(t, start.String("options.voices.0.name"))
 
 		d.Owner.PatchJSON(videoSettings, map[string]any{
-			"language": "es", "backdrop": "night", "accent": "#2563eb",
+			"language": "es", "backdrop": "night", "accent": "#2563eb", "caption_font": "lora", "caption_box": "none",
 			"pronunciations": []map[string]any{{"word": "HMAC", "say": "H-mac"}},
 		}).AssertOK()
 
 		now := d.Owner.GetJSON(videoSettings).AssertOK()
 		now.AssertJSONPath("data.language", "es")
 		now.AssertJSONPath("data.backdrop", "night")
+		now.AssertJSONPath("data.captions", "box")
+		now.AssertJSONPath("data.caption_font", "lora")
+		now.AssertJSONPath("data.caption_box", "none")
+		now.AssertJSONPath("data.caption_color", start.String("data.caption_color"))
 		now.AssertJSONPath("data.pronunciations.0.say", "H-mac")
 		now.AssertJSONPath("data.voice", start.String("data.voice"))
 	})
@@ -44,7 +48,8 @@ func TestVideoSettings(t *testing.T) {
 
 		for field, value := range map[string]string{
 			"voice": "nobody", "language": "xx", "backdrop": "plaid", "captions": "sideways", "accent": "green",
-			"music": "polka",
+			"music": "polka", "caption_font": "wingdings", "caption_size": "huge", "caption_color": "white",
+			"caption_box": "glass",
 		} {
 			d.Owner.PatchJSON(videoSettings, map[string]any{field: value}).AssertValidationError(field)
 		}
@@ -85,7 +90,9 @@ func TestVideoPreferences(t *testing.T) {
 	owner.GetJSON(preferences).AssertOK().AssertJSONPath("data", []any{})
 
 	d := k.filmCrew(says(tools(call("save_video_preference", map[string]any{
-		"kind": "launch", "wishes": "End with Try it today.", "look": map[string]any{"backdrop": "sunset"},
+		"kind": "launch", "wishes": "End with Try it today.", "look": map[string]any{
+			"backdrop": "sunset", "caption_color": "#fde68a",
+		},
 	}))), nil, slides)
 	k.withProduct(d)
 	k.withVideos()
@@ -95,6 +102,7 @@ func TestVideoPreferences(t *testing.T) {
 	kept.AssertJSONPath("data.0.kind", "launch")
 	kept.AssertJSONPath("data.0.wishes", "End with Try it today.")
 	kept.AssertJSONPath("data.0.backdrop", "sunset")
+	kept.AssertJSONPath("data.0.caption_color", "#fde68a")
 
 	/* Rewording leaves the look, and only what is kept can be reworded. */
 	owner.PatchJSON(preferences+"/launch", map[string]any{"wishes": "End with Start free."}).AssertOK().

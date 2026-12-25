@@ -67,7 +67,7 @@ func cut(t film.Take, p film.Plan) film.Timeline {
 	for _, n := range p.Narration() {
 		lines = append(lines, line(n))
 	}
-	return film.Cut(t, p, lines)
+	return film.Cut(film.Style{Captions: film.CaptionsBelow}, t, p, lines)
 }
 
 func TestPlansThatDoNotFitAreRefused(t *testing.T) {
@@ -97,6 +97,75 @@ func TestCutLeavesOutTheWait(t *testing.T) {
 	assert.Len(t, slow.Captions, 2)
 	assert.Less(t, slow.Captions[1].Until, slow.Length)
 	assert.Equal(t, int(slow.Length*film.Rate), slow.Frames()-1)
+}
+
+func TestCutShowsThePageScrolledUpBeforeItsLine(t *testing.T) {
+	t.Parallel()
+
+	low := take(0)
+	/* The button is under the captions, so the page is scrolled for half a second before the click. */
+	low.Screens[0].Places[0].Box.Y = 640
+	low.Acts[0].Raising = low.Acts[0].From.Add(-600 * time.Millisecond)
+	raised := low.Screens[0]
+	raised.At, raised.Places = low.Acts[0].From.Add(-100*time.Millisecond), []browser.Place{{
+		Ref: 31, Box: film.Box{X: 1100, Y: 340, Width: 90, Height: 30},
+	}}
+	low.Acts[0].Raised = &raised
+
+	p := plan("Click Share.", "The dialog opens.")
+	require.NoError(t, p.Check(low))
+	still, scrolled := cut(take(0), p), cut(low, p)
+
+	assert.InDelta(t, still.Said[0]+1.3, scrolled.Said[0], 0.02, "the line waits until the page rests")
+	assert.Equal(t, 54, scrolled.Moment(0).Picture, "the video starts on the page as it was")
+	assert.Equal(t, 24, scrolled.Moment(48).Picture, "then it moves")
+	assert.Equal(t, 54, scrolled.Moment(90).Picture, "the line is said over the page as it is now")
+}
+
+func TestWhatWasOutOfSightCanBePointedAt(t *testing.T) {
+	t.Parallel()
+
+	save := browser.Target{Role: "button", Name: "Save"}
+	far := take(0)
+	far.Acts[0].Target, far.Acts[0].Raising = &save, far.Acts[0].From.Add(-600*time.Millisecond)
+	raised := far.Screens[0]
+	raised.At = far.Acts[0].From.Add(-100 * time.Millisecond)
+	raised.Places = []browser.Place{{Ref: 31, Target: save, Box: film.Box{X: 100, Y: 340, Width: 90, Height: 30}}}
+	far.Acts[0].Raised = &raised
+
+	on := far.Before(1).Places
+	require.Len(t, on, 1)
+	assert.Equal(t, 5, on[0].Ref, "it has a number nothing else on the screen has")
+
+	p := plan("Click Share.", "The dialog opens.")
+	require.ErrorContains(t, p.Check(far), "no element [4]")
+	p.Scenes[0].Highlights[0].Element = 5
+	require.NoError(t, p.Check(far))
+}
+
+func TestCaptionsAreOnTheVideoInTheWorkspacesColors(t *testing.T) {
+	t.Parallel()
+
+	usual, err := film.Style{}.Check()
+	require.NoError(t, err)
+	assert.Equal(t, film.CaptionsBox, usual.Captions)
+
+	own, err := film.Style{CaptionFont: "lora", CaptionColor: "#111827", CaptionBox: "#fde68a"}.Check()
+	require.NoError(t, err)
+
+	page := own.CaptionPage(film.Caption{Text: "Click <Share>."})
+	assert.Contains(t, page, "color:#111827;background:rgba(253,230,138,.9)")
+	assert.Contains(t, page, `font-family:"Lora"`)
+	assert.Contains(t, page, "Click &lt;Share&gt;.")
+
+	bare := own
+	bare.CaptionBox = film.NoCaptionBox
+	assert.NotContains(t, bare.CaptionPage(film.Caption{Text: "Click."}), "background:rgba")
+
+	for _, wrong := range []film.Style{{CaptionFont: "wingdings"}, {CaptionSize: "huge"}, {CaptionBox: "glass"}} {
+		_, err := wrong.Check()
+		require.ErrorIs(t, err, film.ErrStyle)
+	}
 }
 
 func TestCaptionsBreakBetweenSentences(t *testing.T) {

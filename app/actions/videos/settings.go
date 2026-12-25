@@ -51,7 +51,8 @@ const (
 
 /*
 Settings are how a workspace's videos sound and look. Music is empty for
-none, a track's key, or "own" for the workspace's file.
+none, a track's key, or "own" for the workspace's file. CaptionBox is the
+color behind the words over the product, or "none".
 */
 type Settings struct { //nolint:recvcheck // The checks tidy what they read.
 	Voice          string                `json:"voice"`
@@ -63,6 +64,11 @@ type Settings struct { //nolint:recvcheck // The checks tidy what they read.
 	MusicName      string                `json:"music_name,omitempty"`
 	Pronunciations []voice.Pronunciation `json:"pronunciations"`
 
+	CaptionFont  string `json:"caption_font"`
+	CaptionSize  string `json:"caption_size"`
+	CaptionColor string `json:"caption_color"`
+	CaptionBox   string `json:"caption_box"`
+
 	musicPath string
 }
 
@@ -70,7 +76,10 @@ type Settings struct { //nolint:recvcheck // The checks tidy what they read.
 Style is the part of the settings that is seen.
 */
 func (s Settings) Style() film.Style {
-	return film.Style{Backdrop: s.Backdrop, Captions: s.Captions, Accent: s.Accent, Language: s.Language}
+	return film.Style{
+		Backdrop: s.Backdrop, Captions: s.Captions, Accent: s.Accent, Language: s.Language, CaptionFont: s.CaptionFont,
+		CaptionSize: s.CaptionSize, CaptionColor: s.CaptionColor, CaptionBox: s.CaptionBox,
+	}
 }
 
 /*
@@ -82,6 +91,8 @@ func Defaults() Settings {
 	return Settings{
 		Voice: voice.Voices()[0].Key, Language: voice.Languages()[0].Code, Backdrop: style.Backdrop,
 		Captions: style.Captions, Accent: style.Accent, Pronunciations: []voice.Pronunciation{},
+		CaptionFont: style.CaptionFont, CaptionSize: style.CaptionSize, CaptionColor: style.CaptionColor,
+		CaptionBox: style.CaptionBox,
 	}
 }
 
@@ -169,7 +180,8 @@ settingsOf reads stored settings.
 func settingsOf(row models.VideoSetting) Settings {
 	out := Settings{
 		Voice: row.Voice, Language: row.Language, Backdrop: row.Backdrop, Captions: row.Captions, Accent: row.Accent,
-		Music: row.Music, Pronunciations: []voice.Pronunciation{},
+		Music: row.Music, Pronunciations: []voice.Pronunciation{}, CaptionFont: row.CaptionFont,
+		CaptionSize: row.CaptionSize, CaptionColor: row.CaptionColor, CaptionBox: row.CaptionBox,
 	}
 	if row.MusicPath != nil {
 		out.musicPath = *row.MusicPath
@@ -195,6 +207,10 @@ type Change struct {
 	Accent         *string
 	Music          *string
 	Pronunciations *[]voice.Pronunciation
+	CaptionFont    *string
+	CaptionSize    *string
+	CaptionColor   *string
+	CaptionBox     *string
 }
 
 /*
@@ -217,6 +233,10 @@ func (p *Preferences) Update(ctx context.Context, m authz.Membership, in Change)
 		{&next.Captions, in.Captions},
 		{&next.Accent, in.Accent},
 		{&next.Music, in.Music},
+		{&next.CaptionFont, in.CaptionFont},
+		{&next.CaptionSize, in.CaptionSize},
+		{&next.CaptionColor, in.CaptionColor},
+		{&next.CaptionBox, in.CaptionBox},
 	} {
 		if f.from != nil {
 			*f.to = strings.TrimSpace(*f.from)
@@ -254,6 +274,10 @@ func (s *Settings) check() error {
 		return invalid("captions", "Choose where captions go.")
 	}
 
+	if err := s.checkCaptions(); err != nil {
+		return err
+	}
+
 	if _, err := s.Style().Check(); err != nil {
 		return invalid("accent", "Enter a color such as #2563eb.")
 	}
@@ -269,6 +293,30 @@ func (s *Settings) check() error {
 	}
 
 	return s.checkWords()
+}
+
+/*
+checkCaptions refuses a look of captions that names something there is
+not. The colors are checked as an accent is.
+*/
+func (s *Settings) checkCaptions() error {
+	if !slices.ContainsFunc(film.CaptionFonts(), func(f film.CaptionFont) bool { return f.Key == s.CaptionFont }) {
+		return invalid("caption_font", "Choose a font from the list.")
+	}
+
+	if !slices.Contains(film.CaptionSizes(), s.CaptionSize) {
+		return invalid("caption_size", "Choose a size from the list.")
+	}
+
+	if _, err := (film.Style{Accent: s.CaptionColor}).Check(); err != nil || s.CaptionColor == "" {
+		return invalid("caption_color", "Enter a color such as #ffffff.")
+	}
+
+	if _, err := (film.Style{CaptionBox: s.CaptionBox}).Check(); err != nil || s.CaptionBox == "" {
+		return invalid("caption_box", "Enter a color such as #0a0e18, or none for no box.")
+	}
+
+	return nil
 }
 
 /*
@@ -313,7 +361,8 @@ func (p *Preferences) save(ctx context.Context, m authz.Membership, s Settings) 
 			WorkspaceID: m.Workspace.ID, Voice: s.Voice, Language: s.Language, Backdrop: s.Backdrop,
 			Captions: s.Captions, Accent: s.Accent, Music: s.Music, MusicPath: nilable(s.musicPath),
 			MusicName: nilable(s.MusicName), Pronunciations: encode(s.Pronunciations),
-			UpdatedByMemberID: &m.Member.ID, Now: p.Clock.Now(),
+			CaptionFont: s.CaptionFont, CaptionSize: s.CaptionSize, CaptionColor: s.CaptionColor,
+			CaptionBox: s.CaptionBox, UpdatedByMemberID: &m.Member.ID, Now: p.Clock.Now(),
 		})
 
 		return err

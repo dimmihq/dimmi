@@ -76,7 +76,7 @@ lookSchema is the schema of what a video has different from the
 workspace's settings, with everything there is to choose from.
 */
 func lookSchema() string {
-	var voices, languages, tracks []string
+	var voices, languages, tracks, fonts []string
 	for _, v := range voice.Voices() {
 		voices = append(voices, v.Key)
 	}
@@ -85,6 +85,9 @@ func lookSchema() string {
 	}
 	for _, t := range videos.Tracks() {
 		tracks = append(tracks, t.Key)
+	}
+	for _, f := range film.CaptionFonts() {
+		fonts = append(fonts, f.Key)
 	}
 	field := func(name string, choices ...string) string {
 		return fmt.Sprintf(`%q:{"type":"string","enum":%s}`, name, jsonList(choices...))
@@ -95,6 +98,9 @@ func lookSchema() string {
 		field("voice", voices...), field("language", languages...), field("backdrop", film.Backdrops()...),
 		field("captions", film.CaptionPlaces()...), field("music", append(tracks, videos.NoMusic, videos.OwnMusic)...),
 		`"accent":{"type":"string","description":"A color such as #2563eb."}`,
+		field("caption_font", fonts...), field("caption_size", film.CaptionSizes()...),
+		`"caption_color":{"type":"string","description":"The color of the caption words, such as #ffffff."}`,
+		`"caption_box":{"type":"string","description":"The color of the box behind the caption words, or none."}`,
 	}, ",") + `}}`
 }
 
@@ -221,7 +227,8 @@ func lookInWords(p videos.Preset) string {
 	parts := []struct{ name, says, kept string }{
 		{"background", `backgrounds?|backdrops?`, p.Look.Backdrop},
 		{"voice", `voices?`, p.Look.Voice},
-		{"captions", `captions?|subtitles?`, p.Look.Captions},
+		{"captions", `captions?|subtitles?`, p.Look.Captions + p.Look.CaptionFont + p.Look.CaptionSize +
+			p.Look.CaptionColor + p.Look.CaptionBox},
 		{"music", `music`, p.Look.Music},
 		{"accent color", `accent colou?r`, p.Look.Accent},
 	}

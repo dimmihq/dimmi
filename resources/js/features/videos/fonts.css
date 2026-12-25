@@ -1,0 +1,5 @@
+/* The typefaces captions can have, loaded when one is shown. */
+@import "@fontsource-variable/lora";
+@import "@fontsource-variable/montserrat";
+@import "@fontsource-variable/nunito";
+@import "@fontsource/poppins/600.css";
