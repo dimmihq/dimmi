@@ -224,7 +224,7 @@ func matters(trigger string, s models.NotificationConversationStateRow, r Recipi
 		return s.AssigneeMemberID != nil && *s.AssigneeMemberID == r.MemberID
 	case TriggerHandoff:
 		return !s.AnsweredSince
-	case TriggerSnoozeExpired:
+	case TriggerSnoozeExpired, TriggerSLADueSoon:
 		return s.Status == "open"
 	}
 	return true

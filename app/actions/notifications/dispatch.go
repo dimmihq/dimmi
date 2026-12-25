@@ -39,6 +39,7 @@ import (
 /*
 Event is something teammates may be told about: the trigger, where it
 happened, who acted, the members it names when it names any, and when.
+Target and DueAt are the service level target about to be missed.
 */
 type Event struct {
 	Trigger        string     `json:"trigger"`
@@ -52,6 +53,8 @@ type Event struct {
 	Targets        []ids.UUID `json:"targets,omitempty"`
 	Approval       string     `json:"approval,omitempty"`
 	RoutineRunID   *ids.UUID  `json:"routine_run_id,omitempty"`
+	Target         string     `json:"target,omitempty"`
+	DueAt          *time.Time `json:"due_at,omitempty"`
 	OccurredAt     time.Time  `json:"occurred_at"`
 }
 

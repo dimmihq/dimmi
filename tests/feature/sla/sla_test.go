@@ -227,11 +227,15 @@ func TestTicketClocks(t *testing.T) {
 		warned := tests.Record[appevents.TicketSLAWarning](d.TC)
 
 		_, ticket := d.ticket(t, "bo")
+		d.TC.Drain()
 		d.TC.Clock.Travel(51 * time.Minute)
 		d.sweep(t)
 		d.sweep(t)
 
 		require.Len(t, warned.All(), 1)
+		d.Owner.GetJSON("/api/v1/notifications").AssertOK().AssertJSONPath("data.0.trigger", "sla_due_soon").
+			AssertJSONPath("data.0.title", "bo's conversation is about to miss its SLA").
+			AssertJSONPath("data.0.body", "The first reply is due in 9 minutes.")
 		assert.Equal(t, "running", d.clocks(t, "/api/v1/tickets/"+ticket)["first_reply"].State)
 	})
 

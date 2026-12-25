@@ -58,6 +58,7 @@ const (
 	TriggerHandoff          = "ai_handoff_requested"
 	TriggerApprovalRequired = "ai_action_approval_requested"
 	TriggerSnoozeExpired    = "snooze_expired"
+	TriggerSLADueSoon       = "sla_due_soon"
 	TriggerTeamJoined       = "team_joined"
 	TriggerRoutineFinished  = "operator_routine_finished"
 )
@@ -119,6 +120,11 @@ func Triggers() []Trigger {
 			Key: TriggerSnoozeExpired, Label: "Snoozes ending",
 			Description: "A conversation you hold wakes up from a snooze.",
 			Defaults:    on(ChannelInApp, ChannelPush),
+		},
+		{
+			Key: TriggerSLADueSoon, Label: "SLAs about to be missed",
+			Description: "A conversation you hold, or that nobody holds yet, is close to missing its service level target.",
+			Defaults:    on(ChannelInApp, ChannelPush, ChannelSlack),
 		},
 		{
 			Key: TriggerTeamJoined, Label: "Added to a team",

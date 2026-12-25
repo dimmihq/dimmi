@@ -28406,7 +28406,7 @@
             "type": "string"
           },
           "trigger": {
-            "description": "What the notification is about: new_conversation, conversation_assigned, customer_replied, mentioned, ai_handoff_requested, ai_action_approval_requested, snooze_expired, team_joined or operator_routine_finished.",
+            "description": "What the notification is about: new_conversation, conversation_assigned, customer_replied, mentioned, ai_handoff_requested, ai_action_approval_requested, snooze_expired, sla_due_soon, team_joined or operator_routine_finished.",
             "type": "string"
           },
           "updated_at": {
@@ -31516,7 +31516,7 @@
             "type": "boolean"
           },
           "trigger": {
-            "description": "Event the setting is for: new_conversation, conversation_assigned, customer_replied, mentioned, ai_handoff_requested, ai_action_approval_requested, snooze_expired, team_joined or operator_routine_finished.",
+            "description": "Event the setting is for: new_conversation, conversation_assigned, customer_replied, mentioned, ai_handoff_requested, ai_action_approval_requested, snooze_expired, sla_due_soon, team_joined or operator_routine_finished.",
             "maxLength": 40,
             "type": "string"
           }
@@ -48083,7 +48083,7 @@
         "additionalProperties": false,
         "properties": {
           "preferences": {
-            "description": "Up to 50 of {trigger, channel, enabled}. Triggers: new_conversation, conversation_assigned, customer_replied, mentioned, ai_handoff_requested, ai_action_approval_requested, snooze_expired, team_joined. Channels: in_app, email, push.",
+            "description": "Up to 50 of {trigger, channel, enabled}. Triggers: new_conversation, conversation_assigned, customer_replied, mentioned, ai_handoff_requested, ai_action_approval_requested, snooze_expired, sla_due_soon, team_joined. Channels: in_app, email, push.",
             "items": {
               "$ref": "#/components/schemas/PreferenceCellBody"
             },

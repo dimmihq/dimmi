@@ -139,6 +139,9 @@ func listenForNotifications(a *app.App) {
 	events.ListenQueued(d, func(e appevents.ConversationUnsnoozed) queue.Args {
 		return optional(notifications.FromUnsnoozed(e))
 	})
+	events.ListenQueued(d, func(e appevents.SLAClockAlerted) queue.Args {
+		return optional(notifications.FromSLAClock(e))
+	})
 	events.ListenQueued(d, func(e appevents.AiHandoffRequested) queue.Args { return notifications.FromHandoff(e) })
 	events.ListenQueued(d, func(e appevents.AiActionCallApprovalRequested) queue.Args {
 		return notifications.FromApprovalRequested(e)

@@ -17,6 +17,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"math"
 	"strconv"
 	"strings"
 
@@ -79,6 +80,9 @@ func readSubject(ctx context.Context, q *models.Queries, ev Event) (subject, boo
 			return s, false, ignoreMissing(err, "load action call")
 		}
 		s.action = call.Title
+	}
+	if ev.DueAt != nil {
+		s.excerpt = slaExcerpt(ev)
 	}
 	if ev.RoutineRunID != nil {
 		if err := s.readRoutineRun(ctx, q, ev); err != nil {
@@ -147,6 +151,28 @@ func routineExcerpt(run models.OperatorRoutineRun, r models.OperatorRoutine) str
 		return truncate(*run.NoopReason, excerptLength)
 	}
 	return "Nothing needs attention."
+}
+
+/*
+slaExcerpt says in a line what is due and how soon.
+*/
+func slaExcerpt(ev Event) string {
+	what := map[string]string{
+		"first_reply": "The first reply", "next_reply": "The next reply",
+		"follow_up": "A follow-up", "resolution": "Resolving it",
+	}[ev.Target]
+	if what == "" {
+		what = "It"
+	}
+	left := ev.DueAt.Sub(ev.OccurredAt)
+	n, unit := int(math.Ceil(left.Minutes())), "minute"
+	if n >= 120 {
+		n, unit = int(math.Round(left.Hours())), "hour"
+	}
+	if n != 1 {
+		unit += "s"
+	}
+	return what + " is due in " + strconv.Itoa(n) + " " + unit + "."
 }
 
 /*
@@ -259,7 +285,7 @@ func (s *subject) alert(ev Event, choices Choices, links Links) *Alert {
 		a.Number = s.conversation.Number
 		a.Link = links.Conversation(s.workspace.Slug, s.conversation.ID)
 	}
-	if choices.Settings.ShowPreviews {
+	if choices.Settings.ShowPreviews || ev.Trigger == TriggerSLADueSoon {
 		a.Body = s.excerpt
 	}
 	if ev.Trigger == TriggerAssigned && s.actor == "" {
