@@ -11,6 +11,7 @@ import { ProductsSettings } from "@/features/products/products-page";
 import type { SettingsSection } from "@/features/shell/navigation";
 import { TicketsSettings } from "@/features/tickets/settings/tickets-settings";
 import { SLASettings } from "@/features/tickets/sla/sla-settings";
+import { VideosSettings } from "@/features/videos/videos-page";
 
 import { PreferencesSettings, ProfileSettings, SecuritySettings } from "./pages/account";
 import { WorkspaceSecuritySettings } from "./pages/admin";
@@ -67,6 +68,7 @@ export const settingsViews: Record<SettingsSection, ComponentType> = {
   operator: OperatorSettingsView,
   actions: ActionsSettings,
   screenshots: ProductsSettings,
+  videos: VideosSettings,
   "conversation-attributes": ConversationAttributesSettings,
   "ai-providers": ProvidersSettings,
   "help-centers": HelpCentersSettings,

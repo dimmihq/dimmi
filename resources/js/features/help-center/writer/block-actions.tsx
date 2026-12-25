@@ -2,6 +2,7 @@
  * The small bar on a selected embed or button: change it, or remove it.
  */
 import { RiDeleteBinLine, RiPencilLine } from "@remixicon/react";
+import type { ReactNode } from "react";
 
 import { cx } from "@/utils/cx";
 
@@ -15,11 +16,14 @@ export function BlockActions({
   editLabel,
   onEdit,
   onRemove,
+  children,
 }: {
   label: string;
   editLabel: string;
   onEdit: () => void;
   onRemove: () => void;
+  /* What else can be done with this one block. */
+  children?: ReactNode;
 }) {
   return (
     <div
@@ -30,6 +34,7 @@ export function BlockActions({
         "bg-background-primary-default p-1 shadow-dropdown motion-safe:animate-menu-in",
       )}
     >
+      {children}
       <button
         type="button"
         aria-label={editLabel}
