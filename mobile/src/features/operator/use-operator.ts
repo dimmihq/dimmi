@@ -29,10 +29,10 @@ export interface Live {
   steps: OperatorStep[];
 }
 
-export function useOperator(workspace: string, conversation: string | null) {
+export function useOperator(workspace: string, conversation: string | null, shown = true) {
   const client = useQueryClient();
   const key = operatorKeys.thread(workspace, conversation);
-  const { data: thread, error } = useQuery(operatorThreadQuery(workspace, conversation));
+  const { data: thread, error } = useQuery({ ...operatorThreadQuery(workspace, conversation), enabled: shown });
   const { data: caller } = useQuery(callerQuery(workspace));
   const [live, setLive] = useState<Live | null>(null);
   const [failure, setFailure] = useState<string | null>(null);

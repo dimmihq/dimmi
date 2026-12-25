@@ -28,7 +28,6 @@ const light = {
   highBack: "#ffd6a7",
   highText: "#7e2a0c",
   unread: "#615fff",
-  whatsapp: "#1fa855",
 };
 
 export type Colors = typeof light;
@@ -54,7 +53,6 @@ const dark: Colors = {
   highBack: "#3b1a0b",
   highText: "#ff8904",
   unread: "#615fff",
-  whatsapp: "#1fa855",
 };
 
 export type Scheme = "light" | "dark";

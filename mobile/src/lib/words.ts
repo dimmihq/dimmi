@@ -31,7 +31,7 @@ const channelWords: Record<string, string> = {
   whatsapp: "WhatsApp",
   slack: "Slack",
   instagram: "Instagram",
-  facebook: "Facebook",
+  facebook: "Facebook Messenger",
   api: "API",
 };
 

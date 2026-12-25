@@ -1,5 +1,5 @@
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
-import { useRouter } from "expo-router";
+import { useIsFocused, useRouter } from "expo-router";
 import { useRef } from "react";
 import { ScrollView, type ScrollViewInstance, StyleSheet, View } from "react-native";
 import { KeyboardAvoidingView } from "react-native-keyboard-controller";
@@ -98,7 +98,8 @@ function Start({ workspace, operator }: { workspace: string; operator: Operator 
 export default function OperatorScreen() {
   const { workspace: current } = useSession();
   const workspace = current ?? "";
-  const operator = useOperator(workspace, null);
+  // The tab is drawn before anyone opens it, and asking for the chat starts one.
+  const operator = useOperator(workspace, null, useIsFocused());
   const { data: settings } = useQuery(operatorSettingsQuery(workspace));
   const scroll = useRef<ScrollViewInstance>(null);
   const started = (operator.thread?.messages.length ?? 0) > 0 || operator.live !== null;
