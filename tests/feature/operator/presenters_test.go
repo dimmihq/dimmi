@@ -201,6 +201,24 @@ func TestOperatorPutsAPresenterOnCamera(t *testing.T) {
 
 	read := tools(call("read_videos", map[string]any{}))
 
+	t.Run("uses a presenter that was named beside the look", func(t *testing.T) {
+		t.Parallel()
+		k := newDesk(t)
+		d := k.filmCrew(says(tools(call("make_video", map[string]any{
+			"kind": "explainer", "title": "How webhooks work", "facts": "A failed delivery is tried again.",
+			"presenter": "Daniel", "presenter_place": "office",
+		})), read), nil, presented)
+		k.withProduct(d)
+		_, voices := k.withVideos()
+		s := k.withPresenters()
+
+		k.ask(k.thread(""), "Make an explainer about webhooks with Daniel, in the office").AssertOK()
+
+		assert.Equal(t, "caleb", voices.said[0].Voice)
+		require.Len(t, s.dressed, 1)
+		assert.Equal(t, "office", s.dressed[0].Place)
+	})
+
 	t.Run("opens with the presenter that was asked for, in new clothes and with their voice", func(t *testing.T) {
 		t.Parallel()
 		k := newDesk(t)

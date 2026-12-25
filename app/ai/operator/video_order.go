@@ -105,7 +105,8 @@ made of slides.
 */
 func (e *Engine) askVideo(ctx context.Context, s *session, args json.RawMessage) (result, error) {
 	var in videoOrder
-	if err := decode(args, &in); err != nil {
+	/* A model puts what belongs in look beside it now and then. That counts too, and look wins. */
+	if err := errors.Join(decode(args, &in.Look), decode(args, &in)); err != nil {
 		return result{}, err
 	}
 	if err := in.check(); err != nil {

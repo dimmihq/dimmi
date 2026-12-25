@@ -15,6 +15,7 @@ package operator
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"regexp"
 	"slices"
@@ -134,7 +135,7 @@ func (e *Engine) wishTools() []tool {
 					`video they spoke of. every only when they said all videos, or named no kind."},
 "wishes":{"type":"string","maxLength":2000,"description":"Everything the workspace wants for this kind, as short ` +
 					`plain instructions, one a line: length, how it opens and ends, what to show or leave out, tone, ` +
-					`words to use. The background, voice, language, captions, music and color go in look and nowhere else: only ` +
+					`words to use. The presenter, background, voice, language, captions, music and color go in look and nowhere else: only ` +
 					`from there do they work. Empty forgets it."},
 "look":` + lookSchema() + `}}`),
 			}, handle: e.saveWishes, mainOnly: true,
@@ -182,7 +183,7 @@ shown first, so that it is not lost by accident.
 */
 func (e *Engine) saveWishes(ctx context.Context, s *session, args json.RawMessage) (result, error) {
 	var in videos.Preset
-	if err := decode(args, &in); err != nil {
+	if err := errors.Join(decode(args, &in.Look), decode(args, &in)); err != nil {
 		return result{}, err
 	}
 	settings := e.Services.Videos.Settings
@@ -235,6 +236,7 @@ func lookInWords(p videos.Preset) string {
 		{"captions", `captions?|subtitles?`, p.Look.Captions},
 		{"music", `music`, p.Look.Music},
 		{"accent color", `accent colou?r`, p.Look.Accent},
+		{"presenter", `presenters?`, p.Look.Presenter},
 	}
 	for _, part := range parts {
 		if part.kept == "" && regexp.MustCompile(`(?i)\b(`+part.says+`)\b`).MatchString(p.Wishes) {
