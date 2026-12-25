@@ -1,0 +1,63 @@
+{
+  "expo": {
+    "name": "dimmi",
+    "slug": "dimmi",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "scheme": "dimmi",
+    "userInterfaceStyle": "automatic",
+    "backgroundColor": "#f5f5f5",
+    "ios": {
+      "bundleIdentifier": "com.trydimmi.app",
+      "supportsTablet": false,
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false,
+        "UIDesignRequiresCompatibility": true,
+        "NSAppTransportSecurity": { "NSAllowsLocalNetworking": true }
+      }
+    },
+    "android": {
+      "package": "com.trydimmi.app",
+      "adaptiveIcon": {
+        "backgroundColor": "#0a0a0a",
+        "foregroundImage": "./assets/icon-foreground.png",
+        "monochromeImage": "./assets/icon-foreground.png"
+      }
+    },
+    "web": { "output": "single", "favicon": "./assets/icon.png" },
+    "plugins": [
+      "expo-router",
+      "expo-font",
+      "expo-image",
+      "expo-status-bar",
+      "expo-web-browser",
+      ["expo-secure-store", { "faceIDPermission": false }],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "dimmi attaches the photos you choose to your replies.",
+          "cameraPermission": false,
+          "microphonePermission": "dimmi listens while you dictate a reply, a note or a question for Operator."
+        }
+      ],
+      [
+        "expo-speech-recognition",
+        {
+          "microphonePermission": "dimmi listens while you dictate a reply, a note or a question for Operator.",
+          "speechRecognitionPermission": "dimmi turns what you dictate into text you can check before you send it."
+        }
+      ],
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#f5f5f5",
+          "image": "./assets/splash.png",
+          "imageWidth": 72,
+          "dark": { "backgroundColor": "#171717", "image": "./assets/splash-dark.png" }
+        }
+      ]
+    ],
+    "experiments": { "typedRoutes": true, "reactCompiler": true }
+  }
+}

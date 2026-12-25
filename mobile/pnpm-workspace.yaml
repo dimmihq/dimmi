@@ -1,0 +1,7 @@
+# The app is its own project with its own lockfile, apart from the
+# browser app's. Metro and the native builds expect flat modules.
+packages:
+  - "."
+nodeLinker: hoisted
+allowBuilds:
+  protobufjs: false
