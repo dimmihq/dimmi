@@ -51,6 +51,8 @@
   "view_markdown_detail": "Text pla per a persones i agents",
   "open_in": "Obre a {{.app}}",
   "ask_about_page": "Fes preguntes sobre aquesta pàgina",
+  "connect_ai": "Connecta amb Claude, ChatGPT o Cursor",
+  "connect_ai_detail": "Copia l'adreça MCP d'aquest centre d'ajuda",
   "in_this_article": "En aquest article",
   "helpful_question": "T'ha estat útil aquest article?",
   "yes": "Sí",

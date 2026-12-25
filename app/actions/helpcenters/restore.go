@@ -3,8 +3,8 @@
 | Restoring a Version
 |--------------------------------------------------------------------------
 |
-| Restoring a kept version puts its words, address and placing back into
-| the working copy. Readers see nothing until it is published, which
+| Restoring a kept version puts its words, address, placing and search
+| settings back into the working copy. Readers see nothing until it is published, which
 | keeps a new version, so every restore is itself recorded and can be
 | undone by restoring again.
 |
@@ -70,9 +70,11 @@ func restoredInput(m authz.Membership, article ids.UUID, kept models.ArticleVers
 		description = *kept.Description
 	}
 
+	seo := SEOOf(kept.Seo)
 	return ArticleInput{
 		Membership: m, ID: article, Title: &kept.Title, Slug: &kept.Slug, Description: &description,
 		Body: &kept.BodyMarkdown, Visibility: &kept.Visibility, CollectionID: kept.CollectionID,
 		ClearCollection: kept.CollectionID == nil,
+		SEO:             SEOChange{Title: &seo.Title, NoIndex: &seo.NoIndex, ImageURL: &seo.ImageURL},
 	}
 }

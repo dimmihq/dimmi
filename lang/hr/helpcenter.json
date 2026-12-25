@@ -51,6 +51,8 @@
   "view_markdown_detail": "Običan tekst za ljude i agente",
   "open_in": "Otvori u {{.app}}",
   "ask_about_page": "Postavljajte pitanja o ovoj stranici",
+  "connect_ai": "Povežite s Claudeom, ChatGPT-jem ili Cursorom",
+  "connect_ai_detail": "Kopirajte MCP adresu ovog centra za pomoć",
   "in_this_article": "U ovom članku",
   "helpful_question": "Je li vam ovaj članak pomogao?",
   "yes": "Da",

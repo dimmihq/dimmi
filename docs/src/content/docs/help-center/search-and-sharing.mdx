@@ -1,0 +1,62 @@
+---
+title: "Search and sharing"
+description: "Set an article's title in search results, hide it from search engines, and choose the picture its link shows when shared."
+---
+
+Many readers meet your help center on Google or through a link someone pasted in Slack. Every public article is ready for both: search engines can list it, and its link shows a picture with the article's title.
+
+When one article needs something else, open it and click **Settings**. The choices sit under **Search and sharing**, and they go live when you publish the article.
+
+## Example: a clearer search result
+
+Say your article is called "Exports". That works inside your help center, where the collection around it gives it meaning. In search results it says very little.
+
+Set **Search title** to `Export your orders to a CSV file`. Search engines now get that title, while the page's heading stays "Exports".
+
+Leave **Search title** empty to use the article's title followed by your help center's name. The line under the title in search results comes from the article's description. Search engines may still pick their own words.
+
+## Hide an article from search engines
+
+Turn on **Hide from search engines** for pages you share by link, such as beta guides or old versions. dimmi then asks search engines to skip the article, and leaves it out of your sitemap.
+
+- **Still public:** anyone with the link can read it. It also shows in your help center, in its search and in `llms.txt`.
+- **Still used by dimmi:** the dimmi agent keeps answering from it.
+- **Already listed:** a search engine drops the article the next time it visits, which can take days or weeks.
+
+To control who can read an article, [limit it to some customers](/help-center/limit-articles/) instead.
+
+## The picture a shared link shows
+
+dimmi draws a picture for every public article, with the title, your logo, your help center's name and your brand color. It changes when any of them does, so there is nothing to export.
+
+To use your own, upload it under **Social image**. A picture of 1200 × 630 pixels fits best.
+
+| | |
+| --- | --- |
+| **File types** | PNG, JPEG, WebP or GIF |
+| **Largest file** | 10 MB |
+| **Scripts dimmi can draw** | Latin, Greek and Cyrillic |
+
+A title in another script, such as Arabic, Hindi or Japanese, gets a picture with your logo and name only. Upload your own to show the title.
+
+Slack, X and other apps keep a copy of a link's picture, so an old one can stay for a while after you change it.
+
+## Translated articles
+
+- **Hide from search engines** covers every language of the article.
+- **Social image** is shared by every language. Without one, each translation gets a picture with its own title.
+- **Search title** is used in the default language only. A [translation](/help-center/languages/) uses its own title.
+
+## Set it through the API
+
+Send `seo` when you [update an article](/api-reference/help-center/edit-an-article/), then publish it. Fields you leave out stay as they are, and an empty text clears one.
+
+```json
+{
+  "seo": {
+    "title": "Export your orders to a CSV file",
+    "noindex": false,
+    "image_url": "https://cdn.acme.example/exports.png"
+  }
+}
+```

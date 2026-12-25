@@ -211,7 +211,7 @@ INSERT INTO article_versions (
     $11, $12, $13, $14, $15, $16, $17,
     $18, $19
 )
-RETURNING id, workspace_id, article_id, number, kind, title, slug, description, body_markdown, body_html, toc, visibility, collection_id, content_hash, created_by_type, created_by_id, renderer_version, created_at, search_document, locale
+RETURNING id, workspace_id, article_id, number, kind, title, slug, description, body_markdown, body_html, toc, visibility, collection_id, content_hash, created_by_type, created_by_id, renderer_version, created_at, search_document, locale, seo
 `
 
 type CreateArticleTranslationVersionParams struct {
@@ -282,6 +282,7 @@ func (q *Queries) CreateArticleTranslationVersion(ctx context.Context, arg Creat
 		&i.CreatedAt,
 		&i.SearchDocument,
 		&i.Locale,
+		&i.Seo,
 	)
 	return i, err
 }
@@ -799,8 +800,9 @@ func (q *Queries) ListHelpCenterTranslationStates(ctx context.Context, arg ListH
 }
 
 const listPublishedArticleTranslations = `-- name: ListPublishedArticleTranslations :many
-SELECT t.locale, a.id, a.collection_id, a.position, t.published_at, v.title, v.slug, v.description,
-    v.body_markdown, v.body_html, v.toc, v.id AS version_id, v.created_at AS version_created_at, v.renderer_version
+SELECT t.locale, a.id, a.collection_id, a.position, t.published_at, t.first_published_at, v.title, v.slug, v.description,
+    v.body_markdown, v.body_html, v.toc, v.id AS version_id, v.created_at AS version_created_at, v.renderer_version,
+    coalesce(s.seo, a.seo)::jsonb AS seo
 FROM article_translations t
 JOIN articles a ON a.id = t.article_id
 JOIN article_versions v ON v.id = t.published_version_id
@@ -821,6 +823,7 @@ type ListPublishedArticleTranslationsRow struct {
 	CollectionID     *ids.UUID       `json:"collection_id"`
 	Position         int32           `json:"position"`
 	PublishedAt      *time.Time      `json:"published_at"`
+	FirstPublishedAt *time.Time      `json:"first_published_at"`
 	Title            string          `json:"title"`
 	Slug             string          `json:"slug"`
 	Description      *string         `json:"description"`
@@ -830,12 +833,13 @@ type ListPublishedArticleTranslationsRow struct {
 	VersionID        ids.UUID        `json:"version_id"`
 	VersionCreatedAt time.Time       `json:"version_created_at"`
 	RendererVersion  int16           `json:"renderer_version"`
+	Seo              json.RawMessage `json:"seo"`
 }
 
 // ListPublishedArticleTranslations returns what readers of each other
 // language see of a help center: every published translation of a
-// public article that is not archived, with its live version, in
-// collection order.
+// public article that is not archived, with its live version and what
+// the source tells search engines, in collection order.
 func (q *Queries) ListPublishedArticleTranslations(ctx context.Context, arg ListPublishedArticleTranslationsParams) ([]ListPublishedArticleTranslationsRow, error) {
 	rows, err := q.db.Query(ctx, listPublishedArticleTranslations, arg.WorkspaceID, arg.HelpCenterID)
 	if err != nil {
@@ -851,6 +855,7 @@ func (q *Queries) ListPublishedArticleTranslations(ctx context.Context, arg List
 			&i.CollectionID,
 			&i.Position,
 			&i.PublishedAt,
+			&i.FirstPublishedAt,
 			&i.Title,
 			&i.Slug,
 			&i.Description,
@@ -860,6 +865,7 @@ func (q *Queries) ListPublishedArticleTranslations(ctx context.Context, arg List
 			&i.VersionID,
 			&i.VersionCreatedAt,
 			&i.RendererVersion,
+			&i.Seo,
 		); err != nil {
 			return nil, err
 		}

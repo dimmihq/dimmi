@@ -51,6 +51,8 @@
   "view_markdown_detail": "Texto plano para personas y agentes",
   "open_in": "Abrir en {{.app}}",
   "ask_about_page": "Haz preguntas sobre esta página",
+  "connect_ai": "Conectar con Claude, ChatGPT o Cursor",
+  "connect_ai_detail": "Copia la dirección MCP de este centro de ayuda",
   "in_this_article": "En este artículo",
   "helpful_question": "¿Te resultó útil este artículo?",
   "yes": "Sí",

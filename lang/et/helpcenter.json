@@ -51,6 +51,8 @@
   "view_markdown_detail": "Lihttekst inimestele ja agentidele",
   "open_in": "Ava: {{.app}}",
   "ask_about_page": "Esita küsimusi selle lehe kohta",
+  "connect_ai": "Ühenda Claude'i, ChatGPT või Cursoriga",
+  "connect_ai_detail": "Kopeeri selle abikeskuse MCP-aadress",
   "in_this_article": "Selles artiklis",
   "helpful_question": "Kas see artikkel oli kasulik?",
   "yes": "Jah",

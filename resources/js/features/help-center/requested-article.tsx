@@ -32,6 +32,9 @@ function draftOf(request: ArticleRequest): Draft {
     body: request.op.text ?? "",
     collection: "",
     visibility: request.op.visibility ?? "public",
+    searchTitle: "",
+    hidden: false,
+    image: "",
   };
 }
 

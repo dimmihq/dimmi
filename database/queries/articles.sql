@@ -38,10 +38,10 @@ WHERE workspace_id = @workspace_id AND help_center_id = @help_center_id AND dele
 INSERT INTO articles (
     id, workspace_id, help_center_id, collection_id, title, slug, description, body_markdown, visibility,
     content_hash, has_unpublished_changes, position, author_member_id, last_edited_by_type, last_edited_by_id,
-    word_count, created_at, updated_at
+    word_count, seo, created_at, updated_at
 ) VALUES (
     @id, @workspace_id, @help_center_id, @collection_id, @title, @slug, @description, @body_markdown, @visibility,
-    @content_hash, true, @position, @author_member_id, @edited_by_type, @edited_by_id, @word_count, @now, @now
+    @content_hash, true, @position, @author_member_id, @edited_by_type, @edited_by_id, @word_count, @seo, @now, @now
 )
 RETURNING *;
 
@@ -50,7 +50,7 @@ RETURNING *;
 -- lock version the editor read.
 UPDATE articles SET
     collection_id = @collection_id, title = @title, slug = @slug, description = @description,
-    body_markdown = @body_markdown, visibility = @visibility, content_hash = @content_hash,
+    body_markdown = @body_markdown, visibility = @visibility, seo = @seo, content_hash = @content_hash,
     has_unpublished_changes = @has_unpublished_changes, last_edited_by_type = @edited_by_type,
     last_edited_by_id = @edited_by_id, word_count = @word_count, lock_version = lock_version + 1, updated_at = @now
 WHERE workspace_id = @workspace_id AND id = @id AND deleted_at IS NULL AND lock_version = @lock_version
@@ -65,10 +65,10 @@ WHERE workspace_id = @workspace_id AND article_id = @article_id;
 -- CreateArticleVersion freezes a copy of the article.
 INSERT INTO article_versions (
     id, workspace_id, article_id, number, kind, title, slug, description, body_markdown, body_html, toc,
-    visibility, collection_id, content_hash, created_by_type, created_by_id, renderer_version, created_at
+    visibility, seo, collection_id, content_hash, created_by_type, created_by_id, renderer_version, created_at
 ) VALUES (
     @id, @workspace_id, @article_id, @number, @kind, @title, @slug, @description, @body_markdown, @body_html, @toc,
-    @visibility, @collection_id, @content_hash, @created_by_type, @created_by_id, @renderer_version, @now
+    @visibility, @seo, @collection_id, @content_hash, @created_by_type, @created_by_id, @renderer_version, @now
 )
 RETURNING *;
 
@@ -134,8 +134,8 @@ WHERE r.workspace_id = @workspace_id AND r.help_center_id = @help_center_id AND 
 -- ListPublishedArticles returns what readers see of a help center: every
 -- published public article with its live version and who wrote it, in
 -- collection order. author_name is empty when no teammate wrote it.
-SELECT a.id, a.collection_id, a.position, a.published_at, v.title, v.slug, v.description, v.body_markdown,
-    v.body_html, v.toc, v.id AS version_id, v.created_at AS version_created_at, v.renderer_version,
+SELECT a.id, a.collection_id, a.position, a.published_at, a.first_published_at, v.title, v.slug, v.description,
+    v.body_markdown, v.body_html, v.toc, v.seo, v.id AS version_id, v.created_at AS version_created_at, v.renderer_version,
     coalesce(u.name, '')::text AS author_name, u.avatar_path AS author_avatar
 FROM articles a
 JOIN article_versions v ON v.id = a.published_version_id

@@ -40,6 +40,8 @@ type PageVars struct {
 	MarkdownURL string
 	// Search engines should skip the page.
 	NoIndex bool
+	// The full address of the picture link previews show, empty for none.
+	ImageURL string
 	// The page lists something to browse in a drawer.
 	HasDrawer bool
 	// The drawer's title.
@@ -105,6 +107,7 @@ type CollectionVars struct {
 func (c Center) pageVars(name string, m Meta) PageVars {
 	v := PageVars{
 		Template: name, Title: m.Title, Description: m.Description, Section: m.Section, NoIndex: m.NoIndex || c.NoIndex,
+		ImageURL:  m.Image.URL,
 		HasDrawer: m.Section == "help" || m.Section == "conversations", DrawerTitle: c.T("browse_articles"),
 	}
 	if m.Section == "conversations" {

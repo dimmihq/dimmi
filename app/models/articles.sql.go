@@ -59,31 +59,32 @@ const createArticle = `-- name: CreateArticle :one
 INSERT INTO articles (
     id, workspace_id, help_center_id, collection_id, title, slug, description, body_markdown, visibility,
     content_hash, has_unpublished_changes, position, author_member_id, last_edited_by_type, last_edited_by_id,
-    word_count, created_at, updated_at
+    word_count, seo, created_at, updated_at
 ) VALUES (
     $1, $2, $3, $4, $5, $6, $7, $8, $9,
-    $10, true, $11, $12, $13, $14, $15, $16, $16
+    $10, true, $11, $12, $13, $14, $15, $16, $17, $17
 )
 RETURNING id, workspace_id, help_center_id, collection_id, title, slug, description, body_markdown, status, visibility, published_version_id, has_unpublished_changes, content_hash, position, seo, author_member_id, last_edited_by_type, last_edited_by_id, lock_version, word_count, published_at, first_published_at, archived_at, deleted_at, created_at, updated_at, title_trgm, audience_id
 `
 
 type CreateArticleParams struct {
-	ID             ids.UUID  `json:"id"`
-	WorkspaceID    ids.UUID  `json:"workspace_id"`
-	HelpCenterID   ids.UUID  `json:"help_center_id"`
-	CollectionID   *ids.UUID `json:"collection_id"`
-	Title          string    `json:"title"`
-	Slug           string    `json:"slug"`
-	Description    *string   `json:"description"`
-	BodyMarkdown   string    `json:"body_markdown"`
-	Visibility     string    `json:"visibility"`
-	ContentHash    string    `json:"content_hash"`
-	Position       int32     `json:"position"`
-	AuthorMemberID *ids.UUID `json:"author_member_id"`
-	EditedByType   *string   `json:"edited_by_type"`
-	EditedByID     *ids.UUID `json:"edited_by_id"`
-	WordCount      int32     `json:"word_count"`
-	Now            time.Time `json:"now"`
+	ID             ids.UUID        `json:"id"`
+	WorkspaceID    ids.UUID        `json:"workspace_id"`
+	HelpCenterID   ids.UUID        `json:"help_center_id"`
+	CollectionID   *ids.UUID       `json:"collection_id"`
+	Title          string          `json:"title"`
+	Slug           string          `json:"slug"`
+	Description    *string         `json:"description"`
+	BodyMarkdown   string          `json:"body_markdown"`
+	Visibility     string          `json:"visibility"`
+	ContentHash    string          `json:"content_hash"`
+	Position       int32           `json:"position"`
+	AuthorMemberID *ids.UUID       `json:"author_member_id"`
+	EditedByType   *string         `json:"edited_by_type"`
+	EditedByID     *ids.UUID       `json:"edited_by_id"`
+	WordCount      int32           `json:"word_count"`
+	Seo            json.RawMessage `json:"seo"`
+	Now            time.Time       `json:"now"`
 }
 
 // CreateArticle stores a new draft.
@@ -104,6 +105,7 @@ func (q *Queries) CreateArticle(ctx context.Context, arg CreateArticleParams) (A
 		arg.EditedByType,
 		arg.EditedByID,
 		arg.WordCount,
+		arg.Seo,
 		arg.Now,
 	)
 	var i Article
@@ -143,12 +145,12 @@ func (q *Queries) CreateArticle(ctx context.Context, arg CreateArticleParams) (A
 const createArticleVersion = `-- name: CreateArticleVersion :one
 INSERT INTO article_versions (
     id, workspace_id, article_id, number, kind, title, slug, description, body_markdown, body_html, toc,
-    visibility, collection_id, content_hash, created_by_type, created_by_id, renderer_version, created_at
+    visibility, seo, collection_id, content_hash, created_by_type, created_by_id, renderer_version, created_at
 ) VALUES (
     $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11,
-    $12, $13, $14, $15, $16, $17, $18
+    $12, $13, $14, $15, $16, $17, $18, $19
 )
-RETURNING id, workspace_id, article_id, number, kind, title, slug, description, body_markdown, body_html, toc, visibility, collection_id, content_hash, created_by_type, created_by_id, renderer_version, created_at, search_document, locale
+RETURNING id, workspace_id, article_id, number, kind, title, slug, description, body_markdown, body_html, toc, visibility, collection_id, content_hash, created_by_type, created_by_id, renderer_version, created_at, search_document, locale, seo
 `
 
 type CreateArticleVersionParams struct {
@@ -164,6 +166,7 @@ type CreateArticleVersionParams struct {
 	BodyHtml        string          `json:"body_html"`
 	Toc             json.RawMessage `json:"toc"`
 	Visibility      string          `json:"visibility"`
+	Seo             json.RawMessage `json:"seo"`
 	CollectionID    *ids.UUID       `json:"collection_id"`
 	ContentHash     string          `json:"content_hash"`
 	CreatedByType   string          `json:"created_by_type"`
@@ -187,6 +190,7 @@ func (q *Queries) CreateArticleVersion(ctx context.Context, arg CreateArticleVer
 		arg.BodyHtml,
 		arg.Toc,
 		arg.Visibility,
+		arg.Seo,
 		arg.CollectionID,
 		arg.ContentHash,
 		arg.CreatedByType,
@@ -216,6 +220,7 @@ func (q *Queries) CreateArticleVersion(ctx context.Context, arg CreateArticleVer
 		&i.CreatedAt,
 		&i.SearchDocument,
 		&i.Locale,
+		&i.Seo,
 	)
 	return i, err
 }
@@ -285,7 +290,7 @@ func (q *Queries) FindArticle(ctx context.Context, arg FindArticleParams) (Artic
 }
 
 const findArticleVersion = `-- name: FindArticleVersion :one
-SELECT id, workspace_id, article_id, number, kind, title, slug, description, body_markdown, body_html, toc, visibility, collection_id, content_hash, created_by_type, created_by_id, renderer_version, created_at, search_document, locale FROM article_versions WHERE workspace_id = $1 AND id = $2
+SELECT id, workspace_id, article_id, number, kind, title, slug, description, body_markdown, body_html, toc, visibility, collection_id, content_hash, created_by_type, created_by_id, renderer_version, created_at, search_document, locale, seo FROM article_versions WHERE workspace_id = $1 AND id = $2
 `
 
 type FindArticleVersionParams struct {
@@ -318,6 +323,7 @@ func (q *Queries) FindArticleVersion(ctx context.Context, arg FindArticleVersion
 		&i.CreatedAt,
 		&i.SearchDocument,
 		&i.Locale,
+		&i.Seo,
 	)
 	return i, err
 }
@@ -681,8 +687,8 @@ func (q *Queries) ListPublicArticleCards(ctx context.Context, arg ListPublicArti
 }
 
 const listPublishedArticles = `-- name: ListPublishedArticles :many
-SELECT a.id, a.collection_id, a.position, a.published_at, v.title, v.slug, v.description, v.body_markdown,
-    v.body_html, v.toc, v.id AS version_id, v.created_at AS version_created_at, v.renderer_version,
+SELECT a.id, a.collection_id, a.position, a.published_at, a.first_published_at, v.title, v.slug, v.description,
+    v.body_markdown, v.body_html, v.toc, v.seo, v.id AS version_id, v.created_at AS version_created_at, v.renderer_version,
     coalesce(u.name, '')::text AS author_name, u.avatar_path AS author_avatar
 FROM articles a
 JOIN article_versions v ON v.id = a.published_version_id
@@ -703,12 +709,14 @@ type ListPublishedArticlesRow struct {
 	CollectionID     *ids.UUID       `json:"collection_id"`
 	Position         int32           `json:"position"`
 	PublishedAt      *time.Time      `json:"published_at"`
+	FirstPublishedAt *time.Time      `json:"first_published_at"`
 	Title            string          `json:"title"`
 	Slug             string          `json:"slug"`
 	Description      *string         `json:"description"`
 	BodyMarkdown     string          `json:"body_markdown"`
 	BodyHtml         string          `json:"body_html"`
 	Toc              json.RawMessage `json:"toc"`
+	Seo              json.RawMessage `json:"seo"`
 	VersionID        ids.UUID        `json:"version_id"`
 	VersionCreatedAt time.Time       `json:"version_created_at"`
 	RendererVersion  int16           `json:"renderer_version"`
@@ -733,12 +741,14 @@ func (q *Queries) ListPublishedArticles(ctx context.Context, arg ListPublishedAr
 			&i.CollectionID,
 			&i.Position,
 			&i.PublishedAt,
+			&i.FirstPublishedAt,
 			&i.Title,
 			&i.Slug,
 			&i.Description,
 			&i.BodyMarkdown,
 			&i.BodyHtml,
 			&i.Toc,
+			&i.Seo,
 			&i.VersionID,
 			&i.VersionCreatedAt,
 			&i.RendererVersion,
@@ -1144,29 +1154,30 @@ func (q *Queries) SetArticleStatus(ctx context.Context, arg SetArticleStatusPara
 const updateArticle = `-- name: UpdateArticle :one
 UPDATE articles SET
     collection_id = $1, title = $2, slug = $3, description = $4,
-    body_markdown = $5, visibility = $6, content_hash = $7,
-    has_unpublished_changes = $8, last_edited_by_type = $9,
-    last_edited_by_id = $10, word_count = $11, lock_version = lock_version + 1, updated_at = $12
-WHERE workspace_id = $13 AND id = $14 AND deleted_at IS NULL AND lock_version = $15
+    body_markdown = $5, visibility = $6, seo = $7, content_hash = $8,
+    has_unpublished_changes = $9, last_edited_by_type = $10,
+    last_edited_by_id = $11, word_count = $12, lock_version = lock_version + 1, updated_at = $13
+WHERE workspace_id = $14 AND id = $15 AND deleted_at IS NULL AND lock_version = $16
 RETURNING id, workspace_id, help_center_id, collection_id, title, slug, description, body_markdown, status, visibility, published_version_id, has_unpublished_changes, content_hash, position, seo, author_member_id, last_edited_by_type, last_edited_by_id, lock_version, word_count, published_at, first_published_at, archived_at, deleted_at, created_at, updated_at, title_trgm, audience_id
 `
 
 type UpdateArticleParams struct {
-	CollectionID          *ids.UUID `json:"collection_id"`
-	Title                 string    `json:"title"`
-	Slug                  string    `json:"slug"`
-	Description           *string   `json:"description"`
-	BodyMarkdown          string    `json:"body_markdown"`
-	Visibility            string    `json:"visibility"`
-	ContentHash           string    `json:"content_hash"`
-	HasUnpublishedChanges bool      `json:"has_unpublished_changes"`
-	EditedByType          *string   `json:"edited_by_type"`
-	EditedByID            *ids.UUID `json:"edited_by_id"`
-	WordCount             int32     `json:"word_count"`
-	Now                   time.Time `json:"now"`
-	WorkspaceID           ids.UUID  `json:"workspace_id"`
-	ID                    ids.UUID  `json:"id"`
-	LockVersion           int32     `json:"lock_version"`
+	CollectionID          *ids.UUID       `json:"collection_id"`
+	Title                 string          `json:"title"`
+	Slug                  string          `json:"slug"`
+	Description           *string         `json:"description"`
+	BodyMarkdown          string          `json:"body_markdown"`
+	Visibility            string          `json:"visibility"`
+	Seo                   json.RawMessage `json:"seo"`
+	ContentHash           string          `json:"content_hash"`
+	HasUnpublishedChanges bool            `json:"has_unpublished_changes"`
+	EditedByType          *string         `json:"edited_by_type"`
+	EditedByID            *ids.UUID       `json:"edited_by_id"`
+	WordCount             int32           `json:"word_count"`
+	Now                   time.Time       `json:"now"`
+	WorkspaceID           ids.UUID        `json:"workspace_id"`
+	ID                    ids.UUID        `json:"id"`
+	LockVersion           int32           `json:"lock_version"`
 }
 
 // UpdateArticle writes the working copy, if nobody changed it since the
@@ -1179,6 +1190,7 @@ func (q *Queries) UpdateArticle(ctx context.Context, arg UpdateArticleParams) (A
 		arg.Description,
 		arg.BodyMarkdown,
 		arg.Visibility,
+		arg.Seo,
 		arg.ContentHash,
 		arg.HasUnpublishedChanges,
 		arg.EditedByType,
