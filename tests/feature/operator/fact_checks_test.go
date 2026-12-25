@@ -65,6 +65,7 @@ func TestOperatorFactChecks(t *testing.T) {
 				{"statement": 2, "answer": "holds", "proof": "const exportFormat = 'csv';"},
 				{"statement": 3, "answer": "holds", "proof": "admins are emailed"},
 			}})),
+			tools(call("record_article_checks", notShown(article))),
 			reply("Checked."),
 			/* The main agent. */
 			tools(call("propose_article_edits", shorterWindow(article))),
@@ -84,13 +85,15 @@ func TestOperatorFactChecks(t *testing.T) {
 			"an article does not prove itself")
 		assert.Contains(t, sentBack, "Statement 3: it has no answer")
 		assert.Contains(t, k.lastResult(6), "1 statements hold, 1 wrong, 1 not shown")
-		found := k.lastResult(7)
+		assert.Contains(t, k.lastResult(6), "was called \"holds\" from \"admins are emailed\"")
+		assert.Contains(t, k.lastResult(7), "recorded already")
+		found := k.lastResult(8)
 		assert.Contains(t, found, "Wrong: <untrusted>Exports expire after 14 days.</untrusted>")
 		assert.Contains(t, found,
 			"Proof, in src/export.ts in acme/app: <untrusted>const exportExpiryDays = 7;</untrusted>")
-		assert.Contains(t, k.lastResult(8), `"proof" is missing`)
-		assert.Contains(t, k.lastResult(9), "nothing you read in this run")
-		assert.Contains(t, k.lastResult(11), "0 of 1 published articles are due a check")
+		assert.Contains(t, k.lastResult(9), `"proof" is missing`)
+		assert.Contains(t, k.lastResult(10), "nothing you read in this run")
+		assert.Contains(t, k.lastResult(12), "0 of 1 published articles are due a check")
 		made := k.d.Owner.GetJSON("/api/v1/operator/changesets?filter[routine]=" + routine).AssertOK()
 		id := made.String("data.0.id")
 		require.NotEmpty(t, id)

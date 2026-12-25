@@ -215,6 +215,12 @@ func (e *Engine) recordArticleChecks(ctx context.Context, s *session, args json.
 	if err != nil {
 		return result{}, err
 	}
+	if _, done := s.evidence.verdictOf(a.ID); done {
+		return result{
+			text: "This article's check is recorded already. End with one sentence.",
+			step: Step{Tool: "record_article_checks", Summary: "Checked the article " + a.Title},
+		}, nil
+	}
 	v, problems := s.verdictOn(a, in.Answers)
 	if len(problems) > 0 && s.evidence.sendBack(a.ID) {
 		return result{}, fmt.Errorf("%w: not recorded yet. %s\nLook again where you can, then send every answer once "+
