@@ -137,6 +137,24 @@ func TestOperatorLargePullRequests(t *testing.T) {
 		assert.Contains(t, read, "src/part000/code.ts")
 		assert.Contains(t, read, "last_merged_at before it")
 	})
+
+	t.Run("a part with more to say than fits is read again in halves", func(t *testing.T) {
+		t.Parallel()
+		_, read, _ := readLarge(t, func(changes string) fake.Step {
+			switch files := strings.Count(changes, "/code.ts ("); {
+			case !strings.Contains(changes, "src/part000/"):
+				return reply("Nothing customers would notice.")
+			case files > 1:
+				return fake.Step{Text: "- the first line\n- cut in the mid", Stop: contracts.StopReasonMaxTokens}
+			}
+			return fake.Step{Text: "- one whole line\n- cut again in the mid", Stop: contracts.StopReasonMaxTokens}
+		})
+
+		assert.Contains(t, read, "- one whole line")
+		assert.NotContains(t, read, "in the mid")
+		assert.NotContains(t, read, "the first line")
+		assert.NotContains(t, read, "FAILED")
+	})
 }
 
 /*

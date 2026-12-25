@@ -161,6 +161,8 @@ func Draw(d Drawing) ([]byte, error) {
 	p.canvas = image.NewCanvas(p.px(crop.Width), p.px(crop.Height))
 	p.canvas.DrawImage(src, stdimage.Rect(0, 0, cfg.Width, cfg.Height).Sub(stdimage.Pt(p.px(crop.X), p.px(crop.Y))))
 
+	p.alignBadges()
+
 	for _, layer := range [][]string{{KindBlur}, {KindBox}, {KindArrow}, {KindNumber}} {
 		for _, m := range p.taken {
 			if m.Kind != layer[0] {
@@ -191,6 +193,7 @@ type pen struct {
 	scale  float64
 	crop   Crop
 	taken  []Mark
+	badges map[Mark]image.Point
 }
 
 /*
@@ -313,7 +316,7 @@ picture.
 */
 func (p *pen) number(m Mark) error {
 	room := float64(badgeRadius + haloWidth + 1)
-	at := p.bestBadge(m)
+	at := p.badges[m]
 	x, y := min(max(at.X, room), p.crop.Width-room), min(max(at.Y, room), p.crop.Height-room)
 
 	disc := func(r float64) image.Path {

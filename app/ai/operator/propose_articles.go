@@ -17,6 +17,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"regexp"
 	"strings"
 
 	"github.com/dimmihq/dimmi/app/contracts"
@@ -198,6 +199,24 @@ func (e *Engine) proposeArticleEdits(ctx context.Context, s *session, args json.
 }
 
 /*
+doubts are the writer's own words about its work, which belong in its
+message to the teammate and never in front of a customer.
+*/
+var doubts = regexp.MustCompile(`(?i)\b(?:(?:I|we) (?:could not|couldn['’]t) (?:confirm|verify)|` +
+	`(?:was|were|could) not (?:be )?confirmed|not available to confirm|not confirmed here)\b`)
+
+/*
+noDoubts refuses an article that says what its writer could not check.
+*/
+func noDoubts(body string) error {
+	if said := doubts.FindString(body); said != "" {
+		return fmt.Errorf("%w: the article says %q. A customer must not read what you could not check: write only the "+
+			"steps you saw, leave the rest out, and name it in your message to the teammate", errBadArguments, said)
+	}
+	return nil
+}
+
+/*
 proposeArticle suggests a new article.
 */
 func (e *Engine) proposeArticle(ctx context.Context, s *session, args json.RawMessage) (result, error) {
@@ -218,6 +237,9 @@ func (e *Engine) proposeArticle(ctx context.Context, s *session, args json.RawMe
 	}
 	if in.Title == "" {
 		in.Title = in.ArticleTitle
+	}
+	if err := noDoubts(in.Body); err != nil {
+		return result{}, err
 	}
 	return e.propose(ctx, s, proposal{
 		Title: in.Title, Reason: in.Reason, DedupKey: in.DedupKey,

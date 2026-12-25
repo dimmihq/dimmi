@@ -42,14 +42,16 @@ const captureSchema = `{"type":"object","required":["screenshot","what_it_shows"
 	`with some room around them. Use it for a dialog, a menu with the button that opened it, or one part of a ` +
 	`busy page. Leave out to show the whole window, which is right when the reader must see where on the page ` +
 	`something is."},
-"marks":{"type":"array","maxItems":9,"description":"What to point at in the picture. One mark is usually enough, ` +
-	`and none when the picture is already about one thing.",
+"marks":{"type":"array","maxItems":9,"description":"What to point at in the picture: the control the reader uses ` +
+	`next. One mark is usually enough.",
 "items":{"type":"object","required":["kind","element"],"properties":{
 "kind":{"type":"string","enum":["box","arrow","number","blur"],"description":"box frames an element, arrow points ` +
 	`at it, number puts a numbered badge on it for steps, blur hides private text."},
 "element":{"type":"integer","description":"The number of the element the mark is on: the button or field itself, ` +
 	`not the area around it."},
 "number":{"type":"integer","description":"For kind number: 1, 2, 3 in the order the reader acts."}}}},
+"nothing_to_mark":{"type":"string","maxLength":200,"description":"Only for a picture without marks: why there is ` +
+	`nothing in it the reader presses or fills in."},
 "what_it_shows":{"type":"string","maxLength":600,"description":"What a reader sees, for the person writing the ` +
 	`article: the screen, what is open, and the exact labels of the buttons and fields that matter, in quotes."}}}`
 
@@ -181,7 +183,12 @@ func (e *Engine) clickElement(ctx context.Context, s *session, args json.RawMess
 		return result{}, err
 	}
 	b.trail, b.pointing, b.changed = append(b.trail, step), false, b.changed || b.commits(target, step.Label)
-	return e.arrived(ctx, s, "Clicked "+named(target))
+	before := b.reading
+	out, err := e.arrived(ctx, s, "Clicked "+named(target))
+	if err == nil && b.reading == before {
+		out.text = "Nothing on the page changed. If something should have opened, click it once more.\n" + out.text
+	}
+	return out, err
 }
 
 /*
@@ -349,25 +356,6 @@ func (e *Engine) finishSignIn(ctx context.Context, s *session, _ json.RawMessage
 }
 
 /*
-capturing is one picture as the helper asks for it.
-*/
-type capturing struct {
-	Screenshot int         `json:"screenshot"`
-	Around     []int       `json:"around"`
-	Shows      string      `json:"what_it_shows"`
-	Marks      []askedMark `json:"marks"`
-}
-
-/*
-askedMark is one mark as the helper asks for it.
-*/
-type askedMark struct {
-	Kind    string `json:"kind"`
-	Element int    `json:"element"`
-	Number  int    `json:"number"`
-}
-
-/*
 pending is the shot a number names, refused when it was taken or never
 asked for.
 */
@@ -395,6 +383,10 @@ func (e *Engine) takeScreenshot(ctx context.Context, s *session, args json.RawMe
 		return result{}, err
 	}
 	in.Marks = tidied(in.Marks)
+	if !points(in.Marks) && strings.TrimSpace(in.Unmarked) == "" {
+		return result{}, fmt.Errorf("%w: mark the control the reader uses next, such as the field or button they "+
+			"start with. When there is nothing to press or fill in, say why in nothing_to_mark", errBadArguments)
+	}
 	taken, err := b.capture(ctx, in)
 	if err != nil {
 		return result{}, err

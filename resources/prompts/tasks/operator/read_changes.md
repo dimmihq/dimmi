@@ -21,10 +21,12 @@ Write one line for each thing a customer could notice:
 
 - what they see or do now, and what it was before, with the exact words and numbers from the change in quotes (the file's path)
 
+One or two short sentences a line. Several changed files that make one feature are one line: say what the feature is, how a customer gets to it, and its limits.
+
 Rules:
 - Take words and numbers only from the changed lines. When a line names a limit or a label but not its value, say that the value is not in this part.
 - Lines that start with + are new, lines that start with - are gone. A thing that only moved to another file did not change.
-- When you cannot tell whether a customer notices something, list it and add "unsure".
+- When you cannot tell whether a customer notices something, list it in a few words at the end and add "unsure". Leave out what only hints at a change, such as a type or a function that nothing on screen uses yet.
 - Say when something is behind a flag, or marked as not released.
 - Put the most important first. Never explain the code, and never write an introduction or a summary.
 - When there is nothing, answer exactly: Nothing customers would notice.

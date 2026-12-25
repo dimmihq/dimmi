@@ -52,6 +52,13 @@ func (b Box) union(o Box) Box {
 }
 
 /*
+holds reports whether a point is in the box.
+*/
+func (b Box) holds(x, y float64) bool {
+	return x >= b.X && y >= b.Y && x <= b.X+b.Width && y <= b.Y+b.Height
+}
+
+/*
 Shot is a picture to take. Around cuts it to these elements, the whole
 window when empty. Marked are the elements to measure. Pointing leaves
 the mouse where the last step put it, for what shows only under it.
@@ -200,8 +207,7 @@ func (s *Session) Capture(ctx context.Context, shot Shot) (Picture, error) {
 			return out, err
 		}
 
-		if box != nil && box.X < frame.X+frame.Width && box.Y < frame.Y+frame.Height &&
-			box.X+box.Width > frame.X && box.Y+box.Height > frame.Y {
+		if box != nil && frame.holds(box.X+box.Width/2, box.Y+box.Height/2) {
 			box.X, box.Y = box.X-frame.X, box.Y-frame.Y
 			out.Boxes[ref] = *box
 		}
@@ -280,6 +286,37 @@ func (s *Session) compose(ctx context.Context, shot Shot) error {
 }
 
 /*
+backdrop reports whether an area lies on the layer that dims the page
+under a dialog: just outside each of its sides is a layer that covers the
+window, or something in one.
+*/
+const backdrop = `((x, y, width, height) => {
+  const sides = [[x - 6, y + height / 2], [x + width + 6, y + height / 2], [x + width / 2, y - 6],
+    [x + width / 2, y + height + 6]].filter(([a, b]) => a > 0 && b > 0 && a < innerWidth && b < innerHeight);
+  const dims = (el) => {
+    const fill = (getComputedStyle(el).backgroundColor.match(/[\d.]+/g) || []).map(Number);
+    return fill.length === 4 && fill[3] > 0.05 && fill[3] < 1;
+  };
+  const covers = (el) => {
+    const r = el.getBoundingClientRect();
+    return r.width >= innerWidth * 0.95 && r.height >= innerHeight * 0.95;
+  };
+  return sides.length > 1 && sides.every(([a, b]) =>
+    document.elementsFromPoint(a, b).some((el) => covers(el) && dims(el)));
+})`
+
+/*
+overBackdrop reports whether an area is a dialog over a dimmed page.
+*/
+func (s *Session) overBackdrop(ctx context.Context, area Box) (bool, error) {
+	var over bool
+
+	err := s.evaluate(ctx, fmt.Sprintf("%s(%f, %f, %f, %f)", backdrop, area.X, area.Y, area.Width, area.Height), &over)
+
+	return over, err
+}
+
+/*
 frame is the area of the window the picture shows, on whole pixels.
 */
 func (s *Session) frame(ctx context.Context, around []int) (Box, error) {
@@ -312,6 +349,19 @@ func (s *Session) frame(ctx context.Context, around []int) (Box, error) {
 		}
 
 		return window, nil
+	}
+
+	over, err := s.overBackdrop(ctx, *cut)
+	if err != nil {
+		return window, err
+	}
+
+	if over {
+		x, y := math.Ceil(cut.X), math.Ceil(cut.Y)
+
+		return Box{
+			X: x, Y: y, Width: math.Floor(cut.X + cut.Width - x), Height: math.Floor(cut.Y + cut.Height - y),
+		}, nil
 	}
 
 	x, w := spread(cut.X, cut.Width, minCropWidth, width)

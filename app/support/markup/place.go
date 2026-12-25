@@ -31,6 +31,8 @@ const (
 	contrast     = 28
 	sampleStep   = 2.0
 	badgeGap     = 5
+	coverDisc    = 20000
+	alignedWorth = 40
 )
 
 /*
@@ -95,16 +97,16 @@ func (p *pen) bestArrow(m Mark) place {
 }
 
 /*
-bestBadge is the center of the numbered disc that covers the least:
-beside the area, over a corner of it, or above or below it.
+badgePlaces are the centers a numbered disc can have: beside the area,
+over a corner of it, or above or below it.
 */
-func (p *pen) bestBadge(m Mark) image.Point {
+func badgePlaces(m Mark) []image.Point {
 	reach := badgeRadius + haloWidth + badgeGap
 	left, right := m.X-reach, m.X+m.Width+reach
 	top, bottom := m.Y-reach, m.Y+m.Height+reach
 	middle := m.Y + m.Height/2
 
-	places := []image.Point{
+	return []image.Point{
 		{X: left, Y: middle},
 		{X: right, Y: middle},
 		{X: left, Y: m.Y},
@@ -114,25 +116,103 @@ func (p *pen) bestBadge(m Mark) image.Point {
 		{X: m.X + badgeRadius, Y: bottom},
 		{X: m.X, Y: m.Y},
 	}
-	best, least := places[0], math.Inf(1)
+}
 
-	for _, at := range places {
-		cost, radius := 0.0, badgeRadius+haloWidth
+/*
+alignBadges finds where every number goes. Numbers on the same side of
+what they are about read as one list, so the side that suits them all is
+taken when it covers little more than each one's own best place would.
+Otherwise each takes its own, clear of the numbers before it.
+*/
+func (p *pen) alignBadges() {
+	p.badges = map[Mark]image.Point{}
 
-		for y := -radius; y <= radius; y += sampleStep {
-			for x := -radius; x <= radius; x += sampleStep {
-				if math.Hypot(x, y) <= radius {
-					cost += p.cost(m, image.Point{X: at.X + x, Y: at.Y + y})
-				}
-			}
-		}
+	var numbers []Mark
 
-		if cost < least {
-			best, least = at, cost
+	for _, m := range p.taken {
+		if m.Kind == KindNumber {
+			numbers = append(numbers, m)
 		}
 	}
 
-	return best
+	if len(numbers) == 0 {
+		return
+	}
+
+	apart := p.scattered(numbers)
+	best, least := apart, p.total(numbers, apart)+float64(len(numbers)*alignedWorth)
+
+	for side := range badgePlaces(numbers[0]) {
+		together := make([]image.Point, len(numbers))
+		for i, m := range numbers {
+			together[i] = badgePlaces(m)[side]
+		}
+
+		if cost := p.total(numbers, together); cost < least {
+			best, least = together, cost
+		}
+	}
+
+	for i, m := range numbers {
+		p.badges[m] = best[i]
+	}
+}
+
+/*
+scattered gives each number the place that covers the least.
+*/
+func (p *pen) scattered(numbers []Mark) []image.Point {
+	var out []image.Point
+
+	for _, m := range numbers {
+		places := badgePlaces(m)
+		best, least := places[0], math.Inf(1)
+
+		for _, at := range places {
+			if cost := p.badgeCost(m, at, out); cost < least {
+				best, least = at, cost
+			}
+		}
+
+		out = append(out, best)
+	}
+
+	return out
+}
+
+/*
+total is what all the numbers cover, in these places.
+*/
+func (p *pen) total(numbers []Mark, places []image.Point) float64 {
+	cost := 0.0
+	for i, m := range numbers {
+		cost += p.badgeCost(m, places[i], places[:i])
+	}
+
+	return cost
+}
+
+/*
+badgeCost is what a number's disc covers, the discs before it included.
+*/
+func (p *pen) badgeCost(m Mark, at image.Point, others []image.Point) float64 {
+	cost, radius := 0.0, badgeRadius+haloWidth
+
+	for _, other := range others {
+		if math.Hypot(at.X-other.X, at.Y-other.Y) < 2*radius {
+			cost += coverDisc
+		}
+	}
+
+	for y := -radius; y <= radius; y += sampleStep {
+		for x := -radius; x <= radius; x += sampleStep {
+			if math.Hypot(x, y) <= radius {
+				cost += p.cost(m, image.Point{X: at.X + x, Y: at.Y + y})
+			}
+		}
+	}
+
+	return cost
 }
 
 /*

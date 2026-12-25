@@ -61,6 +61,8 @@ type streamed struct {
 	firstToken time.Duration
 	requestID  string
 	model      string
+	/* The answer was cut at the output limit. */
+	cut bool
 }
 
 /*
@@ -386,7 +388,7 @@ func (e *Engine) collect(ctx context.Context, s *session, c *collector, ev contr
 		}
 		c.out.requestID, c.out.model = ev.RequestID, ev.Model
 	case contracts.StreamEventDone:
-		return
+		c.out.cut = ev.StopReason == contracts.StopReasonMaxTokens
 	}
 }
 

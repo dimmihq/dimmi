@@ -15,6 +15,26 @@ mostMarked is the largest part of a picture a mark may be about.
 const mostMarked = 0.3
 
 /*
+capturing is one picture as the helper asks for it.
+*/
+type capturing struct {
+	Screenshot int         `json:"screenshot"`
+	Around     []int       `json:"around"`
+	Shows      string      `json:"what_it_shows"`
+	Marks      []askedMark `json:"marks"`
+	Unmarked   string      `json:"nothing_to_mark"`
+}
+
+/*
+askedMark is one mark as the helper asks for it.
+*/
+type askedMark struct {
+	Kind    string `json:"kind"`
+	Element int    `json:"element"`
+	Number  int    `json:"number"`
+}
+
+/*
 tidied numbers several arrows in one picture: numbers say which is which
 and an article can explain each.
 */
@@ -35,6 +55,14 @@ func tidied(marks []askedMark) []askedMark {
 		}
 	}
 	return out
+}
+
+/*
+points reports whether a mark shows the reader something, as all but a
+blur do.
+*/
+func points(marks []askedMark) bool {
+	return slices.ContainsFunc(marks, func(m askedMark) bool { return m.Kind != markup.KindBlur })
 }
 
 /*

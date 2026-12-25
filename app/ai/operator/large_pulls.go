@@ -47,8 +47,29 @@ const (
 pullPart is what one reader reads: some files' names and changes.
 */
 type pullPart struct {
-	text  strings.Builder
+	texts []string
 	files []string
+	size  int
+}
+
+/*
+add gives the reader one more file.
+*/
+func (p *pullPart) add(f PullFile, patch string) {
+	p.files = append(p.files, f.Name)
+	p.texts = append(p.texts,
+		fmt.Sprintf("%s (%s, +%d -%d)\n%s\n\n", f.Name, f.Status, f.Additions, f.Deletions, patch))
+	p.size += len(patch)
+}
+
+/*
+halves deals a part into two smaller ones.
+*/
+func (p *pullPart) halves() [2]*pullPart {
+	middle := len(p.files) / 2
+	return [2]*pullPart{
+		{texts: p.texts[:middle], files: p.files[:middle]}, {texts: p.texts[middle:], files: p.files[middle:]},
+	}
 }
 
 /*
@@ -78,7 +99,7 @@ func splitPull(files []PullFile) split {
 			continue
 		}
 		patch := truncateBytes(f.Patch, partFileBytes)
-		if part == nil || part.text.Len()+len(patch) > partBytes {
+		if part == nil || part.size+len(patch) > partBytes {
 			if len(out.parts) == maxParts {
 				out.unread = append(out.unread, f.Name)
 				continue
@@ -89,8 +110,7 @@ func splitPull(files []PullFile) split {
 		if len(patch) < len(f.Patch) {
 			out.unread = append(out.unread, f.Name+" (read in part)")
 		}
-		part.files = append(part.files, f.Name)
-		fmt.Fprintf(&part.text, "%s (%s, +%d -%d)\n%s\n\n", f.Name, f.Status, f.Additions, f.Deletions, patch)
+		part.add(f, patch)
 	}
 	return out
 }
@@ -121,27 +141,22 @@ func (e *Engine) digest(ctx context.Context, s *session, pull PullDetail) string
 	dealt := splitPull(pull.Files)
 	heading := fmt.Sprintf("title: %s\ndescription: %s\n\nThe changed files:\n\n", pull.Title,
 		truncate(strings.TrimSpace(pull.Body), pullBodyInList))
-	found := make([]string, len(dealt.parts))
+	found := make([]partRead, len(dealt.parts))
 	slots := make(chan struct{}, partsAtOnce)
 	var wg sync.WaitGroup
 	for i, part := range dealt.parts {
 		wg.Go(func() {
 			slots <- struct{}{}
 			defer func() { <-slots }()
-			found[i] = e.readPart(ctx, s, heading+part.text.String())
+			found[i] = e.readFully(ctx, s, heading, part)
 		})
 	}
 	wg.Wait()
 	out := digested{of: len(pull.Files), more: pull.More}
-	for i, text := range found {
-		switch {
-		case text == "":
-			out.failed = append(out.failed, dealt.parts[i].files...)
-			continue
-		case !strings.HasPrefix(text, nothingNoticed):
-			out.found = append(out.found, text)
-		}
-		out.read += len(dealt.parts[i].files)
+	for i, one := range found {
+		out.found = append(out.found, one.found...)
+		out.failed = append(out.failed, one.failed...)
+		out.read += len(dealt.parts[i].files) - len(one.failed)
 	}
 	out.unread = dealt.unread
 	return out.String()
@@ -189,15 +204,52 @@ func (d digested) String() string {
 }
 
 /*
-readPart has a small model list what customers would notice in one part,
-empty when it could not. It is a run of its own, so its cost is counted
-once.
+partRead is what readers found in a part, and the files they could not
+read.
 */
-func (e *Engine) readPart(ctx context.Context, s *session, changes string) string {
+type partRead struct {
+	found  []string
+	failed []string
+}
+
+/*
+readFully reads a part to its end. A reader that has more to say than
+fits in one answer gives way to two, each with half of the files.
+*/
+func (e *Engine) readFully(ctx context.Context, s *session, heading string, part *pullPart) partRead {
+	text, cut := e.readPart(ctx, s, heading+strings.Join(part.texts, ""))
+	if cut && len(part.files) > 1 {
+		var out partRead
+		for _, half := range part.halves() {
+			one := e.readFully(ctx, s, heading, half)
+			out.found, out.failed = append(out.found, one.found...), append(out.failed, one.failed...)
+		}
+		return out
+	}
+	if cut {
+		/* The last line may stop in the middle. */
+		text = text[:max(strings.LastIndex(text, "\n"), 0)]
+	}
+	switch {
+	case text == "":
+		return partRead{failed: part.files}
+	case strings.HasPrefix(text, nothingNoticed):
+		return partRead{}
+	}
+	return partRead{found: []string{text}}
+}
+
+/*
+readPart has a small model list what customers would notice in one part,
+empty when it could not, and reports whether its answer was cut short. It
+is a run of its own, so its cost is counted once.
+*/
+func (e *Engine) readPart(ctx context.Context, s *session, changes string) (string, bool) {
 	part := *s
 	part.model, part.reads = lightModel(s), true
 	part.question, part.history, part.memories, part.looking = changes, nil, nil, ""
 	part.steps, part.proposed, part.tally, part.toolCalls = nil, nil, tally{}, 0
+	part.settings.Effort = contracts.EffortLow
 	part.closing, part.failure, part.layer, part.gallery = false, nil, nil, nil
 	err := e.DB.Transaction(ctx, func(ctx context.Context, tx *database.Tx) error {
 		var err error
@@ -206,7 +258,7 @@ func (e *Engine) readPart(ctx context.Context, s *session, changes string) strin
 	})
 	if err != nil {
 		unsaved(ctx, "run_save_failed", err)
-		return ""
+		return "", false
 	}
 	out, err := e.generateWithRetry(ctx, &part, prompt{
 		system:   prompts.Task(taskReadChanges, nil),
@@ -225,9 +277,9 @@ func (e *Engine) readPart(ctx context.Context, s *session, changes string) strin
 	unsaved(ctx, "run_save_failed", saveErr)
 	s.routine.addCost(part.tally.cost)
 	if err != nil {
-		return ""
+		return "", false
 	}
-	return proven(strings.TrimSpace(out.text), changes)
+	return proven(strings.TrimSpace(out.text), changes), out.cut
 }
 
 /*

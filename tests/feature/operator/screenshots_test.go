@@ -336,7 +336,7 @@ func TestOperatorTakesScreenshots(t *testing.T) {
 		var answers []string
 		tried := []fake.Step{
 			tools(call("type_text", map[string]any{"element": 1, "text": "{{password}}"})),
-			tools(call("take_screenshot", map[string]any{"screenshot": 1, "what_it_shows": "x"})),
+			tools(call("take_screenshot", map[string]any{"screenshot": 1, "what_it_shows": "x", "nothing_to_mark": "a result"})),
 			tools(call("type_text", map[string]any{"element": 1, "text": "{{username}}"})),
 			tools(call("type_text", map[string]any{"element": 2, "text": "{{password}}"})),
 			tools(call("click", map[string]any{"element": 3})),
@@ -346,7 +346,7 @@ func TestOperatorTakesScreenshots(t *testing.T) {
 			tools(call("click", map[string]any{"element": 5})),
 			tools(call("click", map[string]any{"element": 4})),
 			tools(call("click", map[string]any{"element": 7})),
-			tools(call("take_screenshot", map[string]any{"screenshot": 1, "what_it_shows": "x"})),
+			tools(call("take_screenshot", map[string]any{"screenshot": 1, "what_it_shows": "x", "nothing_to_mark": "a result"})),
 		}
 		d := &director{
 			writer: func(turn int, _ string) fake.Step {
@@ -383,7 +383,7 @@ func TestOperatorTakesScreenshots(t *testing.T) {
 			tools(call("type_text", map[string]any{"element": 6, "text": "{{password}}"})),
 			tools(call("click", map[string]any{"element": 8})),
 			tools(call("click", map[string]any{"element": 7})),
-			tools(call("take_screenshot", map[string]any{"screenshot": 1, "what_it_shows": "x"})),
+			tools(call("take_screenshot", map[string]any{"screenshot": 1, "what_it_shows": "x", "nothing_to_mark": "a result"})),
 		}
 		d := &director{
 			writer: func(turn int, got string) fake.Step {
@@ -414,6 +414,44 @@ func TestOperatorTakesScreenshots(t *testing.T) {
 		assert.Contains(t, answers[4], "never delete, pay, send or invite")
 		assert.Contains(t, answers[5], "Clicked")
 		assert.Contains(t, read, `type <untrusted>"Renewal reminder"</untrusted> into`)
+	})
+
+	t.Run("asks for a mark, and refuses an article that tells customers what it could not check", func(t *testing.T) {
+		t.Parallel()
+		k := newDesk(t)
+		var unmarked, doubted, line string
+		d := &director{
+			writer: func(turn int, read string) fake.Step {
+				switch turn {
+				case 0:
+					return askFor("The Share dialog")
+				case 1:
+					line = pictureLine.FindString(read)
+					return suggest(line + "\n\nThe save button was not confirmed here.")
+				case 2:
+					doubted = read
+					return suggest(line)
+				}
+				return reply("Suggested.")
+			},
+			helper: func(turn int, read string) fake.Step {
+				if s, ok := signIn(turn); ok {
+					return s
+				}
+				shot := map[string]any{"screenshot": 1, "what_it_shows": "the board"}
+				if turn == 5 {
+					unmarked = read
+					shot["marks"] = []map[string]any{{"kind": "arrow", "element": 4}}
+				}
+				return tools(call("take_screenshot", shot))
+			},
+		}
+		k.withProduct(d)
+
+		k.ask(k.thread(""), "Write an article on sharing a board, with screenshots").AssertOK()
+
+		assert.Contains(t, unmarked, "mark the control the reader uses next")
+		assert.Contains(t, doubted, "A customer must not read what you could not check")
 	})
 
 	t.Run("says so when no product is connected", func(t *testing.T) {

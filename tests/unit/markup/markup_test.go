@@ -118,3 +118,29 @@ func TestMarksKeepOffEachOther(t *testing.T) {
 	require.NoError(t, err)
 	require.Zero(t, red(t, drawn, first))
 }
+
+/*
+TestNumbersLineUp is that the numbers of a list stand in one column, also
+where one of them would cover a little less elsewhere, and never on each
+other.
+*/
+func TestNumbersLineUp(t *testing.T) {
+	t.Parallel()
+
+	var marks []markup.Mark
+	for i := range 5 {
+		marks = append(marks, markup.Mark{
+			Kind: markup.KindNumber, X: 200, Y: float64(60 + 32*i), Width: 200, Height: 28, Number: i + 1,
+		})
+	}
+
+	drawn, err := markup.Draw(markup.Drawing{
+		PNG: page(t, stdimage.Rect(172, 120, 184, 126)), Scale: 1, Marks: marks,
+	})
+	require.NoError(t, err)
+
+	for i := range marks {
+		row := stdimage.Rect(402, 60+32*i, 440, 88+32*i)
+		require.Greater(t, red(t, drawn, row), 200, "number %d is not in the column", i+1)
+	}
+}

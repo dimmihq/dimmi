@@ -23,6 +23,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"regexp"
 	"slices"
 	"strings"
 	"time"
@@ -60,10 +61,12 @@ type browsing struct {
 	guidance string
 	parent   *session
 
-	window   Window
-	secrets  products.Secrets
-	signing  bool
-	address  string
+	window  Window
+	secrets products.Secrets
+	signing bool
+	address string
+	/* The whole page as last read, without the numbers. */
+	reading  string
 	trail    []products.Step
 	pointing bool
 	/* The steps so far changed something in the product. */
@@ -305,6 +308,11 @@ func (e *Engine) browseQuestion(ctx context.Context, s *session) (string, error)
 }
 
 /*
+elementNumbers are the numbers the page's elements are named by.
+*/
+var elementNumbers = regexp.MustCompile(`\[\d+\]`)
+
+/*
 page is the page the browser is on, as the helper reads it.
 */
 func (e *Engine) page(ctx context.Context, s *session, under int) (string, error) {
@@ -314,6 +322,9 @@ func (e *Engine) page(ctx context.Context, s *session, under int) (string, error
 		return "", err
 	}
 	b.address = view.URL
+	if under == 0 {
+		b.reading = elementNumbers.ReplaceAllString(view.URL+view.Outline, "")
+	}
 	var out strings.Builder
 	fmt.Fprintf(&out, "Page: %s\nAddress: %s\n", untrusted(view.Title), view.URL)
 	for _, note := range view.Notes {
