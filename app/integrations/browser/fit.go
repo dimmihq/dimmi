@@ -79,10 +79,11 @@ type run struct {
 }
 
 /*
-count adds a thing and returns how many alike there are now, zero for
-one with nothing in it. It ends every run inside of what came before.
+count adds a thing with so many lines in it and returns how many alike
+there are now, zero for one with nothing in it. It ends every run inside
+of what came before.
 */
-func (r run) count(l line, holds bool) int {
+func (r run) count(l line, inner int) int {
 	for depth := range r.roles {
 		if depth > l.depth {
 			delete(r.roles, depth)
@@ -90,12 +91,12 @@ func (r run) count(l line, holds bool) int {
 		}
 	}
 
-	if !holds || r.roles[l.depth] != l.role {
+	if inner == 0 || r.roles[l.depth] != l.role {
 		r.counts[l.depth] = 0
 	}
 
 	r.roles[l.depth] = l.role
-	if holds {
+	if inner > 0 {
 		r.counts[l.depth]++
 	}
 
@@ -118,7 +119,7 @@ func thinned(lines []line, keep int) []line {
 			end++
 		}
 
-		n := alike.count(lines[i], end > i+1)
+		n := alike.count(lines[i], end-i-1)
 		if n <= keep {
 			out = append(out, lines[i])
 

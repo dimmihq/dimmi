@@ -66,6 +66,8 @@ type browsing struct {
 	address  string
 	trail    []products.Step
 	pointing bool
+	/* The steps so far changed something in the product. */
+	changed bool
 	/* Why pictures were given up on, by number: in this pass, and in the one before. */
 	missed, earlier map[int]string
 
@@ -101,7 +103,7 @@ func (e *Engine) browse(ctx context.Context, parent *session, b *browsing) int64
 	b.parent, b.missed = parent, map[int]string{}
 	s := &session{
 		m: parent.m, thread: parent.thread, settings: parent.settings, agent: parent.agent, key: parent.key,
-		llm: parent.llm, model: browserModel(parent), background: parent.background, browse: b,
+		llm: parent.llm, model: lightModel(parent), background: parent.background, browse: b,
 	}
 	s.settings.ToolLayer, s.settings.Effort = false, contracts.EffortLow
 	why := e.look(ctx, s)
@@ -230,7 +232,7 @@ func (e *Engine) openWindow(ctx context.Context, s *session) error {
 	b.signing = b.conn.Username != nil || b.secrets.Password != ""
 	start := b.conn.Address
 	if !b.signing {
-		b.window.ReadOnly()
+		b.restrict()
 	} else if len(stored.Cookies) == 0 && len(stored.Local) == 0 {
 		start = cmp.Or(deref(b.conn.SignInAddress), start)
 	}
@@ -405,6 +407,40 @@ func leaving() []string {
 }
 
 /*
+restrict limits what the signed-in helper may do: only look, or change
+the test account where an admin allows it.
+*/
+func (b *browsing) restrict() {
+	b.signing = false
+	if b.conn.AllowChanges {
+		b.window.Careful()
+		return
+	}
+	b.window.ReadOnly()
+}
+
+/*
+risky are the words a button starts with that deletes, pays, or reaches
+other people, which no helper may click.
+*/
+func risky() []string {
+	return []string{
+		"delete", "erase", "invite", "send", "pay", "buy", "purchase", "upgrade", "subscribe", "disconnect", "transfer",
+	}
+}
+
+/*
+commits reports whether clicking an element saves something, going by
+the words on it.
+*/
+func (b *browsing) commits(t browser.Target, label string) bool {
+	name := strings.ToLower(strings.TrimSpace(cmp.Or(label, t.Name)))
+	return b.conn.AllowChanges && (t.Toggles() || slices.ContainsFunc(committing(), func(w string) bool {
+		return name == w || strings.HasPrefix(name, w+" ")
+	}))
+}
+
+/*
 refuseClick says why a signed-in helper may not click an element, nil
 when it may.
 */
@@ -417,6 +453,13 @@ func (b *browsing) refuseClick(ctx context.Context, ref int) error {
 	if slices.ContainsFunc(leaving(), func(w string) bool { return strings.Contains(name, w) }) {
 		return fmt.Errorf("%w: that signs out; leave it alone", errBadArguments)
 	}
+	starts := func(w string) bool { return name == w || strings.HasPrefix(name, w+" ") }
+	if b.conn.AllowChanges {
+		if slices.ContainsFunc(risky(), starts) {
+			return fmt.Errorf("%w: you never delete, pay, send or invite, even in this account", errBadArguments)
+		}
+		return nil
+	}
 	if target.Toggles() {
 		return fmt.Errorf("%w: that changes a setting; you only look", errBadArguments)
 	}
@@ -424,9 +467,7 @@ func (b *browsing) refuseClick(ctx context.Context, ref int) error {
 	if err != nil {
 		return err
 	}
-	commits := facts.InDialog && slices.ContainsFunc(committing(), func(w string) bool {
-		return name == w || strings.HasPrefix(name, w+" ")
-	})
+	commits := facts.InDialog && slices.ContainsFunc(committing(), starts)
 	if facts.Submits || commits {
 		return fmt.Errorf("%w: that would save or change something in the product; you only look. Take the picture "+
 			"with it on screen instead", errBadArguments)

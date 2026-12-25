@@ -78,6 +78,7 @@ type window struct {
 	in       bool
 	dialog   bool
 	readOnly bool
+	careful  bool
 	typed    map[int]string
 	closed   bool
 }
@@ -96,6 +97,7 @@ func (w *window) elements() map[int]browser.Target {
 	if w.dialog {
 		out[6] = browser.Target{Role: "dialog", Name: "Share this board"}
 		out[7] = browser.Target{Role: "button", Name: "Create link"}
+		out[8] = browser.Target{Role: "button", Name: "Delete board"}
 	}
 	return out
 }
@@ -157,6 +159,8 @@ func (w *window) Save(context.Context) (browser.Storage, error) {
 }
 
 func (w *window) ReadOnly() { w.readOnly = true }
+
+func (w *window) Careful() { w.careful = true }
 
 func (w *window) Billed() (string, time.Duration) { return browser.ServiceCloudflare, time.Minute }
 
@@ -366,6 +370,50 @@ func TestOperatorTakesScreenshots(t *testing.T) {
 		assert.Contains(t, answers[8], "you only look")
 		assert.Contains(t, answers[9], "signs out")
 		assert.Contains(t, answers[11], "would save or change something")
+	})
+
+	t.Run("fills in and saves where an admin allows it, and still never deletes", func(t *testing.T) {
+		t.Parallel()
+		k := newDesk(t)
+		var answers []string
+		var read string
+		tried := []fake.Step{
+			tools(call("click", map[string]any{"element": 4})),
+			tools(call("type_text", map[string]any{"element": 6, "text": "Renewal reminder"})),
+			tools(call("type_text", map[string]any{"element": 6, "text": "{{password}}"})),
+			tools(call("click", map[string]any{"element": 8})),
+			tools(call("click", map[string]any{"element": 7})),
+			tools(call("take_screenshot", map[string]any{"screenshot": 1, "what_it_shows": "x"})),
+		}
+		d := &director{
+			writer: func(turn int, got string) fake.Step {
+				read = got
+				return []fake.Step{
+					askFor("The new link"), tools(call("read_screenshots", map[string]any{})), reply("Done."),
+				}[turn]
+			},
+			helper: func(turn int, read string) fake.Step {
+				if step, ok := signIn(turn); ok {
+					return step
+				}
+				answers = append(answers, read)
+				return tried[turn-4]
+			},
+		}
+		w := k.withProduct(d)
+		_, err := k.d.TC.Operator().Exec(t.Context(), "UPDATE product_connections SET allow_changes = true")
+		require.NoError(t, err)
+
+		k.ask(k.thread(""), "Take a picture of the new link").AssertOK()
+
+		require.Len(t, answers, len(tried))
+		assert.True(t, w.careful)
+		assert.False(t, w.readOnly)
+		assert.Equal(t, "Renewal reminder", w.typed[6])
+		assert.Contains(t, answers[3], "never a password")
+		assert.Contains(t, answers[4], "never delete, pay, send or invite")
+		assert.Contains(t, answers[5], "Clicked")
+		assert.Contains(t, read, `type <untrusted>"Renewal reminder"</untrusted> into`)
 	})
 
 	t.Run("says so when no product is connected", func(t *testing.T) {

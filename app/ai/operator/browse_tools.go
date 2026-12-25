@@ -76,11 +76,11 @@ func (e *Engine) browserTools() []tool {
 			elementSchema, e.pointAt),
 		step("press_key", "Press a key: Escape closes a menu or a dialog.", `{"type":"object","required":["key"],
 "properties":{"key":{"type":"string","enum":["Escape","ArrowDown","ArrowUp","Tab","Enter"]}}}`, e.pressKey),
-		step("type_text", "Type into a field while signing in. It is refused once you called finish_sign_in.",
+		step("type_text", "Type into a field while signing in, or an example into a form of a product you may change.",
 			`{"type":"object","required":["element","text"],"properties":{"element":{"type":"integer"},
 "text":{"type":"string","maxLength":200,"description":"{{username}}, {{password}} or {{code}}, which are filled in `+
-				`for you, or a plain word the sign-in page asks for."}}}`, e.typeText),
-		step("finish_sign_in", "Say that you are signed in. From then on you can only look.",
+				`for you on the sign-in page, or plain words."}}}`, e.typeText),
+		step("finish_sign_in", "Say that you are signed in, before anything else.",
 			`{"type":"object","properties":{}}`, e.finishSignIn),
 		step("take_screenshot", "Take one of the screenshots you were asked for, of the page as it is now.",
 			captureSchema, e.takeScreenshot),
@@ -180,7 +180,7 @@ func (e *Engine) clickElement(ctx context.Context, s *session, args json.RawMess
 	if err := b.window.Click(ctx, ref); err != nil {
 		return result{}, err
 	}
-	b.trail, b.pointing = append(b.trail, step), false
+	b.trail, b.pointing, b.changed = append(b.trail, step), false, b.changed || b.commits(target, step.Label)
 	return e.arrived(ctx, s, "Clicked "+named(target))
 }
 
@@ -216,7 +216,7 @@ func (e *Engine) pressKey(ctx context.Context, s *session, args json.RawMessage)
 		return result{}, err
 	}
 	b := s.browse
-	if in.Key == "Enter" && !b.signing {
+	if in.Key == "Enter" && !b.signing && !b.conn.AllowChanges {
 		return result{}, fmt.Errorf("%w: Enter would send something; you only look now", errBadArguments)
 	}
 	if err := b.window.Press(ctx, in.Key); err != nil {
@@ -243,7 +243,7 @@ func (e *Engine) typeText(ctx context.Context, s *session, args json.RawMessage)
 		return result{}, err
 	}
 	if !b.signing {
-		return result{}, fmt.Errorf("%w: you may only type while signing in; now you only look", errBadArguments)
+		return e.writeText(ctx, s, ref, in.Text)
 	}
 	text, err := e.fillIn(ctx, b, ref, in.Text)
 	if err != nil {
@@ -253,6 +253,35 @@ func (e *Engine) typeText(ctx context.Context, s *session, args json.RawMessage)
 		return result{}, err
 	}
 	return e.arrived(ctx, s, "Typed "+truncate(in.Text, 40)+" into "+named(target))
+}
+
+/*
+writeText types an example into a field of the signed-in product, where
+an admin allows changes.
+*/
+func (e *Engine) writeText(ctx context.Context, s *session, ref int, text string) (result, error) {
+	b := s.browse
+	if !b.conn.AllowChanges {
+		return result{}, fmt.Errorf("%w: you may only type while signing in; now you only look", errBadArguments)
+	}
+	facts, err := b.window.Facts(ctx, ref)
+	if err != nil {
+		return result{}, err
+	}
+	if facts.Password || strings.Contains(text, "{{") {
+		return result{}, fmt.Errorf("%w: type an example, never a password or a placeholder", errBadArguments)
+	}
+	target, _ := b.window.TargetOf(ref)
+	step, err := b.stepOn(ctx, "type", ref, target)
+	if err != nil {
+		return result{}, err
+	}
+	if err := b.window.Type(ctx, ref, text); err != nil {
+		return result{}, err
+	}
+	step.Text = text
+	b.trail, b.changed = append(b.trail, step), true
+	return e.arrived(ctx, s, "Typed "+truncate(text, 40)+" into "+named(target))
 }
 
 /*
@@ -308,8 +337,7 @@ func (e *Engine) finishSignIn(ctx context.Context, s *session, _ json.RawMessage
 		return result{}, fmt.Errorf("%w: the page still asks for a password, so you are not signed in yet. If the "+
 			"product refuses the account, skip every screenshot with what it says", errBadArguments)
 	}
-	b.window.ReadOnly()
-	b.signing = false
+	b.restrict()
 	stored, err := b.window.Save(ctx)
 	if err == nil {
 		err = e.Services.Products.Connections.SignedIn(ctx, b.conn, stored)
@@ -366,6 +394,7 @@ func (e *Engine) takeScreenshot(ctx context.Context, s *session, args json.RawMe
 	if err != nil {
 		return result{}, err
 	}
+	in.Marks = tidied(in.Marks)
 	taken, err := b.capture(ctx, in)
 	if err != nil {
 		return result{}, err
@@ -388,7 +417,7 @@ capture takes the picture and places the marks on what they name.
 func (b *browsing) capture(ctx context.Context, in capturing) (products.Taken, error) {
 	var out products.Taken
 	shot := browser.Shot{Around: in.Around, Pointing: b.pointing}
-	recipe := products.Recipe{Steps: slices.Clone(b.trail), Pointing: b.pointing}
+	recipe := products.Recipe{Steps: slices.Clone(b.trail), Pointing: b.pointing, Changes: b.changed}
 	for _, ref := range in.Around {
 		target, ok := b.window.TargetOf(ref)
 		if !ok {
@@ -418,7 +447,7 @@ func (b *browsing) capture(ctx context.Context, in capturing) (products.Taken, e
 	if err != nil {
 		return out, err
 	}
-	if out.Marks, err = marksOn(in, picture); err != nil {
+	if out.Marks, err = marksOn(in, picture, &recipe); err != nil {
 		return out, err
 	}
 	view, err := b.window.Read(ctx, 0)
@@ -426,27 +455,6 @@ func (b *browsing) capture(ctx context.Context, in capturing) (products.Taken, e
 		return out, err
 	}
 	out.Picture, out.Recipe, out.Title, out.Address = picture, recipe, view.Title, view.URL
-	return out, nil
-}
-
-/*
-marksOn puts each mark where its element is in the picture.
-*/
-func marksOn(in capturing, picture browser.Picture) ([]markup.Mark, error) {
-	var out []markup.Mark
-	for _, m := range in.Marks {
-		box, ok := picture.Boxes[m.Element]
-		if !ok {
-			return nil, fmt.Errorf("%w: [%d] does not show in that picture; show a part of the page that has it, or "+
-				"leave the mark out", errBadArguments, m.Element)
-		}
-		out = append(out, markup.Mark{
-			Kind: m.Kind, X: box.X, Y: box.Y, Width: box.Width, Height: box.Height, Number: m.Number,
-		})
-	}
-	if err := markup.Check(out, markup.Crop{}); err != nil {
-		return nil, fmt.Errorf("%w: %w", errBadArguments, err)
-	}
 	return out, nil
 }
 

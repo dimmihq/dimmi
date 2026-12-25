@@ -71,6 +71,7 @@ type ConnectionInput struct {
 	AuthenticatorKey *string
 	Instructions     *string
 	Hosts            *[]string
+	AllowChanges     *bool
 }
 
 /*
@@ -204,7 +205,8 @@ func (c *Connections) Create(ctx context.Context, in ConnectionInput) (models.Pr
 		row, err := q.CreateProductConnection(ctx, models.CreateProductConnectionParams{
 			WorkspaceID: fields.WorkspaceID, Name: fields.Name, Address: fields.Address,
 			SignInAddress: fields.SignInAddress, Username: fields.Username, Instructions: fields.Instructions,
-			Hosts: fields.Hosts, CreatedByMemberID: &in.Membership.Member.ID, Now: c.Clock.Now(),
+			Hosts: fields.Hosts, AllowChanges: fields.AllowChanges,
+			CreatedByMemberID: &in.Membership.Member.ID, Now: c.Clock.Now(),
 		})
 		if err != nil {
 			return writeError(err)
@@ -248,7 +250,7 @@ func (c *Connections) Update(ctx context.Context, id ids.UUID, in ConnectionInpu
 		row, err := q.UpdateProductConnection(ctx, models.UpdateProductConnectionParams{
 			WorkspaceID: current.WorkspaceID, ID: current.ID, Name: fields.Name, Address: fields.Address,
 			SignInAddress: fields.SignInAddress, Username: fields.Username, Instructions: fields.Instructions,
-			Hosts: fields.Hosts, Now: c.Clock.Now(),
+			Hosts: fields.Hosts, AllowChanges: fields.AllowChanges, Now: c.Clock.Now(),
 		})
 		if err != nil {
 			return writeError(err)
@@ -308,6 +310,10 @@ func (c *Connections) fields(row models.ProductConnection, in ConnectionInput) (
 
 	if in.Instructions != nil {
 		row.Instructions = strings.TrimSpace(*in.Instructions)
+	}
+
+	if in.AllowChanges != nil {
+		row.AllowChanges = *in.AllowChanges
 	}
 
 	if len([]rune(row.Instructions)) > maxInstructions {

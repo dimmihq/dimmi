@@ -1,0 +1,172 @@
+package operator_test
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"strings"
+	"sync"
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/dimmihq/dimmi/framework/httpclient"
+	"github.com/dimmihq/dimmi/framework/httpclient/httpclienttest"
+	"github.com/dimmihq/dimmi/framework/ids"
+	"github.com/dimmihq/dimmi/framework/testkit"
+
+	"github.com/dimmihq/dimmi/app/ai/operator"
+	"github.com/dimmihq/dimmi/app/contracts"
+	"github.com/dimmihq/dimmi/app/drivers/llm/fake"
+	"github.com/dimmihq/dimmi/app/enums"
+	"github.com/dimmihq/dimmi/app/managers"
+	"github.com/dimmihq/dimmi/app/models"
+)
+
+/*
+manyFiles is a pull request of that many source files and tests, whose
+last source file changes a limit customers meet.
+*/
+func manyFiles(count int) []operator.PullFile {
+	var out []operator.PullFile
+	for i := range count {
+		out = append(out,
+			operator.PullFile{
+				Name: fmt.Sprintf("src/part%03d/code.ts", i), Status: "modified", Additions: 40, Deletions: 40,
+				Patch: strings.Repeat("-const before = work()\n+const after = work()\n", 80),
+			},
+			operator.PullFile{Name: fmt.Sprintf("src/part%03d/code.test.ts", i), Status: "modified", Additions: 1,
+				Patch: "+never read"})
+	}
+	return append(out, operator.PullFile{
+		Name: "src/zz/exports.ts", Status: "modified", Additions: 1, Deletions: 1,
+		Patch: "-export const LIMIT = 10_000\n+export const LIMIT = 50_000",
+	}, operator.PullFile{Name: "src/zz/words.json", Status: "modified", Additions: 9000, Deletions: 1})
+}
+
+/*
+partReader answers the model that reads one part of a large pull
+request, and leaves every other call to the script.
+*/
+type partReader struct {
+	*fake.LLM
+	answer func(changes string) fake.Step
+
+	mu    sync.Mutex
+	parts []string
+}
+
+func (p *partReader) Stream(ctx context.Context, req contracts.ChatRequest) (contracts.ChatStream, error) {
+	if !strings.HasPrefix(req.System[0].Text, "You read part of a large change") {
+		return p.LLM.Stream(ctx, req)
+	}
+	changes := req.Messages[0].Parts[0].Text
+	p.mu.Lock()
+	p.parts = append(p.parts, changes)
+	p.mu.Unlock()
+	return fake.New(p.Provider()).Script(p.answer(changes)).Stream(ctx, req)
+}
+
+/*
+readLarge runs the routine that keeps the docs in step over one large
+pull request, and returns its readers and what the run read of it.
+*/
+func readLarge(t *testing.T, answer func(changes string) fake.Step) (*partReader, string, *testkit.Response) {
+	t.Helper()
+	k := newDesk(t)
+	reader := &partReader{LLM: k.llm, answer: answer}
+	k.d.TC.App.LLM.Extend(enums.AIProvider("fake"), func(
+		context.Context, *managers.LLMManager, models.AiProviderKey, managers.Credentials, *httpclient.Client,
+	) (contracts.LLM, error) {
+		return reader, nil
+	})
+	gh := &fakeGitHub{pulls: []operator.Pull{exportLimit()}, files: manyFiles(120)}
+	routine := k.docsRoutine(k.github(gh), nil, nil)
+	k.llm.Script(
+		tools(call("github_get_pull_request_diff", map[string]any{
+			"repository": "acme/app", "pull_request_number": 412,
+		})),
+		reply("Nothing to change."),
+	)
+	run := k.runRoutine(routine, true)
+	return reader, k.lastResult(1), run
+}
+
+/*
+TestOperatorLargePullRequests is that a pull request of hundreds of files
+is read to its last file, and that what nobody read is named.
+*/
+func TestOperatorLargePullRequests(t *testing.T) {
+	t.Parallel()
+
+	t.Run("reads every file in parts and works from what they found", func(t *testing.T) {
+		t.Parallel()
+		reader, read, run := readLarge(t, func(changes string) fake.Step {
+			if strings.Contains(changes, "src/zz/exports.ts") {
+				return reply("- exports hold \"50,000\" rows, it was \"10,000\", on 777 plans (src/zz/exports.ts)")
+			}
+			return reply("Nothing customers would notice.")
+		})
+
+		all := strings.Join(reader.parts, "\n")
+		assert.Greater(t, len(reader.parts), 5)
+		for i := range 120 {
+			assert.Equal(t, 1, strings.Count(all, fmt.Sprintf("src/part%03d/code.ts", i)))
+		}
+		assert.NotContains(t, all, "never read", "tests are left out")
+		assert.Contains(t, read, "121 of its 242 files were read")
+		assert.Contains(t, read, `exports hold "50,000" rows, it was "10,000"`)
+		assert.Contains(t, read, "on (a number to look up) plans", "a number the part does not hold is not passed on")
+		assert.Contains(t, read, "src/zz/words.json (too large for GitHub to show)")
+		assert.NotContains(t, read, "FAILED")
+		run.AssertJSONPath("data.status", "completed")
+	})
+
+	t.Run("a part that could not be read is named, to be read again", func(t *testing.T) {
+		t.Parallel()
+		_, read, _ := readLarge(t, func(changes string) fake.Step {
+			if strings.Contains(changes, "src/part000/") {
+				return fake.Step{Err: errors.New("the provider is down")}
+			}
+			return reply("Nothing customers would notice.")
+		})
+
+		assert.Contains(t, read, "FAILED")
+		assert.Contains(t, read, "src/part000/code.ts")
+		assert.Contains(t, read, "last_merged_at before it")
+	})
+}
+
+/*
+TestGitHubFilePages is that every page of a pull request's files is read.
+*/
+func TestGitHubFilePages(t *testing.T) {
+	t.Parallel()
+
+	client, err := httpclient.New(httpclient.Config{AllowFakes: true})
+	require.NoError(t, err)
+	fakes := httpclienttest.New(client).PreventStrayRequests()
+	address := "GET https://api.github.com/repos/acme/app/pulls/412"
+	page := func(from, count int) httpclient.Response {
+		files := []map[string]any{}
+		for i := range count {
+			files = append(files, map[string]any{"filename": fmt.Sprintf("src/%d.ts", from+i), "status": "modified"})
+		}
+		body, _ := json.Marshal(files)
+		return httpclient.Response{Status: 200, Body: body}
+	}
+	fakes.Stub(address, httpclient.Response{Status: 200, Body: []byte(`{"number":412,"changed_files":230}`)})
+	fakes.Stub(address+"/files?page=1&per_page=100", page(0, 100))
+	fakes.Stub(address+"/files?page=2&per_page=100", page(100, 100))
+	fakes.Stub(address+"/files?page=3&per_page=100", page(200, 30))
+
+	pull, err := (&operator.GitHubAPI{HTTP: client, Tokens: tokens{}}).
+		PullDetail(t.Context(), ids.UUID{}, "acme/app", 412)
+
+	require.NoError(t, err)
+	assert.Len(t, pull.Files, 230)
+	assert.Equal(t, "src/229.ts", pull.Files[229].Name)
+	assert.False(t, pull.More)
+}

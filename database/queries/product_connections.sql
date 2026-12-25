@@ -2,11 +2,11 @@
 -- CreateProductConnection stores a new connection; its credentials are
 -- sealed in a second statement once the row has its id.
 INSERT INTO product_connections (
-    workspace_id, name, address, sign_in_address, username, instructions, hosts, created_by_member_id,
-    created_at, updated_at
+    workspace_id, name, address, sign_in_address, username, instructions, hosts, allow_changes,
+    created_by_member_id, created_at, updated_at
 ) VALUES (
-    @workspace_id, @name, @address, @sign_in_address, @username, @instructions, @hosts, @created_by_member_id,
-    @now::timestamptz, @now::timestamptz
+    @workspace_id, @name, @address, @sign_in_address, @username, @instructions, @hosts, @allow_changes,
+    @created_by_member_id, @now::timestamptz, @now::timestamptz
 )
 RETURNING *;
 
@@ -27,7 +27,8 @@ ORDER BY created_at, id;
 -- the last visit's sign-in, which may be another account's now.
 UPDATE product_connections SET
     name = @name, address = @address, sign_in_address = @sign_in_address, username = @username,
-    instructions = @instructions, hosts = @hosts, session_encrypted = NULL, updated_at = @now::timestamptz
+    instructions = @instructions, hosts = @hosts, allow_changes = @allow_changes, session_encrypted = NULL,
+    updated_at = @now::timestamptz
 WHERE workspace_id = @workspace_id AND id = @id AND deleted_at IS NULL
 RETURNING *;
 

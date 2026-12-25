@@ -165,20 +165,20 @@ var errMoved = errors.New("the product no longer has this screen where it was")
 
 /*
 again replays the steps kept with a picture and takes it, reporting
-whether that worked. Nothing is lost when it did not: a helper then
+whether that worked. Steps that changed the product are not taken twice.
+Nothing is lost when it did not: a helper then
 looks for the screen.
 */
 func (e *Engine) again(ctx context.Context, s *session) bool {
 	b := s.browse
-	if b.replay == nil {
+	if b.replay == nil || b.replay.Changes {
 		return false
 	}
 	asks, err := b.window.AsksPassword(ctx)
 	if err != nil || asks {
 		return false
 	}
-	b.window.ReadOnly()
-	b.signing = false
+	b.restrict()
 	h := b.shots[0]
 	taken, err := b.replayed(ctx, *b.replay)
 	if err != nil {

@@ -50,7 +50,7 @@ const (
 	mergeBusyWait = 5 * time.Minute
 	mergeOverlap  = 20 * time.Minute
 	pullsLooked   = 20
-	filesNamed    = 15
+	filesNamed    = 40
 	lookLength    = 7500
 )
 
@@ -231,17 +231,18 @@ func (e *Engine) newPulls(ctx context.Context, s *session) ([]string, bool) {
 
 /*
 lookAtPull describes one pull request, empty when it touches only tests and
-tooling. False means it could not be read.
+tooling. False means it could not be read, or changes too many files to
+judge by their names.
 */
 func (e *Engine) lookAtPull(ctx context.Context, scope *GitHubScope, repo string, number int) (string, bool) {
 	detail, err := e.Services.GitHub.PullDetail(ctx, scope.InstallationID, repo, number)
 	if err != nil {
 		return "", false
 	}
-	if internalPull(detail.Files) {
+	if internalPull(detail) {
 		return "", true
 	}
-	return pullLine(repo, detail), true
+	return pullLine(repo, detail)
 }
 
 /*
@@ -266,36 +267,27 @@ func readPulls(state json.RawMessage) map[string][]int {
 }
 
 /*
-pullFilesRead is how many changed files GitHub returns at once; a pull
-request with that many may have more.
-*/
-const pullFilesRead = 100
-
-/*
 internalPull reports whether every file a pull request changed is one no
 customer meets.
 */
-func internalPull(files []PullFile) bool {
-	if len(files) == 0 || len(files) >= pullFilesRead {
+func internalPull(p PullDetail) bool {
+	if len(p.Files) == 0 || p.More {
 		return false
 	}
-	return !slices.ContainsFunc(files, func(f PullFile) bool { return !internalFile(f.Name) })
+	return !slices.ContainsFunc(p.Files, func(f PullFile) bool { return !internalFile(f.Name) })
 }
 
 /*
 pullLine is a pull request in one line: its title and the files it
-changed that count.
+changed that count. False means there are too many to name.
 */
-func pullLine(repo string, p PullDetail) string {
+func pullLine(repo string, p PullDetail) (string, bool) {
 	var names []string
 	for _, f := range p.Files {
 		if !internalFile(f.Name) {
 			names = append(names, f.Name)
 		}
 	}
-	line := fmt.Sprintf("- %s#%d %s | files: ", repo, p.Number, truncate(p.Title, 200))
-	if more := len(names) - filesNamed; more > 0 {
-		return line + strings.Join(names[:filesNamed], ", ") + fmt.Sprintf(" and %d more", more)
-	}
-	return line + strings.Join(names, ", ")
+	line := fmt.Sprintf("- %s#%d %s | files: %s", repo, p.Number, truncate(p.Title, 200), strings.Join(names, ", "))
+	return line, len(names) <= filesNamed && !p.More
 }

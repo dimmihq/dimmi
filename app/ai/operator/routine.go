@@ -174,6 +174,15 @@ type routineRun struct {
 }
 
 /*
+addCost adds what a subagent or another helper spent to the run.
+*/
+func (r *routineRun) addCost(micros int64) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	r.helpersCost += micros
+}
+
+/*
 hasGroup reports whether the routine was given the tool group.
 */
 func (r *routineRun) hasGroup(group string) bool {
@@ -219,6 +228,9 @@ routine's own, a screenshot helper's, a building chat's, or the defaults.
 func (s *session) limits() (int, int) {
 	if s.browse != nil {
 		calls := signInCalls + callsPerPicture*len(s.browse.shots)
+		if s.browse.conn.AllowChanges {
+			calls *= 2
+		}
 		return calls, 2 * calls
 	}
 	if s.routine == nil && s.building {

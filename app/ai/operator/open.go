@@ -90,6 +90,8 @@ type session struct {
 	/* The screenshots the run asked for, and the browser when the session is the helper taking them. */
 	gallery *gallery
 	browse  *browsing
+	/* The session only reads one part of a large pull request. */
+	reads bool
 	/* What the teammate has open, the note that says so, and the suggestion shown on it. */
 	viewing Viewing
 	looking string

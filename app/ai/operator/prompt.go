@@ -61,8 +61,11 @@ const (
 	taskBrief              = "operator/brief"
 	taskTriage             = "operator/triage"
 	taskMergeLook          = "operator/merge_look"
+	taskReadChanges        = "operator/read_changes"
 	taskBrowse             = "operator/browse"
 	taskBrowseQuestion     = "operator/browse_question"
+	taskBrowseLooking      = "operator/browse_looking"
+	taskBrowseChanging     = "operator/browse_changing"
 )
 
 /*
@@ -72,7 +75,11 @@ the parts that apply to this run.
 */
 func (e *Engine) systemPrompt(s *session) string {
 	if s.browse != nil {
-		return prompts.Task(taskBrowse, nil)
+		limits := taskBrowseLooking
+		if s.browse.conn.AllowChanges {
+			limits = taskBrowseChanging
+		}
+		return prompts.Task(taskBrowse, prompts.Vars{"limits": prompts.Task(limits, nil)})
 	}
 	parts := []string{prompts.Task(taskSystem, nil), e.sessionPrompt(s)}
 	if s.conversation != nil {

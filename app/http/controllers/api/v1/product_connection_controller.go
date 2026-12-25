@@ -137,7 +137,7 @@ func productInput(ctx context.Context, b requests.ProductConnectionBody) product
 	return products.ConnectionInput{
 		Membership: membership(ctx), Name: b.Name, Address: b.Address, SignInAddress: b.SignInAddress,
 		Username: b.Username, Password: b.Password, AuthenticatorKey: b.AuthenticatorKey,
-		Instructions: b.Instructions, Hosts: b.Hosts,
+		Instructions: b.Instructions, Hosts: b.Hosts, AllowChanges: b.AllowChanges,
 	}
 }
 

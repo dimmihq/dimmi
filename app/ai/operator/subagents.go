@@ -122,7 +122,7 @@ func (e *Engine) runSubagents(ctx context.Context, s *session, args json.RawMess
 	var b strings.Builder
 	for i, sub := range subs {
 		s.tainted = s.tainted || sub.tainted
-		s.routine.helpersCost += sub.tally.cost
+		s.routine.addCost(sub.tally.cost)
 		fmt.Fprintf(&b, "Subagent %d (%s)\nIts report:\n%s\n\n", sub.sub.n, sub.sub.title, reports[i])
 	}
 	b.WriteString("No subagent suggested anything: they cannot. Suggest what their reports back, each change once.")

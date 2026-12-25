@@ -1,0 +1,81 @@
+package operator
+
+import (
+	"fmt"
+	"slices"
+
+	"github.com/dimmihq/dimmi/app/actions/products"
+	"github.com/dimmihq/dimmi/app/integrations/browser"
+	"github.com/dimmihq/dimmi/app/support/markup"
+)
+
+/*
+mostMarked is the largest part of a picture a mark may be about.
+*/
+const mostMarked = 0.3
+
+/*
+tidied numbers several arrows in one picture: numbers say which is which
+and an article can explain each.
+*/
+func tidied(marks []askedMark) []askedMark {
+	arrows := 0
+	for _, m := range marks {
+		if m.Kind == markup.KindArrow {
+			arrows++
+		}
+	}
+	out := slices.Clone(marks)
+	if arrows < 2 {
+		return out
+	}
+	for i := range out {
+		if out[i].Kind == markup.KindArrow {
+			out[i].Kind, out[i].Number = markup.KindNumber, 0
+		}
+	}
+	return out
+}
+
+/*
+drawable are the marks a picture can carry: their element shows in it
+and is not most of it, since an arrow at half a picture points at
+nothing.
+*/
+func drawable(marks []askedMark, picture browser.Picture) []askedMark {
+	return slices.DeleteFunc(slices.Clone(marks), func(m askedMark) bool {
+		box, shows := picture.Boxes[m.Element]
+		return !shows || m.Kind != markup.KindBlur &&
+			box.Width*box.Height > picture.Width*picture.Height*mostMarked
+	})
+}
+
+/*
+marksOn puts the marks a picture can carry where their elements are, and
+keeps only those in its recipe. A picture none of whose marks can be
+drawn is refused: it does not show what it is about.
+*/
+func marksOn(in capturing, picture browser.Picture, recipe *products.Recipe) ([]markup.Mark, error) {
+	kept := drawable(in.Marks, picture)
+	if len(kept) == 0 && len(in.Marks) > 0 {
+		return nil, fmt.Errorf("%w: nothing you want marked shows in that picture, or it is most of the picture; "+
+			"show a part of the page that has it, or take the picture without marks", errBadArguments)
+	}
+	var out []markup.Mark
+	var marks []products.RecipeMark
+	for i, m := range in.Marks {
+		if !slices.Contains(kept, m) {
+			continue
+		}
+		box := picture.Boxes[m.Element]
+		out = append(out, markup.Mark{
+			Kind: m.Kind, X: box.X, Y: box.Y, Width: box.Width, Height: box.Height, Number: m.Number,
+		})
+		marks = append(marks, recipe.Marks[i])
+	}
+	recipe.Marks = marks
+	if err := markup.Check(out, markup.Crop{}); err != nil {
+		return nil, fmt.Errorf("%w: %w", errBadArguments, err)
+	}
+	return out, nil
+}

@@ -141,6 +141,23 @@ func (s *Session) boxOf(ctx context.Context, ref int, scroll bool) (*Box, error)
 }
 
 /*
+shownBox is the area to cut a picture to for an element, nil when it
+does not show: the panel inside one that covers the window.
+*/
+func (s *Session) shownBox(ctx context.Context, ref int) (*Box, error) {
+	box, err := s.boxOf(ctx, ref, false)
+	if err != nil || box == nil {
+		return nil, err
+	}
+
+	if box.Width < float64(s.opts.Width)*0.95 || box.Height < float64(s.opts.Height)*0.95 {
+		return box, nil
+	}
+
+	return s.panelOf(ctx, ref, *box)
+}
+
+/*
 panelOf is the panel inside an element that covers the window, or all of
 the element when it holds none.
 */
@@ -272,19 +289,14 @@ func (s *Session) frame(ctx context.Context, around []int) (Box, error) {
 	var cut *Box
 
 	for _, ref := range around {
-		box, err := s.boxOf(ctx, ref, false)
+		box, err := s.shownBox(ctx, ref)
 		if err != nil {
 			return window, err
 		}
 
-		if box != nil && box.Width >= width*0.95 && box.Height >= height*0.95 {
-			if box, err = s.panelOf(ctx, ref, *box); err != nil {
-				return window, err
-			}
-		}
-
+		/* One that is out of view cannot be shown; the others still can. */
 		if box == nil {
-			return window, fmt.Errorf("%w: [%d] does not show", ErrNoElement, ref)
+			continue
 		}
 
 		if cut != nil {
@@ -295,6 +307,10 @@ func (s *Session) frame(ctx context.Context, around []int) (Box, error) {
 	}
 
 	if cut == nil {
+		if len(around) > 0 {
+			return window, fmt.Errorf("%w: none of %v shows", ErrNoElement, around)
+		}
+
 		return window, nil
 	}
 

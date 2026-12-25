@@ -15,13 +15,13 @@ import (
 
 const createProductConnection = `-- name: CreateProductConnection :one
 INSERT INTO product_connections (
-    workspace_id, name, address, sign_in_address, username, instructions, hosts, created_by_member_id,
-    created_at, updated_at
+    workspace_id, name, address, sign_in_address, username, instructions, hosts, allow_changes,
+    created_by_member_id, created_at, updated_at
 ) VALUES (
     $1, $2, $3, $4, $5, $6, $7, $8,
-    $9::timestamptz, $9::timestamptz
+    $9, $10::timestamptz, $10::timestamptz
 )
-RETURNING id, workspace_id, name, address, sign_in_address, username, instructions, hosts, credentials_encrypted, session_encrypted, signed_in_at, last_error, last_error_at, created_by_member_id, deleted_at, created_at, updated_at
+RETURNING id, workspace_id, name, address, sign_in_address, username, instructions, hosts, allow_changes, credentials_encrypted, session_encrypted, signed_in_at, last_error, last_error_at, created_by_member_id, deleted_at, created_at, updated_at
 `
 
 type CreateProductConnectionParams struct {
@@ -32,6 +32,7 @@ type CreateProductConnectionParams struct {
 	Username          *string   `json:"username"`
 	Instructions      string    `json:"instructions"`
 	Hosts             []string  `json:"hosts"`
+	AllowChanges      bool      `json:"allow_changes"`
 	CreatedByMemberID *ids.UUID `json:"created_by_member_id"`
 	Now               time.Time `json:"now"`
 }
@@ -47,6 +48,7 @@ func (q *Queries) CreateProductConnection(ctx context.Context, arg CreateProduct
 		arg.Username,
 		arg.Instructions,
 		arg.Hosts,
+		arg.AllowChanges,
 		arg.CreatedByMemberID,
 		arg.Now,
 	)
@@ -60,6 +62,7 @@ func (q *Queries) CreateProductConnection(ctx context.Context, arg CreateProduct
 		&i.Username,
 		&i.Instructions,
 		&i.Hosts,
+		&i.AllowChanges,
 		&i.CredentialsEncrypted,
 		&i.SessionEncrypted,
 		&i.SignedInAt,
@@ -97,7 +100,7 @@ func (q *Queries) DeleteProductConnection(ctx context.Context, arg DeleteProduct
 }
 
 const findProductConnection = `-- name: FindProductConnection :one
-SELECT id, workspace_id, name, address, sign_in_address, username, instructions, hosts, credentials_encrypted, session_encrypted, signed_in_at, last_error, last_error_at, created_by_member_id, deleted_at, created_at, updated_at FROM product_connections
+SELECT id, workspace_id, name, address, sign_in_address, username, instructions, hosts, allow_changes, credentials_encrypted, session_encrypted, signed_in_at, last_error, last_error_at, created_by_member_id, deleted_at, created_at, updated_at FROM product_connections
 WHERE workspace_id = $1 AND id = $2 AND deleted_at IS NULL
 `
 
@@ -119,6 +122,7 @@ func (q *Queries) FindProductConnection(ctx context.Context, arg FindProductConn
 		&i.Username,
 		&i.Instructions,
 		&i.Hosts,
+		&i.AllowChanges,
 		&i.CredentialsEncrypted,
 		&i.SessionEncrypted,
 		&i.SignedInAt,
@@ -133,7 +137,7 @@ func (q *Queries) FindProductConnection(ctx context.Context, arg FindProductConn
 }
 
 const listProductConnections = `-- name: ListProductConnections :many
-SELECT id, workspace_id, name, address, sign_in_address, username, instructions, hosts, credentials_encrypted, session_encrypted, signed_in_at, last_error, last_error_at, created_by_member_id, deleted_at, created_at, updated_at FROM product_connections
+SELECT id, workspace_id, name, address, sign_in_address, username, instructions, hosts, allow_changes, credentials_encrypted, session_encrypted, signed_in_at, last_error, last_error_at, created_by_member_id, deleted_at, created_at, updated_at FROM product_connections
 WHERE workspace_id = $1 AND deleted_at IS NULL
 ORDER BY created_at, id
 `
@@ -158,6 +162,7 @@ func (q *Queries) ListProductConnections(ctx context.Context, workspaceID ids.UU
 			&i.Username,
 			&i.Instructions,
 			&i.Hosts,
+			&i.AllowChanges,
 			&i.CredentialsEncrypted,
 			&i.SessionEncrypted,
 			&i.SignedInAt,
@@ -232,7 +237,7 @@ const setProductConnectionCredentials = `-- name: SetProductConnectionCredential
 UPDATE product_connections SET
     credentials_encrypted = $1, session_encrypted = NULL, updated_at = $2::timestamptz
 WHERE workspace_id = $3 AND id = $4 AND deleted_at IS NULL
-RETURNING id, workspace_id, name, address, sign_in_address, username, instructions, hosts, credentials_encrypted, session_encrypted, signed_in_at, last_error, last_error_at, created_by_member_id, deleted_at, created_at, updated_at
+RETURNING id, workspace_id, name, address, sign_in_address, username, instructions, hosts, allow_changes, credentials_encrypted, session_encrypted, signed_in_at, last_error, last_error_at, created_by_member_id, deleted_at, created_at, updated_at
 `
 
 type SetProductConnectionCredentialsParams struct {
@@ -261,6 +266,7 @@ func (q *Queries) SetProductConnectionCredentials(ctx context.Context, arg SetPr
 		&i.Username,
 		&i.Instructions,
 		&i.Hosts,
+		&i.AllowChanges,
 		&i.CredentialsEncrypted,
 		&i.SessionEncrypted,
 		&i.SignedInAt,
@@ -277,9 +283,10 @@ func (q *Queries) SetProductConnectionCredentials(ctx context.Context, arg SetPr
 const updateProductConnection = `-- name: UpdateProductConnection :one
 UPDATE product_connections SET
     name = $1, address = $2, sign_in_address = $3, username = $4,
-    instructions = $5, hosts = $6, session_encrypted = NULL, updated_at = $7::timestamptz
-WHERE workspace_id = $8 AND id = $9 AND deleted_at IS NULL
-RETURNING id, workspace_id, name, address, sign_in_address, username, instructions, hosts, credentials_encrypted, session_encrypted, signed_in_at, last_error, last_error_at, created_by_member_id, deleted_at, created_at, updated_at
+    instructions = $5, hosts = $6, allow_changes = $7, session_encrypted = NULL,
+    updated_at = $8::timestamptz
+WHERE workspace_id = $9 AND id = $10 AND deleted_at IS NULL
+RETURNING id, workspace_id, name, address, sign_in_address, username, instructions, hosts, allow_changes, credentials_encrypted, session_encrypted, signed_in_at, last_error, last_error_at, created_by_member_id, deleted_at, created_at, updated_at
 `
 
 type UpdateProductConnectionParams struct {
@@ -289,6 +296,7 @@ type UpdateProductConnectionParams struct {
 	Username      *string   `json:"username"`
 	Instructions  string    `json:"instructions"`
 	Hosts         []string  `json:"hosts"`
+	AllowChanges  bool      `json:"allow_changes"`
 	Now           time.Time `json:"now"`
 	WorkspaceID   ids.UUID  `json:"workspace_id"`
 	ID            ids.UUID  `json:"id"`
@@ -304,6 +312,7 @@ func (q *Queries) UpdateProductConnection(ctx context.Context, arg UpdateProduct
 		arg.Username,
 		arg.Instructions,
 		arg.Hosts,
+		arg.AllowChanges,
 		arg.Now,
 		arg.WorkspaceID,
 		arg.ID,
@@ -318,6 +327,7 @@ func (q *Queries) UpdateProductConnection(ctx context.Context, arg UpdateProduct
 		&i.Username,
 		&i.Instructions,
 		&i.Hosts,
+		&i.AllowChanges,
 		&i.CredentialsEncrypted,
 		&i.SessionEncrypted,
 		&i.SignedInAt,

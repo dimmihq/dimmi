@@ -9,7 +9,7 @@ import (
 )
 
 /*
-Step is one step of a recipe: open an address, or click, point at or
+Step is one step of a recipe: open an address, or click, type into, point at or
 press a key on what the target names. Label is the text people see on
 it, empty for an icon.
 */
@@ -19,6 +19,7 @@ type Step struct {
 	Key     string          `json:"key,omitempty"`
 	Target  *browser.Target `json:"target,omitempty"`
 	Label   string          `json:"label,omitempty"`
+	Text    string          `json:"text,omitempty"`
 }
 
 /*
@@ -34,13 +35,14 @@ type RecipeMark struct {
 
 /*
 Recipe is how a picture was taken: the steps to it, what it is cut to,
-and its marks.
+and its marks. Changes is set when the steps changed the product.
 */
 type Recipe struct {
 	Steps    []Step           `json:"steps"`
 	Around   []browser.Target `json:"around,omitempty"`
 	Marks    []RecipeMark     `json:"marks,omitempty"`
 	Pointing bool             `json:"pointing,omitempty"`
+	Changes  bool             `json:"changes,omitempty"`
 	/* A teammate placed the marks by hand, so taking it again leaves them where they are. */
 	Edited bool `json:"edited,omitempty"`
 }

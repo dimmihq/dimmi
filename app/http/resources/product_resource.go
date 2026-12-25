@@ -32,6 +32,7 @@ type ProductConnection struct {
 	HasPassword   bool       `json:"has_password"`
 	Instructions  string     `json:"instructions"`
 	Hosts         []string   `json:"hosts"`
+	AllowChanges  bool       `json:"allow_changes"`
 	SignedInAt    *time.Time `json:"signed_in_at"`
 	LastError     *string    `json:"last_error"`
 	LastErrorAt   *time.Time `json:"last_error_at"`
@@ -47,7 +48,8 @@ func NewProductConnection(c models.ProductConnection) ProductConnection {
 		ID: models.PublicID(models.PrefixProductConnection, c.ID), Object: "product_connection", Name: c.Name,
 		Address: c.Address, SignInAddress: c.SignInAddress, Username: c.Username,
 		HasPassword: len(c.CredentialsEncrypted) > 0, Instructions: c.Instructions, Hosts: c.Hosts,
-		SignedInAt: c.SignedInAt, LastError: c.LastError, LastErrorAt: c.LastErrorAt, CreatedAt: c.CreatedAt,
+		AllowChanges: c.AllowChanges,
+		SignedInAt:   c.SignedInAt, LastError: c.LastError, LastErrorAt: c.LastErrorAt, CreatedAt: c.CreatedAt,
 		UpdatedAt: c.UpdatedAt,
 	}
 }

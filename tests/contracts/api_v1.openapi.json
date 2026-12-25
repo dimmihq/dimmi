@@ -31802,6 +31802,9 @@
           "address": {
             "type": "string"
           },
+          "allow_changes": {
+            "type": "boolean"
+          },
           "created_at": {
             "description": "When it was created, as an RFC 3339 time, such as 2026-01-31T09:00:00Z.",
             "format": "date-time",
@@ -31881,6 +31884,7 @@
           "has_password",
           "instructions",
           "hosts",
+          "allow_changes",
           "signed_in_at",
           "last_error",
           "last_error_at",
@@ -31896,6 +31900,10 @@
             "description": "Address: text of at most 512 characters.",
             "maxLength": 512,
             "type": "string"
+          },
+          "allow_changes": {
+            "description": "Allow changes: true or false.",
+            "type": "boolean"
           },
           "authenticator_key": {
             "description": "Authenticator key: text of at most 512 characters.",

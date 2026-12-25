@@ -2830,6 +2830,7 @@ type ProductConnection struct {
 	Username             *string           `json:"username"`
 	Instructions         string            `json:"instructions"`
 	Hosts                []string          `json:"hosts"`
+	AllowChanges         bool              `json:"allow_changes"`
 	CredentialsEncrypted encryption.Sealed `json:"credentials_encrypted"`
 	SessionEncrypted     encryption.Sealed `json:"session_encrypted"`
 	SignedInAt           *time.Time        `json:"signed_in_at"`

@@ -16,6 +16,7 @@ import (
 	"context"
 	"fmt"
 	"net/url"
+	"strconv"
 	"strings"
 	"time"
 
@@ -53,12 +54,13 @@ const githubAPI = "https://api.github.com"
 githubPull is a pull request as GitHub returns it.
 */
 type githubPull struct {
-	Number   int        `json:"number"`
-	Title    string     `json:"title"`
-	Body     string     `json:"body"`
-	HTMLURL  string     `json:"html_url"`
-	MergedAt *time.Time `json:"merged_at"`
-	User     struct {
+	Number       int        `json:"number"`
+	Title        string     `json:"title"`
+	Body         string     `json:"body"`
+	ChangedFiles int        `json:"changed_files"`
+	HTMLURL      string     `json:"html_url"`
+	MergedAt     *time.Time `json:"merged_at"`
+	User         struct {
 		Login string `json:"login"`
 	} `json:"user"`
 	Labels []struct {
@@ -101,28 +103,21 @@ listing stops at the first one that changed before the moment.
 */
 func (g *GitHubAPI) MergedPulls(ctx context.Context, in PullQuery) ([]Pull, error) {
 	query := url.Values{
-		"state": {"closed"}, "sort": {"updated"}, "direction": {"desc"}, "per_page": {"50"},
+		"state": {"closed"}, "sort": {"updated"}, "direction": {"desc"}, "per_page": {strconv.Itoa(githubPage)},
 	}
 	if in.Branch != "" {
 		query.Set("base", in.Branch)
 	}
-	var rows []struct {
-		githubPull
-		UpdatedAt time.Time `json:"updated_at"`
-	}
-	if err := g.get(ctx, in.Installation, "/repos/"+repoPath(in.Repo)+"/pulls?"+query.Encode(), &rows); err != nil {
-		return nil, err
-	}
 	var out []Pull
-	for _, r := range rows {
-		if r.UpdatedAt.Before(in.Since) {
-			break
+	for page := 1; page <= pullPages; page++ {
+		query.Set("page", strconv.Itoa(page))
+		var rows []changedPull
+		if err := g.get(ctx, in.Installation, "/repos/"+repoPath(in.Repo)+"/pulls?"+query.Encode(), &rows); err != nil {
+			return nil, err
 		}
-		if r.MergedAt == nil || r.MergedAt.Before(in.Since) || (in.Branch == "" && r.elsewhere()) {
-			continue
-		}
-		out = append(out, r.pull())
-		if len(out) == in.Limit {
+		found, last := mergedIn(rows, in, in.Limit-len(out))
+		out = append(out, found...)
+		if last || len(rows) < githubPage {
 			break
 		}
 	}
@@ -130,7 +125,46 @@ func (g *GitHubAPI) MergedPulls(ctx context.Context, in PullQuery) ([]Pull, erro
 }
 
 /*
-PullDetail reads one pull request and the files it changed.
+changedPull is a pull request in a listing, with when it last changed.
+*/
+type changedPull struct {
+	githubPull
+	UpdatedAt time.Time `json:"updated_at"`
+}
+
+/*
+mergedIn picks the pull requests a query asks for from one page, at most
+the given number, and reports whether later pages hold none.
+*/
+func mergedIn(rows []changedPull, in PullQuery, most int) ([]Pull, bool) {
+	var out []Pull
+	for _, r := range rows {
+		if r.UpdatedAt.Before(in.Since) {
+			return out, true
+		}
+		if r.MergedAt == nil || r.MergedAt.Before(in.Since) || (in.Branch == "" && r.elsewhere()) {
+			continue
+		}
+		out = append(out, r.pull())
+		if len(out) == most {
+			return out, true
+		}
+	}
+	return out, false
+}
+
+/*
+The pages read of a pull request's files, where GitHub stops at 3,000,
+and of a repository's pull requests.
+*/
+const (
+	githubPage = 100
+	filePages  = 30
+	pullPages  = 10
+)
+
+/*
+PullDetail reads one pull request and every file it changed.
 */
 func (g *GitHubAPI) PullDetail(ctx context.Context, installation ids.UUID, repo string, number int,
 ) (PullDetail, error) {
@@ -139,6 +173,26 @@ func (g *GitHubAPI) PullDetail(ctx context.Context, installation ids.UUID, repo 
 	if err := g.get(ctx, installation, base, &row); err != nil {
 		return PullDetail{}, err
 	}
+	out := PullDetail{Pull: row.pull(), More: true}
+	for page := 1; page <= filePages; page++ {
+		files, err := g.files(ctx, installation, fmt.Sprintf("%s/files?per_page=%d&page=%d", base, githubPage, page))
+		if err != nil {
+			return PullDetail{}, err
+		}
+		out.Files = append(out.Files, files...)
+		if len(files) < githubPage {
+			out.More = false
+			break
+		}
+	}
+	out.More = out.More && row.ChangedFiles > len(out.Files)
+	return out, nil
+}
+
+/*
+files reads one page of a pull request's files.
+*/
+func (g *GitHubAPI) files(ctx context.Context, installation ids.UUID, address string) ([]PullFile, error) {
 	var files []struct {
 		Filename  string `json:"filename"`
 		Status    string `json:"status"`
@@ -146,12 +200,12 @@ func (g *GitHubAPI) PullDetail(ctx context.Context, installation ids.UUID, repo 
 		Deletions int    `json:"deletions"`
 		Patch     string `json:"patch"`
 	}
-	if err := g.get(ctx, installation, base+"/files?per_page=100", &files); err != nil {
-		return PullDetail{}, err
+	if err := g.get(ctx, installation, address, &files); err != nil {
+		return nil, err
 	}
-	out := PullDetail{Pull: row.pull()}
+	out := make([]PullFile, 0, len(files))
 	for _, f := range files {
-		out.Files = append(out.Files, PullFile{
+		out = append(out, PullFile{
 			Name: f.Filename, Status: f.Status, Additions: f.Additions, Deletions: f.Deletions, Patch: f.Patch,
 		})
 	}

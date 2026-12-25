@@ -89,6 +89,7 @@ type Window interface {
 	Looking
 	Picturing
 	Acting
+	Limiting
 	Lasting
 }
 
@@ -163,6 +164,21 @@ type Acting interface {
 }
 
 /*
+Limiting is what a window may be kept from.
+*/
+type Limiting interface {
+	/*
+		ReadOnly refuses every edit from now on.
+	*/
+	ReadOnly()
+
+	/*
+		Careful refuses what deletes, pays, sends or invites from now on.
+	*/
+	Careful()
+}
+
+/*
 Lasting is what holds for as long as a window is open, and past it.
 */
 type Lasting interface {
@@ -175,11 +191,6 @@ type Lasting interface {
 		Save returns what keeps the window signed in.
 	*/
 	Save(ctx context.Context) (browser.Storage, error)
-
-	/*
-		ReadOnly refuses every edit from now on.
-	*/
-	ReadOnly()
 
 	/*
 		Billed is what its time is billed under, and how long it is open.
@@ -537,7 +548,7 @@ func (e *Engine) countHelpers(s *session) {
 		select {
 		case <-h.done:
 			if !h.counted && s.routine != nil {
-				s.routine.helpersCost += h.cost
+				s.routine.addCost(h.cost)
 			}
 			h.counted = true
 		default:
@@ -561,11 +572,12 @@ func (e *Engine) closeGallery(s *session) {
 }
 
 /*
-browserModel is the model that browses: the default model when the
-connection offers it, whatever Operator itself answers with, since
-finding a screen takes many small steps and little thought.
+lightModel is the model for many small steps that need little thought,
+such as finding a screen or reading part of a large pull request: the
+default model when the connection offers it, whatever Operator itself
+answers with.
 */
-func browserModel(s *session) string {
+func lightModel(s *session) string {
 	if listed(s.key, DefaultModel) {
 		return DefaultModel
 	}
@@ -577,7 +589,7 @@ secondBrowserModel is the model that tries what the first could not
 find, empty when the connection does not offer it.
 */
 func secondBrowserModel(s *session) string {
-	if browserModel(s) != fallbackBrowserModel && listed(s.key, fallbackBrowserModel) {
+	if lightModel(s) != fallbackBrowserModel && listed(s.key, fallbackBrowserModel) {
 		return fallbackBrowserModel
 	}
 	return ""

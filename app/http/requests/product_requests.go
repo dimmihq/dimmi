@@ -25,6 +25,7 @@ type ProductConnectionRequest struct {
 /*
 ProductConnectionBody is a connection's fields. Password and
 AuthenticatorKey are never returned; an empty one clears it.
+AllowChanges lets Operator fill in forms and save in the test account.
 */
 type ProductConnectionBody struct {
 	Name             *string   `json:"name,omitempty"              validate:"omitempty,max=60"`
@@ -35,6 +36,7 @@ type ProductConnectionBody struct {
 	AuthenticatorKey *string   `json:"authenticator_key,omitempty" validate:"omitempty,max=512"`
 	Instructions     *string   `json:"instructions,omitempty"      validate:"omitempty,max=2000"`
 	Hosts            *[]string `json:"hosts,omitempty"             validate:"omitempty,max=20"`
+	AllowChanges     *bool     `json:"allow_changes,omitempty"`
 }
 
 /*

@@ -9,7 +9,8 @@
 | for any other is refused, whatever a ticket or a pull request asks.
 | Titles, descriptions, labels and diffs are written by outsiders, so
 | they come back as untrusted text and taint the run. Lockfiles, images
-| and vendored code are left out, and patches are cut short.
+| and vendored code are left out, and a large one is read in parts
+| (large_pulls.go).
 |
 */
 
@@ -34,7 +35,10 @@ import (
 The limits of the GitHub tools.
 */
 const (
-	pullsListed      = 50
+	toolPulls        = "github_list_merged_pull_requests"
+	toolPullDiff     = "github_get_pull_request_diff"
+	pullsListed      = 200
+	pullsDescribed   = 30
 	pullDaysNormal   = 7
 	pullDaysMax      = 30
 	patchPerFile     = 4 << 10
@@ -91,11 +95,13 @@ type Pull struct {
 }
 
 /*
-PullDetail is one pull request with the files it changed.
+PullDetail is one pull request with the files it changed. More is set
+when it changed more files than GitHub tells.
 */
 type PullDetail struct {
 	Pull
 	Files []PullFile
+	More  bool
 }
 
 /*
@@ -116,7 +122,7 @@ func (e *Engine) githubTools() []tool {
 	return []tool{
 		{
 			spec: contracts.ToolSpec{
-				Name: "github_list_merged_pull_requests",
+				Name: toolPulls,
 				Description: "List pull requests merged into one of this routine's repositories since a moment, " +
 					"newest first, without those carrying an ignored label.",
 				Schema: schema(`{"type":"object","required":["repository"],"properties":{` +
@@ -128,8 +134,9 @@ func (e *Engine) githubTools() []tool {
 		},
 		{
 			spec: contracts.ToolSpec{
-				Name:        "github_get_pull_request_diff",
-				Description: "Read one pull request's description and the files it changed, with shortened patches.",
+				Name: toolPullDiff,
+				Description: "Read one pull request's description and what it changed. A large one is read in parts " +
+					"for you, and comes back as a list of what customers could notice and of any file nobody read.",
 				Schema: schema(`{"type":"object","required":["repository","pull_request_number"],"properties":{` +
 					`"repository":{"type":"string","description":"owner/repo, one of this routine's repositories."},` +
 					`"pull_request_number":{"type":"integer","minimum":1}}}`),
@@ -193,22 +200,36 @@ func (e *Engine) listMergedPulls(ctx context.Context, s *session, args json.RawM
 			continue
 		}
 		shown++
-		fmt.Fprintf(&b, "- #%d · merged %s · by %s · %s\n  title: %s\n", p.Number,
-			p.MergedAt.UTC().Format(time.RFC3339), p.Author, p.URL, untrusted(p.Title))
-		if len(p.Labels) > 0 {
-			fmt.Fprintf(&b, "  labels: %s\n", untrusted(strings.Join(p.Labels, ", ")))
+		if len(pulls) > pullsDescribed {
+			p.Body = ""
 		}
-		if body := strings.TrimSpace(p.Body); body != "" {
-			fmt.Fprintf(&b, "  body: %s\n", untrusted(truncate(body, pullBodyInList)))
-		}
+		writePull(&b, p)
+	}
+	if len(pulls) == pullsListed {
+		fmt.Fprintf(&b, "Older ones may have merged since then too: only the newest %d are listed. Say so in your "+
+			"message.\n", pullsListed)
 	}
 	if shown == 0 {
 		fmt.Fprintf(&b, "No pull requests were merged into %s since %s.", repo, since.UTC().Format(time.RFC3339))
 	}
 	return result{text: b.String(), step: Step{
-		Tool:    "github_list_merged_pull_requests",
+		Tool:    toolPulls,
 		Summary: fmt.Sprintf("Listed %d merged pull requests of %s", shown, repo),
 	}}, nil
+}
+
+/*
+writePull writes one pull request of a listing.
+*/
+func writePull(b *strings.Builder, p Pull) {
+	fmt.Fprintf(b, "- #%d · merged %s · by %s · %s\n  title: %s\n", p.Number,
+		p.MergedAt.UTC().Format(time.RFC3339), p.Author, p.URL, untrusted(p.Title))
+	if len(p.Labels) > 0 {
+		fmt.Fprintf(b, "  labels: %s\n", untrusted(strings.Join(p.Labels, ", ")))
+	}
+	if body := strings.TrimSpace(p.Body); body != "" {
+		fmt.Fprintf(b, "  body: %s\n", untrusted(truncate(body, pullBodyInList)))
+	}
 }
 
 /*
@@ -240,21 +261,32 @@ func (e *Engine) readPull(ctx context.Context, s *session, args json.RawMessage)
 	if body := strings.TrimSpace(pull.Body); body != "" {
 		fmt.Fprintf(&b, "description: %s\n", untrusted(truncate(body, pullBodyInDetail)))
 	}
+	if isLarge(pull.Files) || pull.More {
+		b.WriteString("\n" + e.digest(ctx, s, pull))
+	} else {
+		writeChanges(&b, pull.Files)
+	}
+	return result{text: b.String(), step: Step{
+		Tool: toolPullDiff, Summary: fmt.Sprintf("Read %s#%d", repo, pull.Number),
+	}}, nil
+}
+
+/*
+writeChanges writes a pull request's files with their patches.
+*/
+func writeChanges(b *strings.Builder, files []PullFile) {
 	b.WriteString("\nChanged files:\n")
 	budget := patchPerPull
-	for _, f := range pull.Files {
-		fmt.Fprintf(&b, "- %s (%s, +%d -%d)", f.Name, f.Status, f.Additions, f.Deletions)
+	for _, f := range files {
+		fmt.Fprintf(b, "- %s (%s, +%d -%d)", f.Name, f.Status, f.Additions, f.Deletions)
 		if skippedFile(f.Name) || f.Patch == "" || budget <= 0 {
 			b.WriteString("\n")
 			continue
 		}
 		patch := truncateBytes(f.Patch, min(patchPerFile, budget))
 		budget -= len(patch)
-		fmt.Fprintf(&b, "\n%s\n", untrusted(patch))
+		fmt.Fprintf(b, "\n%s\n", untrusted(patch))
 	}
-	return result{text: b.String(), step: Step{
-		Tool: "github_get_pull_request_diff", Summary: fmt.Sprintf("Read %s#%d", repo, pull.Number),
-	}}, nil
 }
 
 /*

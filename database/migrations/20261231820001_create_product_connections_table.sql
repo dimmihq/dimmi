@@ -4,7 +4,8 @@
 -- account and how to sign in, in plain words. The password and the
 -- authenticator seed are sealed with the workspace's key and never read
 -- back; so is what kept the last visit signed in, which the next one
--- starts from.
+-- starts from. Operator only looks around unless an admin says that the
+-- account is there to be changed.
 
 -- +goose Up
 CREATE TABLE product_connections (
@@ -16,6 +17,7 @@ CREATE TABLE product_connections (
     username text,
     instructions text NOT NULL DEFAULT '',
     hosts text[] NOT NULL DEFAULT '{}',
+    allow_changes boolean NOT NULL DEFAULT false,
     credentials_encrypted bytea,
     session_encrypted bytea,
     signed_in_at timestamptz,
