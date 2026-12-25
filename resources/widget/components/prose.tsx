@@ -4,7 +4,8 @@
  * customer markup ever reaches the page. Code in a known language comes
  * as tokens marked keyword, string, number or comment, drawn as spans
  * the stylesheet colors. A video or demo opens on its own site rather
- * than playing inside the host page, a button is a link drawn as one,
+ * than playing inside the host page, unless it is one dimmi made and
+ * keeps, a button is a link drawn as one,
  * and a collapsible section is the browser's own disclosure. Each page ends by asking what
  * the visitor thought, with a way into a conversation. An article asks
  * whether it helped, and the answer shows as chosen with a thank-you,
@@ -54,6 +55,21 @@ function Block({ block }: { block: Content }) {
       );
     case "embed": {
       const url = webLink(block.url);
+      if (url && /\/help-videos\/[\w-]+\.mp4$/.test(url)) {
+        return (
+          <video
+            className="film"
+            src={url}
+            poster={url.replace(/mp4$/, "jpg")}
+            aria-label={text}
+            controls
+            playsInline
+            preload="none"
+          >
+            <track kind="captions" src={url.replace(/mp4$/, "vtt")} label="CC" />
+          </video>
+        );
+      }
       return url ? (
         <a className="row embed" href={url} target="_blank" rel="noopener noreferrer">
           <span className="row-icon">

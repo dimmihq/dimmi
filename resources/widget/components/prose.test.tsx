@@ -44,6 +44,14 @@ describe("article blocks", () => {
     expect(html).toContain('<a class="button primary" href="https://example.com/start"');
   });
 
+  it("plays a video dimmi made in place", () => {
+    const url = "https://acme.dimmi.help/help-videos/0198f0a2-7c11-7a34-9d52-3f1c2b7a9e10";
+    const html = String(<Prose blocks={[{ kind: "embed", text: "Share a board", url: `${url}.mp4` }]} />);
+
+    expect(html).toContain(`<video class="film" src="${url}.mp4" poster="${url}.jpg" aria-label="Share a board"`);
+    expect(html).not.toContain("<a ");
+  });
+
   it("keeps a link that is not a web address inert", () => {
     const html = String(
       <Prose

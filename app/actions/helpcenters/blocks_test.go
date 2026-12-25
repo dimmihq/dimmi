@@ -13,7 +13,8 @@ func TestArticleBlocks(t *testing.T) {
 		"::button[Start]{href=\"https://example.com/start\"}\n\n"+
 		":::details[Refunds?]\nFive days.\n\n- Card\n- Bank\n:::\n\n"+
 		"::embed{src=\"https://vimeo.com/76979871\"}\n\n::button[No link]\n\n"+
-		"::button[Billing]{href=\"/billing\"}\n\n::embed[Bad]{src=\"javascript:alert(1)\"}", "https://acme.dimmi.help")
+		"::button[Billing]{href=\"/billing\"}\n\n::embed[Bad]{src=\"javascript:alert(1)\"}\n\n"+
+		"::embed[Share]{src=\"/help-videos/0198f0a2-7c11-7a34-9d52-3f1c2b7a9e10.mp4\"}", "https://acme.dimmi.help")
 
 	assert.Equal(t, []Block{
 		{Kind: "embed", Text: "Setup tour", URL: "https://youtu.be/dQw4w9WgXcQ"},
@@ -26,6 +27,10 @@ func TestArticleBlocks(t *testing.T) {
 		{Kind: "p", Text: "No link"},
 		{Kind: "button", Text: "Billing", URL: "https://acme.dimmi.help/billing"},
 		{Kind: "p", Text: "Bad"},
+		{
+			Kind: "embed", Text: "Share",
+			URL: "https://acme.dimmi.help/help-videos/0198f0a2-7c11-7a34-9d52-3f1c2b7a9e10.mp4",
+		},
 	}, got)
 
 	unrooted := ArticleBlocks("::button[Billing]{href=\"/billing\"}", "")
