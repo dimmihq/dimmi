@@ -39,7 +39,9 @@ var ErrLost = errors.New("recorder: a step could not be repeated")
 /*
 How long the film runs before the first step, between two and after the
 last one, the file it is kept in, and the height in CSS pixels from which
-part of something is enough to point at.
+part of something is enough to point at. A screen is still when two looks
+at it, stillFor apart, are the same; one that never is, such as a page
+with a clock on it, is taken as it stands after stillReads looks.
 */
 const (
 	leadIn     = 900 * time.Millisecond
@@ -47,6 +49,8 @@ const (
 	leadOut    = 1200 * time.Millisecond
 	filmed     = "take.mkv"
 	tallEnough = 80
+	stillFor   = 150 * time.Millisecond
+	stillReads = 8
 )
 
 /*
@@ -256,19 +260,35 @@ func cutOff(b film.Box) bool {
 }
 
 /*
-note writes down the screen as it stands. The moment is taken first:
-reading a page changes nothing on it.
+note writes down the screen once nothing on it moves: a row that still
+slides into its place would be pointed at where it was. The moment is
+taken first, for reading a page changes nothing on it.
 */
 func (w *shooting) note(ctx context.Context) error {
-	at := w.clock.Now()
+	var last film.Screen
 
-	seen, err := w.page.Screen(ctx)
-	if err != nil {
-		return err
+	for range stillReads {
+		at := w.clock.Now()
+
+		seen, err := w.page.Screen(ctx)
+		if err != nil {
+			return err
+		}
+
+		still := slices.Equal(seen.Places, last.Places)
+		last = film.Screen{At: at, Screen: seen}
+
+		if still {
+			break
+		}
+
+		if err := w.rest(ctx, stillFor); err != nil {
+			return err
+		}
 	}
 
-	seen.Places = slices.DeleteFunc(seen.Places, func(p browser.Place) bool { return cutOff(p.Box) })
-	w.take.Screens = append(w.take.Screens, film.Screen{At: at, Screen: seen})
+	last.Places = slices.DeleteFunc(last.Places, func(p browser.Place) bool { return cutOff(p.Box) })
+	w.take.Screens = append(w.take.Screens, last)
 
 	return nil
 }

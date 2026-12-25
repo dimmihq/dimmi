@@ -245,13 +245,20 @@ func (e *Engine) pressKey(ctx context.Context, s *session, args json.RawMessage)
 }
 
 /*
+typing is what goes into a field, and what the camera types there when
+that is something else.
+*/
+type typing struct {
+	Text   string `json:"text"`
+	OnFilm string `json:"on_film"`
+}
+
+/*
 typeText types into a field of the sign-in page, filling in what a
 placeholder stands for. The password goes into a password field alone.
 */
 func (e *Engine) typeText(ctx context.Context, s *session, args json.RawMessage) (result, error) {
-	var in struct {
-		Text string `json:"text"`
-	}
+	var in typing
 	b := s.browse
 	ref, target, err := b.element(args)
 	if err != nil {
@@ -261,7 +268,7 @@ func (e *Engine) typeText(ctx context.Context, s *session, args json.RawMessage)
 		return result{}, err
 	}
 	if !b.signing {
-		return e.writeText(ctx, s, ref, in.Text)
+		return e.writeText(ctx, s, ref, in)
 	}
 	text, err := e.fillIn(ctx, b, ref, in.Text)
 	if err != nil {
@@ -277,7 +284,7 @@ func (e *Engine) typeText(ctx context.Context, s *session, args json.RawMessage)
 writeText types an example into a field of the signed-in product, where
 an admin allows changes.
 */
-func (e *Engine) writeText(ctx context.Context, s *session, ref int, text string) (result, error) {
+func (e *Engine) writeText(ctx context.Context, s *session, ref int, in typing) (result, error) {
 	b := s.browse
 	if !b.conn.AllowChanges {
 		return result{}, fmt.Errorf("%w: you may only type while signing in; now you only look", errBadArguments)
@@ -286,21 +293,24 @@ func (e *Engine) writeText(ctx context.Context, s *session, ref int, text string
 	if err != nil {
 		return result{}, err
 	}
-	if facts.Password || strings.Contains(text, "{{") {
+	if facts.Password || strings.Contains(in.Text, "{{") {
 		return result{}, fmt.Errorf("%w: type an example, never a password or a placeholder", errBadArguments)
 	}
 	target, _ := b.window.TargetOf(ref)
+	if err := b.video.askName(in); err != nil {
+		return result{}, err
+	}
 	step, err := b.stepOn(ctx, "type", ref, target)
 	if err != nil {
 		return result{}, err
 	}
-	if err := b.window.Type(ctx, ref, text); err != nil {
+	if err := b.window.Type(ctx, ref, in.Text); err != nil {
 		return result{}, err
 	}
-	step.Text = text
-	b.entered = b.entered || strings.ReplaceAll(text, " ", "") == "{{password}}"
+	step.Text = b.video.onFilm(in)
+	b.entered = b.entered || strings.ReplaceAll(in.Text, " ", "") == "{{password}}"
 	b.trail, b.changed = append(b.trail, step), true
-	return e.arrived(ctx, s, "Typed "+truncate(text, 40)+" into "+named(target))
+	return e.arrived(ctx, s, "Typed "+truncate(in.Text, 40)+" into "+named(target))
 }
 
 /*

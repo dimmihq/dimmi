@@ -49,12 +49,73 @@ type rehearsal struct {
 	missed string
 	/* Whether the helper was asked if the steps work a second time. */
 	asked bool
+	/* What it typed, and what is typed in its place on film. Named is set once it was asked for that. */
+	renamed []string
+	named   bool
 }
 
 /*
 over reports whether the helper is done with it.
 */
 func (r *rehearsal) over() bool { return r.ready || r.missed != "" }
+
+/*
+onFilm notes that a text is another one on film, and returns what the
+film types. What a rehearsal adds stays in the product, for a helper
+never deletes, and the same name twice would confuse a viewer.
+*/
+func (r *rehearsal) onFilm(in typing) string {
+	filmed := strings.TrimSpace(in.OnFilm)
+	if r == nil || r.recipe != nil || filmed == "" || filmed == in.Text {
+		return in.Text
+	}
+	r.renamed = append(r.renamed, in.Text, filmed)
+
+	return filmed
+}
+
+/*
+askName asks once for the name something new has on film.
+*/
+func (r *rehearsal) askName(in typing) error {
+	if r == nil || r.named || r.recipe != nil {
+		return nil
+	}
+	r.named = true
+	if strings.TrimSpace(in.OnFilm) != "" {
+		return nil
+	}
+
+	return fmt.Errorf("%w: nothing was typed yet. When %q names something new, it stays in the product after this "+
+		"try, and the video would show it twice. Then type another believable name of the same kind in text, and "+
+		"put %q in on_film. When it names nothing new, call type_text again as before",
+		errBadArguments, in.Text, in.Text)
+}
+
+/*
+filmed are steps as the camera takes them: what the rehearsal added goes
+by the name it has on film.
+*/
+func (r *rehearsal) filmed(steps []products.Step) []products.Step {
+	names := strings.NewReplacer(r.renamed...)
+	out := slices.Clone(steps)
+	for i := range out {
+		out[i].Label, out[i].OntoLabel = names.Replace(out[i].Label), names.Replace(out[i].OntoLabel)
+		out[i].Target, out[i].Onto = targetOnFilm(out[i].Target, names), targetOnFilm(out[i].Onto, names)
+	}
+
+	return out
+}
+
+func targetOnFilm(t *browser.Target, names *strings.Replacer) *browser.Target {
+	if t == nil {
+		return nil
+	}
+	out := *t
+	out.Name = names.Replace(t.Name)
+
+	return &out
+}
 
 /*
 rehearse runs a helper to its end and returns what it cost. The video is
@@ -122,7 +183,7 @@ ones that say where the video ends.
 */
 func (e *Engine) rehearsalTools() []tool {
 	out := slices.DeleteFunc(e.browserTools(), func(t tool) bool {
-		return t.spec.Name == "take_screenshot" || t.spec.Name == "skip_screenshot"
+		return slices.Contains([]string{"take_screenshot", "skip_screenshot", "type_text"}, t.spec.Name)
 	})
 	step := func(name, description, args string, handle handler) tool {
 		return tool{
@@ -132,6 +193,13 @@ func (e *Engine) rehearsalTools() []tool {
 	}
 
 	return append(out,
+		step("type_text", "Type into a field while signing in, or an example into a form of a product you may change.",
+			`{"type":"object","required":["element","text"],"properties":{"element":{"type":"integer"},
+"text":{"type":"string","maxLength":200,"description":"{{username}}, {{password}} or {{code}}, which are filled in `+
+				`for you on the sign-in page, or plain words."},
+"on_film":{"type":"string","maxLength":200,"description":"What the camera types here instead of text. For the name of `+
+				`something new: text is the name for this try, and on_film the one viewers see, so that what you `+
+				`leave behind does not show as a double."}}}`, e.typeText),
 		step("drag", "Pick an element up with the mouse and drop it on another, such as a card on a card of "+
 			"another column, or on that column's name when it is empty.",
 			`{"type":"object","required":["element","onto"],"properties":{"element":{"type":"integer"},
@@ -301,7 +369,7 @@ func (e *Engine) endVideo(_ context.Context, s *session, args json.RawMessage) (
 			"with open_page and take the shortest way", errBadArguments, steps, maxFilmed)
 	}
 	r.recipe = &videos.Recipe{
-		Start: b.trail[0].Address, Steps: slices.Clone(b.trail[1:]), Outcome: strings.TrimSpace(in.Outcome),
+		Start: b.trail[0].Address, Steps: r.filmed(b.trail[1:]), Outcome: strings.TrimSpace(in.Outcome),
 		Changes: b.changed,
 	}
 	b.trail, b.changed = b.trail[:1], false
@@ -342,7 +410,7 @@ func (e *Engine) readyToRecord(ctx context.Context, s *session, args json.RawMes
 	if err := r.leaveOut(in.LeaveOut); err != nil {
 		return result{}, err
 	}
-	r.recipe.Undo = slices.Clone(b.trail[1:])
+	r.recipe.Undo = r.filmed(b.trail[1:])
 	if stored, err := b.window.Save(ctx); err == nil {
 		unsaved(ctx, "product_session_save_failed", e.Services.Products.Connections.SignedIn(ctx, b.conn, stored))
 	}

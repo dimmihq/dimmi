@@ -37,6 +37,21 @@ func wide(text string) int {
 }
 
 /*
+closers are the quotes and brackets that may come after a mark.
+*/
+const closers = "\"'”’»)]}」』）"
+
+/*
+quoted reports whether a text ends on a closing quote, so that a mark
+before it may belong to a name on the screen, such as "Add a task…".
+*/
+func quoted(text string) bool {
+	r, _ := utf8.DecodeLastRuneInString(strings.TrimSpace(text))
+
+	return strings.ContainsRune(closers, r)
+}
+
+/*
 ending reports whether a text ends a sentence, and pausing whether it
 ends a part of one, whatever quotes and brackets come after.
 */
@@ -44,7 +59,7 @@ func ending(text string) bool  { return endsIn(text, ".!?。！？।؟…") }
 func pausing(text string) bool { return endsIn(text, ",;:،、，；：") }
 
 func endsIn(text, marks string) bool {
-	r, _ := utf8.DecodeLastRuneInString(strings.TrimRight(text, "\"'”’»)]}」』） "))
+	r, _ := utf8.DecodeLastRuneInString(strings.TrimRight(text, closers+" "))
 
 	return strings.ContainsRune(marks, r)
 }
@@ -87,7 +102,7 @@ breaks reports whether a caption ends here.
 */
 func breaks(shown, rest string) bool {
 	next, _ := utf8.DecodeRuneInString(strings.TrimLeft(rest, " \"'“‘«([{「『（"))
-	if ending(shown) && !unicode.IsLower(next) {
+	if ending(shown) && !unicode.IsLower(next) && (!quoted(shown) || unicode.IsUpper(next)) {
 		return true
 	}
 
