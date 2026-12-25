@@ -67,10 +67,7 @@ func (c *HelpCenterController) discoverable(w fhttp.ResponseWriter, r *fhttp.Req
 		w.WriteHeader(fhttp.StatusNotFound)
 		return snap, "", false
 	}
-	base := "/hc/" + r.PathValue("center")
-	if hostedHere(r.Context()) {
-		base = ""
-	}
+	base := baseOf(r)
 	if c.localeAnswered(w, r, snap.HelpCenter, base) {
 		return snap, "", false
 	}
@@ -224,7 +221,7 @@ func (c *HelpCenterController) LLMsFull(w fhttp.ResponseWriter, r *fhttp.Request
 		if a.Description != nil && *a.Description != "" {
 			b.WriteString("> " + oneLine(*a.Description) + "\n\n")
 		}
-		b.WriteString(strings.TrimSpace(a.BodyMarkdown) + "\n")
+		b.WriteString(strings.TrimSpace(markdownHere(r, a.BodyMarkdown)) + "\n")
 	}
 	writeText(w, "text/plain; charset=utf-8", b.String())
 }

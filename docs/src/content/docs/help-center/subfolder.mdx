@@ -1,0 +1,115 @@
+---
+title: "Serve your help center at yoursite.com/help"
+description: "Show your dimmi help center in a folder of your own website with one forwarding rule on Vercel, Netlify, nginx, or Cloudflare."
+---
+
+import { Callout, TabItem, Tabs } from "~docs/components/mdx";
+
+You can show your help center inside the website you already have, such as `acme.example/help`. Readers stay on your site, and search engines see your articles as part of it.
+
+Your site keeps running where it is. You add one rule that passes `/help` on to dimmi, and dimmi makes each link, form, and picture start at `/help`.
+
+If you would rather use an address of its own, such as `help.acme.example`, use a [custom domain](/help-center/custom-domain/). It needs 2 DNS records and no change to your site.
+
+## Add the folder
+
+Open **Settings → Help centers** and enter the address under **Folder on your site**, such as `acme.example/help`. Pick where your site is hosted, and dimmi shows the rule with your own address filled in.
+
+These rules serve the help center `acme` on dimmi Cloud at `/help`:
+
+<Tabs>
+<TabItem label="Vercel">
+
+```json title="vercel.json"
+{
+  "rewrites": [
+    { "source": "/help", "destination": "https://acme.dimmi.help/help" },
+    { "source": "/help/:path*", "destination": "https://acme.dimmi.help/help/:path*" }
+  ]
+}
+```
+
+</TabItem>
+<TabItem label="Netlify">
+
+```text title="_redirects"
+/help/*  https://acme.dimmi.help/help/:splat  200!
+```
+
+</TabItem>
+<TabItem label="nginx">
+
+```nginx title="nginx.conf"
+location = /help {
+  proxy_pass https://acme.dimmi.help/help;
+  proxy_set_header Host acme.dimmi.help;
+  proxy_set_header X-Reader-IP $remote_addr;
+  proxy_ssl_server_name on;
+}
+location ^~ /help/ {
+  proxy_pass https://acme.dimmi.help/help/;
+  proxy_set_header Host acme.dimmi.help;
+  proxy_set_header X-Reader-IP $remote_addr;
+  proxy_ssl_server_name on;
+}
+```
+
+</TabItem>
+<TabItem label="Cloudflare Worker">
+
+```js title="worker.js"
+const folder = "/help";
+const helpCenter = "https://acme.dimmi.help/help";
+
+export default {
+  async fetch(request) {
+    const url = new URL(request.url);
+    if (url.pathname !== folder && !url.pathname.startsWith(folder + "/")) {
+      return fetch(request);
+    }
+    const target = helpCenter + url.pathname.slice(folder.length) + url.search;
+    const forwarded = new Request(target, request);
+    forwarded.headers.set("X-Reader-IP", request.headers.get("CF-Connecting-IP") ?? "");
+    return fetch(forwarded, { redirect: "manual" });
+  },
+};
+```
+
+</TabItem>
+</Tabs>
+
+With the Cloudflare Worker, add the route `acme.example/help*` to it.
+
+On another host, forward the folder and all paths under it to the same address, and keep the path. Use a rewrite or proxy, since a redirect takes readers off your site.
+
+<Callout type="tip" title="Look before you switch">
+  Open the address your rule forwards to, such as `https://acme.dimmi.help/help`, to see the pages as your site will show them.
+</Callout>
+
+## When links switch over
+
+dimmi opens your folder through your site within 1 minute. Once your help center answers there, the status turns to **Live** and dimmi uses the folder in canonical tags, sitemaps, emails, and messenger links.
+
+- **Not live yet:** dimmi tries again after 1, 2, 5, 10, and 30 minutes, then once an hour for 72 hours. The page tells you what it found, such as a redirect or a 404. Click **Check now** to start again.
+- **Old addresses:** your `dimmi.help` address and custom domain keep working, and their pages name the folder as the main address for search engines.
+- **Rule breaks later:** dimmi checks a **Live** folder once a day. If it stops answering for 72 hours, links go back to your other address.
+
+## Tell search engines
+
+Search engines read `robots.txt` only at the root of a site, so add your help center's sitemap to your own file:
+
+```text title="robots.txt"
+Sitemap: https://acme.example/help/sitemap.xml
+```
+
+## Rules and limits
+
+| Rule | Detail |
+| --- | --- |
+| **Folder** | 1 to 3 parts, such as `/help` or `/support/docs`, in lowercase letters, digits, dashes, and underscores. |
+| **Names you cannot use** | A name the help center uses for its own pages, such as `/articles` or `/search`, and language codes such as `/fr`. |
+| **HTTPS** | Your site must answer on `https`. |
+| **Folders per help center** | 1. Remove the current one before you add another. |
+| **Subdomain changes** | If you rename the help center's subdomain, update the address in your rule. |
+
+A [theme](/help-center/themes/) runs its scripts in the folder when your rule forwards to a help center subdomain, as on dimmi Cloud. Those scripts then run on your own website, so publish only themes you trust.

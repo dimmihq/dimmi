@@ -168,7 +168,7 @@ func (c *HelpCenterController) formToken(r *fhttp.Request) string {
 	if cookie, err := r.Cookie(visitorCookie); err == nil {
 		reader += "\x00" + cookie.Value
 	}
-	message := "help-form\x00" + strings.ToLower(r.Host) + "\x00" + r.PathValue("center") + "\x00" + reader
+	message := "help-form\x00" + strings.ToLower(hostHere(r)) + "\x00" + r.PathValue("center") + "\x00" + reader
 	return base64.RawURLEncoding.EncodeToString(hashing.HMAC(c.FormKey, []byte(message)))
 }
 
@@ -225,7 +225,7 @@ func (c *HelpCenterController) themePolicy(w fhttp.ResponseWriter, r *fhttp.Requ
 		return
 	}
 	if !hostedHere(r.Context()) {
-		own := origin(r) + "/hc/" + r.PathValue("center") + "/"
+		own := origin(r) + baseOf(r) + "/"
 		w.Header().Set("Content-Security-Policy", replaceDirective(policy, "form-action", "form-action "+own))
 		return
 	}

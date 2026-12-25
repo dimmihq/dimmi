@@ -62,12 +62,14 @@ var (
 
 /*
 CodeRequest is a reader asking for a code: the help center, the address
-they typed and the network they asked from, empty when unknown.
+they typed and the network they asked from, empty when unknown. Proxy is
+the network of the team's own site when the request came through it.
 */
 type CodeRequest struct {
 	Center  models.HelpCenter
 	Email   string
 	Network string
+	Proxy   string
 }
 
 /*
@@ -109,7 +111,9 @@ func (r *Readers) SendCode(ctx context.Context, in CodeRequest) (string, error) 
 
 /*
 throttle limits codes: one per 30 seconds and five an hour per address
-of the help center, twenty an hour per network.
+of the help center, twenty an hour per network. A request a team's site
+passed on names its own network, so all that site passes on is held to
+two hundred an hour as well.
 */
 func (r *Readers) throttle(ctx context.Context, in CodeRequest, email string) error {
 	address := in.Center.ID.String() + ":" + hashing.SHA256Hex([]byte(email))
@@ -120,6 +124,10 @@ func (r *Readers) throttle(ctx context.Context, in CodeRequest, email string) er
 
 	if in.Network != "" {
 		rates = append(rates, appauth.Rate{Key: "help_reader_code:network:" + in.Network, Limit: 20, Window: time.Hour})
+	}
+
+	if in.Proxy != "" {
+		rates = append(rates, appauth.Rate{Key: "help_reader_code:proxy:" + in.Proxy, Limit: 200, Window: time.Hour})
 	}
 
 	return appauth.Throttle(ctx, r.Limiter, rates...)

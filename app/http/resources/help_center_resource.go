@@ -5,8 +5,8 @@
 |
 | How help centers and their collections read over the API. The public
 | address is spelled out, so the dashboard links to exactly what readers
-| get: the verified custom domain, named on its own too, once there is
-| one.
+| get: the verified folder of the team's site, else the verified custom
+| domain, each named on its own too, once there is one.
 |
 */
 
@@ -31,6 +31,7 @@ type HelpCenter struct {
 	Subdomain       string                         `json:"subdomain"`
 	URL             string                         `json:"url"`
 	CustomDomain    *string                        `json:"custom_domain"`
+	SubfolderURL    *string                        `json:"subfolder_url"`
 	Locale          string                         `json:"locale"`
 	DefaultLocale   string                         `json:"default_locale"`
 	Locales         []string                       `json:"locales"`
@@ -55,7 +56,8 @@ func NewHelpCenter(h models.HelpCenter, url string) HelpCenter {
 	return HelpCenter{
 		ThemeID: theme,
 		ID:      models.PublicID(models.PrefixHelpCenter, h.ID), Object: "help_center", Name: h.Name,
-		Subdomain: h.Subdomain, URL: url, CustomDomain: h.CustomDomain, Locale: h.Locale, DefaultLocale: h.Locale,
+		Subdomain: h.Subdomain, URL: url, CustomDomain: h.CustomDomain, SubfolderURL: h.SubfolderUrl,
+		Locale: h.Locale, DefaultLocale: h.Locale,
 		Locales: helpcenters.LocalesOf(h), IsDefault: h.IsDefault,
 		Status: h.Status, IndexingEnabled: h.IndexingEnabled, AskAIEnabled: h.AskAiEnabled,
 		Settings: helpcenters.SettingsOf(h), CreatedAt: h.CreatedAt, UpdatedAt: h.UpdatedAt,

@@ -172,7 +172,7 @@ func (c *HelpCenterController) Article(w fhttp.ResponseWriter, r *fhttp.Request)
 
 	if markdown {
 		source, _ := lib.Markdown(slug)
-		writeMarkdown(w, "# "+article.Title+"\n\n> "+article.Description+"\n\n"+source)
+		writeMarkdown(w, "# "+article.Title+"\n\n> "+article.Description+"\n\n"+markdownHere(r, source))
 
 		return
 	}
@@ -262,10 +262,7 @@ a real help center when one answers the name, else the sample's demo.
 */
 func (c *HelpCenterController) site(w fhttp.ResponseWriter, r *fhttp.Request,
 ) (helpcenter.Center, HelpLibrary, bool) {
-	slug, base := r.PathValue("center"), "/hc/"+r.PathValue("center")
-	if hostedHere(r.Context()) {
-		base = ""
-	}
+	slug, base := r.PathValue("center"), baseOf(r)
 	if c.Public != nil {
 		snap, err := c.Public.LoadIn(r.Context(), slug, readingLocale(r.Context()))
 		if err == nil {
@@ -294,7 +291,13 @@ func (c *HelpCenterController) publicSite(w fhttp.ResponseWriter, r *fhttp.Reque
 	return c.realSite(w, r, snap, base)
 }
 
+/*
+origin is the scheme and host the reader's browser shows.
+*/
 func origin(r *fhttp.Request) string {
+	if at, ok := folderOf(r.Context()); ok {
+		return at.Origin
+	}
 	if r.TLS != nil {
 		return "https://" + r.Host
 	}
@@ -342,9 +345,12 @@ func (c *HelpCenterController) styles() view.Component {
 func (c *HelpCenterController) respond(w fhttp.ResponseWriter, r *fhttp.Request, status int, page view.Component) {
 	if w.Header().Get("Cache-Control") == "" {
 		w.Header().Set("Cache-Control", "no-cache")
+		if _, folder := folderOf(r.Context()); folder {
+			w.Header().Set("Cache-Control", "private, no-cache")
+		}
 	}
 
-	if err := view.Respond(w, r, status, page); err != nil {
+	if err := view.Respond(w, r, status, underFolder(r, page)); err != nil {
 		c.Errors.Render(w, r, err)
 	}
 }

@@ -1763,6 +1763,7 @@ type HelpCenter struct {
 	CustomDomain    *string         `json:"custom_domain"`
 	Locales         []string        `json:"locales"`
 	ThemeID         *ids.UUID       `json:"theme_id"`
+	SubfolderUrl    *string         `json:"subfolder_url"`
 }
 
 type HelpCenterDomain struct {
@@ -1804,6 +1805,24 @@ type HelpCenterRedirect struct {
 	CreatedAt          time.Time  `json:"created_at"`
 	UpdatedAt          time.Time  `json:"updated_at"`
 	TargetLocale       *string    `json:"target_locale"`
+}
+
+type HelpCenterSubfolder struct {
+	ID                ids.UUID   `json:"id"`
+	WorkspaceID       ids.UUID   `json:"workspace_id"`
+	HelpCenterID      ids.UUID   `json:"help_center_id"`
+	Hostname          string     `json:"hostname"`
+	Path              string     `json:"path"`
+	VerificationToken string     `json:"verification_token"`
+	Status            string     `json:"status"`
+	FailureReason     *string    `json:"failure_reason"`
+	CheckCount        int32      `json:"check_count"`
+	FirstCheckedAt    *time.Time `json:"first_checked_at"`
+	LastCheckedAt     *time.Time `json:"last_checked_at"`
+	NextCheckAt       *time.Time `json:"next_check_at"`
+	VerifiedAt        *time.Time `json:"verified_at"`
+	CreatedAt         time.Time  `json:"created_at"`
+	UpdatedAt         time.Time  `json:"updated_at"`
 }
 
 type HelpCenterTheme struct {

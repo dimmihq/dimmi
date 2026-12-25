@@ -365,7 +365,8 @@ func (q *Queries) SetHelpCenterCustomDomain(ctx context.Context, arg SetHelpCent
 }
 
 const softDeleteHelpCenter = `-- name: SoftDeleteHelpCenter :exec
-UPDATE help_centers SET deleted_at = $1::timestamptz, custom_domain = NULL, updated_at = $1::timestamptz
+UPDATE help_centers SET deleted_at = $1::timestamptz, custom_domain = NULL, subfolder_url = NULL,
+    updated_at = $1::timestamptz
 WHERE workspace_id = $2 AND id = $3 AND NOT is_default AND deleted_at IS NULL
 `
 

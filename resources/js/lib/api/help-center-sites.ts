@@ -1,6 +1,7 @@
 /*
  * A workspace's help centers as sites: adding and deleting them, the
- * custom domain one answers on with the DNS records the team creates,
+ * custom domain one answers on with the DNS records the team creates, the
+ * folder of the team's own site one answers in,
  * and what readers read and searched for there.
  */
 import { queryOptions } from "@tanstack/react-query";
@@ -23,6 +24,21 @@ export interface HelpCenterDomain {
   status: DomainStatus;
   failure_reason: string | null;
   records: DNSRecord[];
+  last_checked_at: string | null;
+  next_check_at: string | null;
+  verified_at: string | null;
+  created_at: string;
+}
+
+export interface HelpCenterSubfolder {
+  object: "help_center_subfolder";
+  help_center_id: string;
+  url: string;
+  hostname: string;
+  path: string;
+  forward_to: string;
+  status: DomainStatus;
+  failure_reason: string | null;
   last_checked_at: string | null;
   next_check_at: string | null;
   verified_at: string | null;
@@ -85,6 +101,44 @@ export function checkHelpCenterDomain(workspace: string, helpCenter: string) {
 
 export function removeHelpCenterDomain(workspace: string, helpCenter: string): Promise<void> {
   return request<void>("DELETE", `/help-centers/${encodeURIComponent(helpCenter)}/domain`, undefined, { workspace });
+}
+
+export function helpCenterSubfolderQuery(workspace: string, helpCenter: string) {
+  return queryOptions({
+    queryKey: ["workspace", workspace, "help-centers", helpCenter, "subfolder"],
+    queryFn: () =>
+      request<HelpCenterSubfolder | null>(
+        "GET",
+        `/help-centers/${encodeURIComponent(helpCenter)}/subfolder`,
+        undefined,
+        { workspace },
+      ),
+    refetchInterval: (query) => (query.state.data?.status === "pending" ? 15_000 : false),
+  });
+}
+
+export function setHelpCenterSubfolder(workspace: string, helpCenter: string, url: string) {
+  return request<HelpCenterSubfolder>(
+    "PATCH",
+    `/help-centers/${encodeURIComponent(helpCenter)}/subfolder`,
+    { url },
+    { workspace },
+  );
+}
+
+export function checkHelpCenterSubfolder(workspace: string, helpCenter: string) {
+  return request<HelpCenterSubfolder>(
+    "POST",
+    `/help-centers/${encodeURIComponent(helpCenter)}/subfolder/checks`,
+    undefined,
+    { workspace },
+  );
+}
+
+export function removeHelpCenterSubfolder(workspace: string, helpCenter: string): Promise<void> {
+  return request<void>("DELETE", `/help-centers/${encodeURIComponent(helpCenter)}/subfolder`, undefined, {
+    workspace,
+  });
 }
 
 export function helpCenterAnalyticsQuery(workspace: string, helpCenter: string, days = 30) {

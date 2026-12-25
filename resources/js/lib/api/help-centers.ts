@@ -44,6 +44,7 @@ export interface HelpCenter {
   subdomain: string;
   url: string;
   custom_domain: string | null;
+  subfolder_url: string | null;
   locale: string;
   default_locale: string;
   locales: string[];

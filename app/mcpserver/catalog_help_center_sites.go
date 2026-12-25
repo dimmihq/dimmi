@@ -78,3 +78,39 @@ func helpCenterDomainDocs() map[string]Doc {
 		},
 	}
 }
+
+/*
+helpCenterSubfolderDocs returns the entries for the folder of the team's
+own site a help center answers in.
+*/
+func helpCenterSubfolderDocs() map[string]Doc {
+	return map[string]Doc{
+		"help-centers.subfolder.show": {
+			Title: "Get a help center's folder on the team's site",
+			Use: "Reads the folder of the team's own site a help center answers in, the address the site must " +
+				"forward it to and where its check stands.",
+			Returns: "the folder with status pending, verified or failed, the reason it failed, and forward_to; " +
+				"null data when it has none.",
+		},
+		"help-centers.subfolder.update": {
+			Title: "Serve a help center in a folder of the team's site",
+			Use: "Has a help center answer in a folder of the team's own site, such as https://example.com/help. " +
+				"The team's site must forward the folder and everything under it to forward_to, keeping the " +
+				"path; links change once the background check sees that it does.",
+			Returns: "the folder with the address to forward it to.",
+			Risk:    new(RiskReach),
+			Params:  map[string]string{"url": "The folder's address on the team's site, such as https://example.com/help."},
+			Next:    []string{"dimmi_check_help_center_subfolder: check again after the site forwards the folder"},
+		},
+		"help-centers.subfolder.checks.store": {
+			Title:   "Check a help center's folder now",
+			Use:     "Starts the folder's checks over, due at once, after the team changed what its site forwards.",
+			Returns: "the folder; its status changes once the check ran, within a minute.",
+		},
+		"help-centers.subfolder.destroy": {
+			Title: "Remove a help center's folder",
+			Use:   "Stops a help center answering in a folder of the team's site; it keeps its other addresses.",
+			Risk:  new(RiskReach),
+		},
+	}
+}
