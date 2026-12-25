@@ -1,0 +1,368 @@
+/*
+|--------------------------------------------------------------------------
+| Article Captures
+|--------------------------------------------------------------------------
+|
+| A screenshot is two pictures. The clean one stays on the disk under a
+| name no page links to and reaches only teammates, since it still shows
+| what a blur hides. The one an article holds is drawn from it with its
+| marks, and drawn again under a new address each time a teammate moves
+| one, so a reader's browser never keeps an old picture.
+|
+*/
+
+package products
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+
+	"github.com/dimmihq/dimmi/framework/clock"
+	"github.com/dimmihq/dimmi/framework/database"
+	"github.com/dimmihq/dimmi/framework/fault"
+	"github.com/dimmihq/dimmi/framework/filesystem"
+	"github.com/dimmihq/dimmi/framework/ids"
+
+	"github.com/dimmihq/dimmi/app/actions/helpcenters"
+	"github.com/dimmihq/dimmi/app/auth/authz"
+	"github.com/dimmihq/dimmi/app/exceptions"
+	"github.com/dimmihq/dimmi/app/integrations/browser"
+	"github.com/dimmihq/dimmi/app/models"
+	"github.com/dimmihq/dimmi/app/support/markup"
+)
+
+/*
+CaptureDir is the folder the clean pictures are kept in.
+*/
+const CaptureDir = "article-captures"
+
+/*
+The states of a capture.
+*/
+const (
+	StatusPending = "pending"
+	StatusReady   = "ready"
+	StatusFailed  = "failed"
+)
+
+/*
+Captures keeps the screenshots taken of customers' products.
+*/
+type Captures struct {
+	DB     *database.DB
+	Clock  clock.Clock
+	Images *helpcenters.Images
+}
+
+/*
+Opening is a capture about to be taken: for whom, of which product, and
+what it must show.
+*/
+type Opening struct {
+	Membership   authz.Membership
+	ConnectionID ids.UUID
+	RunID        *ids.UUID
+	Description  string
+}
+
+/*
+Open stores a capture that is about to be taken.
+*/
+func (c *Captures) Open(ctx context.Context, in Opening) (models.ArticleCapture, error) {
+	var out models.ArticleCapture
+
+	err := c.DB.Transaction(ctx, func(ctx context.Context, tx *database.Tx) error {
+		var err error
+
+		out, err = models.New(tx).CreateArticleCapture(ctx, models.CreateArticleCaptureParams{
+			WorkspaceID: in.Membership.Workspace.ID, ConnectionID: &in.ConnectionID, AiRunID: in.RunID,
+			CreatedByMemberID: &in.Membership.Member.ID, Description: in.Description, Now: c.Clock.Now(),
+		})
+
+		return err
+	})
+	if err != nil {
+		return out, fmt.Errorf("open capture: %w", err)
+	}
+
+	return out, nil
+}
+
+/*
+Taken is a picture just taken: what the browser returned, the page it
+shows, its marks and how it was reached.
+*/
+type Taken struct {
+	Picture browser.Picture
+	Title   string
+	Address string
+	Marks   []markup.Mark
+	Recipe  Recipe
+}
+
+/*
+Finish keeps a picture that was taken, the first time or again.
+*/
+func (c *Captures) Finish(ctx context.Context, row models.ArticleCapture, in Taken) (models.ArticleCapture, error) {
+	original, err := c.keepOriginal(ctx, row, in.Picture.PNG)
+	if err != nil {
+		return row, err
+	}
+
+	path, err := c.draw(ctx, row.WorkspaceID, markup.Drawing{
+		PNG: in.Picture.PNG, Scale: in.Picture.Scale, Marks: in.Marks,
+	})
+	if err != nil {
+		return row, err
+	}
+
+	marks, recipe := encode(marksOrEmpty(in.Marks)), encode(in.Recipe)
+
+	return c.write(ctx, func(ctx context.Context, q *models.Queries) (models.ArticleCapture, error) {
+		return q.FinishArticleCapture(ctx, models.FinishArticleCaptureParams{
+			WorkspaceID: row.WorkspaceID, ID: row.ID, PageTitle: in.Title, PageAddress: in.Address,
+			OriginalPath: &original, Path: path, Width: float32(in.Picture.Width), Height: float32(in.Picture.Height),
+			Scale: float32(in.Picture.Scale), Marks: marks, Crop: json.RawMessage("{}"), Recipe: recipe,
+			Now: c.Clock.Now(),
+		})
+	})
+}
+
+/*
+Fail says why a picture could not be taken.
+*/
+func (c *Captures) Fail(ctx context.Context, row models.ArticleCapture, why string) (models.ArticleCapture, error) {
+	return c.write(ctx, func(ctx context.Context, q *models.Queries) (models.ArticleCapture, error) {
+		return q.FailArticleCapture(ctx, models.FailArticleCaptureParams{
+			WorkspaceID: row.WorkspaceID, ID: row.ID, Failure: &why, Now: c.Clock.Now(),
+		})
+	})
+}
+
+/*
+write runs one write of a capture in a transaction of its own.
+*/
+func (c *Captures) write(ctx context.Context, do func(context.Context, *models.Queries) (models.ArticleCapture, error),
+) (models.ArticleCapture, error) {
+	var out models.ArticleCapture
+
+	err := c.DB.Transaction(ctx, func(ctx context.Context, tx *database.Tx) error {
+		var err error
+
+		out, err = do(ctx, models.New(tx))
+
+		return err
+	})
+	if err != nil {
+		return out, fmt.Errorf("store capture: %w", err)
+	}
+
+	return out, nil
+}
+
+/*
+encode writes a value the application built itself as JSON.
+*/
+func encode(v any) json.RawMessage {
+	raw, _ := json.Marshal(v)
+
+	return raw
+}
+
+/*
+marksOrEmpty never stores a null list of marks.
+*/
+func marksOrEmpty(marks []markup.Mark) []markup.Mark {
+	if marks == nil {
+		return []markup.Mark{}
+	}
+
+	return marks
+}
+
+/*
+keepOriginal stores the clean picture. It is noted with the pictures of
+the workspace's articles, so purging the workspace deletes it too.
+*/
+func (c *Captures) keepOriginal(ctx context.Context, row models.ArticleCapture, png []byte) (string, error) {
+	path := CaptureDir + "/" + ids.New().String() + ".png"
+
+	return path, c.Images.KeepPrivate(ctx, row.WorkspaceID, path, png)
+}
+
+/*
+draw draws the marks on a clean picture and keeps the result where
+articles load their pictures from.
+*/
+func (c *Captures) draw(ctx context.Context, workspaceID ids.UUID, d markup.Drawing) (string, error) {
+	png, err := markup.Draw(d)
+	if errors.Is(err, markup.ErrInvalid) {
+		return "", invalid("marks", "One of the markers is outside the picture or has no size.")
+	}
+
+	if err != nil {
+		return "", err
+	}
+
+	return c.Images.KeepDrawn(ctx, workspaceID, png)
+}
+
+/*
+Show returns one capture.
+*/
+func (c *Captures) Show(ctx context.Context, m authz.Membership, id ids.UUID) (models.ArticleCapture, error) {
+	if err := RequireRead(m); err != nil {
+		return models.ArticleCapture{}, err
+	}
+
+	var out models.ArticleCapture
+
+	err := c.DB.Transaction(ctx, func(ctx context.Context, tx *database.Tx) error {
+		var err error
+
+		out, err = models.New(tx).FindArticleCapture(ctx, models.FindArticleCaptureParams{
+			WorkspaceID: m.Workspace.ID, ID: id,
+		})
+
+		return err
+	})
+	if errors.Is(err, database.ErrNotFound) {
+		return out, exceptions.ErrNotFound
+	}
+
+	if err != nil {
+		return out, fmt.Errorf("find capture: %w", err)
+	}
+
+	return out, nil
+}
+
+/*
+ByPath returns the captures behind pictures an article shows.
+*/
+func (c *Captures) ByPath(ctx context.Context, m authz.Membership, paths []string) ([]models.ArticleCapture, error) {
+	if err := RequireRead(m); err != nil {
+		return nil, err
+	}
+
+	var out []models.ArticleCapture
+
+	err := c.DB.Transaction(ctx, func(ctx context.Context, tx *database.Tx) error {
+		var err error
+
+		out, err = models.New(tx).ListArticleCapturesByPath(ctx, models.ListArticleCapturesByPathParams{
+			WorkspaceID: m.Workspace.ID, Paths: paths,
+		})
+
+		return err
+	})
+	if err != nil {
+		return nil, fmt.Errorf("find captures by picture: %w", err)
+	}
+
+	return out, nil
+}
+
+/*
+ErrNoPicture refuses to edit a capture that has no picture yet.
+*/
+var ErrNoPicture = fault.New(fault.Conflict, "capture_not_ready", "This screenshot has no picture yet.")
+
+/*
+Original returns a capture's clean picture, for the marker editor.
+*/
+func (c *Captures) Original(ctx context.Context, m authz.Membership, id ids.UUID) ([]byte, error) {
+	if !m.Can("articles:write") {
+		return nil, exceptions.ErrForbidden
+	}
+
+	row, err := c.Show(ctx, m, id)
+	if err != nil {
+		return nil, err
+	}
+
+	return c.clean(ctx, row)
+}
+
+/*
+clean reads a capture's clean picture from the disk.
+*/
+func (c *Captures) clean(ctx context.Context, row models.ArticleCapture) ([]byte, error) {
+	if row.OriginalPath == nil {
+		return nil, ErrNoPicture
+	}
+
+	disk, err := c.Images.Disks.Default()
+	if err != nil {
+		return nil, fmt.Errorf("image disk: %w", err)
+	}
+
+	png, err := disk.Get(ctx, *row.OriginalPath)
+	if errors.Is(err, filesystem.ErrNotFound) {
+		return nil, ErrNoPicture
+	}
+
+	if err != nil {
+		return nil, fmt.Errorf("read capture: %w", err)
+	}
+
+	return png, nil
+}
+
+/*
+Edit is a teammate's change to a capture's marks and crop.
+*/
+type Edit struct {
+	Membership authz.Membership
+	ID         ids.UUID
+	Marks      []markup.Mark
+	Crop       markup.Crop
+}
+
+/*
+Mark draws a capture again with a teammate's marks and crop.
+*/
+func (c *Captures) Mark(ctx context.Context, in Edit) (models.ArticleCapture, error) {
+	if !in.Membership.Can("articles:write") {
+		return models.ArticleCapture{}, exceptions.ErrForbidden
+	}
+
+	row, err := c.Show(ctx, in.Membership, in.ID)
+	if err != nil {
+		return row, err
+	}
+
+	png, err := c.clean(ctx, row)
+	if err != nil {
+		return row, err
+	}
+
+	path, err := c.draw(ctx, row.WorkspaceID, markup.Drawing{
+		PNG: png, Scale: float64(row.Scale), Marks: in.Marks, Crop: in.Crop,
+	})
+	if err != nil {
+		return row, err
+	}
+
+	marks, crop := encode(marksOrEmpty(in.Marks)), encode(in.Crop)
+
+	return c.write(ctx, func(ctx context.Context, q *models.Queries) (models.ArticleCapture, error) {
+		return q.MarkArticleCapture(ctx, models.MarkArticleCaptureParams{
+			WorkspaceID: row.WorkspaceID, ID: row.ID, Marks: marks, Crop: crop, Path: path, Now: c.Clock.Now(),
+		})
+	})
+}
+
+/*
+PathOf is the address a capture's newest picture is served at, empty
+before it has one.
+*/
+func PathOf(row models.ArticleCapture) string {
+	if len(row.Paths) == 0 {
+		return ""
+	}
+
+	return row.Paths[len(row.Paths)-1]
+}

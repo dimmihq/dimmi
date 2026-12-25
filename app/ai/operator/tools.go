@@ -96,10 +96,21 @@ type tool struct {
 registry returns every tool by name.
 */
 func (e *Engine) registry(s *session) map[string]tool {
+	if s.browse != nil {
+		return byName(e.browserTools())
+	}
 	all := slices.Concat(e.conversationTools(), e.knowledgeTools(), e.insightTools(), e.procedureTools(),
 		e.writeTools(), e.actionTools(s), e.routineTools(), e.githubTools(), e.codeTools(),
 		e.workflowTools(), e.seriesTools(), e.automationTools(), e.simulationTools(),
-		[]tool{e.subagentsTool(), e.suggestionTool(), e.relatedTool()}, e.catalogTools(s))
+		[]tool{e.subagentsTool(), e.suggestionTool(), e.relatedTool()}, e.screenshotTools(), e.catalogTools(s))
+	return byName(all)
+}
+
+/*
+byName files tools by name. A tool whose arguments were renamed reads
+the old names too.
+*/
+func byName(all []tool) map[string]tool {
 	out := make(map[string]tool, len(all))
 	for _, t := range all {
 		if handle, was := t.handle, t.was; len(was) > 0 {
@@ -142,6 +153,9 @@ the routine tools only to a routine. A subagent is offered no tool that
 suggests a change: the main agent suggests, from what subagents report.
 */
 func (e *Engine) offers(s *session, t tool) bool {
+	if s.browse != nil {
+		return true
+	}
 	if s.routine == nil && t.routine {
 		return false
 	}

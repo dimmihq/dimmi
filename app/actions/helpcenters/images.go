@@ -129,6 +129,38 @@ func (i *Images) Keep(ctx context.Context, workspaceID ids.UUID, upload io.Reade
 }
 
 /*
+KeepDrawn keeps a picture the application drew itself, a PNG, and
+returns the address it is served at.
+*/
+func (i *Images) KeepDrawn(ctx context.Context, workspaceID ids.UUID, png []byte) (string, error) {
+	path := ImageDir + "/" + ids.New().String() + ".png"
+
+	return "/" + path, i.KeepPrivate(ctx, workspaceID, path, png)
+}
+
+/*
+KeepPrivate keeps a PNG at a path of the caller's, outside the folder
+article pictures are served from, and notes it with them so that purging
+the workspace deletes it.
+*/
+func (i *Images) KeepPrivate(ctx context.Context, workspaceID ids.UUID, path string, png []byte) error {
+	disk, err := i.Disks.Default()
+	if err != nil {
+		return fmt.Errorf("image disk: %w", err)
+	}
+
+	if err := i.record(ctx, workspaceID, path); err != nil {
+		return err
+	}
+
+	if err := disk.Put(ctx, path, png, filesystem.PutOptions{ContentType: "image/png"}); err != nil {
+		return fmt.Errorf("store image: %w", err)
+	}
+
+	return nil
+}
+
+/*
 record notes which workspace keeps the picture, before the file is
 written, so no stored picture is ever without its workspace.
 */

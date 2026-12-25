@@ -19,6 +19,8 @@ const (
 	operatorID   = "operator"
 	subagentName = "Operator subagent"
 	subagentID   = "operator.subagent"
+	helperName   = "Screenshot helper"
+	helperID     = "operator.screenshots"
 )
 
 /*
@@ -31,6 +33,9 @@ func (e *Engine) converse(ctx context.Context, s *session) (string, string) {
 	if s.sub != nil {
 		name, id = subagentName, subagentID
 	}
+	if s.browse != nil {
+		name, id = helperName, helperID
+	}
 	ctx, span := e.Telemetry.StartAI(ctx, telemetry.OpAgent, "invoke_agent "+name)
 	defer span.End()
 
@@ -42,6 +47,7 @@ func (e *Engine) converse(ctx context.Context, s *session) (string, string) {
 	span.Set("dimmi.run_id", s.run.ID.String())
 
 	text, status := e.converseLoop(ctx, s)
+	e.closeGallery(s)
 	if status == "failed" {
 		span.Fail()
 	}
@@ -106,6 +112,8 @@ names it.
 */
 func tracedKind(s *session) string {
 	switch {
+	case s.browse != nil:
+		return PurposeScreenshots
 	case s.sub != nil:
 		return "subagent"
 	case s.routine != nil:

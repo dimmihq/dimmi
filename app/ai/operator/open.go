@@ -87,6 +87,9 @@ type session struct {
 	routine      *routineRun
 	evidence     *evidence
 	sub          *subagent
+	/* The screenshots the run asked for, and the browser when the session is the helper taking them. */
+	gallery *gallery
+	browse  *browsing
 	/* What the teammate has open, the note that says so, and the suggestion shown on it. */
 	viewing Viewing
 	looking string

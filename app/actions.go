@@ -247,6 +247,7 @@ type Actions struct {
 	Inbox         *InboxActions
 	AI            *AIActions
 	OperatorAgent *OperatorAgentActions
+	Products      *ProductActions
 	Integrations  *IntegrationActions
 
 	Assignment       *assignment.Assigner

@@ -1,0 +1,375 @@
+/*
+|--------------------------------------------------------------------------
+| Acting On A Page
+|--------------------------------------------------------------------------
+|
+| A step names an element by its number, and Chrome moves a real mouse
+| and types real keys, so the product answers as it does to a person. An
+| element that something else covers is not clicked blindly: the step
+| says what is in the way.
+|
+*/
+
+package browser
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"strings"
+)
+
+/*
+ErrNoElement means a number names nothing on the page any more, and
+ErrCovered that something else is in front of the element.
+*/
+var (
+	ErrNoElement = errors.New("browser: there is no such element on the page now")
+	ErrCovered   = errors.New("browser: something is in front of the element")
+)
+
+/*
+on runs a function with the element as its this, and returns what it
+returned.
+*/
+func (s *Session) on(ctx context.Context, ref int, function string, args ...any) (raw, error) {
+	node, ok := s.refs.nodes[ref]
+	if !ok {
+		return nil, fmt.Errorf("%w: [%d]", ErrNoElement, ref)
+	}
+
+	var resolved struct {
+		Object struct {
+			ID string `json:"objectId"` //nolint:tagliatelle // Chrome's own field name.
+		} `json:"object"`
+	}
+
+	if err := s.do(ctx, "DOM.resolveNode", params{"backendNodeId": node}, &resolved); err != nil {
+		if ctx.Err() != nil {
+			return nil, err
+		}
+
+		return nil, fmt.Errorf("%w: [%d]", ErrNoElement, ref)
+	}
+
+	list := make([]params, 0, len(args))
+	for _, a := range args {
+		list = append(list, params{"value": a})
+	}
+
+	var answer struct {
+		Result struct {
+			Value raw `json:"value"`
+		} `json:"result"`
+		Exception raw `json:"exceptionDetails"` //nolint:tagliatelle // Chrome's own field name.
+	}
+
+	err := s.do(ctx, "Runtime.callFunctionOn", params{
+		"objectId": resolved.Object.ID, "functionDeclaration": function, "arguments": list, "returnByValue": true,
+		"awaitPromise": true,
+	}, &answer)
+	if err != nil {
+		return nil, err
+	}
+
+	if len(answer.Exception) > 0 {
+		return nil, fmt.Errorf("use [%d]: %s", ref, string(answer.Exception))
+	}
+
+	return answer.Result.Value, nil
+}
+
+/*
+spot is where to click an element, and what covers it when something
+does.
+*/
+type spot struct {
+	X      float64 `json:"x"`
+	Y      float64 `json:"y"`
+	Gone   bool    `json:"gone"`
+	Behind string  `json:"behind"`
+}
+
+/*
+findSpot scrolls the element into view and finds a point of it nothing
+covers.
+*/
+const findSpot = `async function () {
+  const el = this.nodeType === 1 ? this : this.parentElement;
+  if (!el || !el.isConnected) return { gone: true };
+  el.scrollIntoView({ block: "center", inline: "center", behavior: "instant" });
+  await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+  let box = null;
+  if (this.nodeType === 3) {
+    const range = document.createRange();
+    range.selectNodeContents(this);
+    box = range.getClientRects()[0];
+  } else {
+    box = Array.from(el.getClientRects()).find((r) => r.width > 0 && r.height > 0) ?? el.getBoundingClientRect();
+  }
+  if (!box || box.width === 0 || box.height === 0) {
+    const label = el.labels?.[0] ?? el.closest("label");
+    box = label?.getBoundingClientRect();
+    if (!box || box.width === 0) return { gone: true };
+  }
+  const root = el.getRootNode();
+  let front = null;
+  for (const [fx, fy] of [[0.5, 0.5], [0.25, 0.5], [0.75, 0.5], [0.5, 0.25], [0.5, 0.75], [0.05, 0.5]]) {
+    const x = box.left + box.width * fx, y = box.top + box.height * fy;
+    front = (root.elementFromPoint ? root : document).elementFromPoint(x, y);
+    const label = front?.closest("label");
+    const labels = label && (label.control === el || el.labels?.[0] === label);
+    if (front && (el.contains(front) || front.contains(el) || labels)) return { x, y };
+  }
+  return { behind: front ? (front.getAttribute("aria-label") || front.innerText || front.tagName).slice(0, 80) : "" };
+}`
+
+/*
+spotOf finds where to point at an element.
+*/
+func (s *Session) spotOf(ctx context.Context, ref int) (spot, error) {
+	var at spot
+
+	value, err := s.on(ctx, ref, findSpot)
+	if err != nil {
+		return at, err
+	}
+
+	if err := json.Unmarshal(value, &at); err != nil {
+		return at, fmt.Errorf("find [%d]: %w", ref, err)
+	}
+
+	if at.Gone {
+		return at, fmt.Errorf("%w: [%d]", ErrNoElement, ref)
+	}
+
+	if at.X == 0 && at.Y == 0 {
+		return at, fmt.Errorf("%w: %q covers [%d]", ErrCovered, at.Behind, ref)
+	}
+
+	return at, nil
+}
+
+/*
+mouse sends one mouse event.
+*/
+func (s *Session) mouse(ctx context.Context, kind string, at spot) error {
+	p := params{"type": kind, "x": at.X, "y": at.Y}
+	if kind != "mouseMoved" {
+		p["button"], p["clickCount"] = "left", 1
+	}
+
+	return s.do(ctx, "Input.dispatchMouseEvent", p, nil)
+}
+
+/*
+Click clicks an element and waits for what it does.
+*/
+func (s *Session) Click(ctx context.Context, ref int) error {
+	at, err := s.spotOf(ctx, ref)
+	if err != nil {
+		return err
+	}
+
+	for _, kind := range []string{"mouseMoved", "mousePressed", "mouseReleased"} {
+		if err := s.mouse(ctx, kind, at); err != nil {
+			return err
+		}
+	}
+
+	return s.settle(ctx)
+}
+
+/*
+Hover points at an element without clicking, for what shows only then.
+*/
+func (s *Session) Hover(ctx context.Context, ref int) error {
+	at, err := s.spotOf(ctx, ref)
+	if err != nil {
+		return err
+	}
+
+	if err := s.mouse(ctx, "mouseMoved", at); err != nil {
+		return err
+	}
+
+	return s.settle(ctx)
+}
+
+/*
+Type clicks a field and replaces what it holds.
+*/
+func (s *Session) Type(ctx context.Context, ref int, text string) error {
+	if err := s.Click(ctx, ref); err != nil {
+		return err
+	}
+
+	_, err := s.on(ctx, ref, `function () {
+  const field = this.nodeType === 1 ? this : this.parentElement;
+  field.focus();
+  if (typeof field.select === "function") field.select();
+  else getSelection().selectAllChildren(field);
+}`)
+	if err != nil {
+		return err
+	}
+
+	if err := s.do(ctx, "Input.insertText", params{"text": text}, nil); err != nil {
+		return err
+	}
+
+	return s.settle(ctx)
+}
+
+/*
+keyCodes are the keys Press knows, with the code Chrome wants for each.
+*/
+func keyCodes() map[string]int {
+	return map[string]int{"Enter": 13, "Escape": 27, "Tab": 9, "ArrowDown": 40, "ArrowUp": 38}
+}
+
+/*
+Press presses one key.
+*/
+func (s *Session) Press(ctx context.Context, key string) error {
+	code, ok := keyCodes()[key]
+	if !ok {
+		return fmt.Errorf("%w: no key %q", ErrNoElement, key)
+	}
+
+	p := params{"key": key, "code": key, "windowsVirtualKeyCode": code}
+
+	for _, kind := range []string{"keyDown", "keyUp"} {
+		p["type"] = kind
+
+		delete(p, "text")
+
+		if key == "Enter" && kind == "keyDown" {
+			p["text"] = "\r"
+		}
+
+		if err := s.do(ctx, "Input.dispatchKeyEvent", p, nil); err != nil {
+			return err
+		}
+	}
+
+	return s.settle(ctx)
+}
+
+/*
+Storage is what keeps a session signed in: the browser's cookies, and
+what each address keeps in the page's own storage.
+*/
+type Storage struct {
+	Cookies []raw             `json:"cookies"`
+	Origin  string            `json:"origin"`
+	Local   map[string]string `json:"local"`
+}
+
+/*
+String hides what is stored: it signs whoever has it in.
+*/
+func (Storage) String() string { return "[redacted]" }
+
+/*
+GoString hides what is stored.
+*/
+func (Storage) GoString() string { return "[redacted]" }
+
+/*
+Save returns what keeps this session signed in, to start the next one
+from.
+*/
+func (s *Session) Save(ctx context.Context) (Storage, error) {
+	var out Storage
+
+	err := s.conn.call(ctx, command{method: "Storage.getCookies", params: params{"browserContextId": s.context}}, &out)
+	if err != nil {
+		return out, err
+	}
+
+	err = s.evaluate(ctx, `({origin: location.origin, local: {...localStorage}})`, &out)
+
+	return out, err
+}
+
+/*
+Restore starts the session where another was saved. It is called before
+the first page is opened.
+*/
+func (s *Session) Restore(ctx context.Context, in Storage) error {
+	if len(in.Cookies) > 0 {
+		err := s.conn.call(ctx, command{method: "Storage.setCookies", params: params{
+			"cookies": in.Cookies, "browserContextId": s.context,
+		}}, nil)
+		if err != nil {
+			return err
+		}
+	}
+
+	if len(in.Local) == 0 {
+		return nil
+	}
+
+	origin, _ := json.Marshal(in.Origin)
+	local, _ := json.Marshal(in.Local)
+	script := strings.NewReplacer("ORIGIN", string(origin), "LOCAL", string(local)).Replace(
+		`if (location.origin === ORIGIN && !localStorage.length) Object.assign(localStorage, LOCAL)`)
+
+	return s.do(ctx, "Page.addScriptToEvaluateOnNewDocument", params{"source": script}, nil)
+}
+
+/*
+Facts are what an element is to the page, beyond its role and name:
+whether clicking it sends a form that asks for more than a search,
+whether it is inside a dialog, and whether it is a password field.
+*/
+type Facts struct {
+	Submits  bool `json:"submits"`
+	InDialog bool `json:"in_dialog"`
+	Password bool `json:"password"`
+}
+
+/*
+Facts reads them.
+*/
+func (s *Session) Facts(ctx context.Context, ref int) (Facts, error) {
+	var out Facts
+
+	value, err := s.on(ctx, ref, `function () {
+  const el = this.nodeType === 1 ? this : this.parentElement;
+  const button = el.closest("button, input[type=submit], input[type=image]");
+  const form = button?.form;
+  const sends = button && (button.type === "submit" || button.type === "image");
+  const fields = form ? Array.from(form.elements).filter((f) => f.matches("input, textarea, select") &&
+    !["hidden", "submit", "button", "search"].includes(f.type) && f.getAttribute("role") !== "searchbox") : [];
+  return {
+    submits: Boolean(sends && fields.length > 0),
+    in_dialog: Boolean(el.closest("dialog, [role=dialog], [role=alertdialog], [aria-modal=true]")),
+    password: el.matches("input[type=password]"),
+  };
+}`)
+	if err != nil {
+		return out, err
+	}
+
+	if err := json.Unmarshal(value, &out); err != nil {
+		return out, fmt.Errorf("look at [%d]: %w", ref, err)
+	}
+
+	return out, nil
+}
+
+/*
+AsksPassword reports whether the page shows a password field, which a
+page that signed somebody in does not.
+*/
+func (s *Session) AsksPassword(ctx context.Context) (bool, error) {
+	var out bool
+
+	err := s.evaluate(ctx, `Array.from(document.querySelectorAll("input[type=password]"))
+  .some((field) => field.checkVisibility())`, &out)
+
+	return out, err
+}

@@ -42,7 +42,22 @@ type skill struct {
 skills lists every skill, in the order the prompt offers them.
 */
 func skills() []skill {
-	return append(supportSkills(), automationSkills()...)
+	return slices.Concat(articleSkills(), supportSkills(), automationSkills())
+}
+
+/*
+articleSkills are the skills about writing help articles, offered in a
+chat too.
+*/
+func articleSkills() []skill {
+	return []skill{
+		{
+			name: "write_article_with_screenshots",
+			when: "the routine or a teammate asks for a help article or guide with screenshots, or for " +
+				"screenshots in an article that has none",
+			chat: true,
+		},
+	}
 }
 
 /*

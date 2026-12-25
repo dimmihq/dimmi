@@ -214,9 +214,13 @@ func routineGroupOf(t tool) string {
 
 /*
 limits are the model and tool calls the session may make: the
-routine's own, a building chat's, or the defaults.
+routine's own, a screenshot helper's, a building chat's, or the defaults.
 */
 func (s *session) limits() (int, int) {
+	if s.browse != nil {
+		calls := signInCalls + callsPerPicture*len(s.browse.shots)
+		return calls, 2 * calls
+	}
 	if s.routine == nil && s.building {
 		return buildingModelCalls, buildingToolCalls
 	}

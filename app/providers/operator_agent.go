@@ -46,6 +46,9 @@ const triageDelay = 30 * time.Second
 bootOperatorAgent wires Operator's engine, actions, listener and job.
 */
 func bootOperatorAgent(a *app.App) error {
+	if err := bootProducts(a); err != nil {
+		return err
+	}
 	engine := newOperatorEngine(a)
 	a.Actions.OperatorAgent = &app.OperatorAgentActions{
 		Engine:     engine,
@@ -112,7 +115,7 @@ func newOperatorEngine(a *app.App) *operator.Engine {
 			Workflows: a.Actions.Workflows, Series: a.Actions.Series, WorkflowSims: a.Actions.WorkflowSims,
 			Actions: a.AI.Actions, Memory: a.Vectors,
 			GitHub:    &operator.GitHubAPI{HTTP: a.HTTP, Tokens: a.Actions.Integrations.Tokens},
-			Decisions: a.Decisions,
+			Decisions: a.Decisions, Products: operatorProducts(a),
 		},
 	}
 }

@@ -129,7 +129,7 @@ ownGroups are Operator's own groups, one line each.
 func ownGroups() []toolset.Group {
 	return []toolset.Group{
 		{Name: groupConversations, Line: "list conversations, read customers, tags and teammates"},
-		{Name: groupKnowledge, Line: "help center articles and procedures"},
+		{Name: groupKnowledge, Line: "help center articles and procedures, and screenshots of the product for them"},
 		{Name: groupInsights, Line: "workspace reports and the AI agent's past runs"},
 		{Name: groupChanges, Line: "draft replies, propose changes the teammate applies, remember notes"},
 		{Name: groupActions, Line: "the workspace's own actions on its systems"},
@@ -151,7 +151,8 @@ func ownGroupOf(t tool) string {
 		return groupChanges
 	case t.spec.Name == "get_workspace_report" || t.spec.Name == "get_ai_agent_runs":
 		return groupInsights
-	case strings.Contains(t.spec.Name, "article") || strings.Contains(t.spec.Name, "procedure"):
+	case strings.Contains(t.spec.Name, "screenshot") ||
+		strings.Contains(t.spec.Name, "article") || strings.Contains(t.spec.Name, "procedure"):
 		return groupKnowledge
 	default:
 		return groupConversations

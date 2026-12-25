@@ -61,6 +61,8 @@ const (
 	taskBrief              = "operator/brief"
 	taskTriage             = "operator/triage"
 	taskMergeLook          = "operator/merge_look"
+	taskBrowse             = "operator/browse"
+	taskBrowseQuestion     = "operator/browse_question"
 )
 
 /*
@@ -69,6 +71,9 @@ the run answers (a teammate, or nobody when it runs a routine), then
 the parts that apply to this run.
 */
 func (e *Engine) systemPrompt(s *session) string {
+	if s.browse != nil {
+		return prompts.Task(taskBrowse, nil)
+	}
 	parts := []string{prompts.Task(taskSystem, nil), e.sessionPrompt(s)}
 	if s.conversation != nil {
 		number := strconv.FormatInt(s.conversation.Number, 10)

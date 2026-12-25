@@ -89,10 +89,7 @@ func (e *Engine) converseLoop(ctx context.Context, s *session) (string, string) 
 			return strings.TrimSpace(out.text), statusOf(err)
 		}
 		if len(out.calls) == 0 {
-			if strings.TrimSpace(out.text) == "" {
-				return e.conclude(ctx, s, p)
-			}
-			return strings.TrimSpace(out.text), "done"
+			return e.answered(ctx, s, p, out)
 		}
 		e.note(ctx, s, out.text)
 		p.messages = append(p.messages, contracts.ChatMessage{
@@ -100,10 +97,25 @@ func (e *Engine) converseLoop(ctx context.Context, s *session) (string, string) 
 		})
 		p.messages = append(p.messages, e.callTools(ctx, s, out.calls)...)
 		remind(p.messages, e.running(s, calls))
+		s.forgetPages(p.messages)
 		if ctx.Err() != nil {
 			return "", statusOf(ctx.Err())
 		}
+		if s.finished() {
+			return "", "done"
+		}
 	}
+}
+
+/*
+answered is the answer of a call that asked for no tools; one that
+wrote nothing either is asked for it.
+*/
+func (e *Engine) answered(ctx context.Context, s *session, p prompt, out streamed) (string, string) {
+	if text := strings.TrimSpace(out.text); text != "" {
+		return text, "done"
+	}
+	return e.conclude(ctx, s, p)
 }
 
 /*
@@ -192,9 +204,12 @@ func remind(messages []contracts.ChatMessage, note string) {
 conclude asks for the answer once the run may call no more tools. The
 tools stay in the request so the prompt cache holds; any call the model
 still makes is dropped, and a model that wrote nothing is asked once
-more without them.
+more without them. A screenshot helper owes no answer.
 */
 func (e *Engine) conclude(ctx context.Context, s *session, p prompt) (string, string) {
+	if s.browse != nil {
+		return "", "done"
+	}
 	last := contracts.ChatMessage{Role: contracts.ChatRoleUser, Parts: textParts(prompts.Task(taskLastCall, nil))}
 	p.messages = append(p.messages, last)
 	out, err := e.generateWithRetry(ctx, s, p, e.toolSpecs(s))
@@ -240,7 +255,7 @@ a teammate's question fails at once, since they can ask again.
 func (e *Engine) generateWithRetry(ctx context.Context, s *session, p prompt, tools []contracts.ToolSpec,
 ) (streamed, error) {
 	out, err := e.generate(ctx, s, p, tools)
-	for try := 1; try <= routineRetries && s.routine != nil && retriable(out, err); try++ {
+	for try := 1; try <= routineRetries && (s.routine != nil || s.browse != nil) && retriable(out, err); try++ {
 		if e.RetryWait > 0 {
 			select {
 			case <-ctx.Done():
@@ -393,7 +408,7 @@ func (e *Engine) transcript(s *session) []contracts.ChatMessage {
 	if s.looking != "" {
 		question.Parts = append(question.Parts, contracts.ContentPart{Text: s.looking})
 	}
-	if s.sub == nil {
+	if s.sub == nil && s.browse == nil {
 		question.Parts = append(question.Parts, contracts.ContentPart{Text: writeReminder()})
 	}
 	if s.layer != nil {

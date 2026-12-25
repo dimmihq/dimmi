@@ -171,7 +171,7 @@ func (e *Engine) openSubagent(ctx context.Context, s *session, task subagentTask
 	sub.sub = &subagent{n: s.routine.spawned, title: truncate(strings.TrimSpace(task.Title), 80), parent: s}
 	sub.question, sub.history, sub.memories = strings.TrimSpace(task.Task), nil, nil
 	sub.steps, sub.proposed, sub.tally, sub.toolCalls = nil, nil, tally{}, 0
-	sub.closing, sub.failure, sub.layer = false, nil, nil
+	sub.closing, sub.failure, sub.layer, sub.gallery = false, nil, nil, nil
 	err := e.DB.Transaction(ctx, func(ctx context.Context, tx *database.Tx) error {
 		var err error
 		sub.run, err = e.startRun(ctx, models.New(tx), &sub)
@@ -212,9 +212,16 @@ func (e *Engine) workSubagent(ctx context.Context, sub *session) string {
 /*
 addStep adds a step to the run's timeline, saves it and shows it live.
 A subagent's step joins the main run's timeline under its number; the
-main agent waits while subagents work, so only they write to it then.
+main agent waits while subagents work, so only they write to it then. A
+screenshot helper's step is only shown live: its pictures are what stays.
 */
 func (e *Engine) addStep(ctx context.Context, s *session, st Step) {
+	if s.browse != nil {
+		if st.Tool != "note" {
+			e.publishStep(ctx, s.browse.parent, st)
+		}
+		return
+	}
 	if s.sub == nil {
 		s.steps = append(s.steps, st)
 		e.keepSteps(ctx, s)

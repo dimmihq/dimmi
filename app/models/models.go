@@ -424,6 +424,30 @@ type Article struct {
 	AudienceID            *ids.UUID       `json:"audience_id"`
 }
 
+type ArticleCapture struct {
+	ID                ids.UUID        `json:"id"`
+	WorkspaceID       ids.UUID        `json:"workspace_id"`
+	ConnectionID      *ids.UUID       `json:"connection_id"`
+	AiRunID           *ids.UUID       `json:"ai_run_id"`
+	CreatedByMemberID *ids.UUID       `json:"created_by_member_id"`
+	Status            string          `json:"status"`
+	Failure           *string         `json:"failure"`
+	Description       string          `json:"description"`
+	PageTitle         string          `json:"page_title"`
+	PageAddress       string          `json:"page_address"`
+	OriginalPath      *string         `json:"original_path"`
+	Paths             []string        `json:"paths"`
+	Width             float32         `json:"width"`
+	Height            float32         `json:"height"`
+	Scale             float32         `json:"scale"`
+	Marks             json.RawMessage `json:"marks"`
+	Crop              json.RawMessage `json:"crop"`
+	Recipe            json.RawMessage `json:"recipe"`
+	TakenAt           *time.Time      `json:"taken_at"`
+	CreatedAt         time.Time       `json:"created_at"`
+	UpdatedAt         time.Time       `json:"updated_at"`
+}
+
 type ArticleRating struct {
 	ID          ids.UUID  `json:"id"`
 	WorkspaceID ids.UUID  `json:"workspace_id"`
@@ -2795,6 +2819,26 @@ type ProcedureVersion struct {
 	ChangeNote          *string         `json:"change_note"`
 	PublishedByMemberID *ids.UUID       `json:"published_by_member_id"`
 	PublishedAt         time.Time       `json:"published_at"`
+}
+
+type ProductConnection struct {
+	ID                   ids.UUID          `json:"id"`
+	WorkspaceID          ids.UUID          `json:"workspace_id"`
+	Name                 string            `json:"name"`
+	Address              string            `json:"address"`
+	SignInAddress        *string           `json:"sign_in_address"`
+	Username             *string           `json:"username"`
+	Instructions         string            `json:"instructions"`
+	Hosts                []string          `json:"hosts"`
+	CredentialsEncrypted encryption.Sealed `json:"credentials_encrypted"`
+	SessionEncrypted     encryption.Sealed `json:"session_encrypted"`
+	SignedInAt           *time.Time        `json:"signed_in_at"`
+	LastError            *string           `json:"last_error"`
+	LastErrorAt          *time.Time        `json:"last_error_at"`
+	CreatedByMemberID    *ids.UUID         `json:"created_by_member_id"`
+	DeletedAt            *time.Time        `json:"deleted_at"`
+	CreatedAt            time.Time         `json:"created_at"`
+	UpdatedAt            time.Time         `json:"updated_at"`
 }
 
 type PushSubscription struct {

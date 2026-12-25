@@ -79,6 +79,8 @@ type Services struct {
 	Actions      *actionkit.Kit
 	GitHub       GitHub
 	Memory       Memory
+	/* Products takes screenshots of the customer's own product; nil offers no screenshots. */
+	Products *Products
 	/* Decisions tells, before a run a merge started, whether customers would see anything of it. */
 	Decisions aidecision.Service
 }
