@@ -160,6 +160,18 @@ func (e *Engine) markNoop(_ context.Context, s *session, args json.RawMessage) (
 			step: Step{Tool: "report_nothing_to_change", Summary: "Kept the findings"},
 		}, nil
 	}
+	if v := s.evidence; v != nil && v.refused {
+		if !v.reminded {
+			v.reminded = true
+			return result{}, fmt.Errorf("%w: something needs to change, since you tried to suggest an edit. Send it "+
+				"again without the value you could not find, and say in the reason what a person must look up",
+				errBadArguments)
+		}
+		return result{
+			text: "Noted, and the team is told. Say in your message what a person must look up.",
+			step: Step{Tool: "report_nothing_to_change", Summary: "A person must look something up"},
+		}, nil
+	}
 	s.routine.noop, s.routine.noopReason = true, reason
 	return result{
 		text: "Noted: nothing needs attention.",

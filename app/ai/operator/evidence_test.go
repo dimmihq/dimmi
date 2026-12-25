@@ -37,6 +37,14 @@ func TestUnsupported(t *testing.T) {
 			}
 			require.ErrorIs(t, err, errBadArguments)
 			assert.Contains(t, err.Error(), tc.wrong)
+
+			nothing := []byte(`{"reason":"Could not find it."}`)
+			s.routine = &routineRun{}
+			_, err = (&Engine{}).markNoop(t.Context(), s, nothing)
+			require.ErrorIs(t, err, errBadArguments)
+			_, err = (&Engine{}).markNoop(t.Context(), s, nothing)
+			require.NoError(t, err)
+			assert.False(t, s.routine.noop)
 		})
 	}
 	t.Run("a chat is not checked", func(t *testing.T) {

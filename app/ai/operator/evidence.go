@@ -29,6 +29,8 @@ its subagents.
 type evidence struct {
 	mu      sync.Mutex
 	figures map[string]bool
+	/* An edit was refused, and the model was told once not to drop the rest of it. */
+	refused, reminded bool
 }
 
 /*
@@ -132,8 +134,10 @@ func (s *session) unsupported(current, body string) error {
 	}
 	for _, blank := range blankPattern.FindAllString(body, -1) {
 		if strings.HasSuffix(blank, "]") && !strings.Contains(current, blank) {
-			return fmt.Errorf("%w: %q is a blank, and readers would see it as it is. Look the value up, or "+
-				"leave this change out and say in your message what you could not find", errBadArguments, blank)
+			s.evidence.refused = true
+			return fmt.Errorf("%w: %q is a blank, and readers would see it as it is. Look the value up, such as by "+
+				"reading the file that sets it. If you cannot find it, send the edit again with everything else and "+
+				"without this sentence, and say in the reason what a person must look up", errBadArguments, blank)
 		}
 	}
 	known := map[string]bool{}
@@ -142,9 +146,11 @@ func (s *session) unsupported(current, body string) error {
 	}
 	for _, f := range figuresIn(body) {
 		if !known[f] && !s.evidence.backs(f) {
+			s.evidence.refused = true
 			return fmt.Errorf("%w: nothing you read in this run says %s. Find where it is set and read it "+
-				"there, such as by searching the code for its name. If you cannot find it, leave this change "+
-				"out and say so in your message; never guess a value", errBadArguments, f)
+				"there, such as by searching the code for its name. If you cannot find it, send the edit again "+
+				"with everything else and without this value, and say in the reason what a person must look up; "+
+				"never guess a value", errBadArguments, f)
 		}
 	}
 	return nil

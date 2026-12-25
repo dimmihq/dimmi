@@ -28,7 +28,7 @@ import (
 	"github.com/dimmihq/dimmi/app/models"
 )
 
-const testPassword = "Orbit-Lantern-42"
+const testPassword = "Orbit-Lantern-42" //nolint:gosec // A made-up account of a made-up product.
 
 /*
 director plays Operator and its screenshot helper at once: each request
@@ -75,7 +75,6 @@ window is a browser window onto a product of two pages: a sign-in form,
 and a board with a Share button that opens a dialog.
 */
 type window struct {
-	mu       sync.Mutex
 	in       bool
 	dialog   bool
 	readOnly bool
