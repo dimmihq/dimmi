@@ -30,6 +30,40 @@ Prefix each variable below with `DIMMI_AI__`:
 | `DEFAULT_MONTHLY_CAP_USD` | `25` | Starting monthly AI spend cap (USD) for new workspaces. |
 | `ENABLED` | `true` | Set `false` to disable the dimmi agent server-wide. |
 
+## Voice calls
+
+[Voice calls](/channels/voice-calls/) need a voice key. Use Google's Gemini Live, or OpenAI's realtime model:
+
+```bash
+dimmictl set <<'EOF'
+DIMMI_AI__CALLS__GEMINI__API_KEY=<gemini_api_key>
+EOF
+```
+
+Use a paid Google project. Google's free tier has different terms and may not serve customers in the EU.
+
+A teammate can pick up a call only when the server has a relay, which carries the sound between two browsers and hides their IP addresses. Without one, the agent still takes calls, and a handover goes on in the chat. Use Cloudflare's relay:
+
+```bash
+dimmictl set <<'EOF'
+DIMMI_AI__CALLS__RELAY__CLOUDFLARE_KEY_ID=<turn_key_id>
+DIMMI_AI__CALLS__RELAY__CLOUDFLARE_API_TOKEN=<turn_api_token>
+EOF
+```
+
+To run your own TURN server, such as coturn, set its addresses and the shared secret from `static-auth-secret`:
+
+```bash
+dimmictl set <<'EOF'
+DIMMI_AI__CALLS__RELAY__URLS=turn:turn.example.com:3478,turns:turn.example.com:5349
+DIMMI_AI__CALLS__RELAY__SECRET=<shared_secret>
+EOF
+```
+
+See [every call setting](/self-hosting/configuration-options/#voice-calls).
+
+## Check your setup
+
 Diagnose anything blocking the agent from replying with:
 
 ```bash
