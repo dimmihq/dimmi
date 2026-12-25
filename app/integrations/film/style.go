@@ -165,16 +165,27 @@ func (s Style) behind() (css string, light bool) {
 		return "#eef0f3", false
 	case BackdropBrand:
 		c, _ := parse(s.Accent)
-		/* The eye's own weights: green looks brightest, blue darkest. */
-		bright := 0.299*float64(c.R) + 0.587*float64(c.G) + 0.114*float64(c.B)
 
-		return "linear-gradient(135deg,rgba(255,255,255,.16),rgba(0,0,0,.14))," + s.Accent, bright < 150
+		return "linear-gradient(135deg,rgba(255,255,255,.16),rgba(0,0,0,.14))," + s.Accent, brightness(c) < darkText
 	case BackdropNone:
 		return "#000", true
 	default:
 		return "radial-gradient(90% 90% at 100% 0%,#dbe7ff 0%,transparent 70%)," +
 			"radial-gradient(90% 90% at 0% 100%,#ece4ff 0%,transparent 70%),#e6eefb", false
 	}
+}
+
+/*
+From darkText on, words on a color are dark.
+*/
+const darkText = 150
+
+/*
+brightness is how bright a color looks, by the eye's own weights: green
+looks brightest, blue darkest.
+*/
+func brightness(c color.RGBA) float64 {
+	return 0.299*float64(c.R) + 0.587*float64(c.G) + 0.114*float64(c.B)
 }
 
 /*
@@ -198,16 +209,24 @@ func (s Style) BackPage() string {
 }
 
 /*
+The rows captions start at, under the product and in a box over it.
+*/
+const (
+	captionsTop = 968
+	boxTop      = 874
+)
+
+/*
 CaptionPage is the page with one caption on it and nothing behind.
 */
-func (s Style) CaptionPage(text string) string {
-	place, look := "top:968px;height:112px", "color:#0f172a"
+func (s Style) CaptionPage(c Caption) string {
+	place, look := fmt.Sprintf("top:%dpx;height:%dpx", captionsTop, Height-captionsTop), "color:#0f172a"
 	if _, light := s.behind(); light {
 		look = "color:#fff"
 	}
 
-	if s.Captions == CaptionsBox {
-		place = "bottom:86px;height:120px;align-items:end"
+	if s.Captions == CaptionsBox || c.Over {
+		place = fmt.Sprintf("top:%dpx;height:120px;align-items:end", boxTop)
 		look = "color:#fff;background:rgba(10,14,24,.82);border-radius:14px;padding:14px 28px"
 	}
 
@@ -215,7 +234,7 @@ func (s Style) CaptionPage(text string) string {
 		`body{width:%dpx;height:%dpx;font:500 37px/1.28 %s}`+
 		`div{position:absolute;left:0;width:100%%;display:flex;justify-content:center;align-items:center;%s}`+
 		`p{max-width:1500px;text-align:center;text-wrap:balance;%s}</style><div><p dir="auto">%s</p></div>`,
-		html.EscapeString(s.Language), Width, Height, fonts, place, look, html.EscapeString(text))
+		html.EscapeString(s.Language), Width, Height, fonts, place, look, html.EscapeString(c.Text))
 }
 
 /*

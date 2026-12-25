@@ -24,12 +24,15 @@ const (
 /*
 Moment is everything one frame of the video shows. Picture is the number
 of the film's picture in it, and Under the one it is blending from, -1
-for none. Two frames with the same moment look the same.
+for none. On is what is shown, and Was what it still melts from. Two
+frames with the same moment look the same.
 */
 type Moment struct {
 	Picture int
 	Under   int
+	On, Was Show
 
+	melted  float64
 	blend   float64
 	view    view
 	light   Box
@@ -50,11 +53,18 @@ Moment is what a frame shows, counted from zero.
 */
 func (t Timeline) Moment(frame int) Moment {
 	now := float64(frame) / Rate
+	m := Moment{Picture: -1, Under: -1, blend: 1, click: -1}
+	m.caption = slices.IndexFunc(t.Captions, func(c Caption) bool { return now >= c.From && now < c.Until })
+
+	m.On, m.Was, m.melted = t.on(now)
+	if !m.On.Product() && (m.melted == 1 || !m.Was.Product()) {
+		return m
+	}
+
 	i, at := t.at(now)
+	m.Picture, m.view = t.picture(at), t.camera(now)
 
-	m := Moment{Picture: t.picture(at), Under: -1, blend: 1, view: t.camera(now), caption: -1, click: -1}
-
-	if i > 0 && now-t.pieces[i].from < blends {
+	if i > 0 && m.melted == 1 && now-t.pieces[i].from < blends {
 		if before := t.pieces[i-1].ends(); math.Abs(before-t.pieces[i].a) > sameMoment {
 			m.Under, m.blend = t.picture(before), smooth((now-t.pieces[i].from)/blends)
 		}
@@ -63,9 +73,20 @@ func (t Timeline) Moment(frame int) Moment {
 	m.light, m.dim = t.light(now)
 	m.click, m.press = t.pressing(now)
 	m.x, m.y = t.pointer(at)
-	m.caption = slices.IndexFunc(t.Captions, func(c Caption) bool { return now >= c.From && now < c.Until })
 
 	return m
+}
+
+/*
+Poster is the moment a page shows before anyone plays the video: its
+start, or the first slide once its title is in.
+*/
+func (t Timeline) Poster() float64 {
+	if len(t.shows) > 0 && t.shows[0].slide >= 0 {
+		return min(partWaits+partTakes+0.1, t.Length)
+	}
+
+	return min(0.3, t.Length)
 }
 
 /*

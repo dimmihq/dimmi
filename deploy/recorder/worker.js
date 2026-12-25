@@ -26,8 +26,8 @@ export class Recorder extends DurableObject {
     const { pathname } = new URL(request.url);
     if (!container.running) {
       if (leaves) return new Response(null, { status: 204 });
-      /* Only a new job starts a machine: one that stopped took its recording along. */
-      if (request.method !== "PUT" || !/^\/jobs\/[^/]+$/.test(pathname)) {
+      /* Only what is handed in starts a machine: a video of slides needs no recording first. */
+      if (request.method !== "PUT" || !/^\/jobs\/[^/]+(\/video)?$/.test(pathname)) {
         return Response.json({ message: "there is no such job" }, { status: 404 });
       }
       container.start({ enableInternet: true, env: { DIMMI_RECORDER_TOKEN: this.env.RECORDER_TOKEN } });

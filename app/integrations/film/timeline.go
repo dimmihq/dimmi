@@ -12,10 +12,7 @@
 
 package film
 
-import (
-	"strings"
-	"time"
-)
+import "time"
 
 /*
 Word is one word of a spoken line: which part of the narration it is, in
@@ -71,12 +68,14 @@ type spotlight struct {
 }
 
 /*
-Caption is what is written under the picture for a while.
+Caption is what is written for a while.
 */
 type Caption struct {
 	From  float64 `json:"from"`
 	Until float64 `json:"until"`
 	Text  string  `json:"text"`
+	/* Whether it is written over a clip, which leaves no room under it. */
+	Over bool `json:"-"`
 }
 
 /*
@@ -88,6 +87,7 @@ type Timeline struct {
 	Length   float64
 	Captions []Caption
 
+	shows  []showing
 	pieces []piece
 	lights []spotlight
 	clicks []float64
@@ -120,6 +120,9 @@ type cutter struct {
 	out  Timeline
 	now  float64
 	last view
+	/* How many slides there were, and whether something else than the product was on last. */
+	slides int
+	away   bool
 }
 
 /*
@@ -145,7 +148,14 @@ func Cut(t Take, p Plan, lines []Line) Timeline {
 			tail = lastPause
 		}
 
-		c.scene(s, lines[i], lead, tail)
+		switch s.Kind {
+		case SceneSlide:
+			c.slide(s, lines[i], lead, tail)
+		case SceneClip:
+			c.clip(s, i, lines[i], tail-early*3)
+		default:
+			c.scene(s, lines[i], lead, tail)
+		}
 	}
 
 	c.out.Length = c.now
@@ -174,14 +184,18 @@ func (c *cutter) add(still bool, lasts, a, b float64) {
 }
 
 /*
-scene adds one scene, with the silence before its line and after it.
+scene adds a scene of the product, with the silence before its line and
+after it.
 */
 func (c *cutter) scene(s Scene, l Line, lead, tail float64) {
 	started, said := c.now, c.now+lead
 	c.out.Said = append(c.out.Said, said)
 	on := c.take.Screens[s.screen()]
 	lights := pointed(s, l, said, on)
-	c.shoot(s, started, lights)
+	c.out.shows = append(c.out.shows, showing{from: started, kind: s.Kind, slide: -1, clip: -1})
+	/* The camera moves while nobody sees the product, unless it has not been seen yet. */
+	c.shoot(s, started-c.unseen(), lights)
+	c.away = false
 
 	if s.Kind == SceneAct {
 		c.act(s, said+l.Seconds, lights)
@@ -198,6 +212,17 @@ func (c *cutter) scene(s Scene, l Line, lead, tail float64) {
 }
 
 /*
+unseen is how much earlier the camera may go to where it must be.
+*/
+func (c *cutter) unseen() float64 {
+	if c.away && len(c.out.shots) > 0 {
+		return travels
+	}
+
+	return 0
+}
+
+/*
 pointed are the highlights of a scene, each lasting until the next.
 */
 func pointed(s Scene, l Line, said float64, on Screen) []spotlight {
@@ -207,17 +232,10 @@ func pointed(s Scene, l Line, said float64, on Screen) []spotlight {
 
 	for _, h := range s.Highlights {
 		box, _ := on.place(h.Element)
-		at := after + strings.Index(s.Narration[after:], h.Phrase)
-		after = at
+		var start float64
 
-		from := said
-		for _, w := range l.Words {
-			if w.To > at {
-				from = said + w.Start - early
-
-				break
-			}
-		}
+		start, after = l.spokenAt(s.Narration, h.Phrase, after)
+		from := said + max(start-early, 0)
 
 		if n := len(out); n > 0 {
 			out[n-1].until = from

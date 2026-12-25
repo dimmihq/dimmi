@@ -20,11 +20,15 @@ import (
 )
 
 /*
-The kinds of scene: one plays a step, the other holds a screen still.
+The kinds of scene: one plays a step, one holds a screen still, one shows
+a slide, and one plays a clip that was made elsewhere and says its line
+itself, such as a presenter who looks at the viewer.
 */
 const (
-	SceneAct  = "act"
-	SceneLook = "look"
+	SceneAct   = "act"
+	SceneLook  = "look"
+	SceneSlide = "slide"
+	SceneClip  = "clip"
 )
 
 /*
@@ -44,6 +48,8 @@ type Highlight struct {
 Scene is one part of the video. An act plays step Index, counted from
 one, and its narration is said over the screen before it. A look holds
 the screen after step Index. Wide keeps the whole window in the picture.
+OnCamera asks for a slide's line to be spoken by the presenter instead;
+the slide is shown when there is none.
 */
 type Scene struct {
 	Kind       string      `json:"kind"`
@@ -51,6 +57,8 @@ type Scene struct {
 	Narration  string      `json:"narration"`
 	Highlights []Highlight `json:"highlights"`
 	Wide       bool        `json:"wide,omitempty"`
+	Slide      *Slide      `json:"slide,omitempty"`
+	OnCamera   bool        `json:"on_camera,omitempty"`
 }
 
 /*
@@ -90,7 +98,15 @@ func (s Screen) place(ref int) (Box, bool) {
 }
 
 /*
-Check says everything that is wrong with a plan for a recording.
+Films reports whether a plan shows the product.
+*/
+func (p Plan) Films() bool {
+	return slices.ContainsFunc(p.Scenes, func(s Scene) bool { return s.Kind == SceneAct || s.Kind == SceneLook })
+}
+
+/*
+Check says everything that is wrong with a plan for a recording. One
+without a recording is made of slides and clips alone.
 */
 func (p Plan) Check(t Take) error {
 	var wrong []string
@@ -98,28 +114,12 @@ func (p Plan) Check(t Take) error {
 	step := 0
 
 	for i, s := range p.Scenes {
-		say := func(format string, args ...any) {
-			wrong = append(wrong, fmt.Sprintf("scene %d: ", i+1)+fmt.Sprintf(format, args...))
-		}
-
 		if s.Kind == SceneAct {
 			step++
 		}
 
-		if s.Kind != SceneAct && s.Kind != SceneLook {
-			say("its kind is %q or %q", SceneAct, SceneLook)
-
-			continue
-		}
-
-		if s.Index != step || step > len(t.Acts) {
-			say("a scene of kind %q here has index %d, and there are %d steps", s.Kind, step, len(t.Acts))
-
-			continue
-		}
-
-		for _, w := range s.check(t.Screens[s.screen()]) {
-			say("%s", w)
+		for _, w := range s.wrong(t, step) {
+			wrong = append(wrong, fmt.Sprintf("scene %d: %s", i+1, w))
 		}
 	}
 
@@ -127,8 +127,8 @@ func (p Plan) Check(t Take) error {
 		wrong = append(wrong, fmt.Sprintf("the recording has %d steps and the plan plays %d", len(t.Acts), step))
 	}
 
-	if n := len(p.Scenes); n == 0 || p.Scenes[n-1].Kind != SceneLook {
-		wrong = append(wrong, "end with a scene that looks at the last screen")
+	if n := len(p.Scenes); n == 0 || p.Scenes[n-1].Kind == SceneAct {
+		wrong = append(wrong, "end with a scene that looks at the last screen, or with a slide")
 	}
 
 	if len(wrong) > 0 {
@@ -139,39 +139,60 @@ func (p Plan) Check(t Take) error {
 }
 
 /*
-check says what is wrong with one scene on its screen.
+wrong is what is wrong with a scene that comes after so many steps of a
+recording, its own among them.
 */
-func (s Scene) check(on Screen) []string {
-	var wrong []string
-
-	said := strings.TrimSpace(s.Narration)
-	if said == "" || len([]rune(said)) > MaxNarration {
-		wrong = append(wrong, fmt.Sprintf("its narration has 1 to %d letters", MaxNarration))
+func (s Scene) wrong(t Take, step int) []string {
+	switch s.Kind {
+	case SceneClip:
+		return s.checkWords()
+	case SceneSlide:
+		return append(s.checkWords(), s.Slide.check(s.Narration, len(t.Screens))...)
+	case SceneAct, SceneLook:
+	default:
+		return []string{fmt.Sprintf("its kind is %q, %q or %q", SceneAct, SceneLook, SceneSlide)}
 	}
 
-	after := 0
+	if len(t.Screens) == 0 {
+		return []string{"nothing was recorded, so every scene is a slide"}
+	}
+
+	if s.Index != step || step > len(t.Acts) {
+		return []string{fmt.Sprintf("a scene of kind %q here has index %d, and there are %d steps",
+			s.Kind, step, len(t.Acts))}
+	}
+
+	return s.check(t.Screens[s.screen()])
+}
+
+/*
+checkWords refuses a scene that says nothing or too much.
+*/
+func (s Scene) checkWords() []string {
+	said := strings.TrimSpace(s.Narration)
+	if said == "" || len([]rune(said)) > MaxNarration {
+		return []string{fmt.Sprintf("its narration has 1 to %d letters", MaxNarration)}
+	}
+
+	return nil
+}
+
+/*
+check says what is wrong with a scene of the product on its screen.
+*/
+func (s Scene) check(on Screen) []string {
+	wrong := s.checkWords()
+	phrases := make([]string, 0, len(s.Highlights))
 
 	for _, h := range s.Highlights {
-		at := -1
-		if h.Phrase != "" {
-			at = strings.Index(s.Narration[after:], h.Phrase)
-		}
-
-		switch {
-		case h.Phrase == "" || !strings.Contains(s.Narration, h.Phrase):
-			wrong = append(wrong, fmt.Sprintf("%q is not in its narration, letter for letter", h.Phrase))
-		case at < 0:
-			wrong = append(wrong, fmt.Sprintf("put %q in the order it is said", h.Phrase))
-		default:
-			after += at
-		}
+		phrases = append(phrases, h.Phrase)
 
 		if _, ok := on.place(h.Element); !ok {
 			wrong = append(wrong, fmt.Sprintf("there is no element [%d] in view on screen %d", h.Element, s.screen()))
 		}
 	}
 
-	return wrong
+	return append(wrong, inOrder(s.Narration, phrases)...)
 }
 
 /*

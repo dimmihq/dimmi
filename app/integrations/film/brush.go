@@ -50,6 +50,9 @@ type Brush struct {
 	pointer  *stdimage.RGBA
 	captions []*stdimage.RGBA
 
+	slideBack *Picture
+	slides    [][]*stdimage.RGBA
+
 	mu   sync.Mutex
 	kept []*zoomed
 }
@@ -66,12 +69,16 @@ type zoomed struct {
 
 /*
 Painted are the pictures of a style's pages, as PNGs. Captions is empty
-when they are not shown.
+when they are not shown. Slides holds the parts of each slide, and
+SlideBack what is behind them, both empty for a video without.
 */
 type Painted struct {
 	Back     []byte
 	Pointer  []byte
 	Captions [][]byte
+
+	SlideBack []byte
+	Slides    [][][]byte
 }
 
 /*
@@ -96,16 +103,44 @@ func NewBrush(s Style, p Painted) (*Brush, error) {
 		return nil, err
 	}
 
-	for _, c := range p.Captions {
-		img, err := decoded(c)
+	if b.captions, err = layers(p.Captions); err != nil || len(p.Slides) == 0 {
+		return b, err
+	}
+
+	if back, err = decoded(p.SlideBack); err != nil {
+		return nil, err
+	}
+
+	b.slideBack = opaque(back)
+
+	for _, parts := range p.Slides {
+		slide, err := layers(parts)
 		if err != nil {
 			return nil, err
 		}
 
-		b.captions = append(b.captions, trimmed(img))
+		b.slides = append(b.slides, slide)
 	}
 
 	return b, nil
+}
+
+/*
+layers reads painted pages that are laid over the picture.
+*/
+func layers(pages [][]byte) ([]*stdimage.RGBA, error) {
+	out := make([]*stdimage.RGBA, 0, len(pages))
+
+	for _, p := range pages {
+		img, err := decoded(p)
+		if err != nil {
+			return nil, err
+		}
+
+		out = append(out, trimmed(img))
+	}
+
+	return out, nil
 }
 
 /*
@@ -136,7 +171,7 @@ func opaque(src *stdimage.RGBA) *Picture {
 }
 
 /*
-trimmed keeps the rows of a caption that hold something.
+trimmed keeps the rows of a page that hold something.
 */
 func trimmed(src *stdimage.RGBA) *stdimage.RGBA {
 	from, to := src.Rect.Max.Y, src.Rect.Min.Y
@@ -189,11 +224,11 @@ func (b *Brush) zoom(src *Picture, v view) *Picture {
 }
 
 /*
-Draw makes the frame of a moment from the film's pictures it names.
+product draws the recording with everything that is pointed out in it.
 */
-func (b *Brush) Draw(m Moment, picture, under *Picture) *Picture {
+func (b *Brush) product(m Moment, picture, under *Picture) *Picture {
 	shown := b.zoom(picture, m.view)
-	product := &Picture{Width: shown.Width, Height: shown.Height, Pix: bytes.Clone(shown.Pix)}
+	product := shown.clone()
 
 	if under != nil && m.blend < 1 {
 		blend(product.Pix, b.zoom(under, m.view).Pix, m.blend)
@@ -211,12 +246,8 @@ func (b *Brush) Draw(m Moment, picture, under *Picture) *Picture {
 
 	b.mouse(product, x, y, 1-dips*m.press)
 
-	out := &Picture{Width: b.back.Width, Height: b.back.Height, Pix: bytes.Clone(b.back.Pix)}
+	out := b.back.clone()
 	b.place(out, product)
-
-	if m.caption >= 0 && m.caption < len(b.captions) {
-		over(out, b.captions[m.caption])
-	}
 
 	return out
 }
@@ -413,26 +444,6 @@ func (b *Brush) place(out, product *Picture) {
 			for _, x := range [2]int{i, p.width - 1 - i} {
 				k := cover(shape.edge(float64(x)+0.5, float64(y)+0.5))
 				mix(dst[x*3:][:3], color.RGBA{R: src[x*3], G: src[x*3+1], B: src[x*3+2]}, k)
-			}
-		}
-	}
-}
-
-/*
-over lays a caption on the video.
-*/
-func over(out *Picture, c *stdimage.RGBA) {
-	for y := c.Rect.Min.Y; y < c.Rect.Max.Y; y++ {
-		src, dst := c.Pix[c.PixOffset(c.Rect.Min.X, y):], out.Pix[y*out.Width*3:]
-
-		for x := range c.Rect.Dx() {
-			a := int(src[x*4+3])
-			if a == 0 {
-				continue
-			}
-
-			for i := range 3 {
-				dst[x*3+i] = byte(int(src[x*4+i]) + int(dst[x*3+i])*(255-a)/255) //nolint:gosec // Premultiplied.
 			}
 		}
 	}

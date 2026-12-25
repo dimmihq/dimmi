@@ -126,13 +126,10 @@ func (m *Machine) Film(ctx context.Context, id string, in film.Shoot) error {
 		return nil
 	}
 
-	scratch, err := process.NewScratch()
+	j, err := m.add(id)
 	if err != nil {
-		return fmt.Errorf("start a recording: %w", err)
+		return err
 	}
-
-	j := &job{scratch: scratch, asked: m.Clock.Now()}
-	m.jobs[id] = j
 
 	m.start(ctx, j, work{StateWaiting, StateFilming, StateFilmed, filmMost}, func(ctx context.Context, s *stage) error {
 		take, err := s.shoot(ctx, in)
@@ -156,17 +153,41 @@ func (m *Machine) Film(ctx context.Context, id string, in film.Shoot) error {
 }
 
 /*
-Make starts the video of a recording that is done. A plan that was
-refused can be sent again.
+add adds a job. The caller holds the lock.
+*/
+func (m *Machine) add(id string) (*job, error) {
+	scratch, err := process.NewScratch()
+	if err != nil {
+		return nil, fmt.Errorf("start a job: %w", err)
+	}
+
+	m.jobs[id] = &job{scratch: scratch, asked: m.Clock.Now()}
+
+	return m.jobs[id], nil
+}
+
+/*
+Make starts the video of a recording that is done, or one that needs no
+recording. A plan that was refused can be sent again.
 */
 func (m *Machine) Make(ctx context.Context, id string, in Script) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 
-	j := m.jobs[id]
-	if j == nil {
+	if m.jobs[id] == nil && in.Plan.Films() {
 		return ErrNoJob
 	}
+
+	if m.jobs[id] == nil {
+		added, err := m.add(id)
+		if err != nil {
+			return err
+		}
+
+		added.status.Take = &film.Take{}
+	}
+
+	j := m.jobs[id]
 
 	if j.status.Take == nil || j.status.State == StateMaking || j.status.State == StateWaiting {
 		return ErrBusy

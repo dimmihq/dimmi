@@ -1,6 +1,9 @@
 package film
 
-import "math"
+import (
+	"bytes"
+	"math"
+)
 
 /*
 Picture is an image of red, green and blue bytes, row by row.
@@ -16,6 +19,13 @@ NewPicture returns a black one.
 */
 func NewPicture(width, height int) *Picture {
 	return &Picture{Width: width, Height: height, Pix: make([]byte, width*height*3)}
+}
+
+/*
+clone is a copy to draw on.
+*/
+func (p *Picture) clone() *Picture {
+	return &Picture{Width: p.Width, Height: p.Height, Pix: bytes.Clone(p.Pix)}
 }
 
 /*

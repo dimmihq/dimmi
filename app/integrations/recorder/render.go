@@ -23,7 +23,6 @@ import (
 
 	"github.com/dimmihq/dimmi/framework/process"
 
-	"github.com/dimmihq/dimmi/app/integrations/browser"
 	"github.com/dimmihq/dimmi/app/integrations/film"
 )
 
@@ -49,7 +48,8 @@ const (
 /*
 Script is what a video is made from besides its take: the plan, its
 lines as they were spoken, and the look. Voices and Music are sound
-files of any kind ffmpeg reads; Music may be empty.
+files of any kind ffmpeg reads; Music may be empty. The voice of a clip
+is the clip itself, an MP4 with its picture and its sound.
 */
 type Script struct {
 	Plan   film.Plan   `json:"plan"`
@@ -76,6 +76,17 @@ type rendering struct {
 	program string
 	line    film.Timeline
 	brush   *film.Brush
+	/* Whether there is a recording to read. */
+	films bool
+	/* The programs that read it and the clips, to be waited for at the end. */
+	readers []*process.Handle
+}
+
+/*
+voicePath is where the voice of a scene is kept.
+*/
+func (r *rendering) voicePath(scene int) string {
+	return r.scratch.Path(voiceFile + strconv.Itoa(scene))
 }
 
 /*
@@ -96,9 +107,18 @@ func (s *stage) render(ctx context.Context, take film.Take, in Script) (Result, 
 		return Result{}, fmt.Errorf("%w: every scene needs its voice", film.ErrPlan)
 	}
 
-	r := &rendering{run: s.run, scratch: s.scratch, program: s.programs.Film, line: film.Cut(take, in.Plan, in.Lines)}
+	for i, voice := range in.Voices {
+		if err := s.scratch.Write(voiceFile+strconv.Itoa(i), voice); err != nil {
+			return Result{}, err
+		}
+	}
 
-	painted, err := paint(ctx, s, style, r.line.Captions)
+	r := &rendering{
+		run: s.run, scratch: s.scratch, program: s.programs.Film, line: film.Cut(take, in.Plan, in.Lines),
+		films: in.Plan.Films(),
+	}
+
+	painted, err := painter{stage: s, style: style}.paint(ctx, in.Plan, r.line.Captions)
 	if err != nil {
 		return Result{}, err
 	}
@@ -116,38 +136,6 @@ func (s *stage) render(ctx context.Context, take film.Take, in Script) (Result, 
 	}
 
 	return Result{Seconds: r.line.Length, Captions: r.line.Captions}, r.poster(ctx)
-}
-
-/*
-paint has the browser draw what is not the product.
-*/
-func paint(ctx context.Context, s *stage, style film.Style, captions []film.Caption) (film.Painted, error) {
-	var out film.Painted
-
-	page, err := s.launcher.Open(ctx, browser.Options{Width: film.Width, Height: film.Height, Scale: 1})
-	if err != nil {
-		return out, err
-	}
-	defer page.Close(ctx)
-
-	if out.Back, err = page.Paint(ctx, style.BackPage()); err != nil {
-		return out, err
-	}
-
-	if out.Pointer, err = page.Paint(ctx, film.PointerPage()); err != nil || style.Captions == film.CaptionsOff {
-		return out, err
-	}
-
-	for _, c := range captions {
-		png, err := page.Paint(ctx, style.CaptionPage(c.Text))
-		if err != nil {
-			return out, err
-		}
-
-		out.Captions = append(out.Captions, png)
-	}
-
-	return out, nil
 }
 
 /*
@@ -169,7 +157,10 @@ func newReel(from io.Reader, moments []film.Moment) *reel {
 	r := &reel{from: from, held: map[int]*film.Picture{}, needed: map[int]int{}}
 
 	for i, m := range moments {
-		r.needed[m.Picture] = i
+		if m.Picture >= 0 {
+			r.needed[m.Picture] = i
+		}
+
 		if m.Under >= 0 {
 			r.needed[m.Under] = i
 		}
@@ -225,8 +216,8 @@ func (r *reel) forget(frame int) {
 look is a frame by what is on it, to tell two that are the same.
 */
 type look struct {
-	moment         film.Moment
-	picture, under *film.Picture
+	moment film.Moment
+	film.Pictures
 }
 
 /*
@@ -238,18 +229,51 @@ type sheet struct {
 }
 
 /*
+filmReader reads the recording's pictures, none when nothing was
+recorded.
+*/
+func (r *rendering) filmReader(ctx context.Context) (io.Reader, error) {
+	if !r.films {
+		return strings.NewReader(""), nil
+	}
+
+	return r.reader(ctx, []string{
+		"-v", "error", "-i", r.scratch.Path(filmed), "-fps_mode", "passthrough",
+		"-f", "rawvideo", "-pix_fmt", "rgb24", "-",
+	})
+}
+
+/*
+reader starts a program that turns a file into plain pictures.
+*/
+func (r *rendering) reader(ctx context.Context, args []string) (io.Reader, error) {
+	source, err := r.run.Start(ctx, process.Cmd{Name: r.program, Args: args})
+	if err != nil {
+		return nil, fmt.Errorf("read the pictures: %w", err)
+	}
+
+	r.readers = append(r.readers, source)
+
+	return source.Stdout, nil
+}
+
+/*
 draw makes the silent video.
 */
 func (r *rendering) draw(ctx context.Context) error {
-	ctx, stop := context.WithCancel(ctx)
-	defer stop()
+	/* What is left of the recording and the clips is not needed at the end, so their readers are stopped. */
+	reading, stop := context.WithCancel(ctx)
+	defer func() {
+		stop()
 
-	source, err := r.run.Start(ctx, process.Cmd{Name: r.program, Args: []string{
-		"-v", "error", "-i", r.scratch.Path(filmed), "-fps_mode", "passthrough",
-		"-f", "rawvideo", "-pix_fmt", "rgb24", "-",
-	}})
+		for _, source := range r.readers {
+			_, _ = source.Wait()
+		}
+	}()
+
+	source, err := r.filmReader(reading)
 	if err != nil {
-		return fmt.Errorf("read the film: %w", err)
+		return err
 	}
 
 	frames, sink := io.Pipe()
@@ -269,17 +293,10 @@ func (r *rendering) draw(ctx context.Context) error {
 		ended <- err
 	}()
 
-	drawn := r.frames(ctx, source.Stdout, sink)
+	drawn := r.frames(reading, source, sink)
 	_ = sink.CloseWithError(drawn)
 
-	encoded := <-ended
-
-	/* The rest of the film is not needed, so its reader is stopped. */
-	stop()
-
-	_, _ = source.Wait()
-
-	if encoded != nil {
+	if encoded := <-ended; encoded != nil {
 		return fmt.Errorf("encode the video: %w", encoded)
 	}
 
@@ -329,25 +346,22 @@ func (r *rendering) order(ctx context.Context, from *reel, moments []film.Moment
 	var (
 		before look
 		same   *sheet
+		played = &clips{rendering: r, open: map[int]*clip{}}
 	)
 
 	slots := make(chan struct{}, drawers)
 
 	for i, m := range moments {
-		picture, err := from.picture(m.Picture)
-		if err != nil {
-			return err
-		}
-
-		under, err := from.picture(m.Under)
+		pictures, err := gather(ctx, m, from, played)
 		if err != nil {
 			return err
 		}
 
 		from.forget(i)
 
-		now := look{moment: m, picture: picture, under: under}
+		now := look{moment: m, Pictures: pictures}
 		now.moment.Picture, now.moment.Under = 0, 0
+		now.moment.On.Frame, now.moment.Was.Frame = 0, 0
 
 		if same == nil || now != before {
 			before, same = now, &sheet{ready: make(chan struct{})}
@@ -357,7 +371,7 @@ func (r *rendering) order(ctx context.Context, from *reel, moments []film.Moment
 				defer func() { <-slots }()
 				defer close(s.ready)
 
-				s.out = r.brush.Draw(m, picture, under)
+				s.out = r.brush.Draw(m, pictures)
 			}(same)
 		}
 
@@ -369,6 +383,33 @@ func (r *rendering) order(ctx context.Context, from *reel, moments []film.Moment
 	}
 
 	return nil
+}
+
+/*
+gather reads the pictures a moment names.
+*/
+func gather(ctx context.Context, m film.Moment, from *reel, played *clips) (film.Pictures, error) {
+	var (
+		out film.Pictures
+		err error
+	)
+
+	if out.Product, err = from.picture(m.Picture); err != nil {
+		return out, err
+	}
+
+	if out.Under, err = from.picture(m.Under); err != nil {
+		return out, err
+	}
+
+	/* The one before comes first: it may be read a last time as the next one starts. */
+	if out.Before, err = played.of(ctx, m.Was); err != nil {
+		return out, err
+	}
+
+	out.Clip, err = played.of(ctx, m.On)
+
+	return out, err
 }
 
 /*
@@ -404,14 +445,9 @@ func (r *rendering) mix(ctx context.Context, in Script) error {
 		graph strings.Builder
 	)
 
-	for i, voice := range in.Voices {
-		name := voiceFile + strconv.Itoa(i)
-		if err := r.scratch.Write(name, voice); err != nil {
-			return err
-		}
-
-		args = append(args, "-i", r.scratch.Path(name))
-		fmt.Fprintf(&graph, "[%d]aresample=48000,aformat=channel_layouts=stereo,adelay=%d:all=1[v%d];",
+	for i := range in.Voices {
+		args = append(args, "-i", r.voicePath(i))
+		fmt.Fprintf(&graph, "[%d:a]aresample=48000,aformat=channel_layouts=stereo,adelay=%d:all=1[v%d];",
 			i+1, int(r.line.Said[i]*1000), i)
 	}
 
@@ -453,7 +489,8 @@ anyone plays it.
 */
 func (r *rendering) poster(ctx context.Context) error {
 	_, err := r.run.Run(ctx, process.Cmd{Name: r.program, Args: []string{
-		"-y", "-v", "error", "-ss", "0.3", "-i", r.scratch.Path(videoFile), "-frames:v", "1", "-q:v", "3",
+		"-y", "-v", "error", "-ss", fmt.Sprintf("%.2f", r.line.Poster()), "-i", r.scratch.Path(videoFile),
+		"-frames:v", "1", "-q:v", "3",
 		r.scratch.Path(posterFile),
 	}})
 	if err != nil {
