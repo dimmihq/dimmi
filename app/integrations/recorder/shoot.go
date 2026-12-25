@@ -260,11 +260,25 @@ func cutOff(b film.Box) bool {
 }
 
 /*
-note writes down the screen once nothing on it moves: a row that still
-slides into its place would be pointed at where it was. The moment is
-taken first, for reading a page changes nothing on it.
+note writes down the screen.
 */
 func (w *shooting) note(ctx context.Context) error {
+	seen, err := w.look(ctx)
+	if err != nil {
+		return err
+	}
+
+	w.take.Screens = append(w.take.Screens, seen)
+
+	return nil
+}
+
+/*
+look reads the screen once nothing on it moves: a row that still slides
+into its place would be pointed at where it was. The moment is taken
+first, for reading a page changes nothing on it.
+*/
+func (w *shooting) look(ctx context.Context) (film.Screen, error) {
 	var last film.Screen
 
 	for range stillReads {
@@ -272,7 +286,7 @@ func (w *shooting) note(ctx context.Context) error {
 
 		seen, err := w.page.Screen(ctx)
 		if err != nil {
-			return err
+			return last, err
 		}
 
 		still := slices.Equal(seen.Places, last.Places)
@@ -283,14 +297,13 @@ func (w *shooting) note(ctx context.Context) error {
 		}
 
 		if err := w.rest(ctx, stillFor); err != nil {
-			return err
+			return last, err
 		}
 	}
 
 	last.Places = slices.DeleteFunc(last.Places, func(p browser.Place) bool { return cutOff(p.Box) })
-	w.take.Screens = append(w.take.Screens, last)
 
-	return nil
+	return last, nil
 }
 
 /*
@@ -298,12 +311,14 @@ act takes one step. The moment a step first takes effect and the last
 one it is done are noted by the browser, since typing is a click first.
 */
 func (w *shooting) act(ctx context.Context, step film.Step) error {
-	out := film.Act{Step: step, From: w.clock.Now()}
+	out := film.Act{Step: step}
 
-	ref, err := w.find(ctx, step.Target)
+	ref, err := w.raise(ctx, step, &out)
 	if err != nil {
 		return err
 	}
+
+	out.From = w.clock.Now()
 
 	onto, err := w.find(ctx, step.Onto)
 	if err != nil {
@@ -344,6 +359,34 @@ func (w *shooting) act(ctx context.Context, step film.Step) error {
 	w.take.Acts = append(w.take.Acts, out)
 
 	return nil
+}
+
+/*
+raise finds the element a step is about and scrolls it up when captions
+could cover it, which the video shows. An element that is dragged stays,
+so that where it is dropped does not leave the window.
+*/
+func (w *shooting) raise(ctx context.Context, step film.Step, out *film.Act) (int, error) {
+	ref, err := w.find(ctx, step.Target)
+	if err != nil || ref == 0 || step.Do == film.DoDrag {
+		return ref, err
+	}
+
+	from := w.clock.Now()
+
+	moved, err := w.page.Raise(ctx, ref, film.LowFrom)
+	if err != nil || !moved {
+		return ref, err
+	}
+
+	seen, err := w.look(ctx)
+	if err != nil {
+		return ref, err
+	}
+
+	out.Raising, out.Raised = from, &seen
+
+	return w.find(ctx, step.Target)
 }
 
 /*

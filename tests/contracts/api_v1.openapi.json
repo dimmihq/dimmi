@@ -48896,6 +48896,26 @@
             "maxLength": 40,
             "type": "string"
           },
+          "caption_box": {
+            "description": "The color of the box behind captions, such as #111827, or none for no box.",
+            "maxLength": 7,
+            "type": "string"
+          },
+          "caption_color": {
+            "description": "The color of the words in captions, such as #ffffff.",
+            "maxLength": 7,
+            "type": "string"
+          },
+          "caption_font": {
+            "description": "The key of the font captions are written in, such as inter.",
+            "maxLength": 40,
+            "type": "string"
+          },
+          "caption_size": {
+            "description": "How large captions are: small, medium or large.",
+            "maxLength": 40,
+            "type": "string"
+          },
           "captions": {
             "description": "Where captions go: below, box or off.",
             "maxLength": 40,
@@ -48917,7 +48937,7 @@
             "type": "string"
           },
           "presenter_place": {
-            "description": "Where the presenter stands: studio, office or home.",
+            "description": "Where the presenter is: studio, office or home.",
             "maxLength": 40,
             "type": "string"
           },
@@ -49224,6 +49244,26 @@
               "null"
             ]
           },
+          "caption_fonts": {
+            "description": "The fonts captions can be written in, the default first.",
+            "items": {
+              "$ref": "#/components/schemas/VideoChoice"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "caption_sizes": {
+            "description": "How large captions can be, the default first.",
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
           "captions": {
             "description": "Where captions can go, the default first.",
             "items": {
@@ -49245,7 +49285,7 @@
             ]
           },
           "presenter_places": {
-            "description": "Where a presenter can stand, the default first.",
+            "description": "Where a presenter can be, the default first.",
             "items": {
               "$ref": "#/components/schemas/VideoChoice"
             },
@@ -49292,7 +49332,9 @@
           "captions",
           "tracks",
           "presenters",
-          "presenter_places"
+          "presenter_places",
+          "caption_fonts",
+          "caption_sizes"
         ],
         "type": "object"
       },
@@ -49305,6 +49347,22 @@
           },
           "backdrop": {
             "description": "What is behind the product for this kind; empty follows the settings.",
+            "type": "string"
+          },
+          "caption_box": {
+            "description": "The color of the box behind captions for this kind, or none; empty follows the settings.",
+            "type": "string"
+          },
+          "caption_color": {
+            "description": "The color of the words in captions for this kind; empty follows the settings.",
+            "type": "string"
+          },
+          "caption_font": {
+            "description": "The font of captions for this kind; empty follows the settings.",
+            "type": "string"
+          },
+          "caption_size": {
+            "description": "How large captions are for this kind; empty follows the settings.",
             "type": "string"
           },
           "captions": {
@@ -49355,7 +49413,11 @@
           "accent",
           "music",
           "presenter",
-          "presenter_place"
+          "presenter_place",
+          "caption_font",
+          "caption_size",
+          "caption_color",
+          "caption_box"
         ],
         "type": "object"
       },
@@ -49493,6 +49555,22 @@
             "description": "What is behind the product: soft, sunset, night, paper, brand or none.",
             "type": "string"
           },
+          "caption_box": {
+            "description": "The color of the box behind captions, such as #111827, or none for no box.",
+            "type": "string"
+          },
+          "caption_color": {
+            "description": "The color of the words in captions, such as #ffffff.",
+            "type": "string"
+          },
+          "caption_font": {
+            "description": "The key of the font captions are written in.",
+            "type": "string"
+          },
+          "caption_size": {
+            "description": "How large captions are: small, medium or large.",
+            "type": "string"
+          },
           "captions": {
             "description": "Where captions go: below the product, box for on the video, or off.",
             "type": "string"
@@ -49518,7 +49596,7 @@
             "type": "string"
           },
           "presenter_place": {
-            "description": "Where the presenter stands: studio, office or home.",
+            "description": "Where the presenter is: studio, office or home.",
             "type": "string"
           },
           "pronunciations": {
@@ -49545,6 +49623,10 @@
           "accent",
           "music",
           "music_name",
+          "caption_font",
+          "caption_size",
+          "caption_color",
+          "caption_box",
           "pronunciations",
           "presenter",
           "presenter_place"

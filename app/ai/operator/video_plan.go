@@ -287,7 +287,7 @@ func recorded(t film.Take, r videos.Recipe) string {
 	var out strings.Builder
 	for i, seen := range t.Screens {
 		if i > 0 && i <= len(t.Acts) {
-			fmt.Fprintf(&out, "\nAction %d: %s\n", i, acted(t.Acts[i-1], t.Screens[i-1]))
+			fmt.Fprintf(&out, "\nAction %d: %s\n", i, acted(t.Acts[i-1], t.Before(i)))
 		}
 		fmt.Fprintf(&out, "\nScreen %d: %s, %s\n", i, untrusted(seen.View.Title), seen.View.URL)
 		if i > 0 && sameScreen(seen, t.Screens[i-1]) {
@@ -304,7 +304,7 @@ func recorded(t film.Take, r videos.Recipe) string {
 
 /*
 placesOf lists what is on a screen, each with its number and the words
-people see on it.
+people see on it. What is so low that captions may lie over it is marked.
 */
 func placesOf(on film.Screen) string {
 	lines := make([]string, 0, min(len(on.Places), maxPlaces))
@@ -313,7 +313,11 @@ func placesOf(on film.Screen) string {
 			lines = append(lines, "(More further down.)")
 			break
 		}
-		lines = append(lines, fmt.Sprintf("[%d] %s", p.Ref, placeInWords(p)))
+		line := fmt.Sprintf("[%d] %s", p.Ref, placeInWords(p))
+		if p.Box.Y+p.Box.Height > film.LostFrom && p.Box.Height < film.LostFrom/2 {
+			line += " (low)"
+		}
+		lines = append(lines, line)
 	}
 	return strings.Join(lines, "\n")
 }

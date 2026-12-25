@@ -3519,6 +3519,10 @@ type VideoSetting struct {
 	UpdatedAt         time.Time       `json:"updated_at"`
 	Presenter         string          `json:"presenter"`
 	PresenterPlace    string          `json:"presenter_place"`
+	CaptionFont       string          `json:"caption_font"`
+	CaptionSize       string          `json:"caption_size"`
+	CaptionColor      string          `json:"caption_color"`
+	CaptionBox        string          `json:"caption_box"`
 }
 
 type VoiceCall struct {

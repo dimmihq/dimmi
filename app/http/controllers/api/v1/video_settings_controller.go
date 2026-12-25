@@ -73,6 +73,8 @@ func (c *VideoSettingsController) Update(ctx context.Context, in *requests.Updat
 	change := videos.Change{
 		Voice: b.Voice, Language: b.Language, Backdrop: b.Backdrop, Captions: b.Captions, Accent: b.Accent,
 		Music: b.Music, Presenter: b.Presenter, PresenterPlace: b.PresenterPlace,
+		CaptionFont: b.CaptionFont, CaptionSize: b.CaptionSize, CaptionColor: b.CaptionColor,
+		CaptionBox: b.CaptionBox,
 	}
 	if b.Pronunciations != nil {
 		words := make([]voice.Pronunciation, 0, len(*b.Pronunciations))

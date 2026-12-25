@@ -34,13 +34,15 @@ type Line struct {
 }
 
 /*
-The silence before the first line and between two, after the last one,
+The silence before the first line and between two, after the last one, how
+long a page is seen before it scrolls at the start of a video,
 and the time a highlight is shown before a step may cover it.
 */
 const (
 	firstPause  = 0.6
 	pause       = 0.3
 	lastPause   = 1.6
+	opens       = 0.8
 	pointsFirst = 0.9
 	early       = 0.15
 	/* A page that takes longer than this to answer is cut to its answer. */
@@ -117,19 +119,21 @@ cutter builds a timeline scene by scene.
 */
 type cutter struct {
 	take Take
-	out  Timeline
-	now  float64
-	last view
+	/* How much of the product captions leave to see. */
+	shows float64
+	out   Timeline
+	now   float64
+	last  view
 	/* How many slides there were, and whether something else than the product was on last. */
 	slides int
 	away   bool
 }
 
 /*
-Cut lays out a plan that was checked, with its spoken lines.
+Cut lays out a plan that was checked, with its spoken lines, for a style.
 */
-func Cut(t Take, p Plan, lines []Line) Timeline {
-	c := &cutter{take: t, last: whole()}
+func Cut(style Style, t Take, p Plan, lines []Line) Timeline {
+	c := &cutter{take: t, shows: style.shows(), last: whole()}
 	for _, f := range t.Frames {
 		c.out.frames = append(c.out.frames, c.seconds(f))
 	}
@@ -188,9 +192,14 @@ scene adds a scene of the product, with the silence before its line and
 after it.
 */
 func (c *cutter) scene(s Scene, l Line, lead, tail float64) {
-	started, said := c.now, c.now+lead
+	started, on := c.now, c.take.under(s)
+
+	if s.Kind == SceneAct {
+		c.raise(c.take.Acts[s.Index-1], c.take.Screens[s.screen()])
+	}
+
+	said := c.now + lead
 	c.out.Said = append(c.out.Said, said)
-	on := c.take.Screens[s.screen()]
 	lights := pointed(s, l, said, on)
 	c.out.shows = append(c.out.shows, showing{from: started, kind: s.Kind, slide: -1, clip: -1})
 	/* The camera moves while nobody sees the product, unless it has not been seen yet. */
@@ -198,7 +207,7 @@ func (c *cutter) scene(s Scene, l Line, lead, tail float64) {
 	c.away = false
 
 	if s.Kind == SceneAct {
-		c.act(s, said+l.Seconds, lights)
+		c.act(s, on, said+l.Seconds, lights)
 	} else {
 		c.add(true, lead+l.Seconds+tail, c.seconds(on.At), 0)
 
@@ -209,6 +218,23 @@ func (c *cutter) scene(s Scene, l Line, lead, tail float64) {
 
 	c.out.lights = append(c.out.lights, lights...)
 	c.out.Captions = append(c.out.Captions, captions(s.Narration, l, said)...)
+}
+
+/*
+raise plays how the page was scrolled before an action, when it was. A
+video that begins with it shows the page as it was for a moment.
+*/
+func (c *cutter) raise(a Act, before Screen) {
+	if a.Raised == nil {
+		return
+	}
+
+	if c.now == 0 {
+		c.add(true, opens, c.seconds(before.At), 0)
+	}
+
+	from, until := c.seconds(a.Raising), c.seconds(a.Raised.At)
+	c.add(false, until-from, from, until)
 }
 
 /*
@@ -231,10 +257,16 @@ func pointed(s Scene, l Line, said float64, on Screen) []spotlight {
 	after := 0
 
 	for _, h := range s.Highlights {
-		box, _ := on.place(h.Element)
 		var start float64
 
 		start, after = l.spokenAt(s.Narration, h.Phrase, after)
+
+		/* What was on the screen can be gone once the page is scrolled. */
+		box, there := on.place(h.Element)
+		if !there {
+			continue
+		}
+
 		from := said + max(start-early, 0)
 
 		if n := len(out); n > 0 {
@@ -251,7 +283,7 @@ func pointed(s Scene, l Line, said float64, on Screen) []spotlight {
 act plays one step so that it is done as its sentence ends, but never
 before the last highlight was seen.
 */
-func (c *cutter) act(s Scene, spoken float64, lights []spotlight) {
+func (c *cutter) act(s Scene, on Screen, spoken float64, lights []spotlight) {
 	a := c.take.Acts[s.Index-1]
 	from, press, done, answered := c.seconds(a.From), c.seconds(a.Effect), c.seconds(a.Done), c.seconds(a.Settled)
 
@@ -260,7 +292,7 @@ func (c *cutter) act(s Scene, spoken float64, lights []spotlight) {
 		hold = max(hold, lights[n-1].from+pointsFirst-c.now-(press-from))
 	}
 
-	c.add(true, hold, c.seconds(c.take.Screens[s.screen()].At), 0)
+	c.add(true, hold, c.seconds(on.At), 0)
 
 	shift := c.now - from
 	pressed := press + shift

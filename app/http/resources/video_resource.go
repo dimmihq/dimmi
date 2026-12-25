@@ -31,7 +31,8 @@ type VideoPronunciation struct {
 /*
 VideoSettings are the workspace's choices. Music is empty for none, a
 track's key, or own for the uploaded file MusicName names. Presenter is
-empty for nobody.
+empty for nobody. CaptionBox is the color behind the words, or none for no
+box.
 */
 type VideoSettings struct {
 	Object         string               `json:"object"`
@@ -42,6 +43,10 @@ type VideoSettings struct {
 	Accent         string               `json:"accent"`
 	Music          string               `json:"music"`
 	MusicName      string               `json:"music_name"`
+	CaptionFont    string               `json:"caption_font"`
+	CaptionSize    string               `json:"caption_size"`
+	CaptionColor   string               `json:"caption_color"`
+	CaptionBox     string               `json:"caption_box"`
 	Pronunciations []VideoPronunciation `json:"pronunciations"`
 	Presenter      string               `json:"presenter"`
 	PresenterPlace string               `json:"presenter_place"`
@@ -70,6 +75,9 @@ type VideoOptions struct {
 	Tracks     []VideoChoice          `json:"tracks"`
 	Presenters []VideoPresenterChoice `json:"presenters"`
 	Places     []VideoChoice          `json:"presenter_places"`
+
+	CaptionFonts []VideoChoice `json:"caption_fonts"`
+	CaptionSizes []string      `json:"caption_sizes"`
 }
 
 /*
@@ -80,6 +88,7 @@ func NewVideoSettings(s videos.Settings) VideoSettings {
 		Object: "video_settings", Voice: s.Voice, Language: s.Language, Backdrop: s.Backdrop, Captions: s.Captions,
 		Accent: s.Accent, Music: s.Music, MusicName: s.MusicName, Pronunciations: []VideoPronunciation{},
 		Presenter: s.Presenter, PresenterPlace: s.PresenterPlace,
+		CaptionFont: s.CaptionFont, CaptionSize: s.CaptionSize, CaptionColor: s.CaptionColor, CaptionBox: s.CaptionBox,
 	}
 	for _, p := range s.Pronunciations {
 		out.Pronunciations = append(out.Pronunciations, VideoPronunciation{Word: p.Word, Say: p.Say})
@@ -91,7 +100,12 @@ func NewVideoSettings(s videos.Settings) VideoSettings {
 NewVideoOptions lists what there is to choose from.
 */
 func NewVideoOptions() VideoOptions {
-	out := VideoOptions{Backdrops: film.Backdrops(), Captions: film.CaptionPlaces()}
+	out := VideoOptions{
+		Backdrops: film.Backdrops(), Captions: film.CaptionPlaces(), CaptionSizes: film.CaptionSizes(),
+	}
+	for _, f := range film.CaptionFonts() {
+		out.CaptionFonts = append(out.CaptionFonts, VideoChoice{Key: f.Key, Name: f.Name})
+	}
 	for _, v := range voice.Voices() {
 		out.Voices = append(out.Voices, VideoChoice{Key: v.Key, Name: v.Name, About: v.About})
 	}
