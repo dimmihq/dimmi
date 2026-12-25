@@ -18,6 +18,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"slices"
 
 	"github.com/dimmihq/dimmi/framework/clock"
 	"github.com/dimmihq/dimmi/framework/database"
@@ -106,13 +107,20 @@ type Taken struct {
 /*
 Finish keeps a picture that was taken, the first time or again. Marks a
 teammate placed by hand stay where they are when the new picture has
-the size of the old one.
+the size of the old one. When it has another size, a blur among them
+would cover the wrong thing, so that picture is refused.
 */
 func (c *Captures) Finish(ctx context.Context, row models.ArticleCapture, in Taken) (models.ArticleCapture, error) {
-	if kept, err := RecipeOf(row); err == nil && kept.Edited && sameSize(row, in.Picture) {
-		in.Marks, in.Crop, in.Recipe.Edited = nil, markup.Crop{}, true
-		_ = json.Unmarshal(row.Marks, &in.Marks)
-		_ = json.Unmarshal(row.Crop, &in.Crop)
+	if kept, err := RecipeOf(row); err == nil && kept.Edited {
+		var marks []markup.Mark
+		_ = json.Unmarshal(row.Marks, &marks)
+
+		if sameSize(row, in.Picture) {
+			in.Marks, in.Crop, in.Recipe.Edited = marks, markup.Crop{}, true
+			_ = json.Unmarshal(row.Crop, &in.Crop)
+		} else if slices.ContainsFunc(marks, func(m markup.Mark) bool { return m.Kind == markup.KindBlur }) {
+			return row, ErrBlurLost
+		}
 	}
 
 	original, err := c.keepOriginal(ctx, row, in.Picture.PNG)
@@ -120,24 +128,31 @@ func (c *Captures) Finish(ctx context.Context, row models.ArticleCapture, in Tak
 		return row, err
 	}
 
-	path, err := c.draw(ctx, row.WorkspaceID, markup.Drawing{
+	path, placed, err := c.draw(ctx, row.WorkspaceID, markup.Drawing{
 		PNG: in.Picture.PNG, Scale: in.Picture.Scale, Marks: in.Marks, Crop: in.Crop,
 	})
 	if err != nil {
 		return row, err
 	}
 
-	marks, recipe := encode(marksOrEmpty(in.Marks)), encode(in.Recipe)
+	marks, recipe, elements := encode(listOrEmpty(placed)), encode(in.Recipe), encode(listOrEmpty(in.Picture.Elements))
 
 	return c.write(ctx, func(ctx context.Context, q *models.Queries) (models.ArticleCapture, error) {
 		return q.FinishArticleCapture(ctx, models.FinishArticleCaptureParams{
 			WorkspaceID: row.WorkspaceID, ID: row.ID, PageTitle: in.Title, PageAddress: in.Address,
 			OriginalPath: &original, Path: path, Width: float32(in.Picture.Width), Height: float32(in.Picture.Height),
 			Scale: float32(in.Picture.Scale), Marks: marks, Crop: encode(in.Crop), Recipe: recipe,
-			Now: c.Clock.Now(),
+			Elements: elements, Now: c.Clock.Now(),
 		})
 	})
 }
+
+/*
+ErrBlurLost refuses a new picture that would show what a teammate hid.
+*/
+var ErrBlurLost = fault.New(fault.Conflict, "capture_blur_lost",
+	"The screen has another size now, so the blur you placed would no longer cover the "+
+		"same part. The old picture stays.")
 
 /*
 sameSize reports whether a new picture is as large as the one a capture
@@ -189,14 +204,14 @@ func encode(v any) json.RawMessage {
 }
 
 /*
-marksOrEmpty never stores a null list of marks.
+listOrEmpty never stores a null list.
 */
-func marksOrEmpty(marks []markup.Mark) []markup.Mark {
-	if marks == nil {
-		return []markup.Mark{}
+func listOrEmpty[T any](list []T) []T {
+	if list == nil {
+		return []T{}
 	}
 
-	return marks
+	return list
 }
 
 /*
@@ -211,19 +226,28 @@ func (c *Captures) keepOriginal(ctx context.Context, row models.ArticleCapture, 
 
 /*
 draw draws the marks on a clean picture and keeps the result where
-articles load their pictures from.
+articles load their pictures from. It returns the marks with the places
+they were drawn at.
 */
-func (c *Captures) draw(ctx context.Context, workspaceID ids.UUID, d markup.Drawing) (string, error) {
-	png, err := markup.Draw(d)
+func (c *Captures) draw(ctx context.Context, workspaceID ids.UUID, d markup.Drawing,
+) (path string, placed []markup.Mark, err error) {
+	drawn, err := markup.Draw(d)
 	if errors.Is(err, markup.ErrInvalid) {
-		return "", invalid("marks", "One of the markers is outside the picture or has no size.")
+		return "", nil, invalid("marks", "One of the marks is outside the picture, has no size or says nothing.")
+	}
+
+	if errors.Is(err, markup.ErrText) {
+		return "", nil, invalid("marks", "A text label can hold Latin, Greek and Cyrillic letters, numbers and "+
+			"punctuation, but no emoji.")
 	}
 
 	if err != nil {
-		return "", err
+		return "", nil, err
 	}
 
-	return c.Images.KeepDrawn(ctx, workspaceID, png)
+	path, err = c.Images.KeepDrawn(ctx, workspaceID, drawn.PNG)
+
+	return path, drawn.Marks, err
 }
 
 /*
@@ -356,14 +380,14 @@ func (c *Captures) Mark(ctx context.Context, in Edit) (models.ArticleCapture, er
 		return row, err
 	}
 
-	path, err := c.draw(ctx, row.WorkspaceID, markup.Drawing{
+	path, placed, err := c.draw(ctx, row.WorkspaceID, markup.Drawing{
 		PNG: png, Scale: float64(row.Scale), Marks: in.Marks, Crop: in.Crop,
 	})
 	if err != nil {
 		return row, err
 	}
 
-	marks, crop := encode(marksOrEmpty(in.Marks)), encode(in.Crop)
+	marks, crop := encode(listOrEmpty(placed)), encode(in.Crop)
 
 	return c.write(ctx, func(ctx context.Context, q *models.Queries) (models.ArticleCapture, error) {
 		return q.MarkArticleCapture(ctx, models.MarkArticleCaptureParams{

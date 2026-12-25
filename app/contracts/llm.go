@@ -165,11 +165,14 @@ StreamEventKind names the kind of one stream event.
 type StreamEventKind string
 
 /*
-The stream event kinds.
+The stream event kinds. Progress carries nothing: it says the model is
+still writing a tool call, whose pieces are only worth something whole.
+The retry wrapper counts it as a sign of life and keeps it to itself.
 */
 const (
 	StreamEventTextDelta    StreamEventKind = "text_delta"
 	StreamEventToolCallDone StreamEventKind = "tool_call_done"
+	StreamEventProgress     StreamEventKind = "progress"
 	StreamEventUsage        StreamEventKind = "usage"
 	StreamEventDone         StreamEventKind = "done"
 )

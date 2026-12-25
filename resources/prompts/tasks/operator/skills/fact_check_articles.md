@@ -31,6 +31,8 @@ How to check:
    a customer would get stuck on, ask for those screens, all in one call, then call
    read_screenshots. A screen that says something else is proof for a fix. A screen that says the
    same settles it: leave it out of your message.
+   For a screen the article already shows, set "replaces" to that picture's address, so the new
+   picture keeps the marks, blurs and cut the team gave the old one.
 3. When something is wrong, call list_recent_suggestions so you repeat none that waits or was
    declined, then call propose_article_edits once with every fix. Leave no wrong statement out. Each
    fix needs "proof": the lines you were given or read, copied letter for letter. Change the fewest

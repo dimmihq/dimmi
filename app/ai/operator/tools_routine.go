@@ -116,6 +116,9 @@ func (e *Engine) routineSetState(ctx context.Context, s *session, args json.RawM
 	if in.State == nil {
 		return result{}, fmt.Errorf("%w: state is a JSON object", errBadArguments)
 	}
+	if out, held := s.keepOpen("save_routine_state"); held {
+		return out, nil
+	}
 	next := map[string]json.RawMessage{}
 	if !in.Replace {
 		_ = json.Unmarshal(s.routine.row.State, &next)
@@ -152,6 +155,9 @@ func (e *Engine) markNoop(_ context.Context, s *session, args json.RawMessage) (
 	}
 	if err := decode(args, &in); err != nil {
 		return result{}, err
+	}
+	if out, held := s.keepOpen("report_nothing_to_change"); held {
+		return out, nil
 	}
 	reason := truncate(strings.TrimSpace(in.Reason), 500)
 	if len(s.proposed) > 0 {

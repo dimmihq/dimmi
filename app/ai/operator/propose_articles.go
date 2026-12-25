@@ -219,15 +219,19 @@ func (e *Engine) suggestFixes(ctx context.Context, s *session, args json.RawMess
 doubts are the writer's own words about its work, which belong in its
 message to the teammate and never in front of a customer.
 */
-var doubts = regexp.MustCompile(`(?i)\b(?:(?:I|we) (?:could not|couldn['’]t) (?:confirm|verify)|` +
+var doubts = regexp.MustCompile(`(?i)\b(?:(?:I|we) (?:could not|couldn['’]t) (?:confirm|verify|check)|` +
 	`(?:was|were|could) not (?:be )?confirmed|not available to confirm|not confirmed here|` +
 	`(?:did|does|do) not confirm|screenshots? (?:confirm|show|do not|don['’]t|did not|does not)|panel shown here)\b`)
 
 /*
 noDoubts refuses an article that says what its writer could not check.
+Words the article already had before the edit are left alone.
 */
-func noDoubts(body string) error {
-	if said := doubts.FindString(body); said != "" {
+func noDoubts(before, body string) error {
+	for _, said := range doubts.FindAllString(body, -1) {
+		if strings.Contains(before, said) {
+			continue
+		}
 		return fmt.Errorf("%w: the article says %q. A customer must not read what you could not check: write only the "+
 			"steps you saw, leave the rest out, and name it in your message to the teammate", errBadArguments, said)
 	}
@@ -255,9 +259,6 @@ func (e *Engine) proposeArticle(ctx context.Context, s *session, args json.RawMe
 	}
 	if in.Title == "" {
 		in.Title = in.ArticleTitle
-	}
-	if err := noDoubts(in.Body); err != nil {
-		return result{}, err
 	}
 	return e.propose(ctx, s, proposal{
 		Title: in.Title, Reason: in.Reason, DedupKey: in.DedupKey,

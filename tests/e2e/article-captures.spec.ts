@@ -1,6 +1,6 @@
 /*
  * A screenshot Operator took, in the article that shows it: marks are
- * drawn, moved with the keyboard and removed, the saved picture takes
+ * placed with a click, drawn, written and removed, the saved picture takes
  * the old one's place, and undo brings the old one back. A picture that
  * is no screenshot offers none of it.
  */
@@ -48,38 +48,84 @@ it("marks a screenshot and puts the new picture in the article", async ({ page, 
 
   const editor = page.getByRole("dialog", { name: "Mark the screenshot" });
   const canvas = editor.getByRole("group", { name: "Screenshot" });
-  await expect(canvas.getByRole("button", { name: "Frame" })).toBeVisible();
+  const bars = {
+    tools: editor.getByRole("toolbar", { name: "Tools" }),
+    crop: editor.getByRole("toolbar", { name: "Crop" }),
+  };
+  const selected = editor.getByRole("toolbar", { name: "Selected mark" });
+  const mark = (name: string) => canvas.getByRole("button", { name, exact: true });
+  const tool = (name: string) => bars.tools.getByRole("button", { name }).click();
+  await expect(mark("Frame")).toBeVisible();
+  /* A point of the picture on the screen, wherever the picture lies just now. */
+  const at = (x: number, y: number) =>
+    canvas.evaluate(
+      (svg, point) => {
+        const spot = new DOMPoint(point.x, point.y).matrixTransform((svg as SVGSVGElement).getScreenCTM() ?? undefined);
+        return [spot.x, spot.y] as const;
+      },
+      { x, y },
+    );
+  const click = async (x: number, y: number) => page.mouse.click(...(await at(x, y)));
   const drag = async (from: [number, number], to: [number, number]) => {
-    const box = await canvas.boundingBox();
-    const at = ([x, y]: [number, number]) =>
-      [(box?.x ?? 0) + ((box?.width ?? 0) * x) / 1440, (box?.y ?? 0) + ((box?.height ?? 0) * y) / 900] as const;
-    await page.mouse.move(...at(from));
+    const [start, end] = [await at(...from), await at(...to)];
+    await page.mouse.move(...start);
     await page.mouse.down();
-    await page.mouse.move(...at(to), { steps: 4 });
+    await page.mouse.move(...end, { steps: 4 });
     await page.mouse.up();
   };
-  await editor.getByRole("button", { name: "Number", exact: true }).click();
-  await drag([700, 300], [860, 340]);
-  await drag([700, 400], [860, 440]);
-  await expect(canvas.getByRole("button", { name: "Number 2" })).toBeVisible();
-  await canvas.getByRole("button", { name: "Number 1" }).press("Delete");
-  await expect(canvas.getByRole("button", { name: "Number 2" })).toHaveCount(0);
-  await canvas.getByRole("button", { name: "Frame" }).press("Shift+ArrowRight");
-  await expect(canvas.getByRole("button", { name: "Frame" })).toHaveAttribute("x", "310");
-  await editor.getByRole("button", { name: "Blur" }).click();
+
+  /* One click on something in the picture gives the frame its shape. */
+  await tool("Frame");
+  await page.mouse.move(...(await at(760, 320)));
+  await expect(canvas.getByTestId("hovered")).toBeVisible();
+  await click(760, 320);
+  await expect(mark("Frame")).toHaveCount(2);
+  await selected.getByRole("button", { name: "Blue" }).click();
+  await selected.getByRole("button", { name: "Large" }).click();
+  await selected.getByRole("button", { name: "Duplicate" }).click();
+  await expect(mark("Frame")).toHaveCount(3);
+  await page.keyboard.press("ControlOrMeta+z");
+  await expect(mark("Frame")).toHaveCount(2);
+  await page.keyboard.press("ControlOrMeta+Shift+z");
+  await expect(mark("Frame")).toHaveCount(3);
+  await page.keyboard.press("ControlOrMeta+z");
+
+  await page.keyboard.press("n");
+  await click(760, 320);
+  await click(500, 500);
+  await expect(mark("Number 2")).toBeVisible();
+  await mark("Number 1").press("Delete");
+  await expect(mark("Number 2")).toHaveCount(0);
+
+  await page.keyboard.press("t");
+  await click(300, 600);
+  await page.keyboard.type("Start here");
+  await page.keyboard.press("Enter");
+  await expect(mark("Text: Start here")).toBeVisible();
+  await page.keyboard.press("a");
+  await drag([900, 600], [780, 400]);
+  await expect(mark("Arrow")).toBeVisible();
+  await tool("Blur");
   await drag([20, 20], [200, 60]);
-  await editor.getByRole("button", { name: "Crop" }).click();
-  await drag([10, 10], [1000, 700]);
-  await expect(editor.getByRole("button", { name: "Show all of it" })).toBeVisible();
+  await expect(mark("Blur")).toBeVisible();
+
+  await tool("Crop");
+  await expect(bars.crop.getByRole("button", { name: "Free" })).toBeVisible();
+  await expect.poll(async () => (await at(1440, 900))[0] - (await at(0, 0))[0]).toBeGreaterThan(400);
+  await drag([1440, 900], [1000, 700]);
+  await bars.crop.getByRole("button", { name: "Apply" }).click();
+  await expect(editor.getByText("1000 × 700")).toBeVisible();
   if (process.env.SHOTS) {
     await page.screenshot({ path: `${process.env.SHOTS}/editor-${it.info().project.name}.png` });
   }
-  await editor.getByRole("button", { name: "Save picture" }).click();
+
+  /* Closing asks before anything is thrown away. */
+  await editor.getByRole("button", { name: "Close" }).click();
+  await page.getByRole("button", { name: "Keep editing" }).click();
+  await editor.getByRole("button", { name: "Done" }).click();
   await expect(editor).toBeHidden();
   await expect(image).not.toHaveAttribute("src", before);
-  await expect
-    .poll(() => image.evaluate((element) => (element as HTMLImageElement).naturalWidth))
-    .toBeGreaterThanOrEqual(990);
+  await expect.poll(() => image.evaluate((element) => (element as HTMLImageElement).naturalWidth)).toBe(1000);
   if (process.env.SHOTS) {
     await page.screenshot({ path: `${process.env.SHOTS}/saved-${it.info().project.name}.png` });
   }

@@ -386,15 +386,17 @@ func (e *Engine) takeScreenshot(ctx context.Context, s *session, args json.RawMe
 	if err := b.spoiled(ctx, in.Screenshot); err != nil {
 		return result{}, err
 	}
+	if err := h.uncovered(in.Marks); err != nil {
+		return result{}, err
+	}
 	taken, err := b.capture(ctx, in)
 	if err != nil {
 		return result{}, err
 	}
-	row, err := e.Services.Products.Captures.Finish(ctx, h.row, taken)
-	if err != nil {
+	if err := e.keepShot(ctx, h, taken); err != nil {
 		return result{}, err
 	}
-	h.row, h.sees = row, b.told(in, taken)
+	h.sees = b.told(in, taken) + h.covered()
 	h.settle()
 	said := fmt.Sprintf("Took screenshot %d of %d", in.Screenshot, len(b.shots))
 	return result{

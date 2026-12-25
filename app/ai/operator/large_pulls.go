@@ -135,10 +135,47 @@ func isLarge(files []PullFile) bool {
 }
 
 /*
-digest reads a large pull request in parts and writes what the readers
-found, and what nobody read.
+digest is what one large pull request was found to change. Reading it
+takes dozens of readers, so a run that asks for it again gets the first
+answer.
 */
-func (e *Engine) digest(ctx context.Context, s *session, pull PullDetail) string {
+type digest struct {
+	mu   sync.Mutex
+	text string
+}
+
+/*
+readBefore opens the answer to a run that asks for the same large pull
+request again.
+*/
+const readBefore = "You read this pull request before in this run. This is the same answer, and asking again gives " +
+	"nothing new. Read a file it names with github_read_file when you need more.\n\n"
+
+/*
+digestOf is the run's place for what a pull request was found to change.
+*/
+func (v *evidence) digestOf(repo string, number int) *digest {
+	if v == nil {
+		return &digest{}
+	}
+	v.mu.Lock()
+	defer v.mu.Unlock()
+	key := fmt.Sprintf("%s#%d", repo, number)
+	if v.digests == nil {
+		v.digests = map[string]*digest{}
+	}
+	if v.digests[key] == nil {
+		v.digests[key] = &digest{}
+	}
+	return v.digests[key]
+}
+
+/*
+digest reads a large pull request in parts and writes what the readers
+found, and what nobody read. It reports whether every reader answered: a
+part that failed may be read when the run asks again.
+*/
+func (e *Engine) digest(ctx context.Context, s *session, pull PullDetail) (string, bool) {
 	s.evidence.readLarge()
 	dealt := splitPull(pull.Files)
 	heading := fmt.Sprintf("title: %s\ndescription: %s\n\nThe changed files:\n\n", pull.Title,
@@ -161,7 +198,7 @@ func (e *Engine) digest(ctx context.Context, s *session, pull PullDetail) string
 		out.read += len(dealt.parts[i].files) - len(one.failed)
 	}
 	out.unread = dealt.unread
-	return out.String() + e.affected(ctx, s, out.found)
+	return out.String() + e.affected(ctx, s, out.found), len(out.failed) == 0
 }
 
 /*

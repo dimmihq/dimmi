@@ -27,6 +27,7 @@ Rules:
 - Take words and numbers only from the changed lines. When a line names a limit or a label but not its value, say that the value is not in this part.
 - Lines that start with + are new, lines that start with - are gone. A thing that only moved to another file did not change.
 - When you cannot tell whether a customer notices something, list it in a few words at the end and add "unsure". Leave out what only hints at a change, such as a type or a function that nothing on screen uses yet.
+- Say where a change holds when it holds only there, such as in one channel, on one plan or for one role: "in text messages, only the driver can cancel a trip". The file's path and the comments around the change tell. A rule of one place, written without the place, makes someone change it everywhere.
 - Say when something is behind a flag, or marked as not released.
 - Put the most important first. Never explain the code, and never write an introduction or a summary.
 - When there is nothing, answer exactly: Nothing customers would notice.

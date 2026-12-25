@@ -4144,6 +4144,16 @@
             "description": "What the picture was taken to show, in plain words.",
             "type": "string"
           },
+          "elements": {
+            "description": "Where the page's buttons, fields and texts are in the picture, for placing marks on them.",
+            "items": {
+              "$ref": "#/components/schemas/Crop"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
           "height": {
             "description": "The clean picture's height in CSS pixels.",
             "format": "float",
@@ -4220,6 +4230,7 @@
           "height",
           "marks",
           "crop",
+          "elements",
           "can_retake",
           "taken_at",
           "created_at",
@@ -15812,6 +15823,71 @@
         ],
         "type": "object"
       },
+      "CollectionVideoPreference": {
+        "additionalProperties": false,
+        "properties": {
+          "data": {
+            "description": "The items of this page, as a list; empty when nothing matches.",
+            "items": {
+              "$ref": "#/components/schemas/VideoPreference"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "links": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Addresses of related pages by name, such as next; left out when there are none.",
+            "type": "object"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/CollectionVideoPreferenceMetaStruct"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ],
+        "type": "object"
+      },
+      "CollectionVideoPreferenceMetaStruct": {
+        "additionalProperties": false,
+        "properties": {
+          "next_cursor": {
+            "description": "Send it as cursor to read the next page; null on the last page.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "per_page": {
+            "description": "How many items a page holds at most, such as 25.",
+            "format": "int64",
+            "type": "integer"
+          },
+          "prev_cursor": {
+            "description": "Send it as cursor to read the page before; null on the first page.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "total": {
+            "description": "How many items match in all; left out when the list does not count them.",
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "next_cursor",
+          "prev_cursor",
+          "per_page"
+        ],
+        "type": "object"
+      },
       "CollectionWebhookDelivery": {
         "additionalProperties": false,
         "properties": {
@@ -26344,19 +26420,40 @@
       "Mark": {
         "additionalProperties": false,
         "properties": {
+          "at": {
+            "$ref": "#/components/schemas/Spot"
+          },
+          "color": {
+            "description": "The mark's color: red, orange, green, blue or black. Red when left out.",
+            "type": "string"
+          },
+          "from": {
+            "$ref": "#/components/schemas/Spot"
+          },
           "height": {
             "description": "The height of what the mark is about, in CSS pixels.",
             "format": "double",
             "type": "number"
           },
           "kind": {
-            "description": "What is drawn: box, arrow, number or blur.",
+            "description": "What is drawn: box, arrow, number, blur or text.",
             "type": "string"
           },
           "number": {
             "description": "What a number mark shows, from 1 to 99. Left out for other kinds.",
             "format": "int64",
             "type": "integer"
+          },
+          "size": {
+            "description": "How large the mark is drawn: small, medium or large. Medium when left out.",
+            "type": "string"
+          },
+          "text": {
+            "description": "What a text label says, up to 60 characters. Left out for other kinds.",
+            "type": "string"
+          },
+          "to": {
+            "$ref": "#/components/schemas/Spot"
           },
           "width": {
             "description": "The width of what the mark is about, in CSS pixels.",
@@ -36261,6 +36358,18 @@
         ],
         "type": "object"
       },
+      "ResourceVideoPreference": {
+        "additionalProperties": false,
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/VideoPreference"
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "type": "object"
+      },
       "ResourceWebhookDeliveryDetail": {
         "additionalProperties": false,
         "properties": {
@@ -40842,6 +40951,26 @@
           "app_id",
           "config_id",
           "graph_version"
+        ],
+        "type": "object"
+      },
+      "Spot": {
+        "additionalProperties": false,
+        "properties": {
+          "x": {
+            "description": "How far the point is from the picture's left edge, in CSS pixels.",
+            "format": "double",
+            "type": "number"
+          },
+          "y": {
+            "description": "How far the point is from the picture's top edge, in CSS pixels.",
+            "format": "double",
+            "type": "number"
+          }
+        },
+        "required": [
+          "x",
+          "y"
         ],
         "type": "object"
       },
@@ -48562,6 +48691,20 @@
         },
         "type": "object"
       },
+      "UpdateVideoPreferenceRequestBody": {
+        "additionalProperties": false,
+        "properties": {
+          "wishes": {
+            "description": "Everything the workspace wants, in plain words.",
+            "maxLength": 2000,
+            "type": "string"
+          }
+        },
+        "required": [
+          "wishes"
+        ],
+        "type": "object"
+      },
       "UpdateVideoSettingsRequestBody": {
         "additionalProperties": false,
         "properties": {
@@ -48940,6 +49083,59 @@
           "backdrops",
           "captions",
           "tracks"
+        ],
+        "type": "object"
+      },
+      "VideoPreference": {
+        "additionalProperties": false,
+        "properties": {
+          "accent": {
+            "description": "The color of highlights for this kind; empty follows the settings.",
+            "type": "string"
+          },
+          "backdrop": {
+            "description": "What is behind the product for this kind; empty follows the settings.",
+            "type": "string"
+          },
+          "captions": {
+            "description": "Where captions go for this kind; empty follows the settings.",
+            "type": "string"
+          },
+          "kind": {
+            "description": "The kind of video it is for, or every for all of them.",
+            "type": "string"
+          },
+          "language": {
+            "description": "The language this kind is spoken in; empty follows the settings.",
+            "type": "string"
+          },
+          "music": {
+            "description": "The track for this kind, or none; empty follows the settings.",
+            "type": "string"
+          },
+          "object": {
+            "description": "The kind of record this is, the same for every record of its kind, such as article.",
+            "type": "string"
+          },
+          "voice": {
+            "description": "The voice for this kind; empty follows the settings.",
+            "type": "string"
+          },
+          "wishes": {
+            "description": "What the workspace wants, in the words Operator keeps to.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "object",
+          "kind",
+          "wishes",
+          "voice",
+          "language",
+          "backdrop",
+          "captions",
+          "accent",
+          "music"
         ],
         "type": "object"
       },
@@ -86127,6 +86323,128 @@
           }
         },
         "summary": "Sign up for an account",
+        "x-internal": true
+      }
+    },
+    "/video-preferences": {
+      "get": {
+        "description": "Shows what Operator keeps to for each kind of video, as teammates told it. Returns the preferences, one for each kind something was said about.",
+        "operationId": "video-preferences.index",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CollectionVideoPreference"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseError"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Show how videos are wanted",
+        "x-abilities": [
+          "ai:read"
+        ],
+        "x-internal": true
+      }
+    },
+    "/video-preferences/{kind}": {
+      "delete": {
+        "description": "Forgets what is kept for a kind of video. The next one follows the usual form and the settings. Returns nothing.",
+        "operationId": "video-preferences.destroy",
+        "parameters": [
+          {
+            "description": "The kind of video, such as launch, or every for all kinds.",
+            "in": "path",
+            "name": "kind",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseError"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Forget how videos are wanted",
+        "x-abilities": [
+          "articles:write"
+        ],
+        "x-internal": true
+      },
+      "patch": {
+        "description": "Changes what is kept in words for a kind of video, and leaves how it looks and sounds. Returns the preference.",
+        "operationId": "video-preferences.update",
+        "parameters": [
+          {
+            "description": "The kind of video, such as launch, or every for all kinds.",
+            "in": "path",
+            "name": "kind",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateVideoPreferenceRequestBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResourceVideoPreference"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseError"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Reword how videos are wanted",
+        "x-abilities": [
+          "articles:write"
+        ],
         "x-internal": true
       }
     },

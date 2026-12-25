@@ -20,7 +20,7 @@ INSERT INTO article_captures (
     $1, $2, $3, $4, $5, $6::timestamptz,
     $6::timestamptz
 )
-RETURNING id, workspace_id, connection_id, ai_run_id, created_by_member_id, status, failure, description, page_title, page_address, original_path, paths, width, height, scale, marks, crop, recipe, taken_at, created_at, updated_at
+RETURNING id, workspace_id, connection_id, ai_run_id, created_by_member_id, status, failure, description, page_title, page_address, original_path, paths, width, height, scale, marks, crop, recipe, taken_at, created_at, updated_at, elements
 `
 
 type CreateArticleCaptureParams struct {
@@ -65,6 +65,7 @@ func (q *Queries) CreateArticleCapture(ctx context.Context, arg CreateArticleCap
 		&i.TakenAt,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.Elements,
 	)
 	return i, err
 }
@@ -90,7 +91,7 @@ func (q *Queries) DetachArticleCaptures(ctx context.Context, arg DetachArticleCa
 const failArticleCapture = `-- name: FailArticleCapture :one
 UPDATE article_captures SET status = 'failed', failure = $1, updated_at = $2::timestamptz
 WHERE workspace_id = $3 AND id = $4
-RETURNING id, workspace_id, connection_id, ai_run_id, created_by_member_id, status, failure, description, page_title, page_address, original_path, paths, width, height, scale, marks, crop, recipe, taken_at, created_at, updated_at
+RETURNING id, workspace_id, connection_id, ai_run_id, created_by_member_id, status, failure, description, page_title, page_address, original_path, paths, width, height, scale, marks, crop, recipe, taken_at, created_at, updated_at, elements
 `
 
 type FailArticleCaptureParams struct {
@@ -131,12 +132,13 @@ func (q *Queries) FailArticleCapture(ctx context.Context, arg FailArticleCapture
 		&i.TakenAt,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.Elements,
 	)
 	return i, err
 }
 
 const findArticleCapture = `-- name: FindArticleCapture :one
-SELECT id, workspace_id, connection_id, ai_run_id, created_by_member_id, status, failure, description, page_title, page_address, original_path, paths, width, height, scale, marks, crop, recipe, taken_at, created_at, updated_at FROM article_captures WHERE workspace_id = $1 AND id = $2
+SELECT id, workspace_id, connection_id, ai_run_id, created_by_member_id, status, failure, description, page_title, page_address, original_path, paths, width, height, scale, marks, crop, recipe, taken_at, created_at, updated_at, elements FROM article_captures WHERE workspace_id = $1 AND id = $2
 `
 
 type FindArticleCaptureParams struct {
@@ -170,6 +172,7 @@ func (q *Queries) FindArticleCapture(ctx context.Context, arg FindArticleCapture
 		&i.TakenAt,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.Elements,
 	)
 	return i, err
 }
@@ -178,9 +181,9 @@ const finishArticleCapture = `-- name: FinishArticleCapture :one
 UPDATE article_captures SET
     status = 'ready', failure = NULL, page_title = $1, page_address = $2,
     original_path = $3, paths = paths || $4::text, width = $5, height = $6, scale = $7,
-    marks = $8, crop = $9, recipe = $10, taken_at = $11::timestamptz, updated_at = $11::timestamptz
-WHERE workspace_id = $12 AND id = $13
-RETURNING id, workspace_id, connection_id, ai_run_id, created_by_member_id, status, failure, description, page_title, page_address, original_path, paths, width, height, scale, marks, crop, recipe, taken_at, created_at, updated_at
+    marks = $8, crop = $9, elements = $10, recipe = $11, taken_at = $12::timestamptz, updated_at = $12::timestamptz
+WHERE workspace_id = $13 AND id = $14
+RETURNING id, workspace_id, connection_id, ai_run_id, created_by_member_id, status, failure, description, page_title, page_address, original_path, paths, width, height, scale, marks, crop, recipe, taken_at, created_at, updated_at, elements
 `
 
 type FinishArticleCaptureParams struct {
@@ -193,6 +196,7 @@ type FinishArticleCaptureParams struct {
 	Scale        float32         `json:"scale"`
 	Marks        json.RawMessage `json:"marks"`
 	Crop         json.RawMessage `json:"crop"`
+	Elements     json.RawMessage `json:"elements"`
 	Recipe       json.RawMessage `json:"recipe"`
 	Now          time.Time       `json:"now"`
 	WorkspaceID  ids.UUID        `json:"workspace_id"`
@@ -212,6 +216,7 @@ func (q *Queries) FinishArticleCapture(ctx context.Context, arg FinishArticleCap
 		arg.Scale,
 		arg.Marks,
 		arg.Crop,
+		arg.Elements,
 		arg.Recipe,
 		arg.Now,
 		arg.WorkspaceID,
@@ -240,12 +245,13 @@ func (q *Queries) FinishArticleCapture(ctx context.Context, arg FinishArticleCap
 		&i.TakenAt,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.Elements,
 	)
 	return i, err
 }
 
 const listArticleCapturesByPath = `-- name: ListArticleCapturesByPath :many
-SELECT id, workspace_id, connection_id, ai_run_id, created_by_member_id, status, failure, description, page_title, page_address, original_path, paths, width, height, scale, marks, crop, recipe, taken_at, created_at, updated_at FROM article_captures
+SELECT id, workspace_id, connection_id, ai_run_id, created_by_member_id, status, failure, description, page_title, page_address, original_path, paths, width, height, scale, marks, crop, recipe, taken_at, created_at, updated_at, elements FROM article_captures
 WHERE workspace_id = $1 AND paths && $2::text[]
 ORDER BY created_at, id
 `
@@ -288,6 +294,7 @@ func (q *Queries) ListArticleCapturesByPath(ctx context.Context, arg ListArticle
 			&i.TakenAt,
 			&i.CreatedAt,
 			&i.UpdatedAt,
+			&i.Elements,
 		); err != nil {
 			return nil, err
 		}
@@ -300,7 +307,7 @@ func (q *Queries) ListArticleCapturesByPath(ctx context.Context, arg ListArticle
 }
 
 const lockArticleCapture = `-- name: LockArticleCapture :one
-SELECT id, workspace_id, connection_id, ai_run_id, created_by_member_id, status, failure, description, page_title, page_address, original_path, paths, width, height, scale, marks, crop, recipe, taken_at, created_at, updated_at FROM article_captures WHERE workspace_id = $1 AND id = $2 FOR UPDATE
+SELECT id, workspace_id, connection_id, ai_run_id, created_by_member_id, status, failure, description, page_title, page_address, original_path, paths, width, height, scale, marks, crop, recipe, taken_at, created_at, updated_at, elements FROM article_captures WHERE workspace_id = $1 AND id = $2 FOR UPDATE
 `
 
 type LockArticleCaptureParams struct {
@@ -335,14 +342,16 @@ func (q *Queries) LockArticleCapture(ctx context.Context, arg LockArticleCapture
 		&i.TakenAt,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.Elements,
 	)
 	return i, err
 }
 
 const markArticleCapture = `-- name: MarkArticleCapture :one
-UPDATE article_captures SET marks = $1, crop = $2, recipe = recipe || '{"edited": true}', paths = paths || $3::text, updated_at = $4::timestamptz
+UPDATE article_captures SET
+    marks = $1, crop = $2, recipe = recipe || '{"edited": true}', paths = paths || $3::text, updated_at = $4::timestamptz
 WHERE workspace_id = $5 AND id = $6
-RETURNING id, workspace_id, connection_id, ai_run_id, created_by_member_id, status, failure, description, page_title, page_address, original_path, paths, width, height, scale, marks, crop, recipe, taken_at, created_at, updated_at
+RETURNING id, workspace_id, connection_id, ai_run_id, created_by_member_id, status, failure, description, page_title, page_address, original_path, paths, width, height, scale, marks, crop, recipe, taken_at, created_at, updated_at, elements
 `
 
 type MarkArticleCaptureParams struct {
@@ -388,6 +397,7 @@ func (q *Queries) MarkArticleCapture(ctx context.Context, arg MarkArticleCapture
 		&i.TakenAt,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.Elements,
 	)
 	return i, err
 }
