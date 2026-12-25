@@ -44,6 +44,7 @@ type evidence struct {
 	/* What a large pull request changed for each article, and how often that was brought up again. */
 	marked   []marked
 	recalls  int
+	digests  map[string]*digest
 	readings []reading
 	/* While articles are checked: the answers so far, how often they were sent back, and what came of each. */
 	answers  map[ids.UUID]map[int]answer

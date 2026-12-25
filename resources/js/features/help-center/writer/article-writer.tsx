@@ -24,7 +24,7 @@ import { useCaptureTools } from "@/features/help-center/captures/use-capture-too
 import { type Suggested, suggestionExtension } from "@/features/inbox/composer/suggestion-extension";
 import { SuggestionList } from "@/features/inbox/composer/suggestion-list";
 
-import { articleExtensions, articleMarkdown } from "./article-markdown";
+import { articleExtensions, articleMarkdown, asOpened } from "./article-markdown";
 import { ChangeRequest, changeRequestKey } from "./change-request";
 import { resolveEmbed } from "./embed-providers";
 import { findCommands, runCommand, type SlashCommand } from "./slash-commands";
@@ -89,6 +89,7 @@ export default function ArticleWriter({
   const [slash, setSlash] = useState<Suggested<SlashCommand> | null>(null);
   const changed = useRef(onChange);
   changed.current = onChange;
+  const opened = useRef({ source: value, written: value });
   const images = useImageUpload(workspace);
   const captures = useCaptureTools(workspace);
   const editorRef = useRef<Editor | null>(null);
@@ -141,7 +142,10 @@ export default function ArticleWriter({
         return true;
       },
     },
-    onUpdate: ({ editor: e }) => changed.current(articleMarkdown(e.getMarkdown())),
+    onCreate: ({ editor: e }) => {
+      opened.current = { source: value, written: articleMarkdown(e.getMarkdown()) };
+    },
+    onUpdate: ({ editor: e }) => changed.current(asOpened(articleMarkdown(e.getMarkdown()), opened.current)),
   });
   editorRef.current = editor;
 

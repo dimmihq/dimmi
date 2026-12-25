@@ -287,6 +287,69 @@ func TestOperatorLargePullRequestCloses(t *testing.T) {
 }
 
 /*
+TestOperatorLargePullRequestOnce is that a run which asks for the same
+large pull request again gets the first answer, without any reader,
+unless some of it could not be read.
+*/
+func TestOperatorLargePullRequestOnce(t *testing.T) {
+	t.Parallel()
+	again := func(t *testing.T, exports fake.Step) (*partReader, string) {
+		t.Helper()
+		k, reader, routine := largeDesk(t, func(changes string) fake.Step {
+			if strings.Contains(changes, "src/zz/exports.ts") {
+				return exports
+			}
+			return reply("Nothing customers would notice.")
+		})
+		k.llm.Script(largeDiff(), largeDiff(), reply("Nothing to change."))
+		k.runRoutine(routine, true)
+		return reader, k.lastResult(2)
+	}
+
+	t.Run("gives the first answer back", func(t *testing.T) {
+		t.Parallel()
+		reader, second := again(t, reply("- exports hold more (src/zz/exports.ts)"))
+
+		assert.Equal(t, 1, strings.Count(strings.Join(reader.parts, "\n"), "src/part000/code.ts"))
+		assert.Contains(t, second, "You read this pull request before in this run.")
+		assert.Contains(t, second, "exports hold more")
+	})
+
+	t.Run("reads again what failed", func(t *testing.T) {
+		t.Parallel()
+		reader, second := again(t, fake.Step{Err: errors.New("the provider is down")})
+
+		assert.Equal(t, 2, strings.Count(strings.Join(reader.parts, "\n"), "src/part000/code.ts"))
+		assert.NotContains(t, second, "You read this pull request before")
+	})
+}
+
+/*
+TestOperatorCountsSuggestions is that the message says as many
+suggestions as the run made, whatever the model counted.
+*/
+func TestOperatorCountsSuggestions(t *testing.T) {
+	t.Parallel()
+	k, _, routine := largeDesk(t, func(string) fake.Step { return reply("Nothing customers would notice.") })
+	fix := func(title string) map[string]any {
+		return map[string]any{
+			"article_id": k.published(title, title+" hold 10 rows."),
+			"edits":      []map[string]any{{"find": title + " hold", "replace": "The " + title + " hold"}},
+			"reason":     "It changed.", "suggestion_title": "Fix " + title,
+		}
+	}
+	k.llm.Script(
+		tools(call("propose_article_edits", map[string]any{"fixes": []map[string]any{fix("Exports"), fix("Imports")}})),
+		reply("I read 7 articles. I suggested edits to four help articles."),
+	)
+
+	run := k.runRoutine(routine, true)
+
+	message := k.d.Owner.GetJSON("/api/v1/operator/threads/" + run.String("data.thread_id")).AssertOK().String("data")
+	assert.Contains(t, message, "I read 7 articles. I suggested edits to two help articles")
+}
+
+/*
 TestGitHubFilePages is that every page of a pull request's files is read.
 */
 func TestGitHubFilePages(t *testing.T) {

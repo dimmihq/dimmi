@@ -88,6 +88,8 @@ at this one first."
   agent, a topic or a number. Most messages need none.
 - Urgent things first, each in its own paragraph. Then the small things, in one short list
   after a line like "I also found a few that are not urgent:".
+- Never count your suggestions, or the articles you changed. They stand right below your message,
+  so name the articles instead.
 - End with one short line on how much you looked at.
 - A subagent does not write this: it reports to the main agent the way it was told to.
 
