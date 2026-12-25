@@ -1,7 +1,8 @@
 import { Fragment, useMemo } from "react";
-import { Linking, Platform, Text as Run, ScrollView, StyleSheet, View } from "react-native";
+import { Platform, Text as Run, ScrollView, StyleSheet, View } from "react-native";
 
 import { type Block, blocksOf, type Inline } from "@/lib/markdown";
+import { useOpenLink } from "@/lib/use-open-link";
 import { type Size, Text } from "@/ui/text";
 import { useColors } from "@/ui/theme";
 
@@ -13,13 +14,14 @@ const mono = Platform.select({ ios: "Menlo", default: "monospace" });
  */
 function Inlines({ inlines }: { inlines: Inline[] }) {
   const colors = useColors();
+  const openLink = useOpenLink();
 
   return inlines.map(({ text, bold, italic, strike, code, href }, at) => (
     <Run
       // biome-ignore lint/suspicious/noArrayIndexKey: the words of one message never reorder.
       key={at}
       role={href ? "link" : undefined}
-      onPress={href ? () => void Linking.openURL(href).catch(() => undefined) : undefined}
+      onPress={href ? () => openLink(href) : undefined}
       style={[
         bold && { fontFamily: "Inter_600SemiBold" },
         italic && { fontStyle: "italic" },

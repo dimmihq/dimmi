@@ -17,6 +17,7 @@ export interface AuthConfig {
 export interface WorkspaceSummary {
   id: string;
   name: string;
+  slug: string;
   role: string;
   logo_url?: string | null;
 }
