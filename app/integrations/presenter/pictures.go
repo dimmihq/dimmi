@@ -188,21 +188,21 @@ func seatPrompt(outfit, desk, lid string) string {
 }
 
 /*
-turnPrompt moves the camera and leaves the laptop out: from there its screen
-would be seen, and it looks switched off.
+turnPrompt moves the camera and nothing else. The laptop keeps its back to
+it as well, since its screen would look switched off.
 */
-const turnPrompt = "The same second of the same shoot, seen by a second camera. It stands to " +
-	"the side of the desk, " +
-	"about 50 degrees around, at eye level and at the same distance, so the person is seen in three-quarter " +
-	"profile, facing the right of the frame. They speak to the first camera, which is out of the " +
-	"frame on the right, " +
-	"and do not look into this one. Keep the person exactly: face, age, skin, hair, glasses, jewelry, build and " +
-	"clothes. Keep the desk, the furniture, the color of the wall and the light. The laptop is outside " +
-	"the frame: no laptop, no monitor and no screen of any kind is seen, and the desk in front of them is clear. " +
-	"The person sits in the center of the frame, seen from the waist up with room above " +
-	"the head, hands on the desk with natural fingers. 35mm lens, " +
-	"shallow depth of field, natural skin texture, a frame of a premium product film. Nobody else, no text, no " +
-	"cameras or lamps in the picture. 16:9."
+const turnPrompt = "The same second of the same shoot, seen by a second camera. It stands to the side, about 40 " +
+	"degrees around, at eye level and at the same distance, so the person is seen in three-quarter profile, " +
+	"facing the right of the frame. They speak to the first camera, which is out of the frame on the right, and " +
+	"do not look into this one. Keep the person exactly: face, age, skin, hair, glasses, jewelry, build and " +
+	"clothes. Keep the desk, the furniture, the color of the wall and the light. The same open laptop stands on " +
+	"the desk in the right third of the frame, between the person and the camera, whole and not cut off by the " +
+	"edge. It has its back to this camera too: only the outside of the lid is seen, exactly as in the first " +
+	"picture, with whatever is on it in the same place, size and colors. Its screen and its keyboard face the " +
+	"person and are not seen at all. The person sits in the center of the frame, seen from the waist up with " +
+	"room above the head, hands on the desk with natural fingers. 35mm lens, shallow depth of field, natural " +
+	"skin texture, a frame of a premium product film. Nobody else, no text, no cameras or lamps in the " +
+	"picture. 16:9."
 
 /*
 colorInWords is a color as a model that draws understands it: its name and

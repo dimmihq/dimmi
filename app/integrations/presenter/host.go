@@ -90,8 +90,8 @@ func atWork() []string {
 }
 
 /*
-besideWork is the same seen from the side, where the laptop is outside the
-frame. Nothing here names it, or it comes into the picture.
+besideWork is the same seen from the side. There they leave the laptop
+alone, or it turns by itself and shows its screen.
 */
 func besideWork() []string {
 	return []string{
@@ -178,7 +178,9 @@ func camera(staging string, side bool) string {
 	case side:
 		return still + "This is the second camera, at their side. They speak to the first one, out of frame on the " +
 			"right, which is where the viewer is, and never look into this lens. They stay seated in the center " +
-			"behind a clear desk. No laptop, monitor or screen is in this shot, and none comes into it."
+			"behind the desk. The laptop on it has its back to this lens. It is fixed to the desk like a prop: from " +
+			"the first to the last frame it does not turn, slide, open or close, and only the outside of its lid " +
+			"is seen, never its screen. Nobody touches it."
 	default:
 		return still + "They look into the lens as into the eyes of a friend. They stay seated in the center and the " +
 			"laptop never moves: only the back of its lid is seen, and never its screen."
@@ -286,7 +288,8 @@ machine finds a direction that needs the laptop.
 var machine = regexp.MustCompile(`(?i)\b(laptop|computer|screen|monitor|trackpad|keyboard|keys|typ(e|es|ing))\b`)
 
 /*
-atSide leaves out of a direction what the second camera cannot show.
+atSide leaves out of a direction what would move the laptop in front of the
+second camera.
 */
 func atSide(direction string) string {
 	var out []string

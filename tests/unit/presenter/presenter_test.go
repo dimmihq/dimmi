@@ -248,8 +248,8 @@ func TestAHostIsToldWhereToLook(t *testing.T) {
 	require.NoError(t, err)
 	require.NoError(t, json.Unmarshal(fake.Sent()[2].Body, &sent))
 	assert.Contains(t, sent.Prompt, "never look into this lens")
-	assert.Contains(t, sent.Prompt, "No laptop, monitor or screen is in this shot")
-	assert.Equal(t, 1, strings.Count(sent.Prompt, "laptop"), "its screen would look switched off")
+	assert.Contains(t, sent.Prompt, "The laptop on it has its back to this lens")
+	assert.Equal(t, 1, strings.Count(sent.Prompt, "laptop"), "told to use it, they turn it around")
 	assert.Contains(t, sent.Prompt, "Tone and expression: A warm nod.")
 	assert.Equal(t, int64(640_000), out.CostMicros, "no second is bought for one more picture")
 
