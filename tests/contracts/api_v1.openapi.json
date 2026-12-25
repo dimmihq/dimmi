@@ -49815,7 +49815,7 @@
             "$ref": "#/components/schemas/Branding"
           },
           "calls_available": {
-            "description": "True when calls can be turned on: a voice key is set up and calls are not blocked for the workspace.",
+            "description": "True when calls can be turned on: a Google or OpenAI key is set up and calls are not blocked for the workspace.",
             "type": "boolean"
           },
           "calls_enabled": {

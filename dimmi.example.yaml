@@ -1028,22 +1028,21 @@ ai:
     cloudflare_api_token: ""  # DIMMI_AI__KNOWLEDGE__CLOUDFLARE_API_TOKEN (secret; or DIMMI_AI__KNOWLEDGE__CLOUDFLARE_API_TOKEN_FILE naming a file)
     cloudflare_account_id: ""  # DIMMI_AI__KNOWLEDGE__CLOUDFLARE_ACCOUNT_ID
     cloudflare_browser_hour_micros: 90000  # DIMMI_AI__KNOWLEDGE__CLOUDFLARE_BROWSER_HOUR_MICROS
-  # AICallsConfig configures voice calls. Provider is gemini or openai; empty
-  # picks Gemini when it has a key and OpenAI otherwise. MaxLength ends a
+  # AICallsConfig configures voice calls. Calls run on the install's and the
+  # workspaces' keys for Google and OpenAI. Provider keeps them on one of
+  # the two, gemini or openai; empty asks Gemini first. MaxLength ends a
   # call, RingFor is how long teammates have to answer, and MaxAtOnce caps a
   # workspace's calls going on together.
   calls:
     provider: ""  # DIMMI_AI__CALLS__PROVIDER
-    # AIVoiceConfig is one voice provider: its key, and its model and address
-    # when they are not the usual ones.
+    # AIVoiceConfig is one voice provider: its model and address when they
+    # are not the usual ones.
     gemini:
-      api_key: ""  # DIMMI_AI__CALLS__GEMINI__API_KEY (secret; or DIMMI_AI__CALLS__GEMINI__API_KEY_FILE naming a file)
       model: ""  # DIMMI_AI__CALLS__GEMINI__MODEL
       address: ""  # DIMMI_AI__CALLS__GEMINI__ADDRESS
-    # AIVoiceConfig is one voice provider: its key, and its model and address
-    # when they are not the usual ones.
+    # AIVoiceConfig is one voice provider: its model and address when they
+    # are not the usual ones.
     openai:
-      api_key: ""  # DIMMI_AI__CALLS__OPENAI__API_KEY (secret; or DIMMI_AI__CALLS__OPENAI__API_KEY_FILE naming a file)
       model: ""  # DIMMI_AI__CALLS__OPENAI__MODEL
       address: ""  # DIMMI_AI__CALLS__OPENAI__ADDRESS
     # AICallRelayConfig is the TURN relay between a visitor and a teammate:

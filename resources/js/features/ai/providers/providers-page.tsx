@@ -33,8 +33,8 @@ function NoProviders({ canKeys, onAdd }: { canKeys: boolean; onAdd: () => void }
       <div className="flex max-w-sm flex-col gap-1">
         <p className="text-body-medium text-text-primary">No providers yet</p>
         <p className="text-body-2-regular text-text-secondary">
-          Your agent needs a model to answer with. One OpenRouter key covers everything, or add keys from other
-          providers.
+          Your agent needs a model to answer with. One OpenRouter key covers everything but voice calls, or add keys
+          from other providers.
         </p>
       </div>
       {canKeys ? (

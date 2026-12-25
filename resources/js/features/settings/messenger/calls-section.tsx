@@ -12,7 +12,7 @@ const voices = labelled({ warm: "Warm", bright: "Bright", calm: "Calm", deep: "D
 
 const missing = {
   blocked: "Calls are turned off for this workspace. Contact dimmi support to ask about them.",
-  key: "Add a Gemini or OpenAI key to this install to offer calls.",
+  key: "Add a Google or OpenAI key in AI providers to offer calls.",
 };
 
 export function CallsSection({ value, set, locked, cloud }: TabProps & { cloud: boolean }) {

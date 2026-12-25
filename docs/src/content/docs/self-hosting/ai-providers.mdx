@@ -49,11 +49,11 @@ Prefix each variable below with `DIMMI_AI__`:
 
 ## Voice calls
 
-[Voice calls](/channels/voice-calls/) need a voice key. Use Google's Gemini Live, or OpenAI's realtime model:
+[Voice calls](/channels/voice-calls/) run on your Google or OpenAI key. dimmi uses Google's Gemini Live when it has a Google key, and OpenAI's realtime model otherwise. An OpenRouter key does not cover calls.
 
 ```bash
 dimmictl set <<'EOF'
-DIMMI_AI__CALLS__GEMINI__API_KEY=<gemini_api_key>
+DIMMI_AI__MANAGED__GOOGLE__API_KEY=<google_api_key>
 EOF
 ```
 

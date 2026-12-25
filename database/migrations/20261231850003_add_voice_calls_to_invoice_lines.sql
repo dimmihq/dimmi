@@ -1,5 +1,6 @@
--- migrate: phase=expand
--- An invoice bills voice calls on a line of their own.
+-- migrate: phase=contract
+-- An invoice bills voice calls on a line of their own. The check only
+-- widens, added unvalidated and validated after.
 
 -- +goose Up
 ALTER TABLE billing_invoice_lines DROP CONSTRAINT billing_invoice_lines_kind_check;

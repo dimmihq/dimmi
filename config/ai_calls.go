@@ -5,7 +5,7 @@
 |
 | Who hears and speaks on visitors' calls, how long a call may last, and
 | the relay a call goes through once a teammate picks it up. Without a
-| voice key no widget offers calls; without a relay a call never rings
+| Google or OpenAI key no widget offers calls; without a relay a call never rings
 | the team and a handover goes on in the chat.
 |
 */
@@ -15,8 +15,9 @@ package config
 import "time"
 
 /*
-AICallsConfig configures voice calls. Provider is gemini or openai; empty
-picks Gemini when it has a key and OpenAI otherwise. MaxLength ends a
+AICallsConfig configures voice calls. Calls run on the install's and the
+workspaces' keys for Google and OpenAI. Provider keeps them on one of
+the two, gemini or openai; empty asks Gemini first. MaxLength ends a
 call, RingFor is how long teammates have to answer, and MaxAtOnce caps a
 workspace's calls going on together.
 */
@@ -31,11 +32,10 @@ type AICallsConfig struct {
 }
 
 /*
-AIVoiceConfig is one voice provider: its key, and its model and address
-when they are not the usual ones.
+AIVoiceConfig is one voice provider: its model and address when they
+are not the usual ones.
 */
 type AIVoiceConfig struct {
-	APIKey  string `koanf:"api_key" secret:"true"`
 	Model   string `koanf:"model"`
 	Address string `koanf:"address"`
 }

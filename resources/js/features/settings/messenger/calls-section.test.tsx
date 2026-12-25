@@ -37,6 +37,6 @@ describe("messenger calls", () => {
     render(<CallsSection value={settings({ calls_available: false })} set={vi.fn()} locked={false} cloud={false} />);
 
     expect(toggle().disabled).toBe(true);
-    expect(screen.getByText(/Gemini or OpenAI key/)).toBeTruthy();
+    expect(screen.getByText(/Google or OpenAI key/)).toBeTruthy();
   });
 });

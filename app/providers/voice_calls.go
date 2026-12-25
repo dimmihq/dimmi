@@ -21,6 +21,7 @@ import (
 	"github.com/dimmihq/dimmi/app/drivers/relay"
 	"github.com/dimmihq/dimmi/app/drivers/voice/gemini"
 	"github.com/dimmihq/dimmi/app/drivers/voice/openai"
+	"github.com/dimmihq/dimmi/app/enums"
 	"github.com/dimmihq/dimmi/config"
 )
 
@@ -33,11 +34,9 @@ func bootVoiceCalls(a *app.App) error {
 		return fmt.Errorf("voice call key: %w", err)
 	}
 	if a.CallLines == nil {
-		line, err := callLine(a)
-		if err != nil {
+		if a.CallLines, err = callLines(a); err != nil {
 			return err
 		}
-		a.CallLines = voicecalls.Shared{Line: line}
 	}
 	if a.CallRelay == nil {
 		a.CallRelay = callRelay(a)
@@ -55,37 +54,33 @@ func bootVoiceCalls(a *app.App) error {
 }
 
 /*
-callLine is the voice and the scribe the install set up, an empty line
-for none.
+callLines finds each workspace's voice among its keys and the install's.
 */
-func callLine(a *app.App) (voicecalls.Line, error) {
+func callLines(a *app.App) (voicecalls.Lines, error) {
 	cfg := a.Config.AI.Calls
-	provider := cfg.Provider
-	if provider == "" {
-		provider = "openai"
-		if cfg.Gemini.APIKey != "" {
-			provider = "gemini"
-		}
+	google := func(key string) voicecalls.Driver {
+		return gemini.New(gemini.Options{
+			Address: cfg.Gemini.Address, Model: cfg.Gemini.Model, APIKey: key, HTTP: a.HTTP,
+		})
 	}
-	switch provider {
+	gpt := func(key string) voicecalls.Driver {
+		return openai.New(openai.Options{
+			Address: cfg.OpenAI.Address, Model: cfg.OpenAI.Model, APIKey: key, HTTP: a.HTTP,
+		})
+	}
+	drivers := make(voicecalls.Drivers)
+	switch cfg.Provider {
+	case "":
+		drivers[enums.AIProviderGoogle], drivers[enums.AIProviderOpenAI] = google, gpt
 	case "gemini":
-		if cfg.Gemini.APIKey == "" {
-			return voicecalls.Line{}, nil
-		}
-		driver := gemini.New(gemini.Options{
-			Address: cfg.Gemini.Address, Model: cfg.Gemini.Model, APIKey: cfg.Gemini.APIKey, HTTP: a.HTTP,
-		})
-		return voicecalls.Line{Voice: driver, Scribe: driver}, nil
+		drivers[enums.AIProviderGoogle] = google
 	case "openai":
-		if cfg.OpenAI.APIKey == "" {
-			return voicecalls.Line{}, nil
-		}
-		driver := openai.New(openai.Options{
-			Address: cfg.OpenAI.Address, Model: cfg.OpenAI.Model, APIKey: cfg.OpenAI.APIKey, HTTP: a.HTTP,
-		})
-		return voicecalls.Line{Voice: driver, Scribe: driver}, nil
+		drivers[enums.AIProviderOpenAI] = gpt
+	default:
+		return nil, fmt.Errorf("ai.calls.provider %q is neither gemini nor openai", cfg.Provider)
 	}
-	return voicecalls.Line{}, fmt.Errorf("ai.calls.provider %q is neither gemini nor openai", cfg.Provider)
+	a.AIKeys.Offer(enums.AIFeatureCalls)
+	return &voicecalls.Keyed{Keys: a.AIKeys, Drivers: drivers}, nil
 }
 
 /*

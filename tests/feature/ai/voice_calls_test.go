@@ -13,6 +13,7 @@ import (
 
 	appbroadcasting "github.com/dimmihq/dimmi/app/broadcasting"
 	"github.com/dimmihq/dimmi/app/contracts"
+	"github.com/dimmihq/dimmi/tests"
 )
 
 func TestAgentAnswersACall(t *testing.T) {
@@ -185,4 +186,40 @@ func TestCallsStopWhenDimmiBlocksTheWorkspace(t *testing.T) {
 
 	block("NULL")
 	d.visitor.PostJSON("/widget/v1/calls", testkit.JSON{}).AssertCreated()
+}
+
+func TestCallsRunOnTheAIKeys(t *testing.T) {
+	t.Run("the workspace's own key before the install's, never openrouter", func(t *testing.T) {
+		d := tests.NewDesk(t, tests.WithEnv(googleKeyEnv, routerKeyEnv))
+		stubProviders(d)
+		on := func() (string, bool) {
+			line, err := d.TC.App.CallLines.For(t.Context(), d.TC.Workspace.Workspace.ID)
+			require.NoError(t, err)
+			require.NotNil(t, line.Voice)
+			provider, _ := line.Voice.Provider()
+			return provider, line.Own
+		}
+		provider, own := on()
+		assert.Equal(t, "gemini", provider)
+		assert.False(t, own)
+
+		connect(t, d, "openrouter")
+		provider, own = on()
+		assert.Equal(t, "gemini", provider)
+		assert.False(t, own)
+
+		id := connect(t, d, "openai")
+		provider, own = on()
+		assert.Equal(t, "openai", provider)
+		assert.True(t, own)
+		assert.Equal(t, id, coverageOf(t, d)["calls"])
+	})
+
+	t.Run("none without a key that can", func(t *testing.T) {
+		d := tests.NewDesk(t, tests.WithEnv(routerKeyEnv))
+		line, err := d.TC.App.CallLines.For(t.Context(), d.TC.Workspace.Workspace.ID)
+		require.NoError(t, err)
+		assert.Nil(t, line.Voice)
+		assert.Equal(t, "off", coverageOf(t, d)["calls"])
+	})
 }

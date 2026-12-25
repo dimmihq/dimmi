@@ -83,9 +83,7 @@ Prefix every variable below with `DIMMI_AI__CALLS__`. See [Voice calls](/self-ho
 
 | Variable | Default | Description |
 | --- | --- | --- |
-| `PROVIDER` | Empty | `gemini` or `openai`. Empty picks Gemini when it has a key, then OpenAI. |
-| `GEMINI__API_KEY` | Empty | Google key for Gemini Live. |
-| `OPENAI__API_KEY` | Empty | OpenAI key for the realtime model. |
+| `PROVIDER` | Empty | `gemini` or `openai` to use only that one. Empty uses Gemini when there is a Google key, then OpenAI. |
 | `GEMINI__MODEL`, `OPENAI__MODEL` | Built in | Voice model to use in place of the usual one. |
 | `RELAY__CLOUDFLARE_KEY_ID` | Empty | Cloudflare TURN key ID. |
 | `RELAY__CLOUDFLARE_API_TOKEN` | Empty | Token of that TURN key. |
