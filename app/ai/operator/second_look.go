@@ -44,7 +44,7 @@ func (e *Engine) lookAgain(ctx context.Context, s *session, a models.Article, v 
 	said := make([]string, len(v.wrong))
 	var wg sync.WaitGroup
 	for i, m := range v.wrong {
-		if !m.sameNumbers() {
+		if m.shouldSay == readTheProof || !m.sameNumbers() {
 			continue
 		}
 		wg.Go(func() { said[i], _ = e.readOnce(ctx, s, taskSecondLook, m.question(a)) })

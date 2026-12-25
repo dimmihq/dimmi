@@ -31,6 +31,12 @@ type mistake struct {
 }
 
 /*
+readTheProof stands for what a statement should say when its checker
+proved it wrong and never wrote the right version.
+*/
+const readTheProof = "(work it out from the proof)"
+
+/*
 verdict is what came of one article's check.
 */
 type verdict struct {
@@ -96,6 +102,10 @@ func (s *session) verdictOn(a models.Article, given map[int]answer) (verdict, []
 			v.holds = append(v.holds, checkedFact{Fact: short, Proof: proof[0]})
 			continue
 		default:
+			if strings.TrimSpace(in.ShouldSay) == "" {
+				problems = append(problems, fmt.Sprintf("Statement %d: should_say is missing.", i+1))
+				in.ShouldSay = readTheProof
+			}
 			v.wrong = append(v.wrong, mistake{statement: statement, shouldSay: in.ShouldSay, proof: proof})
 			continue
 		}
@@ -138,9 +148,6 @@ func (s *session) weigh(article ids.UUID, statement string, in answer) ([]Proof,
 	}
 	if len(proof) == 0 {
 		return nil, "its proof is not a line you read in this run outside the article, or is too short"
-	}
-	if in.Answer == statementWrong && strings.TrimSpace(in.ShouldSay) == "" {
-		return nil, "should_say is missing"
 	}
 	if missing := unbacked(statement, found); in.Answer == statementHolds && len(missing) > 0 {
 		return nil, fmt.Sprintf("its proof does not give %s. If the lines you read give another number, the "+

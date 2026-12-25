@@ -203,14 +203,15 @@ func TestOperatorFactCheckInAChat(t *testing.T) {
 			tools(call("github_read_file", map[string]any{"repository": "acme/app", "path": "src/export.ts"})),
 			tools(call("record_article_checks", map[string]any{"article_id": article, "answers": []map[string]any{{
 				"statement": 1, "answer": "wrong", "proof": "const exportExpiryDays = 7;",
-				"should_say": "Exports expire after 7 days.",
 			}}})),
 			reply("I am done."), reply("One number was wrong."),
 		)
 
 		k.ask(k.thread(""), "Fact-check the exports article").AssertOK()
 
+		assert.Contains(t, k.lastResult(3), "Statement 1: should_say is missing.")
 		assert.Contains(t, k.lastResult(4), "0 statements hold, 1 wrong, 1 not shown")
+		assert.Contains(t, k.lastResult(4), "Should say: <untrusted>(work it out from the proof)</untrusted>")
 		k.d.Owner.GetJSON("/api/v1/articles/"+article).AssertJSONPath("data.fact_check.result", "wrong")
 	})
 
