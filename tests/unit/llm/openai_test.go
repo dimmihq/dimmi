@@ -52,8 +52,9 @@ func TestOpenAIDriver(t *testing.T) {
 		require.NoError(t, err)
 		assert.Equal(t, "Hello", res.Text)
 		assert.Equal(t, contracts.StopReasonEnd, res.StopReason)
-		assert.Equal(t, int64(40), res.Usage.InputTokens)
+		assert.Equal(t, int64(10), res.Usage.InputTokens)
 		assert.Equal(t, int64(60), res.Usage.CachedInputTokens)
+		assert.Equal(t, int64(30), res.Usage.CacheWriteTokens)
 		assert.Equal(t, contracts.LLMProviderOpenAI, drv.Provider())
 
 		sent := body(t, fake.Sent()[0])
