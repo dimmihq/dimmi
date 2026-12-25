@@ -28,6 +28,8 @@ that show it.
 type mistake struct {
 	statement, shouldSay string
 	proof                []Proof
+	/* Its checker called it right, though its proof does not give its number. */
+	doubted bool
 }
 
 /*
@@ -43,6 +45,8 @@ type verdict struct {
 	holds    []checkedFact
 	wrong    []mistake
 	notShown []string
+	/* Statements said to hold whose proof gives another number, or none. They are among those not shown. */
+	doubted []mistake
 	/* What the checker said without carrying it, for the main agent to look at. */
 	open []string
 }
@@ -84,6 +88,18 @@ func (v verdict) told(a models.Article) string {
 }
 
 /*
+doubt keeps a statement said to hold whose proof stands but does not
+give its number, for a second look.
+*/
+func (v *verdict) doubt(statement string, in answer, proof []Proof) {
+	if in.Answer == statementHolds && len(proof) > 0 {
+		v.doubted = append(v.doubted, mistake{
+			statement: statement, shouldSay: readTheProof, proof: proof, doubted: true,
+		})
+	}
+}
+
+/*
 verdictOn weighs the answers about an article's statements, and says
 what is missing from them.
 */
@@ -110,6 +126,7 @@ func (s *session) verdictOn(a models.Article, given map[int]answer) (verdict, []
 			continue
 		}
 		v.notShown = append(v.notShown, short)
+		v.doubt(statement, in, proof)
 		if problem != "" && in.Answer != "" {
 			v.open = append(v.open, strings.TrimSpace(fmt.Sprintf("%q was called %q from %q. %s", short, in.Answer,
 				truncate(strings.Join(in.Proof, " / "), factKept), in.ShouldSay)))
@@ -150,8 +167,9 @@ func (s *session) weigh(article ids.UUID, statement string, in answer) ([]Proof,
 		return nil, "its proof is not a line you read in this run outside the article, or is too short"
 	}
 	if missing := unbacked(statement, found); in.Answer == statementHolds && len(missing) > 0 {
-		return nil, fmt.Sprintf("its proof does not give %s. If the lines you read give another number, the "+
-			"statement is wrong", strings.Join(missing, ", "))
+		return proof, fmt.Sprintf("its proof does not give %s. Put the lines you read into the statement's unit, as "+
+			"900 seconds are 15 minutes. If they give another number, the statement is wrong",
+			strings.Join(missing, ", "))
 	}
 	return proof, ""
 }

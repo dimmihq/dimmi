@@ -191,6 +191,28 @@ func TestOperatorFactCheckInAChat(t *testing.T) {
 		})
 	}
 
+	t.Run("a statement called right although its proof gives another number is read once more", func(t *testing.T) {
+		t.Parallel()
+		k := newDesk(t)
+		k.docsRoutine(k.github(&fakeGitHub{code: packed(t, map[string]string{
+			"src/export.ts": "const exportExpirySeconds = 604800;\n",
+		})}), nil, nil)
+		article := k.published("Exports", "Exports expire after 14 days.")
+		holds := tools(call("record_article_checks", map[string]any{"article_id": article, "answers": []map[string]any{{
+			"statement": 1, "answer": "holds", "proof": "const exportExpirySeconds = 604800;",
+		}}}))
+		k.llm.Script(
+			check(article),
+			tools(call("github_read_file", map[string]any{"repository": "acme/app", "path": "src/export.ts"})),
+			holds, holds, holds, reply("MISLEADS. That is 7 days."), reply("One number was wrong."),
+		)
+
+		k.ask(k.thread(""), "Fact-check the exports article").AssertOK()
+
+		assert.Contains(t, k.lastResult(6), "0 statements hold, 1 wrong, 0 not shown")
+		k.d.Owner.GetJSON("/api/v1/articles/"+article).AssertJSONPath("data.fact_check.result", "wrong")
+	})
+
 	t.Run("a checker that stops before its answers are complete keeps those it gave", func(t *testing.T) {
 		t.Parallel()
 		k := newDesk(t)
