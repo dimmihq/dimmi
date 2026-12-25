@@ -60,16 +60,6 @@ type VideoChoice struct {
 }
 
 /*
-VideoPresenterChoice is a presenter that comes with dimmi, with the voice
-that suits them.
-*/
-type VideoPresenterChoice struct {
-	Key   string `json:"key"`
-	Name  string `json:"name"`
-	Voice string `json:"voice"`
-}
-
-/*
 VideoOptions is everything there is to choose from, the default first.
 */
 type VideoOptions struct {

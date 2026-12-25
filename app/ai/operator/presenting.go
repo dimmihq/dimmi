@@ -54,7 +54,7 @@ type Painter interface {
 	/*
 		Dress changes what a person wears and where they stand.
 	*/
-	Dress(ctx context.Context, with presenter.Access, picture []byte, outfit, place string) (presenter.Drawn, error)
+	Dress(ctx context.Context, with presenter.Access, in presenter.Dressing) (presenter.Drawn, error)
 }
 
 /*
@@ -188,7 +188,9 @@ func (e *Engine) onCamera(ctx context.Context, s *session, as videos.Settings) *
 		unsaved(ctx, "presenter_outfit_failed", err)
 	}
 	outfit, started := presenter.Outfit(count), e.Clock.Now()
-	drawn, err := v.Painter.Dress(ctx, on.pictures, picture, outfit, as.PresenterPlace)
+	drawn, err := v.Painter.Dress(ctx, on.pictures, presenter.Dressing{
+		Picture: picture, Outfit: outfit, Place: as.PresenterPlace,
+	})
 	e.record(ctx, s, step{
 		kind: enums.AIRunStepKindToolCall, name: "presenter_outfit", started: started,
 		provider: paidTo(on.pictures, providerPicture),

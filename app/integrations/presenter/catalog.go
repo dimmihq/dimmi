@@ -69,7 +69,7 @@ func Places() []Place {
 	return []Place{
 		{"studio", "Studio", "a plain seamless pale warm-grey studio wall with a soft light falloff"},
 		{"office", "Office", "a bright modern office, out of focus, with plants and daylight"},
-		{"home", "Home", "a cosy home office, out of focus, with a bookshelf and a warm lamp"},
+		{"home", "Home", "a warm home office, out of focus, with a bookshelf and a warm lamp"},
 	}
 }
 

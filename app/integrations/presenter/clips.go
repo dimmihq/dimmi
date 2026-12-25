@@ -110,8 +110,8 @@ func (a *Animator) Say(ctx context.Context, with Access, in Saying) (Clip, error
 	lasts := max(int(math.Ceil(plays)), clipLeast)
 
 	err = a.read(with, &asked, func(r *httpclient.Request) (*httpclient.Response, error) {
-		return r.Post(ctx, with.URL+"/videos", order(with, sayPrompt(in.Text, in.Spoken.Line.Seconds), lasts,
-			in.Picture, sound))
+		return r.Post(ctx, with.URL+"/videos", order(with.Service, lasts, sayPrompt(in.Text, in.Spoken.Line.Seconds),
+			[2]string{dataURL(jpeg, in.Picture), dataURL(soundType, sound)}))
 	})
 	if err != nil {
 		return Clip{}, err
@@ -139,14 +139,15 @@ func (a *Animator) Say(ctx context.Context, with Access, in Saying) (Clip, error
 
 /*
 order asks for a clip in the words of the service: both take the same
-model and files under other names.
+model and files under other names. The files are the picture and the
+sound, as data addresses.
 */
-func order(with Access, prompt string, lasts int, picture, sound []byte) map[string]any {
-	if with.Service == Meta {
+func order(service string, lasts int, prompt string, files [2]string) map[string]any {
+	if service == Meta {
 		return map[string]any{
 			"model": "muse-video-2.0", "prompt": prompt, "duration": lasts, "resolution": "720p", "ratio": "16:9",
-			"reference_images": []any{map[string]string{"image_url": dataURL(jpeg, picture)}},
-			"reference_audios": []any{map[string]string{"audio_url": dataURL(soundType, sound)}},
+			"reference_images": []any{map[string]string{"image_url": files[0]}},
+			"reference_audios": []any{map[string]string{"audio_url": files[1]}},
 		}
 	}
 
@@ -154,7 +155,7 @@ func order(with Access, prompt string, lasts int, picture, sound []byte) map[str
 		"model": "meta/muse-video-2", "prompt": prompt, "duration": lasts, "resolution": "720p",
 		"aspect_ratio": "16:9", "generate_audio": true,
 		"input_references": []any{
-			reference("image_url", jpeg, picture), reference("audio_url", soundType, sound),
+			reference("image_url", files[0]), reference("audio_url", files[1]),
 		},
 	}
 }
@@ -196,7 +197,7 @@ func (a *Animator) finished(ctx context.Context, with Access, w work) (work, err
 		switch w.Status {
 		case "completed":
 			return w, nil
-		case "failed", "cancelled", "expired":
+		case "failed", "cancelled", "expired": //nolint:misspell // The service spells it so.
 			return w, fmt.Errorf("%w: the work ended as %s", ErrClip, w.Status)
 		}
 

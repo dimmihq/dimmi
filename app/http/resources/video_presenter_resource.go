@@ -24,6 +24,16 @@ type VideoPresenter struct {
 }
 
 /*
+VideoPresenterChoice is a presenter that comes with dimmi, with the voice
+that suits them.
+*/
+type VideoPresenterChoice struct {
+	Key   string `json:"key"`
+	Name  string `json:"name"`
+	Voice string `json:"voice"`
+}
+
+/*
 NewVideoPresenter shapes a presenter for the dashboard.
 */
 func NewVideoPresenter(p models.VideoPresenter) VideoPresenter {

@@ -74,16 +74,26 @@ func (p *Painter) Draw(ctx context.Context, with Access, description string, ver
 }
 
 /*
+Dressing is a picture of somebody, the clothes they get and the key of the
+place they are put in.
+*/
+type Dressing struct {
+	Picture []byte
+	Outfit  string
+	Place   string
+}
+
+/*
 Dress changes what the person in a picture wears and where they stand,
 and nothing else.
 */
-func (p *Painter) Dress(ctx context.Context, with Access, picture []byte, outfit, place string) (Drawn, error) {
-	at, err := findPlace(place)
+func (p *Painter) Dress(ctx context.Context, with Access, in Dressing) (Drawn, error) {
+	at, err := findPlace(in.Place)
 	if err != nil {
 		return Drawn{}, err
 	}
 
-	return p.ask(ctx, with, picturing{prompt: dressPrompt(outfit, at.looks), versions: 1, from: picture})
+	return p.ask(ctx, with, picturing{prompt: dressPrompt(in.Outfit, at.looks), versions: 1, from: in.Picture})
 }
 
 /*
@@ -96,7 +106,7 @@ func drawPrompt(description string) string {
 		"Invent the face: it must not resemble any real person or celebrity, even if the description names one.\n" +
 		"The description of the presenter, between the marks, says only what they look like: <<<" +
 		strings.NewReplacer("<<<", "", ">>>", "").Replace(description) + ">>>\n" +
-		"Standing, framed from mid-thigh up, centred, facing the camera at eye level, mid-sentence with a friendly " +
+		"Standing, framed from mid-thigh up, centered, facing the camera at eye level, mid-sentence with a friendly " +
 		"natural expression, hands loosely together at the waist, both hands fully visible with natural fingers. " +
 		"Setting: " + Places()[0].looks + ". Soft key light. 50mm lens. Natural matte skin with real texture, " +
 		"slight asymmetry, flyaway hairs. Everyday smart clothes. No text, no logo, no microphone. Looks like an " +
@@ -107,7 +117,7 @@ func drawPrompt(description string) string {
 dressPrompt names everything that must stay before what changes.
 */
 func dressPrompt(outfit, place string) string {
-	return "Same photograph of the same person. Keep the face, age, skin, hair, glasses, jewellery, expression, " +
+	return "Same photograph of the same person. Keep the face, age, skin, hair, glasses, jewelry, expression, " +
 		"pose, hands, body, framing and size in frame exactly as they are. Change only two things. Clothes: they " +
 		"wear " + outfit + ", with dark trousers. Background: " + place + ", with light on the person that matches " +
 		"it. Realistic camera footage, no text, no logos."
@@ -166,6 +176,13 @@ func (p *Painter) ask(ctx context.Context, with Access, in picturing) (Drawn, er
 		return Drawn{}, fmt.Errorf("%w: it answered %d", ErrDraw, answer.Status)
 	}
 
+	return pictured(answer)
+}
+
+/*
+pictured reads the pictures and their cost out of an answer.
+*/
+func pictured(answer *httpclient.Response) (Drawn, error) {
 	var body painted
 	if err := answer.JSON(&body); err != nil {
 		return Drawn{}, fmt.Errorf("%w: %w", ErrDraw, err)
@@ -221,7 +238,7 @@ func (p *Painter) openRouter(ctx context.Context, with Access, in picturing) (*h
 		"n": in.versions, "output_format": "jpeg",
 	}
 	if in.from != nil {
-		body["input_references"] = []any{reference("image_url", jpeg, in.from)}
+		body["input_references"] = []any{reference("image_url", dataURL(jpeg, in.from))}
 	}
 
 	return p.HTTP.New().WithToken(with.Key).Timeout(pictureMost).MaxBody(pictureBytes).
@@ -231,8 +248,8 @@ func (p *Painter) openRouter(ctx context.Context, with Access, in picturing) (*h
 /*
 reference is a file inside a request to OpenRouter.
 */
-func reference(kind, contentType string, raw []byte) map[string]any {
-	return map[string]any{"type": kind, kind: map[string]string{"url": dataURL(contentType, raw)}}
+func reference(kind, address string) map[string]any {
+	return map[string]any{"type": kind, kind: map[string]string{"url": address}}
 }
 
 /*

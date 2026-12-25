@@ -141,12 +141,14 @@ func (c *VideoSettingsController) Voice(ctx context.Context, in *requests.VideoV
 /*
 output answers the settings.
 */
-func (c *VideoSettingsController) output(ctx context.Context, s videos.Settings, err error) (*VideoSettingsOutput, error) {
+func (c *VideoSettingsController) output(ctx context.Context, s videos.Settings, err error,
+) (*VideoSettingsOutput, error) {
 	if err != nil {
 		return nil, err
 	}
 	out := &VideoSettingsOutput{}
 	out.Body.Data, out.Body.Options = resources.NewVideoSettings(s), resources.NewVideoOptions()
-	out.Body.Available, out.Body.Presents = c.Operator.CanFilm(), c.Operator.CanPresent(ctx, membership(ctx).Workspace.ID)
+	out.Body.Available = c.Operator.CanFilm()
+	out.Body.Presents = c.Operator.CanPresent(ctx, membership(ctx).Workspace.ID)
 	return out, nil
 }

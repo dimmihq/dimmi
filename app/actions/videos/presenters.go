@@ -168,7 +168,7 @@ Find returns one presenter of a workspace, for a caller that checked who
 asks, such as a job.
 */
 func (p *Presenters) Find(ctx context.Context, workspaceID, id ids.UUID) (models.VideoPresenter, error) {
-	return p.write(ctx, workspaceID, func(ctx context.Context, q *models.Queries) (models.VideoPresenter, error) {
+	return p.write(ctx, workspaceID, func(ctx context.Context, q *models.Queries) (onePresenter, error) {
 		return q.FindVideoPresenter(ctx, models.FindVideoPresenterParams{WorkspaceID: workspaceID, ID: id})
 	})
 }
@@ -190,7 +190,7 @@ func (p *Presenters) Drawn(ctx context.Context, row models.VideoPresenter, pictu
 		paths = append(paths, path)
 	}
 
-	_, err := p.write(ctx, row.WorkspaceID, func(ctx context.Context, q *models.Queries) (models.VideoPresenter, error) {
+	_, err := p.write(ctx, row.WorkspaceID, func(ctx context.Context, q *models.Queries) (onePresenter, error) {
 		return q.DrawnVideoPresenter(ctx, models.DrawnVideoPresenterParams{
 			WorkspaceID: row.WorkspaceID, ID: row.ID, Options: paths, Now: p.Clock.Now(),
 		})
@@ -203,7 +203,7 @@ func (p *Presenters) Drawn(ctx context.Context, row models.VideoPresenter, pictu
 Fail says why a presenter could not be drawn.
 */
 func (p *Presenters) Fail(ctx context.Context, row models.VideoPresenter, why string) error {
-	_, err := p.write(ctx, row.WorkspaceID, func(ctx context.Context, q *models.Queries) (models.VideoPresenter, error) {
+	_, err := p.write(ctx, row.WorkspaceID, func(ctx context.Context, q *models.Queries) (onePresenter, error) {
 		return q.FailVideoPresenter(ctx, models.FailVideoPresenterParams{
 			WorkspaceID: row.WorkspaceID, ID: row.ID, Failure: &why, Now: p.Clock.Now(),
 		})
@@ -250,7 +250,7 @@ func (p *Presenters) Choose(ctx context.Context, m authz.Membership, id ids.UUID
 		return row, invalid("name", "Enter a name of 40 letters at most.")
 	}
 
-	return p.write(ctx, row.WorkspaceID, func(ctx context.Context, q *models.Queries) (models.VideoPresenter, error) {
+	return p.write(ctx, row.WorkspaceID, func(ctx context.Context, q *models.Queries) (onePresenter, error) {
 		return q.ChooseVideoPresenter(ctx, models.ChooseVideoPresenterParams{
 			WorkspaceID: row.WorkspaceID, ID: row.ID, Name: name, Picture: row.Options[in.Picture], Now: p.Clock.Now(),
 		})
@@ -279,7 +279,8 @@ func (p *Presenters) Delete(ctx context.Context, m authz.Membership, id ids.UUID
 		}
 
 		return q.DismissVideoPresenter(ctx, models.DismissVideoPresenterParams{
-			WorkspaceID: m.Workspace.ID, Presenter: models.PublicID(models.PrefixVideoPresenter, id), Now: p.Clock.Now(),
+			WorkspaceID: m.Workspace.ID, Presenter: models.PublicID(models.PrefixVideoPresenter, id),
+			Now: p.Clock.Now(),
 		})
 	})
 	if err != nil {
@@ -405,10 +406,15 @@ func (p *Presenters) read(ctx context.Context, path string) ([]byte, error) {
 }
 
 /*
+onePresenter is the row a statement answers.
+*/
+type onePresenter = models.VideoPresenter
+
+/*
 write runs one statement on a presenter in a transaction of its own.
 */
 func (p *Presenters) write(
-	ctx context.Context, workspaceID ids.UUID, do func(context.Context, *models.Queries) (models.VideoPresenter, error),
+	ctx context.Context, workspaceID ids.UUID, do func(context.Context, *models.Queries) (onePresenter, error),
 ) (models.VideoPresenter, error) {
 	var out models.VideoPresenter
 
