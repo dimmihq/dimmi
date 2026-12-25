@@ -158,12 +158,18 @@ func (s *Session) spotOf(ctx context.Context, ref int) (spot, error) {
 }
 
 /*
-mouse sends one mouse event.
+mouse sends one mouse event. A move says whether the button is down,
+since a page only sees something dragged when it is.
 */
 func (s *Session) mouse(ctx context.Context, kind string, at spot) error {
 	p := params{"type": kind, "x": at.X, "y": at.Y}
 	if kind != "mouseMoved" {
 		p["button"], p["clickCount"] = "left", 1
+		s.held = kind == "mousePressed"
+	}
+
+	if s.held {
+		p["button"], p["buttons"] = "left", 1
 	}
 
 	return s.do(ctx, "Input.dispatchMouseEvent", p, nil)

@@ -36,6 +36,26 @@ func TestOperatorArticleEdits(t *testing.T) {
 		assert.Contains(t, result, "send edits with the exact passages")
 	})
 
+	t.Run("writes an article that has no text yet", func(t *testing.T) {
+		t.Parallel()
+		k := newDesk(t)
+		hc := k.d.Owner.GetJSON("/api/v1/help-centers").AssertOK().String("data.0.id")
+		article := k.d.Owner.PostJSON("/api/v1/help-centers/"+hc+"/articles", testkit.JSON{
+			"title": "Refunds", "body_markdown": "",
+		}).AssertCreated().String("data.id")
+		thread := k.thread("")
+		k.llm.Script(tools(call("propose_article_edits", map[string]any{
+			"fixes": []map[string]any{{
+				"article_id": article, "suggestion_title": "Write the refunds guide", "reason": "It is empty.",
+				"edits": []map[string]any{{"find": "", "replace": "Refunds take five days."}},
+			}},
+		})), reply("It waits for you."))
+
+		k.ask(thread, "Write this article").AssertOK().
+			AssertJSONPath("data.changesets.0.operations.0.kind", "article.edit_draft").
+			AssertJSONPath("data.changesets.0.operations.0.text", "Refunds take five days.")
+	})
+
 	t.Run("refuses an edit that changes nothing", func(t *testing.T) {
 		t.Parallel()
 		k := newDesk(t)

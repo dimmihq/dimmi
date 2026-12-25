@@ -44,7 +44,8 @@ const articleEditsSchema = `{"type":"object","required":["fixes"],"properties":{
 "edits":{"type":"array","minItems":1,"maxItems":20,"description":"The passages of that article to replace.",
 "items":{"type":"object","required":["find","replace"],"properties":{
 "find":{"type":"string","description":"The passage as that article has it now, copied word for word from ` +
-	`get_article_by_id: one whole sentence or list item is best. It is replaced everywhere it appears."},
+	`get_article_by_id: one whole sentence or list item is best. It is replaced everywhere it appears. Empty when ` +
+	`the article has no text yet: then replace is the whole article."},
 "replace":{"type":"string","description":"What the passage should say instead, in Markdown. Empty to ` +
 	`remove the passage. Must differ from find."}}}},
 "proof":{"type":"array","maxItems":5,"items":{"type":"string"},"description":"The lines that show the new text is ` +

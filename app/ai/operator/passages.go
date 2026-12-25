@@ -106,6 +106,20 @@ func applyPassages(body string, edits []passageEdit) (string, []string, error) {
 }
 
 /*
+written is the text the edits put into an article that has none, which
+leaves them nothing to quote.
+*/
+func written(edits []passageEdit) string {
+	parts := make([]string, 0, len(edits))
+	for _, e := range edits {
+		if text := strings.TrimSpace(e.Replace); text != "" {
+			parts = append(parts, text)
+		}
+	}
+	return strings.Join(parts, "\n\n")
+}
+
+/*
 cut removes a passage from an article. A passage that is a whole line,
 such as a table row or a list item, goes with its line break, so the
 lines around it stay together; an empty line left in a table would end

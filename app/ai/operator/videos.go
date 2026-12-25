@@ -338,8 +338,8 @@ func toldVideo(row models.ArticleVideo) string {
 	)
 	recipe, _ := videos.RecipeOf(row)
 	_ = json.Unmarshal(row.Plan, &plan)
-	fmt.Fprintf(&out, "Length: %.0f seconds\nStarts on: %s\nSteps in it: %s\nHow it ended: %s\nThe narrator says: %s",
-		row.Seconds, recipe.Start, stepsInWords(recipe.Steps), untrusted(recipe.Outcome),
+	fmt.Fprintf(&out, "Length: %.0f seconds\nStarts on: %s\nSteps in it: %s\nThe narrator says: %s",
+		row.Seconds, recipe.Start, stepsInWords(recipe.Steps),
 		untrusted(strings.Join(plan.Narration(), " ")))
 
 	return out.String()

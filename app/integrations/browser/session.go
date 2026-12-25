@@ -59,6 +59,9 @@ type Session struct {
 	guard   *guard
 	refs    *references
 
+	/* Whether the mouse button is down. */
+	held bool
+
 	mu       sync.Mutex
 	loading  map[string]time.Time
 	lastLoad time.Time

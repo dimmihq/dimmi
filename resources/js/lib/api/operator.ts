@@ -133,7 +133,7 @@ export interface OperatorMemory {
   created_at: string;
 }
 
-export type OperatorPurpose = "ask" | "brief" | "triage" | "routine";
+export type OperatorPurpose = "ask" | "brief" | "triage" | "routine" | "screenshots" | "video";
 
 export interface OperatorUsageRun {
   id: string;

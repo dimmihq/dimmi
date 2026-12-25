@@ -16,6 +16,7 @@ package browser
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"regexp"
 	"strconv"
@@ -234,26 +235,26 @@ const where = `function () {
 }`
 
 /*
-Drag picks an element up and drops it on another.
+Drag picks an element up and drops it on another. What lies over the
+element does not stop it: cards are often under a link of their own size.
 */
 func (s *Session) Drag(ctx context.Context, from, onto int) error {
 	at, err := s.spotOf(ctx, from)
+	if errors.Is(err, ErrCovered) {
+		at, err = s.middleOf(ctx, from)
+	}
+
 	if err != nil {
 		return err
 	}
 
-	raw, err := s.on(ctx, onto, where)
-	if err != nil {
-		return err
-	}
-
-	var to spot
-	if err := json.Unmarshal(raw, &to); err != nil {
-		return fmt.Errorf("find [%d]: %w", onto, err)
-	}
-
-	if to.Gone {
+	to, err := s.middleOf(ctx, onto)
+	if errors.Is(err, ErrNoElement) {
 		return fmt.Errorf("%w: [%d] is not on the screen together with [%d]", ErrNoElement, onto, from)
+	}
+
+	if err != nil {
+		return err
 	}
 
 	if err := s.carry(ctx, at, to); err != nil {
@@ -261,6 +262,29 @@ func (s *Session) Drag(ctx context.Context, from, onto int) error {
 	}
 
 	return s.settle(ctx)
+}
+
+/*
+middleOf finds the middle of what shows of an element, whatever is in
+front of it.
+*/
+func (s *Session) middleOf(ctx context.Context, ref int) (spot, error) {
+	var at spot
+
+	raw, err := s.on(ctx, ref, where)
+	if err != nil {
+		return at, err
+	}
+
+	if err := json.Unmarshal(raw, &at); err != nil {
+		return at, fmt.Errorf("find [%d]: %w", ref, err)
+	}
+
+	if at.Gone {
+		return at, fmt.Errorf("%w: [%d]", ErrNoElement, ref)
+	}
+
+	return at, nil
 }
 
 /*

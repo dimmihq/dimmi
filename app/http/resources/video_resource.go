@@ -89,7 +89,8 @@ func NewVideoOptions() VideoOptions {
 		out.Voices = append(out.Voices, VideoChoice{Key: v.Key, Name: v.Name, About: v.About})
 	}
 	for _, l := range voice.Languages() {
-		out.Languages = append(out.Languages, VideoChoice{Key: l.Code, Name: l.Name, About: l.English, Sample: l.Sample})
+		choice := VideoChoice{Key: l.Code, Name: l.Name, About: l.English, Sample: l.Sample}
+		out.Languages = append(out.Languages, choice)
 	}
 	for _, t := range videos.Tracks() {
 		out.Tracks = append(out.Tracks, VideoChoice{Key: t.Key, Name: t.Name})
