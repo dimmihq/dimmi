@@ -7,10 +7,6 @@
 ALTER TABLE operator_routines ADD COLUMN merge_run_at timestamptz;
 ALTER TABLE operator_routine_runs ADD COLUMN on_merge boolean NOT NULL DEFAULT false;
 
-CREATE INDEX operator_routines_merge_run_at_index
-    ON operator_routines (merge_run_at, id)
-    WHERE status = 'active' AND merge_run_at IS NOT NULL AND deleted_at IS NULL;
-
 -- +goose StatementBegin
 CREATE OR REPLACE FUNCTION dimmi_operator_routines_due(at timestamptz, batch integer)
     RETURNS TABLE (workspace_id uuid, id uuid)
@@ -43,6 +39,5 @@ CREATE OR REPLACE FUNCTION dimmi_operator_routines_due(at timestamptz, batch int
         LIMIT batch;
     $$;
 -- +goose StatementEnd
-DROP INDEX operator_routines_merge_run_at_index;
 ALTER TABLE operator_routine_runs DROP COLUMN on_merge;
 ALTER TABLE operator_routines DROP COLUMN merge_run_at;

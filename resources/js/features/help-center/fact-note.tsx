@@ -34,7 +34,7 @@ export function FactNote({ check }: { check: FactCheck | null }) {
       <Icon aria-hidden className="size-4 shrink-0 text-foreground-icon-secondary" />
       <p className="min-w-0">
         <span className="text-caption-1-medium text-text-secondary">
-          Facts checked {formatRelative(check.checked_at)}.
+          Last fact check: {formatRelative(check.checked_at)}.
         </span>{" "}
         {factLine(check)}
       </p>

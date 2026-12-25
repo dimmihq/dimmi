@@ -197,3 +197,29 @@ export function keepScreenshot(ownerEmail: string, path: string, width: number, 
     { owner: ownerEmail, path, width: String(width), height: String(height) },
   );
 }
+
+/*
+ * factCheck records that Operator checked the owner's article with that
+ * title and found one passage wrong: the check itself, and the fix it
+ * suggests with the line that proves it.
+ */
+export function factCheck(ownerEmail: string, title: string, fix: { find: string; replace: string; quote: string }) {
+  psql(
+    `WITH ws AS (
+       SELECT m.id AS member_id, m.workspace_id FROM workspace_members m JOIN users u ON u.id = m.user_id
+       WHERE u.email = :'owner' AND m.role = 'owner'
+     ), checked AS (
+       UPDATE articles a SET fact_checked_at = now(), fact_check_result = 'wrong', fact_checked_hash = content_hash
+       FROM ws WHERE a.workspace_id = ws.workspace_id AND a.title = :'title'
+       RETURNING a.id, a.workspace_id, a.title, a.body_markdown, ws.member_id
+     )
+     INSERT INTO operator_changesets (workspace_id, member_id, title, reason, operations)
+     SELECT workspace_id, member_id, 'Correct the export window',
+       'This page says exports expire after 14 days. The product keeps them for 7 days.',
+       jsonb_build_array(jsonb_build_object('kind', 'article.edit_draft', 'article_id', id,
+         'label', 'Edit the draft of “' || title || '”', 'body', replace(body_markdown, :'find', :'replace'),
+         'proof', jsonb_build_array(jsonb_build_object('quote', :'quote', 'source', 'src/export.ts in acme/app'))))
+     FROM checked`,
+    { owner: ownerEmail, title, ...fix },
+  );
+}
