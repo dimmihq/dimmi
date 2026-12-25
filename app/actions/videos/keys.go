@@ -12,10 +12,12 @@ import (
 )
 
 /*
-AIKeyFinder lists the keys that do a feature for a workspace, in the
-order to try them.
+AIKeyFinder knows the keys of a workspace.
 */
 type AIKeyFinder interface {
+	/*
+		All lists the keys that do a feature, in the order to try them.
+	*/
 	All(ctx context.Context, workspaceID ids.UUID, feature enums.AIFeature) ([]managers.AIAccess, error)
 }
 
@@ -29,38 +31,40 @@ type PresenterKeys struct{ Keys AIKeyFinder }
 Pictures is how presenters are drawn and dressed.
 */
 func (k *PresenterKeys) Pictures(ctx context.Context, workspaceID ids.UUID) (presenter.Access, error) {
-	return k.first(ctx, workspaceID, enums.AIFeatureImages, map[enums.AIProvider]string{
-		enums.AIProviderOpenAI: presenter.OpenAI, enums.AIProviderOpenRouter: presenter.OpenRouter,
-	})
+	return k.first(ctx, workspaceID, enums.AIFeatureImages, enums.AIProviderOpenAI, presenter.OpenAI)
 }
 
 /*
 Clips is how they are put on camera.
 */
 func (k *PresenterKeys) Clips(ctx context.Context, workspaceID ids.UUID) (presenter.Access, error) {
-	return k.first(ctx, workspaceID, enums.AIFeatureVideo, map[enums.AIProvider]string{
-		enums.AIProviderMeta: presenter.Meta, enums.AIProviderOpenRouter: presenter.OpenRouter,
-	})
+	return k.first(ctx, workspaceID, enums.AIFeatureVideo, enums.AIProviderMeta, presenter.Meta)
 }
 
 /*
-first is the first key of a service that presenters are made with. Other
+first is the first key of the model's maker or of OpenRouter. Other
 providers draw pictures too, but none of theirs was tried on a face that
 has to stay the same.
 */
 func (k *PresenterKeys) first(ctx context.Context, workspaceID ids.UUID, feature enums.AIFeature,
-	services map[enums.AIProvider]string,
+	maker enums.AIProvider, service string,
 ) (presenter.Access, error) {
 	keys, err := k.Keys.All(ctx, workspaceID, feature)
 	if err != nil {
 		return presenter.Access{}, err
 	}
 	for _, key := range keys {
-		if service, ok := services[key.Provider]; ok {
-			return presenter.Access{
-				Service: service, URL: strings.TrimSuffix(key.BaseURL, "/"), Key: key.APIKey, Own: key.Own(),
-			}, nil
+		if key.Provider != maker && key.Provider != enums.AIProviderOpenRouter {
+			continue
 		}
+		out := presenter.Access{
+			Service: service, URL: strings.TrimSuffix(key.BaseURL, "/"), Key: key.APIKey, Own: key.Own(),
+		}
+		if key.Provider == enums.AIProviderOpenRouter {
+			out.Service = presenter.OpenRouter
+		}
+
+		return out, nil
 	}
 
 	return presenter.Access{}, nil
