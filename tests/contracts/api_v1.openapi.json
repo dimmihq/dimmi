@@ -48897,22 +48897,22 @@
             "type": "string"
           },
           "caption_box": {
-            "description": "Caption box: text of at most 7 characters.",
+            "description": "The color of the box behind captions, such as #111827, or none for no box.",
             "maxLength": 7,
             "type": "string"
           },
           "caption_color": {
-            "description": "Caption color: text of at most 7 characters.",
+            "description": "The color of the words in captions, such as #ffffff.",
             "maxLength": 7,
             "type": "string"
           },
           "caption_font": {
-            "description": "Caption font: text of at most 40 characters.",
+            "description": "The key of the font captions are written in, such as inter.",
             "maxLength": 40,
             "type": "string"
           },
           "caption_size": {
-            "description": "Caption size: text of at most 40 characters.",
+            "description": "How large captions are: small, medium or large.",
             "maxLength": 40,
             "type": "string"
           },
@@ -49250,6 +49250,7 @@
             ]
           },
           "caption_fonts": {
+            "description": "The fonts captions can be written in, the default first.",
             "items": {
               "$ref": "#/components/schemas/VideoChoice"
             },
@@ -49259,6 +49260,7 @@
             ]
           },
           "caption_sizes": {
+            "description": "How large captions can be, the default first.",
             "items": {
               "type": "string"
             },
@@ -49571,15 +49573,19 @@
             "type": "string"
           },
           "caption_box": {
+            "description": "The color of the box behind captions, such as #111827, or none for no box.",
             "type": "string"
           },
           "caption_color": {
+            "description": "The color of the words in captions, such as #ffffff.",
             "type": "string"
           },
           "caption_font": {
+            "description": "The key of the font captions are written in.",
             "type": "string"
           },
           "caption_size": {
+            "description": "How large captions are: small, medium or large.",
             "type": "string"
           },
           "captions": {

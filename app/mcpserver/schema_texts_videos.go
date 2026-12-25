@@ -31,11 +31,15 @@ func schemaTextsVideos() map[string]map[string]string {
 		"VideoSettings": {
 			"accent": "The color of the videos, such as #2563eb: highlights, clicks and the presenter's set." +
 				" Starts as the help center's color.",
-			"backdrop":   "What is behind the product: soft, sunset, night, paper, brand or none.",
-			"captions":   "Where captions go: below the product, box for on the video, or off.",
-			"language":   "The language narration is spoken in, as a code such as en.",
-			"music":      "The key of the track that plays; own for the uploaded file, empty for none.",
-			"music_name": "The name of the uploaded file; empty when there is none.",
+			"backdrop":      "What is behind the product: soft, sunset, night, paper, brand or none.",
+			"captions":      "Where captions go: below the product, box for on the video, or off.",
+			"caption_font":  "The key of the font captions are written in.",
+			"caption_size":  "How large captions are: small, medium or large.",
+			"caption_color": "The color of the words in captions, such as #ffffff.",
+			"caption_box":   "The color of the box behind captions, such as #111827, or none for no box.",
+			"language":      "The language narration is spoken in, as a code such as en.",
+			"music":         "The key of the track that plays; own for the uploaded file, empty for none.",
+			"music_name":    "The name of the uploaded file; empty when there is none.",
 			"presenter": "Who is on camera: the key of a presenter that comes with dimmi, the id of one of your own, " +
 				"or empty for nobody.",
 			"presenter_place": "Where the presenter is: studio, office or home.",
@@ -66,6 +70,12 @@ func videoOptionTexts() map[string]string {
 	return map[string]string{
 		"backdrops":        "What can be behind the product, the default first.",
 		"captions":         "Where captions can go, the default first.",
+		"caption_font":     "The font of captions for this kind; empty follows the settings.",
+		"caption_size":     "How large captions are for this kind; empty follows the settings.",
+		"caption_color":    "The color of the words in captions for this kind; empty follows the settings.",
+		"caption_box":      "The color of the box behind captions for this kind, or none; empty follows the settings.",
+		"caption_fonts":    "The fonts captions can be written in, the default first.",
+		"caption_sizes":    "How large captions can be, the default first.",
 		"languages":        "The languages narration can be spoken in, the default first.",
 		"presenters":       "The presenters that come with dimmi.",
 		"presenter_places": "Where a presenter can be, the default first.",
