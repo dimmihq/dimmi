@@ -6,7 +6,7 @@
  * composer offers Stop. Nothing said here reaches the customer.
  */
 import { RiCheckLine, RiFileCopyLine, RiLockLine, RiReplyLine } from "@remixicon/react";
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { type ComponentProps, type ReactNode, useEffect, useRef, useState } from "react";
 
 import { AgentComposer } from "@/components/application/agent-chat/agent-composer";
 import { Button } from "@/components/base/buttons/button";
@@ -234,7 +234,26 @@ function Status({ scope }: { scope: Scope }) {
   );
 }
 
-export function OperatorChat({
+/*
+ * useChatKey starts the chat over when another thread is shown. The thread
+ * loading in is not another one: what was typed meanwhile stays.
+ */
+function useChatKey(thread: string | undefined) {
+  const [shown, setShown] = useState({ thread, key: 0 });
+  if (shown.thread !== thread) {
+    setShown({ thread, key: shown.thread === undefined ? shown.key : shown.key + 1 });
+  }
+
+  return shown.key;
+}
+
+type OperatorChatProps = ComponentProps<typeof ThreadChat>;
+
+export function OperatorChat(props: OperatorChatProps) {
+  return <ThreadChat key={useChatKey(props.thread?.id)} {...props} />;
+}
+
+function ThreadChat({
   thread,
   chat,
   empty,
@@ -266,7 +285,7 @@ export function OperatorChat({
   const column = cx("mx-auto w-full", wide ? "max-w-[720px] px-6" : "px-4");
   const send = () => {
     const question = draft.trim();
-    if (question === "" || chat.busy) {
+    if (question === "" || chat.busy || !thread) {
       return;
     }
     chat.ask(question);

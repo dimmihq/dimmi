@@ -81,7 +81,8 @@ func TestAHighlightIsOnWhatIsClicked(t *testing.T) {
 	clicked := add(0)
 	recorded := take(0)
 	recorded.Screens[0].Places = []browser.Place{
-		{Ref: 7, Target: add(0)}, {Ref: 8, Target: add(1)},
+		{Ref: 7, Target: add(0)},
+		{Ref: 8, Target: add(1)},
 		{Ref: 9, Target: browser.Target{Role: "heading", Name: "To-Do"}},
 	}
 	recorded.Acts[0].Target = &clicked
