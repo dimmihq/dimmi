@@ -114,17 +114,19 @@ func (p Plan) Check(t Take) error {
 	step := 0
 
 	for i, s := range p.Scenes {
-		if s.Kind == SceneAct {
-			step++
+		var order string
+		if step, order = s.follows(step, len(t.Acts)); order != "" {
+			wrong = append(wrong, fmt.Sprintf("scene %d: %s", i+1, order))
+			continue
 		}
 
-		for _, w := range s.wrong(t, step) {
+		for _, w := range s.wrong(t) {
 			wrong = append(wrong, fmt.Sprintf("scene %d: %s", i+1, w))
 		}
 	}
 
-	if step != len(t.Acts) {
-		wrong = append(wrong, fmt.Sprintf("the recording has %d steps and the plan plays %d", len(t.Acts), step))
+	if step < len(t.Acts) {
+		wrong = append(wrong, "the recording goes on after the last scene: "+unplayed(step+1, len(t.Acts)))
 	}
 
 	if n := len(p.Scenes); n == 0 || p.Scenes[n-1].Kind == SceneAct {
@@ -139,10 +141,52 @@ func (p Plan) Check(t Take) error {
 }
 
 /*
-wrong is what is wrong with a scene that comes after so many steps of a
-recording, its own among them.
+follows is the last action played once a scene of the product is over,
+and what is wrong with its place after so many of all actions. It names
+the actions that were left out, so that they can be added.
 */
-func (s Scene) wrong(t Take, step int) []string {
+func (s Scene) follows(played, all int) (int, string) {
+	if all == 0 || (s.Kind != SceneAct && s.Kind != SceneLook) {
+		return played, ""
+	}
+
+	/* An act plays one more; a look stays where the last one led. */
+	due := played
+	if s.Kind == SceneAct {
+		due++
+	}
+
+	switch {
+	case s.Index == due && due <= all:
+		return due, ""
+	case s.Index < 0 || s.Index > all:
+		return played, fmt.Sprintf("there is no index %d, the last action is %d", s.Index, all)
+	case s.Index < due:
+		return played, fmt.Sprintf("action %d was already played, so the index of %q is %d or more here",
+			due-1, s.Kind, due)
+	case s.Kind == SceneAct:
+		return s.Index, "before it, " + unplayed(due, s.Index-1)
+	default:
+		return s.Index, "before it, " + unplayed(played+1, s.Index)
+	}
+}
+
+/*
+unplayed asks for the scenes of actions a plan left out.
+*/
+func unplayed(from, to int) string {
+	missing := make([]string, 0, to-from+1)
+	for n := from; n <= to; n++ {
+		missing = append(missing, fmt.Sprintf("action %d has no act scene, add one with index %d", n, n))
+	}
+
+	return strings.Join(missing, ", ")
+}
+
+/*
+wrong is what is wrong with a scene by itself.
+*/
+func (s Scene) wrong(t Take) []string {
 	switch s.Kind {
 	case SceneClip:
 		return s.checkWords()
@@ -155,11 +199,6 @@ func (s Scene) wrong(t Take, step int) []string {
 
 	if len(t.Screens) == 0 {
 		return []string{"nothing was recorded, so every scene is a slide"}
-	}
-
-	if s.Index != step || step > len(t.Acts) {
-		return []string{fmt.Sprintf("a scene of kind %q here has index %d, and there are %d steps",
-			s.Kind, step, len(t.Acts))}
 	}
 
 	return s.check(t.Screens[s.screen()])
@@ -188,7 +227,8 @@ func (s Scene) check(on Screen) []string {
 		phrases = append(phrases, h.Phrase)
 
 		if _, ok := on.place(h.Element); !ok {
-			wrong = append(wrong, fmt.Sprintf("there is no element [%d] in view on screen %d", h.Element, s.screen()))
+			wrong = append(wrong, fmt.Sprintf("there is no element [%d] in view on screen %d, "+
+				"leave this highlight out or use a number listed there", h.Element, s.screen()))
 		}
 	}
 
