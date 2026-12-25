@@ -43,14 +43,22 @@ export default function RootLayout() {
     return null;
   }
   const working = signedIn && workspace !== null;
+  // The clock and battery. An iPhone asks each screen, so the screens are told too.
+  const bar = scheme === "dark" ? "light" : "dark";
 
   return (
     <GestureHandlerRootView style={{ flex: 1, backgroundColor: colors.ground }}>
       <KeyboardProvider>
         <QueryClientProvider client={queryClient}>
-          <StatusBar style={scheme === "dark" ? "light" : "dark"} />
+          <StatusBar style={bar} />
           {working ? <WorkspaceUpdates key={workspace} workspace={workspace} /> : null}
-          <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.ground } }}>
+          <Stack
+            screenOptions={{
+              headerShown: false,
+              statusBarStyle: bar,
+              contentStyle: { backgroundColor: colors.ground },
+            }}
+          >
             <Stack.Screen name="index" options={{ animation: "none" }} />
             <Stack.Protected guard={!signedIn}>
               <Stack.Screen name="login" options={{ animation: "fade" }} />
