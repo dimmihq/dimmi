@@ -62,7 +62,8 @@ order the archive lists them.
 func ArchiveTables() []ArchiveTable {
 	return slices.Concat(
 		workspaceTables(), peopleTables(), conversationTables(), ticketTables(), helpCenterTables(),
-		knowledgeTables(), feedbackTables(), outreachTables(), automationTables(), agentTables(), channelTables(),
+		videoTables(), knowledgeTables(), feedbackTables(), outreachTables(), automationTables(), agentTables(),
+		channelTables(),
 	)
 }
 
@@ -221,9 +222,6 @@ func helpCenterTables() []ArchiveTable {
 			Omit:  []string{"credentials_encrypted", "session_encrypted"},
 		},
 		{Name: "article_captures", About: "Screenshots taken for articles, with their marks.", Key: byID()},
-		{Name: "video_presenters", About: "People drawn to present the videos.", Key: byID()},
-		{Name: "article_videos", About: "Videos made for articles, with what they say.", Key: byID()},
-		{Name: "video_settings", About: "How the workspace's videos sound and look.", Key: []string{"workspace_id"}},
 		{Name: "collections", About: "Help center collections.", Key: byID()},
 		{
 			Name: "articles", About: "Help center articles as they are being edited.", Key: byID(),
@@ -391,5 +389,16 @@ func archiveFileTables() []archiveFiles {
 		},
 		{Table: "help_center_images", Disk: "''", Path: "t.path", Ext: "t.path", Blocked: "NULL::text"},
 		{Table: "knowledge_sources", Disk: "''", Path: upload, Ext: "t.config->>'upload'", Blocked: "NULL::text"},
+	}
+}
+
+/*
+videoTables lists the videos in articles and what they are made with.
+*/
+func videoTables() []ArchiveTable {
+	return []ArchiveTable{
+		{Name: "video_presenters", About: "People drawn to present the videos.", Key: byID()},
+		{Name: "article_videos", About: "Videos made for articles, with what they say.", Key: byID()},
+		{Name: "video_settings", About: "How the workspace's videos sound and look.", Key: []string{"workspace_id"}},
 	}
 }

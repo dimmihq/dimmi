@@ -1013,7 +1013,8 @@ ai:
   # secret both know. The voices are Fish Audio's: FishAPIKey asks Fish Audio
   # itself, which also says when each word is spoken, and OpenRouterAPIKey
   # asks for the same voices through OpenRouter, where the moments are worked
-  # out from the sound. FishAPIKey is used when both are set.
+  # out from the sound. FishAPIKey is used when both are set. OpenRouterAPIKey
+  # also puts presenters on camera.
   videos:
     recorder_url: ""  # DIMMI_AI__VIDEOS__RECORDER_URL
     recorder_token: ""  # DIMMI_AI__VIDEOS__RECORDER_TOKEN (secret; or DIMMI_AI__VIDEOS__RECORDER_TOKEN_FILE naming a file)

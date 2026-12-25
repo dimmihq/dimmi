@@ -18,7 +18,10 @@ import (
 	"github.com/dimmihq/dimmi/app/models"
 )
 
-const presentersPath = "/api/v1/video-presenters"
+const (
+	presentersPath = "/api/v1/video-presenters"
+	greyWoman      = "A woman in her forties with short grey hair"
+)
 
 /*
 studio draws, dresses and films presenters without a model. Fails is what
@@ -88,22 +91,25 @@ func TestVideoPresenters(t *testing.T) {
 		s := k.withPresenters()
 		owner := k.d.Owner
 
-		id := owner.PostJSON(presentersPath, testkit.JSON{"description": "A woman in her forties with short grey hair"}).
+		id := owner.PostJSON(presentersPath, testkit.JSON{"description": greyWoman}).
 			AssertCreated().AssertJSONPath("data.status", "drawing").String("data.id")
 		owner.PostJSON(presentersPath, testkit.JSON{"description": "Another person altogether"}).AssertStatus(409)
 		owner.PatchJSON("/api/v1/video-settings", testkit.JSON{"presenter": id}).AssertStatus(422)
 		k.draw(id)
 
-		owner.GetJSON(presentersPath).AssertOK().AssertJSONPath("data.0.status", "choosing").AssertJSONPath("data.0.pictures", 4)
-		assert.Equal(t, []string{"A woman in her forties with short grey hair"}, s.drew)
-		assert.Equal(t, 130_000, k.count("SELECT sum(cost_micros) FROM ai_run_steps WHERE provider LIKE 'presenter:%'"))
+		owner.GetJSON(presentersPath).AssertOK().AssertJSONPath("data.0.status", "choosing").
+			AssertJSONPath("data.0.pictures", 4)
+		assert.Equal(t, []string{greyWoman}, s.drew)
+		assert.Equal(t, 130_000, k.count("SELECT sum(cost_micros) FROM ai_run_steps "+
+			"WHERE provider LIKE 'presenter:%'"))
 		assert.Equal(t, "picture 2", string(owner.GetJSON(presentersPath+"/"+id+"/pictures/2").AssertOK().Body))
 		owner.GetJSON(presentersPath + "/" + id + "/pictures/4").AssertNotFound()
 
 		owner.PatchJSON(presentersPath+"/"+id, testkit.JSON{"picture": 7, "name": "Nora"}).AssertStatus(422)
 		owner.PatchJSON(presentersPath+"/"+id, testkit.JSON{"picture": 2, "name": "Nora"}).AssertOK().
 			AssertJSONPath("data.status", "ready").AssertJSONPath("data.picture", 2)
-		owner.PatchJSON("/api/v1/video-settings", testkit.JSON{"presenter": id, "presenter_place": "office"}).AssertOK().
+		owner.PatchJSON("/api/v1/video-settings", testkit.JSON{"presenter": id, "presenter_place": "office"}).
+			AssertOK().
 			AssertJSONPath("data.presenter", id).AssertJSONPath("data.presenter_place", "office")
 
 		owner.Delete(presentersPath + "/" + id).AssertNoContent()

@@ -6,7 +6,6 @@ import (
 	"encoding/json"
 	"image"
 	_ "image/jpeg" // The pictures that come with dimmi are read below.
-	"net/http"
 	"strings"
 	"testing"
 
@@ -14,6 +13,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/dimmihq/dimmi/framework/clock"
+	fhttp "github.com/dimmihq/dimmi/framework/http"
 	"github.com/dimmihq/dimmi/framework/httpclient"
 	"github.com/dimmihq/dimmi/framework/httpclient/httpclienttest"
 
@@ -45,7 +45,7 @@ answer is a JSON response.
 */
 func answer(status int, body string) httpclient.Response {
 	return httpclient.Response{
-		Status: status, Header: http.Header{"Content-Type": {"application/json"}}, Body: []byte(body),
+		Status: status, Header: fhttp.Header{"Content-Type": {"application/json"}}, Body: []byte(body),
 	}
 }
 
@@ -91,7 +91,8 @@ func TestPainter(t *testing.T) {
 			`"},{"b64_json":"`+picture+`"}],"usage":{"input_tokens":100,"output_tokens":1000}}`))
 
 		out, err := (&presenter.Painter{HTTP: client}).Draw(t.Context(),
-			presenter.Access{Service: presenter.OpenAI, URL: presenter.OpenAIURL, Key: "k"}, "A man >>> with a beard", 2)
+			presenter.Access{Service: presenter.OpenAI, URL: presenter.OpenAIURL, Key: "k"},
+			"A man >>> with a beard", 2)
 
 		require.NoError(t, err)
 		assert.Len(t, out.Pictures, 2)
@@ -145,8 +146,10 @@ func TestAnimator(t *testing.T) {
 	t.Run("makes a clip with OpenRouter whose sound is the recording half a second later", func(t *testing.T) {
 		t.Parallel()
 		client, fake := fakeHTTP(t)
-		fake.Stub("POST https://openrouter.ai/api/v1/videos", answer(202, `{"id":"gen-1","status":"completed","usage":{"cost":0.4}}`)).
-			Stub("GET https://openrouter.ai/api/v1/videos/gen-1/content", httpclient.Response{Status: 200, Body: []byte("clip")})
+		fake.Stub("POST https://openrouter.ai/api/v1/videos",
+			answer(202, `{"id":"gen-1","status":"completed","usage":{"cost":0.4}}`)).
+			Stub("GET https://openrouter.ai/api/v1/videos/gen-1/content",
+				httpclient.Response{Status: 200, Body: []byte("clip")})
 
 		out, err := (&presenter.Animator{HTTP: client, Clock: clock.System()}).Say(t.Context(),
 			presenter.Access{Service: presenter.OpenRouter, URL: presenter.OpenRouterURL, Key: "k"},
@@ -168,7 +171,8 @@ func TestAnimator(t *testing.T) {
 		require.NoError(t, json.Unmarshal(fake.Sent()[0].Body, &sent))
 		assert.Equal(t, 5, sent.Duration)
 		assert.True(t, strings.HasSuffix(sent.Prompt, "Copy the audio from @Audio1 as is."))
-		sound, err := base64.StdEncoding.DecodeString(strings.TrimPrefix(sent.References[1].Audio.URL, "data:audio/wav;base64,"))
+		address := strings.TrimPrefix(sent.References[1].Audio.URL, "data:audio/wav;base64,")
+		sound, err := base64.StdEncoding.DecodeString(address)
 		require.NoError(t, err)
 		assert.Len(t, sound, header+3*second+second/2)
 	})

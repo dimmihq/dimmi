@@ -51,6 +51,29 @@ func schemaTextsVideos() map[string]map[string]string {
 			"tracks":           "The background tracks that come with dimmi.",
 			"voices":           "The voices to pick from, the default first.",
 		},
+		"VideoPronunciation": {
+			"say":  "How the word sounds, spelled the way it is read.",
+			"word": "The word as it is written.",
+		},
+		"VideoPronunciationInput": {
+			"say":  "How the word sounds, spelled the way it is read.",
+			"word": "The word as it is written.",
+		},
+	}
+}
+
+/*
+schemaTextsPresenters says what the parts of a presenter and of the other
+things to choose from are.
+*/
+func schemaTextsPresenters() map[string]map[string]string {
+	return map[string]map[string]string{
+		"VideoChoice": {
+			"about":  "A few words on what it is like. Left out when there are none.",
+			"key":    "What the setting is set to when it is picked.",
+			"name":   "What it is called.",
+			"sample": "What a voice says as its sample in this language. Left out for anything but a language.",
+		},
 		"VideoPresenterChoice": {
 			"key":   "What the setting is set to when they are picked.",
 			"name":  "What they are called.",
@@ -63,20 +86,6 @@ func schemaTextsVideos() map[string]map[string]string {
 			"picture":     "Which picture was chosen, counted from 0; null until one is.",
 			"pictures":    "How many pictures there are to choose from.",
 			"status":      "Where they are: drawing, choosing, ready or failed.",
-		},
-		"VideoChoice": {
-			"about":  "A few words on what it is like. Left out when there are none.",
-			"key":    "What the setting is set to when it is picked.",
-			"name":   "What it is called.",
-			"sample": "What a voice says as its sample in this language. Left out for anything but a language.",
-		},
-		"VideoPronunciation": {
-			"say":  "How the word sounds, spelled the way it is read.",
-			"word": "The word as it is written.",
-		},
-		"VideoPronunciationInput": {
-			"say":  "How the word sounds, spelled the way it is read.",
-			"word": "The word as it is written.",
 		},
 	}
 }

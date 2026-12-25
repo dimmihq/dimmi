@@ -75,10 +75,18 @@ Recording needs 4 CPUs and 8 GB of memory for about 2 minutes per video. On a sm
 | `VIDEOS__RECORDER_URL` | Empty | Where the recorder answers. |
 | `VIDEOS__RECORDER_TOKEN` | Empty | The secret dimmi and the recorder share, at least 24 characters. |
 | `VIDEOS__FISH_API_KEY` | Empty | A [Fish Audio](https://fish.audio) key for the voices. |
-| `VIDEOS__OPENROUTER_API_KEY` | Empty | An [OpenRouter](https://openrouter.ai) key for the same voices, used when there is no Fish Audio key. |
+| `VIDEOS__OPENROUTER_API_KEY` | Empty | An [OpenRouter](https://openrouter.ai) key for the same voices, used when there is no Fish Audio key. Presenters need it too. |
 
 Keep the recorder's port private. It opens the addresses it is given, with the test account signed in.
 
 You can also run it on Cloudflare Containers, where each video gets a machine of its own. The files are in `deploy/recorder`.
+
+### Presenters
+
+A [presenter](/help-center/videos/#put-a-presenter-on-camera) opens and closes a video on camera. Set `VIDEOS__OPENROUTER_API_KEY` to turn them on. One key draws the presenters, changes their clothes and makes the clips.
+
+If you also set `DIMMI_AI__MANAGED__OPENAI__API_KEY`, dimmi draws with OpenAI directly and uses OpenRouter for the clips only.
+
+### Before the recorder is ready
 
 Until the recorder and a voice are set, **Settings → Videos** says that this server can't make videos yet.
