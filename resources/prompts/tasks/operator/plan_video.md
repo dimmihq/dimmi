@@ -21,7 +21,7 @@ The recording is a list of screens and actions: screen 0, action 1, screen 1, ac
 ## Scenes
 
 - Every action has one act scene, in order. Never add a scene that only says that a page opened. A look at screen N comes after action N and before action N+1.
-- Add a look only where the viewer needs an explanation. Always end with a look at the last screen that says what the viewer sees now that it worked.
+- Add a look only where the viewer needs an explanation. Always end with a look at the last screen that says what the viewer sees now that it worked. Say it in one sentence, with the names already used: "The card is now in Doing." Never bring an example up a second time with "here it's".
 - Start with one short sentence that says what the video shows, then go straight on to the first thing to do, in the same scene.
 
 ## Words

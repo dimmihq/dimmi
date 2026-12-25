@@ -40,7 +40,12 @@ export class Recorder extends DurableObject {
     }
     const port = container.getTcpPort(PORT);
     if (!(await ready(port))) return Response.json({ message: "the machine did not start" }, { status: 503 });
-    return port.fetch(new Request(`http://recorder${pathname}`, request));
+    /* Only what the recorder reads: Cloudflare refuses the whole set of headers with its error 1042. */
+    const headers = new Headers();
+    for (const name of ["Authorization", "Content-Type"]) {
+      if (request.headers.has(name)) headers.set(name, request.headers.get(name));
+    }
+    return port.fetch(`http://recorder${pathname}`, { method: request.method, headers, body: request.body });
   }
 }
 
