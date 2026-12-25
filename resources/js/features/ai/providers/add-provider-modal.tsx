@@ -17,6 +17,7 @@ import { Modal, ModalBody, ModalHeader } from "@/components/base/modal/modal";
 import { Swap } from "@/features/inbox/motion";
 import type { AiProviderDescriptor } from "@/lib/api/ai";
 import { cx } from "@/utils/cx";
+import { turnsOn } from "../features";
 import { ProviderLogo } from "../logos";
 import { providerInfo, providerName } from "../provider-info";
 import { ChatGPTConnect } from "./chatgpt-connect";
@@ -67,7 +68,7 @@ function ProviderList({
     <>
       <ModalHeader
         title="Add a provider"
-        description="Choose where the agent's models come from. You can add more later."
+        description="Choose where your AI models come from. You can add more later."
       />
       <ModalBody>
         <div className="flex flex-col gap-5 pb-2">
@@ -109,7 +110,7 @@ function Connect({
     <>
       <ModalHeader
         title={`Connect ${providerName(descriptor.id)}`}
-        description="dimmi checks the connection before it saves."
+        description={["dimmi checks the connection before it saves.", turnsOn(descriptor)].filter(Boolean).join(" ")}
       >
         <LinkButton
           variant="secondary"

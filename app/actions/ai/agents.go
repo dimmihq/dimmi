@@ -27,6 +27,7 @@ import (
 
 	"github.com/dimmihq/dimmi/app/ai/agents"
 	"github.com/dimmihq/dimmi/app/auth/authz"
+	"github.com/dimmihq/dimmi/app/managers"
 	"github.com/dimmihq/dimmi/app/models"
 	"github.com/dimmihq/dimmi/app/support/aimodels"
 	"github.com/dimmihq/dimmi/config"
@@ -63,6 +64,7 @@ type Agents struct {
 	DB     *database.DB
 	Clock  clock.Clock
 	Config config.AIConfig
+	AIKeys *managers.AIKeys
 }
 
 /*
@@ -81,6 +83,7 @@ type AgentView struct {
 	Keys          []models.AiProviderKey
 	Providers     []ProviderDescriptor
 	Catalog       map[string][]CatalogEntry
+	Coverage      []FeatureCoverage
 	Ready         bool
 	ReadinessErrs []string
 	Managed       bool
@@ -239,8 +242,11 @@ func (a *Agents) view(ctx context.Context, tx *database.Tx, agent models.AiAgent
 	}
 	view := &AgentView{
 		Agent: agent, Working: working, Placement: placements[agent.ID], Unpublished: unpublished(agent),
-		Settings: settings, Keys: keys, Providers: providers(a.Config), Catalog: catalog(a.Config),
+		Settings: settings, Keys: keys, Providers: a.connectable(), Catalog: catalog(a.Config),
 		Managed: managed, PromptVersion: promptVersion(agent, a.Config),
+	}
+	if view.Coverage, err = a.coverage(ctx, q, settings, keys); err != nil {
+		return nil, err
 	}
 	if agent.LiveVersionID != nil {
 		if v, err := q.FindAgentVersionByID(ctx, models.FindAgentVersionByIDParams{

@@ -37,6 +37,9 @@ const (
 	LLMProviderWafer            LLMProvider = "wafer"
 	LLMProviderSubQ             LLMProvider = "subq"
 	LLMProviderThinkingMachines LLMProvider = "thinkingmachines"
+	LLMProviderOpenRouter       LLMProvider = "openrouter"
+	LLMProviderGoogle           LLMProvider = "google"
+	LLMProviderMeta             LLMProvider = "meta"
 	LLMProviderOpenAICompatible LLMProvider = "openai_compatible"
 )
 

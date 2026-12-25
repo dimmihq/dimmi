@@ -43,8 +43,10 @@ Options configure the driver. Provider names the family it reports.
 SendDimensions sends the requested size to the provider; Truncate lets
 the driver shorten longer vectors itself. QueryPrefix is put before
 every query input, for models that embed questions with an
-instruction. Models is the static table Models returns; Clock reads
-a provider's Retry-After.
+instruction, and DocumentPrefix before every stored passage.
+SendInputType tells the provider which of the two an input is, and
+NameOf turns dimmi's name for a model into the provider's. Models is the
+static table Models returns; Clock reads a provider's Retry-After.
 */
 type Options struct {
 	Provider       string
@@ -54,7 +56,10 @@ type Options struct {
 	HTTP           *httpclient.Client
 	SendDimensions bool
 	Truncate       bool
+	SendInputType  bool
 	QueryPrefix    string
+	DocumentPrefix string
+	NameOf         func(model string) string
 	Models         []contracts.EmbeddingModel
 	Clock          clock.Clock
 }
@@ -99,6 +104,7 @@ type body struct {
 	Input          []string `json:"input"`
 	EncodingFormat string   `json:"encoding_format"`
 	Dimensions     int      `json:"dimensions,omitempty"`
+	InputType      string   `json:"input_type,omitempty"`
 }
 
 /*
@@ -127,6 +133,12 @@ func (d *Driver) Embed(ctx context.Context, req contracts.EmbedRequest) (*contra
 	if d.opts.SendDimensions {
 		b.Dimensions = req.Dimensions
 	}
+	if d.opts.SendInputType {
+		b.InputType = string(req.InputType)
+	}
+	if d.opts.NameOf != nil {
+		b.Model = d.opts.NameOf(req.Model)
+	}
 	call := d.opts.HTTP.New().Timeout(requestTimeout).Accept("application/json")
 	if d.opts.APIKey != "" {
 		call = call.WithToken(d.opts.APIKey)
@@ -149,15 +161,22 @@ func (d *Driver) Embed(ctx context.Context, req contracts.EmbedRequest) (*contra
 }
 
 /*
-inputs puts the query prefix before every query input.
+inputs puts the prefix of its kind before every input.
 */
 func (d *Driver) inputs(req contracts.EmbedRequest) []string {
-	if req.InputType != contracts.EmbedInputQuery || d.opts.QueryPrefix == "" {
+	prefix := ""
+	switch req.InputType {
+	case contracts.EmbedInputQuery:
+		prefix = d.opts.QueryPrefix
+	case contracts.EmbedInputDocument:
+		prefix = d.opts.DocumentPrefix
+	}
+	if prefix == "" {
 		return req.Inputs
 	}
 	out := make([]string, len(req.Inputs))
 	for i, in := range req.Inputs {
-		out[i] = d.opts.QueryPrefix + in
+		out[i] = prefix + in
 	}
 	return out
 }

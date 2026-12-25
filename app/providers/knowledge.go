@@ -14,6 +14,7 @@
 package providers
 
 import (
+	"cmp"
 	"context"
 	"errors"
 
@@ -24,9 +25,11 @@ import (
 	"github.com/dimmihq/dimmi/app/actions/knowledge"
 	"github.com/dimmihq/dimmi/app/contracts"
 	rerank "github.com/dimmihq/dimmi/app/drivers/rerank/voyage"
+	"github.com/dimmihq/dimmi/app/enums"
 	appevents "github.com/dimmihq/dimmi/app/events"
 	"github.com/dimmihq/dimmi/app/jobs"
 	"github.com/dimmihq/dimmi/app/managers"
+	"github.com/dimmihq/dimmi/app/support/aikeys"
 )
 
 /*
@@ -38,6 +41,9 @@ func bootKnowledge(a *app.App) {
 		a.Embeddings = managers.NewEmbeddingsManager(managers.EmbeddingsDeps{
 			Keys: a.Keys, HTTP: a.HTTP, Config: a.Config.AI, Clock: a.Clock,
 		})
+	}
+	if a.AIKeys == nil {
+		a.AIKeys = managers.NewAIKeys(a.DB, a.Keys, a.Config.AI.Managed)
 	}
 	a.Vectors = &knowledge.Vectors{
 		DB: a.DB, Embeddings: a.Embeddings, Cache: a.Cache, Clock: a.Clock, Queue: a.Queue, Config: a.Config.AI,
@@ -58,12 +64,22 @@ func bootKnowledge(a *app.App) {
 }
 
 /*
-builtinReranker is the reranker on the built-in embedder's key, nil
+builtinReranker is the reranker on the built-in embedder's key, or
+through OpenRouter when that is the key the install has; nil
 when the install configured no key or turned reranking off.
 */
 func builtinReranker(a *app.App) contracts.Reranker {
 	e := a.Config.AI.Managed.Embeddings
-	if e.APIKey == "" || e.RerankModel == "" {
+	if e.RerankModel == "" {
+		return nil
+	}
+	if up := a.Config.AI.Managed.OpenRouter; e.APIKey == "" && up.APIKey != "" {
+		return rerank.New(rerank.Options{
+			BaseURL: cmp.Or(up.BaseURL, aikeys.BaseURLOf(enums.AIProviderOpenRouter)), APIKey: up.APIKey,
+			Model: "mongodb/" + e.RerankModel, HTTP: a.HTTP, Clock: a.Clock,
+		})
+	}
+	if e.APIKey == "" {
 		return nil
 	}
 	return rerank.New(rerank.Options{

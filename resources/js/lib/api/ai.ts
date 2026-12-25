@@ -43,6 +43,18 @@ export interface AiProviderDescriptor {
   key_required: boolean;
   docs_url: string;
   available: boolean;
+  /* What a key of this provider turns on here. */
+  features?: AiFeature[];
+}
+
+/* AiFeature is one kind of work dimmi asks a model for. */
+export type AiFeature = "answers" | "search" | "images" | "voice" | "music" | "video" | "calls";
+
+/* Whether a feature works, and the workspace's own key that does it; null means the built-in models. */
+export interface AiFeatureCoverage {
+  feature: AiFeature;
+  on: boolean;
+  key_id: string | null;
 }
 
 export interface AiAgent {
@@ -107,6 +119,7 @@ export interface AgentView {
   keys: AiProviderKey[];
   providers: AiProviderDescriptor[];
   catalog: Record<string, AiModelEntry[]>;
+  coverage?: AiFeatureCoverage[];
   ready: boolean;
   readiness_errors: string[];
   managed: boolean;
