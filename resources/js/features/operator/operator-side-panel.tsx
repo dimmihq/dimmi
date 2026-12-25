@@ -185,7 +185,6 @@ export function OperatorSidePanel({
       </header>
       {enabled ? (
         <OperatorChat
-          key={thread?.id ?? "opening"}
           thread={thread}
           chat={chat}
           empty={<Starting heading={heading} blurb={blurb} suggestions={suggestions} busy={chat.busy || !thread} />}
