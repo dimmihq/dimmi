@@ -14,6 +14,7 @@
 package operator
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -21,6 +22,7 @@ import (
 
 	"github.com/dimmihq/dimmi/app/actions/videos"
 	"github.com/dimmihq/dimmi/app/contracts"
+	"github.com/dimmihq/dimmi/app/enums"
 	"github.com/dimmihq/dimmi/app/integrations/browser"
 	"github.com/dimmihq/dimmi/app/integrations/film"
 	"github.com/dimmihq/dimmi/app/integrations/voice"
@@ -54,19 +56,29 @@ scriptSchema is the schema of write_video_script.
 */
 const scriptSchema = `{"type":"object","required":["last_screen","worked","scenes"],"properties":{
 "last_screen":{"type":"string","maxLength":300,"description":"What the last screen says about the thing the video ` +
-	`changes or shows, with the values copied from it. Read it there, not from the actions."},
+	`changes or shows, with the values copied from it. Read it there, not from the actions. Empty when nothing was ` +
+	`recorded."},
 "worked":{"type":"boolean","description":"Whether that is the result the video promises. false when the last screen ` +
-	`still shows the old value or an error."},
-"scenes":{"type":"array","minItems":2,
+	`still shows the old value or an error. true when nothing was recorded."},
+"scenes":{"type":"array","minItems":1,
 "maxItems":30,"items":{"type":"object","required":["kind","index","narration","highlights"],"properties":{
-"kind":{"type":"string","enum":["act","look"]},
+"kind":{"type":"string","enum":["act","look","slide"]},
 "index":{"type":"integer","description":"act: the number of the action it plays. look: the number of the screen it ` +
-	`holds."},
+	`holds. slide: 0."},
 "narration":{"type":"string","maxLength":400,"description":"What the narrator says."},
 "highlights":{"type":"array","maxItems":5,"items":{"type":"object","required":["phrase","element"],"properties":{
 "phrase":{"type":"string","description":"Words copied from this narration. The highlight shows as they are said."},
 "element":{"type":"integer","description":"The number of the element on this scene's screen."}}}},
-"wide":{"type":"boolean","description":"Show the whole window for this scene."}}}}}}`
+"wide":{"type":"boolean","description":"Show the whole window for this scene."},
+"slide":{"type":"object","description":"What a scene of kind slide shows.","required":["layout","title"],"properties":{
+"layout":{"type":"string","enum":["title","points","steps","compare"]},
+"kicker":{"type":"string","maxLength":40},"title":{"type":"string","maxLength":80},
+"icon":{"type":"string","description":"For layout title only: the name of an icon."},
+"points":{"type":"array","maxItems":5,"items":{"type":"object","required":["title","phrase","icon"],"properties":{
+"icon":{"type":"string","description":"The name of the icon that fits best."},
+"title":{"type":"string","maxLength":60},"text":{"type":"string","maxLength":140},
+"phrase":{"type":"string","description":"Words copied from this narration. The point comes in as they are said."}}}},
+"screen":{"type":"integer","description":"The number of a recorded screen to show beside the words."}}}}}}}}`
 
 /*
 script has the model write what a video says.
@@ -76,14 +88,7 @@ func (e *Engine) script(ctx context.Context, s *session, row models.ArticleVideo
 	if err != nil {
 		return film.Plan{}, err
 	}
-	p := prompt{
-		system: prompts.Task(taskPlanVideo, prompts.Vars{"language": language.English}),
-		messages: []contracts.ChatMessage{{Role: contracts.ChatRoleUser, Parts: textParts(
-			prompts.Task(taskPlanVideoQuestion, prompts.Vars{
-				"product": on.conn.Name, "title": row.Title, "request": row.Request,
-				"recording": recorded(on.take, on.recipe),
-			}))}},
-	}
+	p := scriptPrompt(row, on, language)
 	tools := []contracts.ToolSpec{{
 		Name: toolScript, Description: "Hand in the script of the video.", Schema: schema(scriptSchema),
 	}}
@@ -98,6 +103,7 @@ func (e *Engine) script(ctx context.Context, s *session, row models.ArticleVideo
 
 			break
 		}
+		began := e.Clock.Now()
 		plan, err := scriptOf(out, on.take)
 		if errors.Is(err, errNoResult) {
 			return plan, err
@@ -108,6 +114,10 @@ func (e *Engine) script(ctx context.Context, s *session, row models.ArticleVideo
 		said := prompts.Task(taskPlanVideoCheck, nil)
 		if err != nil {
 			wrong = errors.Join(errNoScript, err)
+			/* The run shows what was wrong with a script, not only that there were more tries. */
+			e.record(ctx, s, step{
+				kind: enums.AIRunStepKindToolCall, name: toolScript, started: began, response: err.Error(), err: err,
+			})
 			said = "Not usable yet: " + err.Error() + ". Correct this and call " + toolScript + " again."
 		} else {
 			best = plan
@@ -118,6 +128,36 @@ func (e *Engine) script(ctx context.Context, s *session, row models.ArticleVideo
 		return best, wrong
 	}
 	return best, nil
+}
+
+/*
+scriptPrompt is what the model that writes a script is asked.
+*/
+func scriptPrompt(row models.ArticleVideo, on filming, in voice.Language) prompt {
+	return prompt{
+		system: prompts.Task(taskPlanVideo, prompts.Vars{
+			"icons": strings.Join(film.Icons(), ", "), "language": in.English, "form": formOf(row.Kind),
+			"wishes": cmp.Or(strings.Join(on.wishes, "\n"), "Nothing special."),
+		}),
+		messages: []contracts.ChatMessage{{Role: contracts.ChatRoleUser, Parts: textParts(
+			prompts.Task(taskPlanVideoQuestion, prompts.Vars{
+				"product": cmp.Or(on.conn.Name, "Named in the facts."), "title": row.Title,
+				"request":   requestOf(row, on.brief),
+				"facts":     factsInWords(on.brief.Facts),
+				"recording": recorded(on.take, on.recipe),
+			}))}},
+	}
+}
+
+/*
+requestOf is what a video must show.
+*/
+func requestOf(row models.ArticleVideo, brief videos.Brief) string {
+	if brief.Slides {
+		return "Slides only. Tell what the facts say about the title."
+	}
+
+	return row.Request
 }
 
 /*
@@ -167,10 +207,24 @@ func replied(out streamed, said string) []contracts.ChatMessage {
 }
 
 /*
+factsInWords is what a video may tell besides its recording.
+*/
+func factsInWords(facts string) string {
+	if facts == "" {
+		return "None. Say only what the screens show."
+	}
+
+	return untrusted("\n" + facts + "\n")
+}
+
+/*
 recorded is a recording as the model reads it: its screens and the
 actions between them.
 */
 func recorded(t film.Take, r videos.Recipe) string {
+	if len(t.Screens) == 0 {
+		return "Nothing was recorded. Every scene is a slide."
+	}
 	var out strings.Builder
 	for i, seen := range t.Screens {
 		if i > 0 && i <= len(t.Acts) {

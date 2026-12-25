@@ -115,6 +115,8 @@ func TestCaptionsBreakBetweenSentences(t *testing.T) {
 	assert.Equal(t, []string{"「Add a task…」 にタスク名を入力します。", "「Add」 をクリックします。"},
 		shown("「Add a task…」 にタスク名を入力します。 「Add」 をクリックします。"))
 	assert.Equal(t, []string{`Pick "Save all!"`, "Then close it."}, shown(`Pick "Save all!" Then close it.`))
+	assert.Equal(t, []string{"Until now, seeing what was in progress meant scrolling one long list.", "Now there are columns."},
+		shown("Until now, seeing what was in progress meant scrolling one long list. Now there are columns."))
 }
 
 func TestWebVTTEscapesWhatThePageSays(t *testing.T) {

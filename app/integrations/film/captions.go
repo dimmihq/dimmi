@@ -16,7 +16,7 @@ Chinese, Japanese or Korean character is as wide as two.
 const (
 	captionSoft = 34
 	captionFull = 58
-	captionLeft = 14
+	captionLeft = 22
 )
 
 /*
@@ -106,9 +106,23 @@ func breaks(shown, rest string) bool {
 		return true
 	}
 
-	left := wide(strings.TrimSpace(rest))
+	left := wide(strings.TrimSpace(firstSentence(rest)))
 
 	return left > captionLeft && (wide(shown) >= captionSoft && pausing(shown) || wide(shown) >= captionFull)
+}
+
+/*
+firstSentence is a text up to where its first sentence ends.
+*/
+func firstSentence(text string) string {
+	for i, r := range text {
+		if next := i + utf8.RuneLen(r); unicode.IsSpace(r) && ending(text[:i]) || next == len(text) ||
+			strings.ContainsRune("。！？", r) {
+			return text[:next]
+		}
+	}
+
+	return text
 }
 
 /*

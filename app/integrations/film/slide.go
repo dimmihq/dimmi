@@ -46,20 +46,24 @@ const (
 
 /*
 Point is one thing on a slide. It comes in as its phrase is said, and
-with the title when it has none.
+with the title when it has none. Icon is one of Icons, and a number
+stands in its place when it is not.
 */
 type Point struct {
+	Icon   string `json:"icon,omitempty"`
 	Title  string `json:"title"`
 	Text   string `json:"text,omitempty"`
 	Phrase string `json:"phrase,omitempty"`
 }
 
 /*
-Slide is a page of words. Kicker is the small line over the title, and
+Slide is a page of words. Icon stands over a slide with a title alone,
+Kicker is the small line over the title, and
 Screen the number of a recorded screen to show beside the words.
 */
 type Slide struct {
 	Layout string  `json:"layout"`
+	Icon   string  `json:"icon,omitempty"`
 	Kicker string  `json:"kicker,omitempty"`
 	Title  string  `json:"title"`
 	Points []Point `json:"points,omitempty"`

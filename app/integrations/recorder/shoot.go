@@ -444,21 +444,51 @@ func frames(ctx context.Context, run *process.Process, path string) ([]time.Time
 
 /*
 stills cuts a picture of every screen out of the film, for a model to
-look at before the video is planned and for a person who checks it.
+look at before the video is planned and for a person who checks it. The
+film is read once: it is long, and reading it takes most of the time.
 */
 func (s *stage) stills(ctx context.Context, t film.Take) error {
-	for i, seen := range t.Screens {
-		number, _ := slices.BinarySearchFunc(t.Frames, seen.At, time.Time.Compare)
+	numbers := make([]int, 0, len(t.Screens))
 
-		_, err := s.run.Run(ctx, process.Cmd{Name: s.programs.Film, Args: []string{
-			"-y", "-v", "error", "-i", s.scratch.Path(filmed), "-vf",
-			fmt.Sprintf(`select=eq(n\,%d),scale=%d:-1`, max(number-1, 0), film.WindowWidth),
-			"-fps_mode", "passthrough", "-frames:v", "1", "-q:v", "3", s.scratch.Path(stillName(i)),
-		}})
+	for _, seen := range t.Screens {
+		number, _ := slices.BinarySearchFunc(t.Frames, seen.At, time.Time.Compare)
+		numbers = append(numbers, max(number-1, 0))
+	}
+
+	wanted := slices.Compact(slices.Sorted(slices.Values(numbers)))
+
+	picks := make([]string, 0, len(wanted))
+	for _, n := range wanted {
+		picks = append(picks, fmt.Sprintf(`eq(n\,%d)`, n))
+	}
+
+	_, err := s.run.Run(ctx, process.Cmd{Name: s.programs.Film, Args: []string{
+		"-y", "-v", "error", "-i", s.scratch.Path(filmed), "-vf",
+		fmt.Sprintf("select=%s,scale=%d:-1", strings.Join(picks, "+"), film.WindowWidth),
+		"-fps_mode", "passthrough", "-frames:v", strconv.Itoa(len(wanted)), "-q:v", "3", "-start_number", "0",
+		s.scratch.Path(pickedFiles),
+	}})
+	if err != nil {
+		return fmt.Errorf("cut the stills out of the film: %w", err)
+	}
+
+	for i, n := range numbers {
+		at, _ := slices.BinarySearch(wanted, n)
+
+		picture, err := s.scratch.Read(fmt.Sprintf(pickedFiles, at))
+		if err == nil {
+			err = s.scratch.Write(stillName(i), picture)
+		}
+
 		if err != nil {
-			return fmt.Errorf("cut a still out of the film: %w", err)
+			return fmt.Errorf("keep a still: %w", err)
 		}
 	}
 
 	return nil
 }
+
+/*
+pickedFiles are the pictures cut out of a film, by their order in it.
+*/
+const pickedFiles = "picked-%03d.jpg"

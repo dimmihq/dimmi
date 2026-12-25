@@ -119,6 +119,7 @@ type ArticleVideo struct {
 	ID        string    `json:"id"`
 	Object    string    `json:"object"`
 	Status    string    `json:"status"`
+	Kind      string    `json:"kind"`
 	Title     string    `json:"title"`
 	Path      string    `json:"path"`
 	Paths     []string  `json:"paths"`
@@ -133,15 +134,14 @@ type ArticleVideo struct {
 NewArticleVideo shapes a video for the dashboard.
 */
 func NewArticleVideo(v models.ArticleVideo) ArticleVideo {
-	_, err := videos.RecipeOf(v)
 	paths := v.Paths
 	if paths == nil {
 		paths = []string{}
 	}
 	return ArticleVideo{
 		ID: models.PublicID(models.PrefixArticleVideo, v.ID), Object: "article_video", Status: v.Status,
-		Title: v.Title, Path: videos.PathOf(v), Paths: paths, Seconds: v.Seconds, Failure: v.Failure,
-		CanRemake: err == nil && v.ConnectionID != nil, CreatedAt: v.CreatedAt, UpdatedAt: v.UpdatedAt,
+		Kind: v.Kind, Title: v.Title, Path: videos.PathOf(v), Paths: paths, Seconds: v.Seconds, Failure: v.Failure,
+		CanRemake: videos.CanRemake(v), CreatedAt: v.CreatedAt, UpdatedAt: v.UpdatedAt,
 	}
 }
 

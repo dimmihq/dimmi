@@ -27,6 +27,10 @@ h1{font-size:84px;line-height:1.08;font-weight:700;letter-spacing:-.025em;text-w
 border-radius:22px;padding:26px 36px}
 .mark{flex:none;width:60px;height:60px;border-radius:50%%;background:var(--accent);color:var(--on);display:grid;
 place-items:center;font-size:30px;font-weight:700}
+.icon{flex:none;width:88px;height:88px;border-radius:24px;display:grid;place-items:center;color:var(--tint);
+background:color-mix(in srgb,var(--tint) 13%%,transparent)}
+.icon svg{width:56px;height:56px;display:block}
+.title .icon{width:148px;height:148px;border-radius:40px;margin:0 auto 44px}.title .icon svg{width:96px;height:96px}
 .name{font-size:43px;line-height:1.25;font-weight:650}
 .text{font-size:33px;line-height:1.38;color:var(--soft);margin-top:4px;text-wrap:pretty}
 .row{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:64px}
@@ -46,6 +50,8 @@ padding-inline-start:104px;padding-inline-end:72px}
 .beside .point{padding:20px 24px;gap:20px}
 .beside .name{font-size:32px}.beside .text{font-size:26px}
 .beside .mark{width:42px;height:42px;font-size:22px}
+.beside .icon{width:64px;height:64px;border-radius:18px}.beside .icon svg{width:40px;height:40px}
+.beside .title .icon{margin:0 0 28px}
 .beside img{width:100%%;display:block;border-radius:18px;
 box-shadow:0 0 0 1px rgba(15,23,42,.08),0 4px 12px rgba(15,23,42,.10),0 18px 50px rgba(15,23,42,.22)}`
 
@@ -100,15 +106,20 @@ func (s Style) SlidePage(slide Slide, part int, picture []byte) string {
 	var points strings.Builder
 
 	for i, p := range slide.Points {
-		mark := ""
-		if slide.Layout != LayoutCompare {
+		mark := drawing(p.Icon)
+		if mark == "" && slide.Layout != LayoutCompare {
 			mark = fmt.Sprintf(`<div class="mark">%d</div>`, i+1)
 		}
 
 		points.WriteString(box("point"+only(i+1), mark+box("", tagged("name", p.Title)+tagged("text", p.Text))))
 	}
 
-	head := box(only(0), tagged("kicker", slide.Kicker)+`<h1 dir="auto">`+html.EscapeString(slide.Title)+"</h1>")
+	icon := ""
+	if slide.Layout == LayoutTitle {
+		icon = drawing(slide.Icon)
+	}
+
+	head := box(only(0), icon+tagged("kicker", slide.Kicker)+`<h1 dir="auto">`+html.EscapeString(slide.Title)+"</h1>")
 
 	list := ""
 	if len(slide.Points) > 0 {
@@ -130,6 +141,18 @@ func (s Style) SlidePage(slide Slide, part int, picture []byte) string {
 	return `<!doctype html><html lang="` + html.EscapeString(s.Language) + `" dir="` + direction +
 		`"><meta charset="utf-8"><style>` + s.slideCSS() + `</style><body class="` + beside + `"><main class="` +
 		slide.Layout + `">` + body + "</main>"
+}
+
+/*
+drawing is an icon by its name, nothing when there is none.
+*/
+func drawing(icon string) string {
+	paths := icons()[icon]
+	if paths == "" {
+		return ""
+	}
+
+	return box("icon", `<svg viewBox="0 0 256 256" fill="currentColor">`+paths+"</svg>")
 }
 
 /*

@@ -10,6 +10,7 @@ Placeholders:
 - instructions: what an admin wrote about finding the way in the product, trusted.
 - guidance: what the agent that writes the article added.
 - title, request: what the video is called and what it must show.
+- tour: rehearse_tour.md for a video that shows a page as a whole, or nothing.
 - before: what an earlier try ended with, or nothing.
 - page: the page the browser is on, with what the product says inside untrusted tags.
 -->
@@ -23,6 +24,7 @@ Notes from the writer: {{guidance}}
 
 The video: {{title}}
 What it must show: {{request}}
+{{tour}}
 {{before}}
 The browser is here now:
 

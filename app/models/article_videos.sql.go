@@ -13,24 +13,73 @@ import (
 	"github.com/dimmihq/dimmi/framework/ids"
 )
 
+const briefArticleVideo = `-- name: BriefArticleVideo :one
+UPDATE article_videos SET status = 'waiting', failure = NULL, brief = $1, updated_at = $2::timestamptz
+WHERE workspace_id = $3 AND id = $4
+RETURNING id, workspace_id, connection_id, ai_run_id, created_by_member_id, status, failure, title, request, recipe, style, plan, captions, paths, seconds, made_at, created_at, updated_at, kind, brief
+`
+
+type BriefArticleVideoParams struct {
+	Brief       json.RawMessage `json:"brief"`
+	Now         time.Time       `json:"now"`
+	WorkspaceID ids.UUID        `json:"workspace_id"`
+	ID          ids.UUID        `json:"id"`
+}
+
+// BriefArticleVideo stores another brief, to be made next.
+func (q *Queries) BriefArticleVideo(ctx context.Context, arg BriefArticleVideoParams) (ArticleVideo, error) {
+	row := q.db.QueryRow(ctx, briefArticleVideo,
+		arg.Brief,
+		arg.Now,
+		arg.WorkspaceID,
+		arg.ID,
+	)
+	var i ArticleVideo
+	err := row.Scan(
+		&i.ID,
+		&i.WorkspaceID,
+		&i.ConnectionID,
+		&i.AiRunID,
+		&i.CreatedByMemberID,
+		&i.Status,
+		&i.Failure,
+		&i.Title,
+		&i.Request,
+		&i.Recipe,
+		&i.Style,
+		&i.Plan,
+		&i.Captions,
+		&i.Paths,
+		&i.Seconds,
+		&i.MadeAt,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.Kind,
+		&i.Brief,
+	)
+	return i, err
+}
+
 const createArticleVideo = `-- name: CreateArticleVideo :one
 INSERT INTO article_videos (
-    workspace_id, connection_id, ai_run_id, created_by_member_id, title, request, created_at, updated_at
+    workspace_id, connection_id, ai_run_id, created_by_member_id, kind, title, request, brief, created_at, updated_at
 ) VALUES (
-    $1, $2, $3, $4, $5, $6, $7::timestamptz,
-    $7::timestamptz
+    $1, $2, $3, $4, $5, $6, $7, $8, $9::timestamptz,
+    $9::timestamptz
 )
-RETURNING id, workspace_id, connection_id, ai_run_id, created_by_member_id, status, failure, title, request, recipe, style, plan, captions, paths, seconds, made_at, created_at, updated_at
+RETURNING id, workspace_id, connection_id, ai_run_id, created_by_member_id, status, failure, title, request, recipe, style, plan, captions, paths, seconds, made_at, created_at, updated_at, kind, brief
 `
 
 type CreateArticleVideoParams struct {
-	WorkspaceID       ids.UUID  `json:"workspace_id"`
-	ConnectionID      *ids.UUID `json:"connection_id"`
-	AiRunID           *ids.UUID `json:"ai_run_id"`
-	CreatedByMemberID *ids.UUID `json:"created_by_member_id"`
-	Title             string    `json:"title"`
-	Request           string    `json:"request"`
-	Now               time.Time `json:"now"`
+	WorkspaceID       ids.UUID        `json:"workspace_id"`
+	ConnectionID      *ids.UUID       `json:"connection_id"`
+	AiRunID           *ids.UUID       `json:"ai_run_id"`
+	CreatedByMemberID *ids.UUID       `json:"created_by_member_id"`
+	Kind              string          `json:"kind"`
+	Title             string          `json:"title"`
+	Request           string          `json:"request"`
+	Brief             json.RawMessage `json:"brief"`
+	Now               time.Time       `json:"now"`
 }
 
 // CreateArticleVideo opens a video that is about to be rehearsed.
@@ -40,8 +89,10 @@ func (q *Queries) CreateArticleVideo(ctx context.Context, arg CreateArticleVideo
 		arg.ConnectionID,
 		arg.AiRunID,
 		arg.CreatedByMemberID,
+		arg.Kind,
 		arg.Title,
 		arg.Request,
+		arg.Brief,
 		arg.Now,
 	)
 	var i ArticleVideo
@@ -64,8 +115,25 @@ func (q *Queries) CreateArticleVideo(ctx context.Context, arg CreateArticleVideo
 		&i.MadeAt,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.Kind,
+		&i.Brief,
 	)
 	return i, err
+}
+
+const deleteVideoPreset = `-- name: DeleteVideoPreset :exec
+DELETE FROM video_presets WHERE workspace_id = $1 AND kind = $2
+`
+
+type DeleteVideoPresetParams struct {
+	WorkspaceID ids.UUID `json:"workspace_id"`
+	Kind        string   `json:"kind"`
+}
+
+// DeleteVideoPreset forgets how a workspace wants one kind of video.
+func (q *Queries) DeleteVideoPreset(ctx context.Context, arg DeleteVideoPresetParams) error {
+	_, err := q.db.Exec(ctx, deleteVideoPreset, arg.WorkspaceID, arg.Kind)
+	return err
 }
 
 const detachArticleVideos = `-- name: DetachArticleVideos :exec
@@ -89,7 +157,7 @@ func (q *Queries) DetachArticleVideos(ctx context.Context, arg DetachArticleVide
 const failArticleVideo = `-- name: FailArticleVideo :one
 UPDATE article_videos SET status = 'failed', failure = $1, updated_at = $2::timestamptz
 WHERE workspace_id = $3 AND id = $4
-RETURNING id, workspace_id, connection_id, ai_run_id, created_by_member_id, status, failure, title, request, recipe, style, plan, captions, paths, seconds, made_at, created_at, updated_at
+RETURNING id, workspace_id, connection_id, ai_run_id, created_by_member_id, status, failure, title, request, recipe, style, plan, captions, paths, seconds, made_at, created_at, updated_at, kind, brief
 `
 
 type FailArticleVideoParams struct {
@@ -128,12 +196,14 @@ func (q *Queries) FailArticleVideo(ctx context.Context, arg FailArticleVideoPara
 		&i.MadeAt,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.Kind,
+		&i.Brief,
 	)
 	return i, err
 }
 
 const findArticleVideo = `-- name: FindArticleVideo :one
-SELECT id, workspace_id, connection_id, ai_run_id, created_by_member_id, status, failure, title, request, recipe, style, plan, captions, paths, seconds, made_at, created_at, updated_at FROM article_videos WHERE workspace_id = $1 AND id = $2
+SELECT id, workspace_id, connection_id, ai_run_id, created_by_member_id, status, failure, title, request, recipe, style, plan, captions, paths, seconds, made_at, created_at, updated_at, kind, brief FROM article_videos WHERE workspace_id = $1 AND id = $2
 `
 
 type FindArticleVideoParams struct {
@@ -164,6 +234,8 @@ func (q *Queries) FindArticleVideo(ctx context.Context, arg FindArticleVideoPara
 		&i.MadeAt,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.Kind,
+		&i.Brief,
 	)
 	return i, err
 }
@@ -201,7 +273,7 @@ UPDATE article_videos SET
     status = 'ready', failure = NULL, style = $1, plan = $2, captions = $3, seconds = $4,
     paths = paths || $5::text, made_at = $6::timestamptz, updated_at = $6::timestamptz
 WHERE workspace_id = $7 AND id = $8
-RETURNING id, workspace_id, connection_id, ai_run_id, created_by_member_id, status, failure, title, request, recipe, style, plan, captions, paths, seconds, made_at, created_at, updated_at
+RETURNING id, workspace_id, connection_id, ai_run_id, created_by_member_id, status, failure, title, request, recipe, style, plan, captions, paths, seconds, made_at, created_at, updated_at, kind, brief
 `
 
 type FinishArticleVideoParams struct {
@@ -247,12 +319,14 @@ func (q *Queries) FinishArticleVideo(ctx context.Context, arg FinishArticleVideo
 		&i.MadeAt,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.Kind,
+		&i.Brief,
 	)
 	return i, err
 }
 
 const listArticleVideosByPath = `-- name: ListArticleVideosByPath :many
-SELECT id, workspace_id, connection_id, ai_run_id, created_by_member_id, status, failure, title, request, recipe, style, plan, captions, paths, seconds, made_at, created_at, updated_at FROM article_videos
+SELECT id, workspace_id, connection_id, ai_run_id, created_by_member_id, status, failure, title, request, recipe, style, plan, captions, paths, seconds, made_at, created_at, updated_at, kind, brief FROM article_videos
 WHERE workspace_id = $1 AND paths && $2::text[]
 ORDER BY created_at, id
 `
@@ -292,6 +366,41 @@ func (q *Queries) ListArticleVideosByPath(ctx context.Context, arg ListArticleVi
 			&i.MadeAt,
 			&i.CreatedAt,
 			&i.UpdatedAt,
+			&i.Kind,
+			&i.Brief,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listVideoPresets = `-- name: ListVideoPresets :many
+SELECT workspace_id, kind, wishes, look, updated_by_member_id, created_at, updated_at FROM video_presets WHERE workspace_id = $1 ORDER BY kind
+`
+
+// ListVideoPresets returns how a workspace wants its kinds of video.
+func (q *Queries) ListVideoPresets(ctx context.Context, workspaceID ids.UUID) ([]VideoPreset, error) {
+	rows, err := q.db.Query(ctx, listVideoPresets, workspaceID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []VideoPreset
+	for rows.Next() {
+		var i VideoPreset
+		if err := rows.Scan(
+			&i.WorkspaceID,
+			&i.Kind,
+			&i.Wishes,
+			&i.Look,
+			&i.UpdatedByMemberID,
+			&i.CreatedAt,
+			&i.UpdatedAt,
 		); err != nil {
 			return nil, err
 		}
@@ -306,7 +415,7 @@ func (q *Queries) ListArticleVideosByPath(ctx context.Context, arg ListArticleVi
 const moveArticleVideo = `-- name: MoveArticleVideo :one
 UPDATE article_videos SET status = $1, failure = NULL, updated_at = $2::timestamptz
 WHERE workspace_id = $3 AND id = $4
-RETURNING id, workspace_id, connection_id, ai_run_id, created_by_member_id, status, failure, title, request, recipe, style, plan, captions, paths, seconds, made_at, created_at, updated_at
+RETURNING id, workspace_id, connection_id, ai_run_id, created_by_member_id, status, failure, title, request, recipe, style, plan, captions, paths, seconds, made_at, created_at, updated_at, kind, brief
 `
 
 type MoveArticleVideoParams struct {
@@ -344,6 +453,8 @@ func (q *Queries) MoveArticleVideo(ctx context.Context, arg MoveArticleVideoPara
 		&i.MadeAt,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.Kind,
+		&i.Brief,
 	)
 	return i, err
 }
@@ -351,7 +462,7 @@ func (q *Queries) MoveArticleVideo(ctx context.Context, arg MoveArticleVideoPara
 const rehearsedArticleVideo = `-- name: RehearsedArticleVideo :one
 UPDATE article_videos SET status = 'waiting', failure = NULL, recipe = $1, updated_at = $2::timestamptz
 WHERE workspace_id = $3 AND id = $4
-RETURNING id, workspace_id, connection_id, ai_run_id, created_by_member_id, status, failure, title, request, recipe, style, plan, captions, paths, seconds, made_at, created_at, updated_at
+RETURNING id, workspace_id, connection_id, ai_run_id, created_by_member_id, status, failure, title, request, recipe, style, plan, captions, paths, seconds, made_at, created_at, updated_at, kind, brief
 `
 
 type RehearsedArticleVideoParams struct {
@@ -388,6 +499,52 @@ func (q *Queries) RehearsedArticleVideo(ctx context.Context, arg RehearsedArticl
 		&i.Paths,
 		&i.Seconds,
 		&i.MadeAt,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.Kind,
+		&i.Brief,
+	)
+	return i, err
+}
+
+const saveVideoPreset = `-- name: SaveVideoPreset :one
+INSERT INTO video_presets (
+    workspace_id, kind, wishes, look, updated_by_member_id, created_at, updated_at
+) VALUES (
+    $1, $2, $3, $4, $5, $6::timestamptz, $6::timestamptz
+)
+ON CONFLICT (workspace_id, kind) DO UPDATE SET
+    wishes = excluded.wishes, look = excluded.look, updated_by_member_id = excluded.updated_by_member_id,
+    updated_at = excluded.updated_at
+RETURNING workspace_id, kind, wishes, look, updated_by_member_id, created_at, updated_at
+`
+
+type SaveVideoPresetParams struct {
+	WorkspaceID       ids.UUID        `json:"workspace_id"`
+	Kind              string          `json:"kind"`
+	Wishes            string          `json:"wishes"`
+	Look              json.RawMessage `json:"look"`
+	UpdatedByMemberID *ids.UUID       `json:"updated_by_member_id"`
+	Now               time.Time       `json:"now"`
+}
+
+// SaveVideoPreset stores how a workspace wants one kind of video.
+func (q *Queries) SaveVideoPreset(ctx context.Context, arg SaveVideoPresetParams) (VideoPreset, error) {
+	row := q.db.QueryRow(ctx, saveVideoPreset,
+		arg.WorkspaceID,
+		arg.Kind,
+		arg.Wishes,
+		arg.Look,
+		arg.UpdatedByMemberID,
+		arg.Now,
+	)
+	var i VideoPreset
+	err := row.Scan(
+		&i.WorkspaceID,
+		&i.Kind,
+		&i.Wishes,
+		&i.Look,
+		&i.UpdatedByMemberID,
 		&i.CreatedAt,
 		&i.UpdatedAt,
 	)

@@ -21,7 +21,7 @@ You rehearse a short how-to video of a web product for its help center. You work
 - Do it as a customer would, with the mouse: click, drag, type. Use the control people see. When a product has two ways, take the one that is easiest to follow on a video.
 - When the request says how to do it, such as by dragging, do it that way.
 - Use only what the newest page shows. A number from an older page may be gone.
-- When a click seems to do nothing, read the page once more before you click again.
+- When a click seems to do nothing, read the page once more before you click again. A tab or a filter that is already on does nothing when clicked: leave that step out and go on.
 - The video ends when the viewer can see that it worked. Then call end_video.
 - After end_video, put the product back so that the very same steps work again: drag the card back, delete nothing, undo the change. When the steps only add something new, or change nothing, there is nothing to put back.
 - Then call ready_to_record. When you could not do it at all, call give_up and say what you found.

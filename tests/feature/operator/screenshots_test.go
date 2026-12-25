@@ -37,7 +37,7 @@ type director struct {
 
 	mu                    sync.Mutex
 	writes, look, scripts int
-	read                  strings.Builder
+	read, systems         strings.Builder
 }
 
 /*
@@ -63,6 +63,7 @@ func (d *director) Stream(ctx context.Context, req contracts.ChatRequest) (contr
 	case strings.HasPrefix(system, "You write the script"):
 		out = d.script(d.scripts, text.String())
 		d.scripts++
+		d.systems.WriteString(system)
 	default:
 		out = d.writer(d.writes, text.String())
 		d.writes++

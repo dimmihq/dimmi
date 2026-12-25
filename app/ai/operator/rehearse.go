@@ -148,11 +148,24 @@ func (e *Engine) rehearse(ctx context.Context, parent *session, b *browsing) int
 		}
 		why = "its steps could not be saved"
 	}
-	_, err := e.Services.Videos.Store.Fail(saved, b.video.row, cmp.Or(why, b.video.missed,
+	e.goWithout(saved, b.video.row, cmp.Or(why, b.video.missed,
 		"the helper ran out of steps before it had the whole way"))
-	unsaved(saved, "video_save_failed", err)
 
 	return s.tally.cost
+}
+
+/*
+goWithout has a video told on slides when the product could not be shown,
+or gives it up when that would show nothing.
+*/
+func (e *Engine) goWithout(ctx context.Context, row models.ArticleVideo, why string) {
+	v := e.Services.Videos
+	told, err := v.Store.OnSlides(ctx, row, why, v.Push)
+	unsaved(ctx, "video_save_failed", err)
+	if !told {
+		_, err = v.Store.Fail(ctx, row, why)
+		unsaved(ctx, "video_save_failed", err)
+	}
 }
 
 /*
@@ -182,7 +195,7 @@ func (b *browsing) rehearseQuestion(signIn, page string) string {
 		"product": b.conn.Name, "address": b.conn.Address, "sign_in": signIn,
 		"instructions": cmp.Or(strings.TrimSpace(b.conn.Instructions), "None."),
 		"guidance":     cmp.Or(b.guidance, "None."), "title": b.video.row.Title, "request": b.video.row.Request,
-		"before": "", "page": page,
+		"tour": tourOf(b.video.row.Kind), "before": "", "page": page,
 	})
 }
 
@@ -370,7 +383,7 @@ func (e *Engine) endVideo(_ context.Context, s *session, args json.RawMessage) (
 	case r.recipe != nil:
 		return result{}, fmt.Errorf("%w: the video has its end; put the product back if you must, then call "+
 			"ready_to_record", errBadArguments)
-	case steps < 1:
+	case steps < 1 && r.row.Kind == videos.KindGuide:
 		return result{}, fmt.Errorf("%w: nothing happened since you opened this page, so there is nothing to film",
 			errBadArguments)
 	case steps > maxFilmed:

@@ -43,7 +43,9 @@ type filming struct {
 	job      string
 	conn     models.ProductConnection
 	recipe   videos.Recipe
+	brief    videos.Brief
 	settings videos.Settings
+	wishes   []string
 	take     film.Take
 }
 
@@ -177,14 +179,23 @@ func (e *Engine) make(ctx context.Context, s *session, row models.ArticleVideo) 
 }
 
 /*
-filmed records a video and has its script written. When the recording
-ends without the result, it is taken once more with the steps the
-rehearsal left out.
+filmed records a video and has its script written; one of slides has the
+script only. When the recording ends without the result, it is taken once
+more with the steps the rehearsal left out.
 */
 func (e *Engine) filmed(ctx context.Context, s *session, row models.ArticleVideo, on *filming) (
 	models.ArticleVideo, film.Plan, error,
 ) {
 	v := e.Services.Videos
+	if on.brief.Slides {
+		row, err := v.Store.Move(ctx, row, videos.StatusWriting)
+		if err != nil {
+			return row, film.Plan{}, err
+		}
+		plan, err := e.script(ctx, s, row, *on)
+
+		return row, plan, err
+	}
 	for {
 		var (
 			plan film.Plan
@@ -211,8 +222,11 @@ func (e *Engine) filmed(ctx context.Context, s *session, row models.ArticleVideo
 setUp reads what a video is made with.
 */
 func (e *Engine) setUp(ctx context.Context, s *session, row models.ArticleVideo) (filming, error) {
-	on := filming{job: ids.New().String()}
+	on := filming{job: ids.New().String(), brief: videos.BriefOf(row)}
 	var err error
+	if on.settings, on.wishes, err = e.Services.Videos.Settings.For(ctx, row); err != nil || on.brief.Slides {
+		return on, err
+	}
 	if on.recipe, err = videos.RecipeOf(row); err != nil {
 		return on, err
 	}
@@ -229,8 +243,7 @@ func (e *Engine) setUp(ctx context.Context, s *session, row models.ArticleVideo)
 	if on.recipe.Changes && !on.conn.AllowChanges {
 		return on, errMayNotChange
 	}
-	on.settings, err = e.Services.Videos.Settings.Of(ctx, s.m.Workspace.ID)
-	return on, err
+	return on, nil
 }
 
 /*
