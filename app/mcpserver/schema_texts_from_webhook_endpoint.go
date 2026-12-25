@@ -238,6 +238,11 @@ func schemaTextsFromWidgetPreviewConfig() map[string]map[string]string {
 			"attachments_enabled": "True when customers can send files in the messenger.",
 			"audiences": "Audience rules for who sees the launcher, who may start a conversation and " +
 				"who sees each tab. An empty object means everyone.",
+			"calls_available": "True when a voice key is set up, so calls can be turned on.",
+			"calls_confirmed": "True once an admin confirmed that the site is not meant for children and " +
+				"gives no medical advice, which calls need.",
+			"calls_enabled": "True when visitors may start a voice call with the AI agent.",
+			"calls_voice":   "How the voice on calls sounds: warm, bright, calm or deep.",
 			"changelog_tab_enabled": "True when the messenger's What's new tab is turned on; it shows " +
 				"only when a help center is linked.",
 			"channel_connection_id": "Id of the channel connection the messenger feeds its inbox " +

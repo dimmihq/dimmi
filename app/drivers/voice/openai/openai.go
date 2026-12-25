@@ -18,10 +18,11 @@ import (
 	"cmp"
 	"context"
 	"encoding/base64"
-	"net/http"
 	"net/url"
+	"strings"
 	"sync"
 
+	fhttp "github.com/dimmihq/dimmi/framework/http"
 	"github.com/dimmihq/dimmi/framework/httpclient"
 
 	"github.com/dimmihq/dimmi/app/contracts"
@@ -34,20 +35,21 @@ DefaultAddress is OpenAI's public Realtime API.
 const DefaultAddress = "wss://api.openai.com/v1/realtime"
 
 /*
-The model and voice of a call that names none, and the model that writes
+The model of a driver configured without one, and the model that writes
 down what the caller says.
 */
 const (
 	DefaultModel    = "gpt-realtime-2.1-mini"
-	DefaultVoice    = "marin"
 	transcribeModel = "gpt-4o-mini-transcribe"
 )
 
 /*
-Options configure the driver. Address is OpenAI's own when empty.
+Options configure the driver. Address is OpenAI's own when empty, and
+Model the default one.
 */
 type Options struct {
 	Address string
+	Model   string
 	APIKey  string
 	HTTP    *httpclient.Client
 }
@@ -63,13 +65,46 @@ type Driver struct {
 New returns the driver.
 */
 func New(opts Options) *Driver {
-	opts.Address = cmp.Or(opts.Address, DefaultAddress)
+	opts.Address, opts.Model = cmp.Or(opts.Address, DefaultAddress), cmp.Or(opts.Model, DefaultModel)
 	return &Driver{opts: opts}
 }
 
 /*
-session is one open call. Speaking says OpenAI is producing a turn, and
-waiting that a reply is ready to be spoken after it.
+Provider names OpenAI and the model.
+*/
+func (d *Driver) Provider() (string, string) {
+	return "openai", d.opts.Model
+}
+
+/*
+Prices are OpenAI's list prices of the mini realtime model.
+*/
+func (d *Driver) Prices() contracts.VoicePrices {
+	return contracts.VoicePrices{
+		TextInput: 0.6, AudioInput: 10, CachedTextInput: 0.06, CachedAudioInput: 0.3, TextOutput: 2.4, AudioOutput: 20,
+	}
+}
+
+/*
+voiceOf is the voice closest to a style.
+*/
+func voiceOf(style contracts.VoiceStyle) string {
+	switch style {
+	case contracts.VoiceStyleBright:
+		return "coral"
+	case contracts.VoiceStyleCalm:
+		return "sage"
+	case contracts.VoiceStyleDeep:
+		return "cedar"
+	case contracts.VoiceStyleWarm:
+	}
+	return "marin"
+}
+
+/*
+session is one open call. Speaking says OpenAI is producing a turn, waiting
+that a reply is ready to be spoken after it, and words are what to read
+out then, though the caller asked nothing.
 */
 type session struct {
 	conn *wire.Conn
@@ -77,19 +112,31 @@ type session struct {
 	mu       sync.Mutex
 	speaking bool
 	waiting  bool
+	words    string
 }
 
 /*
 Open starts a call and waits until OpenAI accepted its settings.
 */
 func (d *Driver) Open(ctx context.Context, req contracts.VoiceRequest) (contracts.VoiceSession, error) {
-	address := d.opts.Address + "?model=" + url.QueryEscape(cmp.Or(req.Model, DefaultModel))
-	conn, err := wire.Dial(ctx, address, http.Header{"Authorization": {"Bearer " + d.opts.APIKey}}, d.opts.HTTP)
+	s, err := d.start(ctx, "?model="+url.QueryEscape(d.opts.Model), settings(req))
+	if err != nil {
+		return nil, err
+	}
+	return s, nil
+}
+
+/*
+start opens a socket and sets it up.
+*/
+func (d *Driver) start(ctx context.Context, query string, settings map[string]any) (*session, error) {
+	address := d.opts.Address + query
+	conn, err := wire.Dial(ctx, address, fhttp.Header{"Authorization": {"Bearer " + d.opts.APIKey}}, d.opts.HTTP)
 	if err != nil {
 		return nil, err
 	}
 	s := &session{conn: conn}
-	if err := s.setUp(ctx, req); err != nil {
+	if err := s.setUp(ctx, settings); err != nil {
 		_ = conn.Close()
 		return nil, err
 	}
@@ -99,8 +146,8 @@ func (d *Driver) Open(ctx context.Context, req contracts.VoiceRequest) (contract
 /*
 setUp sends the call's settings and waits for them to be accepted.
 */
-func (s *session) setUp(ctx context.Context, req contracts.VoiceRequest) error {
-	if err := s.conn.Send(ctx, map[string]any{"type": "session.update", "session": settings(req)}); err != nil {
+func (s *session) setUp(ctx context.Context, settings map[string]any) error {
+	if err := s.conn.Send(ctx, map[string]any{"type": "session.update", "session": settings}); err != nil {
 		return err
 	}
 	for {
@@ -131,7 +178,7 @@ func settings(req contracts.VoiceRequest) map[string]any {
 		}},
 		"audio": map[string]any{
 			"input":  map[string]any{"format": format, "transcription": map[string]any{"model": transcribeModel}},
-			"output": map[string]any{"format": format, "voice": cmp.Or(req.Voice, DefaultVoice)},
+			"output": map[string]any{"format": format, "voice": voiceOf(req.Style)},
 		},
 	}
 }
@@ -167,8 +214,29 @@ func (s *session) Reply(ctx context.Context, askID, text string) error {
 speak has the voice take its turn. The caller holds the lock.
 */
 func (s *session) speak(ctx context.Context) error {
-	s.speaking, s.waiting = true, false
-	return s.conn.Send(ctx, map[string]any{"type": "response.create"})
+	next := map[string]any{"type": "response.create"}
+	if s.words != "" {
+		next["response"] = map[string]any{
+			"instructions": "Say this to the customer in the language they speak, and add nothing: " + s.words,
+			"tool_choice":  "none",
+		}
+	}
+	s.speaking, s.waiting, s.words = true, false, ""
+	return s.conn.Send(ctx, next)
+}
+
+/*
+Say reads the words out, now or as soon as the voice is silent.
+*/
+func (s *session) Say(ctx context.Context, text string) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.words = strings.TrimSpace(s.words + " " + text)
+	if s.speaking {
+		s.waiting = true
+		return nil
+	}
+	return s.speak(ctx)
 }
 
 /*

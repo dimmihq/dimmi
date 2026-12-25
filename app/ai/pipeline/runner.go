@@ -96,7 +96,7 @@ type Runner struct {
 Args is what one run needs: the conversation and the customer message
 that triggered it, or for a playground question the member asking.
 Delayed marks a run the channel held back so a teammate could answer
-first.
+first. Spoken marks a customer on a voice call, who hears the reply.
 */
 type Args struct {
 	WorkspaceID      ids.UUID
@@ -106,6 +106,7 @@ type Args struct {
 	Kind             string
 	QueuedAt         time.Time
 	Delayed          bool
+	Spoken           bool
 }
 
 /*

@@ -16,7 +16,10 @@
 
 package contracts
 
-import "context"
+import (
+	"context"
+	"math"
+)
 
 /*
 VoiceSampleRate is the samples a second of the sound a voice hears and
@@ -47,13 +50,28 @@ const (
 )
 
 /*
-VoiceRequest opens a call. Voice names one of the provider's voices, its
-default when empty. Instructions say how to speak, never what is true:
+VoiceStyle is how a voice sounds. Each provider answers a style with the
+closest of its own voices, so a workspace's choice outlives a change of
+provider.
+*/
+type VoiceStyle string
+
+/*
+The voice styles, warm when a workspace chose none.
+*/
+const (
+	VoiceStyleWarm   VoiceStyle = "warm"
+	VoiceStyleBright VoiceStyle = "bright"
+	VoiceStyleCalm   VoiceStyle = "calm"
+	VoiceStyleDeep   VoiceStyle = "deep"
+)
+
+/*
+VoiceRequest opens a call. Instructions say how to speak, never what is true:
 facts come from the agent's replies alone.
 */
 type VoiceRequest struct {
-	Model        string
-	Voice        string
+	Style        VoiceStyle
 	Instructions string
 }
 
@@ -85,6 +103,28 @@ type VoiceUsage struct {
 }
 
 /*
+VoicePrices are what a million tokens of each kind cost, in US dollars.
+*/
+type VoicePrices struct {
+	TextInput        float64
+	AudioInput       float64
+	CachedTextInput  float64
+	CachedAudioInput float64
+	TextOutput       float64
+	AudioOutput      float64
+}
+
+/*
+Cost is what the usage costs in millionths of a dollar, rounded up.
+*/
+func (p VoicePrices) Cost(u VoiceUsage) int64 {
+	cost := float64(u.TextInput-u.CachedTextInput)*p.TextInput + float64(u.CachedTextInput)*p.CachedTextInput +
+		float64(u.AudioInput-u.CachedAudioInput)*p.AudioInput + float64(u.CachedAudioInput)*p.CachedAudioInput +
+		float64(u.TextOutput)*p.TextOutput + float64(u.AudioOutput)*p.AudioOutput
+	return int64(math.Ceil(cost))
+}
+
+/*
 VoiceSession is one open call. One goroutine calls Next while others
 send sound and replies.
 */
@@ -98,6 +138,12 @@ type VoiceSession interface {
 		Reply gives the voice the reply to speak for a question.
 	*/
 	Reply(ctx context.Context, askID, text string) error
+
+	/*
+		Say has the voice speak the words though the caller asked nothing,
+		such as a greeting.
+	*/
+	Say(ctx context.Context, text string) error
 
 	/*
 		Next waits for the next event. It returns io.EOF once the
@@ -115,6 +161,16 @@ type VoiceSession interface {
 Voice opens calls with one provider.
 */
 type Voice interface {
+	/*
+		Provider names who hears the call and the model it uses.
+	*/
+	Provider() (provider, model string)
+
+	/*
+		Prices are what the model charges.
+	*/
+	Prices() VoicePrices
+
 	/*
 		Open starts a call and returns once the voice is listening.
 	*/

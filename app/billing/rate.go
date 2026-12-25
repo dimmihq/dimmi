@@ -14,7 +14,7 @@ the workspace's own key (priced at the human rate), Human with no AI
 reply; the Extra counts are the further units every 10 AI replies add.
 CreditCostMicros is what Operator runs, routines and simulations cost on
 dimmi's models, in US dollar micros. Emails are broadcast and series
-sends.
+sends. CallCostMicros is what the voice of the Calls cost.
 */
 type Usage struct {
 	AIManaged        int64
@@ -25,6 +25,8 @@ type Usage struct {
 	CreditRuns       int64
 	CreditCostMicros int64
 	Emails           int64
+	Calls            int64
+	CallCostMicros   int64
 }
 
 /*
@@ -50,6 +52,7 @@ const (
 	LineCredits            LineKind = "credits"
 	LineFreeCredits        LineKind = "free_credits"
 	LineEmail              LineKind = "email"
+	LineVoiceCalls         LineKind = "voice_calls"
 	LineCarried            LineKind = "carried"
 )
 
@@ -87,6 +90,7 @@ func Rate(currency Currency, prices Prices, usage Usage) Bill {
 	bill.conversations(prices, usage)
 	bill.credits(prices, usage)
 	bill.email(prices, usage)
+	bill.calls(prices, usage)
 
 	return bill
 }
@@ -195,6 +199,23 @@ func (b *Bill) email(prices Prices, usage Usage) {
 		Quantity:    usage.Emails,
 		Rate:        money(b.Currency, prices, float64(prices.EmailPerThousand)) + " per 1,000",
 		AmountMinor: int64(math.Round(float64(usage.Emails) * float64(prices.EmailPerThousand) / 1000)),
+	})
+}
+
+/*
+calls adds what the voice of calls cost, passed on without a markup. The
+agent's answers on a call are counted with the conversations.
+*/
+func (b *Bill) calls(prices Prices, usage Usage) {
+	if usage.CallCostMicros <= 0 {
+		return
+	}
+
+	b.add(Line{
+		Kind:        LineVoiceCalls,
+		Description: "Voice calls, at cost",
+		Quantity:    usage.Calls,
+		AmountMinor: int64(math.Round(float64(usage.CallCostMicros) * float64(prices.UsdRate) / 1e6)),
 	})
 }
 

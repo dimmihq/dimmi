@@ -62,7 +62,7 @@ func (a *BroadcastVisitorTyping) Handle(ctx context.Context, in TypingInput) err
 	auth, conversation, started := in.Auth, in.Conversation, in.Started
 
 	err := a.DB.Transaction(ctx, func(ctx context.Context, tx *database.Tx) error {
-		_, err := models.New(tx).FindWidgetConversation(ctx, scopeOf(auth, conversation))
+		_, err := models.New(tx).FindWidgetConversation(ctx, ScopeOf(auth, conversation))
 
 		return err
 	})

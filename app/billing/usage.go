@@ -128,6 +128,13 @@ func meter(ctx context.Context, q *models.Queries, workspaceID ids.UUID, period 
 		return Usage{}, fmt.Errorf("meter emails: %w", err)
 	}
 
+	calls, err := q.BillingVoiceCallUsage(ctx, models.BillingVoiceCallUsageParams{
+		WorkspaceID: workspaceID, Since: period.Start, Until: period.End,
+	})
+	if err != nil {
+		return Usage{}, fmt.Errorf("meter calls: %w", err)
+	}
+
 	return Usage{
 		AIManaged:        conversations.AiManaged,
 		AIOwn:            conversations.AiOwn,
@@ -137,5 +144,7 @@ func meter(ctx context.Context, q *models.Queries, workspaceID ids.UUID, period 
 		CreditRuns:       credits.Runs,
 		CreditCostMicros: credits.CostMicros,
 		Emails:           emails,
+		Calls:            calls.Calls,
+		CallCostMicros:   calls.CostMicros,
 	}, nil
 }

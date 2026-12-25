@@ -22,8 +22,8 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"net/http"
 
+	fhttp "github.com/dimmihq/dimmi/framework/http"
 	"github.com/dimmihq/dimmi/framework/httpclient"
 	"github.com/dimmihq/dimmi/framework/websocket"
 
@@ -77,7 +77,7 @@ type Conn struct {
 /*
 Dial opens the socket at the address with the handshake header.
 */
-func Dial(ctx context.Context, address string, header http.Header, client *httpclient.Client) (*Conn, error) {
+func Dial(ctx context.Context, address string, header fhttp.Header, client *httpclient.Client) (*Conn, error) {
 	ws, err := websocket.Dial(ctx, address, websocket.Options{HTTP: client, Header: header, ReadLimit: maxMessage})
 	if err != nil {
 		return nil, fmt.Errorf("open voice: %w", err)

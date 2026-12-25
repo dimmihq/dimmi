@@ -3394,6 +3394,29 @@ type UserAuthFactor struct {
 	UpdatedAt       time.Time         `json:"updated_at"`
 }
 
+type VoiceCall struct {
+	ID             ids.UUID   `json:"id"`
+	WorkspaceID    ids.UUID   `json:"workspace_id"`
+	WidgetID       ids.UUID   `json:"widget_id"`
+	ContactID      ids.UUID   `json:"contact_id"`
+	SessionID      *ids.UUID  `json:"session_id"`
+	ConversationID *ids.UUID  `json:"conversation_id"`
+	State          string     `json:"state"`
+	Provider       string     `json:"provider"`
+	Model          string     `json:"model"`
+	OwnKey         bool       `json:"own_key"`
+	RungMemberIds  []ids.UUID `json:"rung_member_ids"`
+	MemberID       *ids.UUID  `json:"member_id"`
+	CostMicros     int64      `json:"cost_micros"`
+	StartedAt      time.Time  `json:"started_at"`
+	RangAt         *time.Time `json:"rang_at"`
+	AnsweredAt     *time.Time `json:"answered_at"`
+	EndedAt        *time.Time `json:"ended_at"`
+	EndReason      *string    `json:"end_reason"`
+	CreatedAt      time.Time  `json:"created_at"`
+	UpdatedAt      time.Time  `json:"updated_at"`
+}
+
 type WebhookDelivery struct {
 	ID                 ids.UUID   `json:"id"`
 	WorkspaceID        ids.UUID   `json:"workspace_id"`
@@ -3547,6 +3570,9 @@ type WidgetSetting struct {
 	HomeLinks               json.RawMessage `json:"home_links"`
 	Audiences               json.RawMessage `json:"audiences"`
 	TextsByLocale           json.RawMessage `json:"texts_by_locale"`
+	CallsEnabled            bool            `json:"calls_enabled"`
+	CallsVoice              *string         `json:"calls_voice"`
+	CallsConfirmedAt        *time.Time      `json:"calls_confirmed_at"`
 }
 
 type Workflow struct {

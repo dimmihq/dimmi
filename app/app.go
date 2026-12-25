@@ -38,6 +38,7 @@ import (
 	"github.com/dimmihq/dimmi/app/actions/knowledge"
 	"github.com/dimmihq/dimmi/app/actions/workspaces"
 	"github.com/dimmihq/dimmi/app/ai/pipeline"
+	"github.com/dimmihq/dimmi/app/ai/voicecalls"
 	"github.com/dimmihq/dimmi/app/auth"
 	"github.com/dimmihq/dimmi/app/auth/factors"
 	"github.com/dimmihq/dimmi/app/auth/providers"
@@ -131,6 +132,8 @@ type App struct {
 	Embeddings            *managers.EmbeddingsManager
 	Vectors               *knowledge.Vectors
 	AI                    *pipeline.Runner
+	CallLines             voicecalls.Lines
+	CallRelay             contracts.CallRelay
 	EmailChannel          *email.Channel
 	EmailDomains          *emailactions.Domains
 	EmailReputation       *emailactions.Reputation

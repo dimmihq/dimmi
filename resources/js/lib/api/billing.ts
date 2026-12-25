@@ -106,6 +106,7 @@ export interface BillingLine {
     | "credits"
     | "free_credits"
     | "email"
+    | "voice_calls"
     | "carried";
   description: string;
   quantity: number;

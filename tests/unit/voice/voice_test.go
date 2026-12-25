@@ -2,16 +2,16 @@ package voice_test
 
 import (
 	"encoding/json"
-	"net/http"
-	"net/http/httptest"
 	"strings"
 	"testing"
 
-	coder "github.com/coder/websocket"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	fhttp "github.com/dimmihq/dimmi/framework/http"
 	"github.com/dimmihq/dimmi/framework/httpclient"
+	"github.com/dimmihq/dimmi/framework/testkit"
+	"github.com/dimmihq/dimmi/framework/websocket"
 
 	"github.com/dimmihq/dimmi/app/contracts"
 	"github.com/dimmihq/dimmi/app/drivers/voice/gemini"
@@ -24,7 +24,7 @@ and a way to answer it.
 */
 type provider struct {
 	address string
-	header  chan http.Header
+	header  chan fhttp.Header
 	sent    chan map[string]any
 	answer  chan string
 }
@@ -35,10 +35,10 @@ startProvider serves one WebSocket call.
 func startProvider(t *testing.T) *provider {
 	t.Helper()
 	p := &provider{
-		header: make(chan http.Header, 1), sent: make(chan map[string]any, 32), answer: make(chan string, 32),
+		header: make(chan fhttp.Header, 1), sent: make(chan map[string]any, 32), answer: make(chan string, 32),
 	}
-	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		conn, err := coder.Accept(w, r, nil)
+	address := testkit.Serve(t, fhttp.HandlerFunc(func(w fhttp.ResponseWriter, r *fhttp.Request) {
+		conn, err := websocket.Accept(w, r, websocket.AcceptOptions{})
 		if err != nil {
 			return
 		}
@@ -46,10 +46,10 @@ func startProvider(t *testing.T) *provider {
 		go func() {
 			for text := range p.answer {
 				if text == "bye" {
-					_ = conn.Close(coder.StatusNormalClosure, "")
+					_ = conn.Close()
 					return
 				}
-				_ = conn.Write(r.Context(), coder.MessageText, []byte(text))
+				_ = conn.Write(r.Context(), websocket.Text, []byte(text))
 			}
 		}()
 		for {
@@ -62,8 +62,7 @@ func startProvider(t *testing.T) *provider {
 			p.sent <- m
 		}
 	}))
-	t.Cleanup(srv.Close)
-	p.address = "ws" + strings.TrimPrefix(srv.URL, "http")
+	p.address = "ws" + strings.TrimPrefix(address, "http")
 	return p
 }
 
@@ -155,7 +154,8 @@ func TestGemini(t *testing.T) {
 		p.answer <- `{"toolCall":{"functionCalls":[{"id":"q1","name":"ask_agent","args":{"customer_said":"where"}}]}}`
 		p.answer <- `{"serverContent":{"modelTurn":{"parts":[{"inlineData":{"data":"AQI="}}]},` +
 			`"outputTranscription":{"text":"Today."},"turnComplete":true},` +
-			`"usageMetadata":{"promptTokensDetails":[{"modality":"AUDIO","tokenCount":9},{"modality":"TEXT","tokenCount":4}],` +
+			`"usageMetadata":{"promptTokensDetails":[{"modality":"AUDIO","tokenCount":9},` +
+			`{"modality":"TEXT","tokenCount":4}],` +
 			`"responseTokensDetails":[{"modality":"AUDIO","tokenCount":7}],"thoughtsTokenCount":2}}`
 		assert.Equal(t, []contracts.VoiceEvent{
 			{Kind: contracts.VoiceEventHeard, Text: "Where is it?"},
@@ -240,4 +240,58 @@ func jsonOf(t *testing.T, v any) string {
 	raw, err := json.Marshal(v)
 	require.NoError(t, err)
 	return string(raw)
+}
+
+func TestSayingWordsNobodyAskedFor(t *testing.T) {
+	t.Parallel()
+
+	t.Run("gemini is told to read them out", func(t *testing.T) {
+		t.Parallel()
+		p, s := openGemini(t)
+		<-p.sent
+		require.NoError(t, s.Say(t.Context(), "Hello."))
+		assert.Equal(t, "SAY: Hello.", dig(<-p.sent, "realtimeInput", "text"))
+	})
+
+	t.Run("openai reads them out once it is silent", func(t *testing.T) {
+		t.Parallel()
+		p, s := openOpenAI(t)
+		<-p.sent
+		require.NoError(t, s.Say(t.Context(), "Hello."))
+		sent := <-p.sent
+		assert.Equal(t, "response.create", sent["type"])
+		assert.Contains(t, dig(sent, "response", "instructions"), "Hello.")
+	})
+}
+
+func TestScribes(t *testing.T) {
+	t.Parallel()
+
+	t.Run("gemini", func(t *testing.T) {
+		t.Parallel()
+		p := startProvider(t)
+		p.answer <- `{"setupComplete":{}}`
+		s, err := gemini.New(gemini.Options{Address: p.address, APIKey: "k", HTTP: client(t)}).Listen(t.Context())
+		require.NoError(t, err)
+		t.Cleanup(func() { _ = s.Close() })
+		p.answer <- `{"serverContent":{"interimInputTranscription":{"text":"My or"}}}`
+		p.answer <- `{"serverContent":{"inputTranscription":{"text":"My order is late."}}}`
+		said, err := s.Next(t.Context())
+		require.NoError(t, err)
+		assert.Equal(t, "My order is late.", said)
+	})
+
+	t.Run("openai", func(t *testing.T) {
+		t.Parallel()
+		p := startProvider(t)
+		p.answer <- `{"type":"session.created"}`
+		p.answer <- `{"type":"session.updated"}`
+		s, err := openai.New(openai.Options{Address: p.address, APIKey: "k", HTTP: client(t)}).Listen(t.Context())
+		require.NoError(t, err)
+		t.Cleanup(func() { _ = s.Close() })
+		p.answer <- `{"type":"conversation.item.input_audio_transcription.completed","transcript":"My order is late."}`
+		said, err := s.Next(t.Context())
+		require.NoError(t, err)
+		assert.Equal(t, "My order is late.", said)
+	})
 }

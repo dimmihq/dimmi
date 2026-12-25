@@ -48,6 +48,22 @@ func New() *Voice {
 }
 
 /*
+Provider names the fake.
+*/
+func (v *Voice) Provider() (string, string) {
+	return "fake", "fake-voice"
+}
+
+/*
+Prices charge a dollar for a million tokens of anything.
+*/
+func (v *Voice) Prices() contracts.VoicePrices {
+	return contracts.VoicePrices{
+		TextInput: 1, AudioInput: 1, CachedTextInput: 1, CachedAudioInput: 1, TextOutput: 1, AudioOutput: 1,
+	}
+}
+
+/*
 Open starts a call.
 */
 func (v *Voice) Open(_ context.Context, req contracts.VoiceRequest) (contracts.VoiceSession, error) {
@@ -98,6 +114,13 @@ func (c *Call) Reply(ctx context.Context, askID, text string) error {
 	case <-ctx.Done():
 		return ctx.Err()
 	}
+}
+
+/*
+Say keeps the words as a reply to no question.
+*/
+func (c *Call) Say(ctx context.Context, text string) error {
+	return c.Reply(ctx, "", text)
 }
 
 /*

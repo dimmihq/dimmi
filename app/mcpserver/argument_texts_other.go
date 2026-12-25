@@ -134,6 +134,12 @@ func otherTextsFromCreateConversationBulkChange() map[string]map[string]string {
 				"start with true. Example: true.",
 			"attachments_enabled": "Whether visitors may upload files in the messenger. true allows " +
 				"attachments, false refuses uploads. New messengers start with true. Example: false.",
+			"calls_confirmed": "Confirms that the site is not meant for children and gives no medical " +
+				"advice. Calls stay off until this was sent as true once. Example: true.",
+			"calls_enabled": "Whether visitors may start a voice call with the AI agent. Off by " +
+				"default. Example: true.",
+			"calls_voice": "How the voice on calls sounds: warm, bright, calm or deep. " +
+				"Such as \"calm\".",
 			"changelog_tab_enabled": "Whether the messenger shows a changelog tab. The tab only appears when " +
 				"the messenger also has a help center set (help_center_id). Example: true.",
 			"help_tab_enabled": "Whether the messenger shows a help tab with articles. The tab only appears " +
@@ -353,6 +359,12 @@ func otherTextsFromUpdateNotificationSettings() map[string]map[string]string {
 				"start with true. Example: true.",
 			"attachments_enabled": "Whether visitors may upload files in the messenger. true allows " +
 				"attachments, false refuses uploads. New messengers start with true. Example: false.",
+			"calls_confirmed": "Confirms that the site is not meant for children and gives no medical " +
+				"advice. Calls stay off until this was sent as true once. Example: true.",
+			"calls_enabled": "Whether visitors may start a voice call with the AI agent. Off by " +
+				"default. Example: true.",
+			"calls_voice": "How the voice on calls sounds: warm, bright, calm or deep. " +
+				"Such as \"calm\".",
 			"changelog_tab_enabled": "Whether the messenger shows a changelog tab. The tab only appears when " +
 				"the messenger also has a help center set (help_center_id). Example: true.",
 			"help_tab_enabled": "Whether the messenger shows a help tab with articles. The tab only appears " +

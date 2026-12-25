@@ -45,7 +45,8 @@ type ShowWidgetConfigInput struct {
 ShowWidgetConfig builds what a widget tells a browser. Directory holds built
 configs, Branding decides the badge, Strings holds the built-in words and
 PollingInterval is how often a browser without a stream polls. Surfaces
-decides the messenger's rules for a visitor nobody knows.
+decides the messenger's rules for a visitor nobody knows, and Calls says
+whether visitors of a widget may call, nil when none may.
 */
 type ShowWidgetConfig struct {
 	Directory       *Directory
@@ -53,6 +54,7 @@ type ShowWidgetConfig struct {
 	Branding        *ResolveBranding
 	Strings         *widgetstrings.Strings
 	Openers         Openers
+	Calls           func(context.Context, models.WidgetSetting) (bool, error)
 	PollingInterval int64
 }
 
@@ -175,9 +177,7 @@ func (a *ShowWidgetConfig) build(ctx context.Context, in ShowWidgetConfigInput, 
 		return Config{}, err
 	}
 
-	features := configFeatures(r)
-
-	features.Opener, err = a.opens(ctx, r)
+	features, err := a.features(ctx, r)
 	if err != nil {
 		return Config{}, err
 	}
@@ -196,6 +196,23 @@ func (a *ShowWidgetConfig) build(ctx context.Context, in ShowWidgetConfigInput, 
 		},
 		HoneypotField: HoneypotField,
 	}, nil
+}
+
+/*
+features says what the widget can do, with what is decided outside its
+settings: whether a workflow opens chats and whether calls have a voice.
+*/
+func (a *ShowWidgetConfig) features(ctx context.Context, r Resolved) (ConfigFeatures, error) {
+	out := configFeatures(r)
+
+	var err error
+	if out.Opener, err = a.opens(ctx, r); err != nil || a.Calls == nil {
+		return out, err
+	}
+
+	out.Calls, err = a.Calls(ctx, r.Widget)
+
+	return out, err
 }
 
 /*

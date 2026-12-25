@@ -46,6 +46,9 @@ type WidgetSettingsBody struct {
 	ChangelogTabEnabled     *bool          `json:"changelog_tab_enabled,omitempty"`
 	IntercomShim            *bool          `json:"intercom_shim,omitempty"`
 	NativeAppsEnabled       *bool          `json:"native_apps_enabled,omitempty"`
+	CallsEnabled            *bool          `json:"calls_enabled,omitempty"`
+	CallsConfirmed          *bool          `json:"calls_confirmed,omitempty"`
+	CallsVoice              *string        `enum:"warm,bright,calm,deep" json:"calls_voice,omitempty"`
 	ShowBranding            *bool          `json:"show_branding,omitempty"`
 	HomeLinks               []HomeLinkBody `json:"home_links,omitempty"`
 }
@@ -78,6 +81,7 @@ func (b WidgetSettingsBody) Change(raw []byte) widget.SettingsChange {
 		MaxAttachmentMB: b.MaxAttachmentMB, HelpCenterSent: sent["help_center_id"], HelpTabEnabled: b.HelpTabEnabled,
 		ChangelogTabEnabled: b.ChangelogTabEnabled, IntercomShim: b.IntercomShim,
 		NativeAppsEnabled: b.NativeAppsEnabled, ShowBranding: b.ShowBranding, ShowBrandingSent: sent["show_branding"],
+		CallsEnabled: b.CallsEnabled, CallsConfirmed: b.CallsConfirmed, CallsVoice: b.CallsVoice,
 		HomeLinks: homeLinks(b.HomeLinks), HomeLinksSent: sent["home_links"],
 	}
 }

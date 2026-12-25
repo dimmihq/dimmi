@@ -58,5 +58,6 @@ type ConfigFeatures struct {
 	IdentityMode            string           `json:"identity_mode"`
 	IntercomShim            bool             `json:"intercom_shim"`
 	Opener                  bool             `json:"opener"`
+	Calls                   bool             `json:"calls"`
 	DevContext              ConfigDevContext `json:"dev_context"`
 }
