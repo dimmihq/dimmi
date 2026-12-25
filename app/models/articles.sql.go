@@ -64,7 +64,7 @@ INSERT INTO articles (
     $1, $2, $3, $4, $5, $6, $7, $8, $9,
     $10, true, $11, $12, $13, $14, $15, $16, $17, $17
 )
-RETURNING id, workspace_id, help_center_id, collection_id, title, slug, description, body_markdown, status, visibility, published_version_id, has_unpublished_changes, content_hash, position, seo, author_member_id, last_edited_by_type, last_edited_by_id, lock_version, word_count, published_at, first_published_at, archived_at, deleted_at, created_at, updated_at, title_trgm, audience_id
+RETURNING id, workspace_id, help_center_id, collection_id, title, slug, description, body_markdown, status, visibility, published_version_id, has_unpublished_changes, content_hash, position, seo, author_member_id, last_edited_by_type, last_edited_by_id, lock_version, word_count, published_at, first_published_at, archived_at, deleted_at, created_at, updated_at, title_trgm, audience_id, fact_checked_at, fact_check_result, fact_checked_hash
 `
 
 type CreateArticleParams struct {
@@ -138,6 +138,9 @@ func (q *Queries) CreateArticle(ctx context.Context, arg CreateArticleParams) (A
 		&i.UpdatedAt,
 		&i.TitleTrgm,
 		&i.AudienceID,
+		&i.FactCheckedAt,
+		&i.FactCheckResult,
+		&i.FactCheckedHash,
 	)
 	return i, err
 }
@@ -244,7 +247,7 @@ func (q *Queries) DeleteArticle(ctx context.Context, arg DeleteArticleParams) er
 }
 
 const findArticle = `-- name: FindArticle :one
-SELECT id, workspace_id, help_center_id, collection_id, title, slug, description, body_markdown, status, visibility, published_version_id, has_unpublished_changes, content_hash, position, seo, author_member_id, last_edited_by_type, last_edited_by_id, lock_version, word_count, published_at, first_published_at, archived_at, deleted_at, created_at, updated_at, title_trgm, audience_id FROM articles WHERE workspace_id = $1 AND id = $2 AND deleted_at IS NULL
+SELECT id, workspace_id, help_center_id, collection_id, title, slug, description, body_markdown, status, visibility, published_version_id, has_unpublished_changes, content_hash, position, seo, author_member_id, last_edited_by_type, last_edited_by_id, lock_version, word_count, published_at, first_published_at, archived_at, deleted_at, created_at, updated_at, title_trgm, audience_id, fact_checked_at, fact_check_result, fact_checked_hash FROM articles WHERE workspace_id = $1 AND id = $2 AND deleted_at IS NULL
 `
 
 type FindArticleParams struct {
@@ -285,6 +288,9 @@ func (q *Queries) FindArticle(ctx context.Context, arg FindArticleParams) (Artic
 		&i.UpdatedAt,
 		&i.TitleTrgm,
 		&i.AudienceID,
+		&i.FactCheckedAt,
+		&i.FactCheckResult,
+		&i.FactCheckedHash,
 	)
 	return i, err
 }
@@ -568,7 +574,7 @@ func (q *Queries) ListArticleVersions(ctx context.Context, arg ListArticleVersio
 }
 
 const listArticles = `-- name: ListArticles :many
-SELECT id, workspace_id, help_center_id, collection_id, title, slug, description, body_markdown, status, visibility, published_version_id, has_unpublished_changes, content_hash, position, seo, author_member_id, last_edited_by_type, last_edited_by_id, lock_version, word_count, published_at, first_published_at, archived_at, deleted_at, created_at, updated_at, title_trgm, audience_id FROM articles
+SELECT id, workspace_id, help_center_id, collection_id, title, slug, description, body_markdown, status, visibility, published_version_id, has_unpublished_changes, content_hash, position, seo, author_member_id, last_edited_by_type, last_edited_by_id, lock_version, word_count, published_at, first_published_at, archived_at, deleted_at, created_at, updated_at, title_trgm, audience_id, fact_checked_at, fact_check_result, fact_checked_hash FROM articles
 WHERE workspace_id = $1 AND help_center_id = $2 AND deleted_at IS NULL
   AND ($3::text IS NULL OR status = $3::text)
   AND ($4::uuid IS NULL OR collection_id = $4::uuid)
@@ -633,6 +639,9 @@ func (q *Queries) ListArticles(ctx context.Context, arg ListArticlesParams) ([]A
 			&i.UpdatedAt,
 			&i.TitleTrgm,
 			&i.AudienceID,
+			&i.FactCheckedAt,
+			&i.FactCheckResult,
+			&i.FactCheckedHash,
 		); err != nil {
 			return nil, err
 		}
@@ -792,7 +801,7 @@ func (q *Queries) ListWorkspaceHelpCenterSubdomains(ctx context.Context, workspa
 }
 
 const lockArticle = `-- name: LockArticle :one
-SELECT id, workspace_id, help_center_id, collection_id, title, slug, description, body_markdown, status, visibility, published_version_id, has_unpublished_changes, content_hash, position, seo, author_member_id, last_edited_by_type, last_edited_by_id, lock_version, word_count, published_at, first_published_at, archived_at, deleted_at, created_at, updated_at, title_trgm, audience_id FROM articles WHERE workspace_id = $1 AND id = $2 AND deleted_at IS NULL FOR UPDATE
+SELECT id, workspace_id, help_center_id, collection_id, title, slug, description, body_markdown, status, visibility, published_version_id, has_unpublished_changes, content_hash, position, seo, author_member_id, last_edited_by_type, last_edited_by_id, lock_version, word_count, published_at, first_published_at, archived_at, deleted_at, created_at, updated_at, title_trgm, audience_id, fact_checked_at, fact_check_result, fact_checked_hash FROM articles WHERE workspace_id = $1 AND id = $2 AND deleted_at IS NULL FOR UPDATE
 `
 
 type LockArticleParams struct {
@@ -834,6 +843,9 @@ func (q *Queries) LockArticle(ctx context.Context, arg LockArticleParams) (Artic
 		&i.UpdatedAt,
 		&i.TitleTrgm,
 		&i.AudienceID,
+		&i.FactCheckedAt,
+		&i.FactCheckResult,
+		&i.FactCheckedHash,
 	)
 	return i, err
 }
@@ -882,7 +894,7 @@ UPDATE articles SET
     published_at = $2::timestamptz, first_published_at = coalesce(first_published_at, $2::timestamptz),
     archived_at = NULL, updated_at = $2::timestamptz
 WHERE workspace_id = $3 AND id = $4
-RETURNING id, workspace_id, help_center_id, collection_id, title, slug, description, body_markdown, status, visibility, published_version_id, has_unpublished_changes, content_hash, position, seo, author_member_id, last_edited_by_type, last_edited_by_id, lock_version, word_count, published_at, first_published_at, archived_at, deleted_at, created_at, updated_at, title_trgm, audience_id
+RETURNING id, workspace_id, help_center_id, collection_id, title, slug, description, body_markdown, status, visibility, published_version_id, has_unpublished_changes, content_hash, position, seo, author_member_id, last_edited_by_type, last_edited_by_id, lock_version, word_count, published_at, first_published_at, archived_at, deleted_at, created_at, updated_at, title_trgm, audience_id, fact_checked_at, fact_check_result, fact_checked_hash
 `
 
 type PublishArticleParams struct {
@@ -930,6 +942,9 @@ func (q *Queries) PublishArticle(ctx context.Context, arg PublishArticleParams) 
 		&i.UpdatedAt,
 		&i.TitleTrgm,
 		&i.AudienceID,
+		&i.FactCheckedAt,
+		&i.FactCheckResult,
+		&i.FactCheckedHash,
 	)
 	return i, err
 }
@@ -1098,7 +1113,7 @@ UPDATE articles SET
     has_unpublished_changes = true,
     archived_at = CASE WHEN $1::text = 'archived' THEN $2::timestamptz END, updated_at = $2::timestamptz
 WHERE workspace_id = $3 AND id = $4 AND deleted_at IS NULL
-RETURNING id, workspace_id, help_center_id, collection_id, title, slug, description, body_markdown, status, visibility, published_version_id, has_unpublished_changes, content_hash, position, seo, author_member_id, last_edited_by_type, last_edited_by_id, lock_version, word_count, published_at, first_published_at, archived_at, deleted_at, created_at, updated_at, title_trgm, audience_id
+RETURNING id, workspace_id, help_center_id, collection_id, title, slug, description, body_markdown, status, visibility, published_version_id, has_unpublished_changes, content_hash, position, seo, author_member_id, last_edited_by_type, last_edited_by_id, lock_version, word_count, published_at, first_published_at, archived_at, deleted_at, created_at, updated_at, title_trgm, audience_id, fact_checked_at, fact_check_result, fact_checked_hash
 `
 
 type SetArticleStatusParams struct {
@@ -1147,6 +1162,9 @@ func (q *Queries) SetArticleStatus(ctx context.Context, arg SetArticleStatusPara
 		&i.UpdatedAt,
 		&i.TitleTrgm,
 		&i.AudienceID,
+		&i.FactCheckedAt,
+		&i.FactCheckResult,
+		&i.FactCheckedHash,
 	)
 	return i, err
 }
@@ -1158,7 +1176,7 @@ UPDATE articles SET
     has_unpublished_changes = $9, last_edited_by_type = $10,
     last_edited_by_id = $11, word_count = $12, lock_version = lock_version + 1, updated_at = $13
 WHERE workspace_id = $14 AND id = $15 AND deleted_at IS NULL AND lock_version = $16
-RETURNING id, workspace_id, help_center_id, collection_id, title, slug, description, body_markdown, status, visibility, published_version_id, has_unpublished_changes, content_hash, position, seo, author_member_id, last_edited_by_type, last_edited_by_id, lock_version, word_count, published_at, first_published_at, archived_at, deleted_at, created_at, updated_at, title_trgm, audience_id
+RETURNING id, workspace_id, help_center_id, collection_id, title, slug, description, body_markdown, status, visibility, published_version_id, has_unpublished_changes, content_hash, position, seo, author_member_id, last_edited_by_type, last_edited_by_id, lock_version, word_count, published_at, first_published_at, archived_at, deleted_at, created_at, updated_at, title_trgm, audience_id, fact_checked_at, fact_check_result, fact_checked_hash
 `
 
 type UpdateArticleParams struct {
@@ -1231,6 +1249,9 @@ func (q *Queries) UpdateArticle(ctx context.Context, arg UpdateArticleParams) (A
 		&i.UpdatedAt,
 		&i.TitleTrgm,
 		&i.AudienceID,
+		&i.FactCheckedAt,
+		&i.FactCheckResult,
+		&i.FactCheckedHash,
 	)
 	return i, err
 }

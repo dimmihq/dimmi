@@ -138,6 +138,7 @@ digest reads a large pull request in parts and writes what the readers
 found, and what nobody read.
 */
 func (e *Engine) digest(ctx context.Context, s *session, pull PullDetail) string {
+	s.evidence.readLarge()
 	dealt := splitPull(pull.Files)
 	heading := fmt.Sprintf("title: %s\ndescription: %s\n\nThe changed files:\n\n", pull.Title,
 		truncate(strings.TrimSpace(pull.Body), pullBodyInList))
@@ -295,4 +296,54 @@ func proven(found, changes string) string {
 		}
 		return "(a number to look up)"
 	})
+}
+
+/*
+readLarge notes that the run read a large pull request.
+*/
+func (v *evidence) readLarge() {
+	if v == nil {
+		return
+	}
+	v.mu.Lock()
+	defer v.mu.Unlock()
+	v.large = true
+}
+
+/*
+untouched asks once about the articles a run read and suggested nothing
+for, after a pull request so large that its list of changes is easy to
+leave half worked through. Empty when there is nothing to ask.
+*/
+func (s *session) untouched() string {
+	v := s.evidence
+	if v == nil {
+		return ""
+	}
+	suggested := map[string]bool{}
+	for _, c := range s.proposed {
+		for _, op := range Operations(c.Operations) {
+			if op.Article != nil {
+				suggested[models.PublicID(models.PrefixArticle, *op.Article)] = true
+			}
+		}
+	}
+	v.mu.Lock()
+	defer v.mu.Unlock()
+	if !v.large || v.asked {
+		return ""
+	}
+	v.asked = true
+	var left []string
+	for _, r := range v.readings {
+		if r.whole && !suggested[r.article] && !slices.Contains(left, r.name) {
+			left = append(left, r.name)
+		}
+	}
+	if len(left) == 0 {
+		return ""
+	}
+	return "\nYou read these too and suggested nothing for them: " + strings.Join(left, ", ") +
+		". The list of changes is long, so go through it once more for each of them. Send one more call with every " +
+		"fix they need, or say in your message why they need none."
 }

@@ -47,6 +47,8 @@ func schemaTextsFromAllowedAddressBody() map[string]map[string]string {
 			"collection_id": "Id of the collection the article sits in, such as col_... Null when it " +
 				"is in none.",
 			"description": "Short summary of the article. Null when none was written.",
+			"fact_check": "When Operator last checked the article's facts and what came of it. Null when it " +
+				"never did.",
 			"has_unpublished_changes": "True when the article is published and its working copy has " +
 				"edits that are not live yet.",
 			"help_center_id": "Id of the help center the article belongs to, such as hc_...",

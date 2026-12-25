@@ -122,6 +122,7 @@ type opInput struct {
 	Definition   json.RawMessage `json:"definition"`
 	TestCase     json.RawMessage `json:"test_case"`
 	Edits        passageEdits    `json:"edits"`
+	Proof        quotes          `json:"proof"`
 	MemberID     string          `json:"member_id"`
 	TeamID       string          `json:"team_id"`
 	ContactID    string          `json:"contact_id"`

@@ -55,6 +55,7 @@ const (
 	TemplateHandovers      = "tpl_ai_handover_review"
 	TemplateSimulations    = "tpl_simulation_review"
 	TemplateAutomation     = "tpl_workflow_checkup"
+	TemplateFactCheck      = "tpl_fact_check"
 	TemplateCustom         = "tpl_custom"
 )
 
@@ -100,6 +101,15 @@ func knowledgeTemplates() []RoutineTemplate {
 			Prompt: "Check the help center for articles that contradict each other or have gone stale, " +
 				"and suggest fixes.",
 			Cadence: "weekly", Expr: "0 9 * * 3", NotifyPolicy: "on_findings",
+			Requires: []string{RequiresHelpCenter},
+		},
+		{
+			Key: TemplateFactCheck, Name: "Fact-check articles",
+			Description: "Every morning, checks a few help articles against your code, your sources and your " +
+				"product, and suggests a fix with proof for each fact that is wrong.",
+			Prompt: "Fact-check the help articles that are due a check, and suggest a fix with proof for each " +
+				"fact that is wrong.",
+			Cadence: "daily", Expr: "0 7 * * *", NotifyPolicy: "on_findings",
 			Requires: []string{RequiresHelpCenter},
 		},
 		{

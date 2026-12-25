@@ -149,6 +149,8 @@ func ownGroupOf(t tool) string {
 		return groupAutomation
 	case len(t.writes) > 0 || t.spec.Name == "remember" || t.spec.Name == "draft_reply":
 		return groupChanges
+	case t.chat:
+		return groupKnowledge
 	case t.spec.Name == "get_workspace_report" || t.spec.Name == "get_ai_agent_runs":
 		return groupInsights
 	case strings.Contains(t.spec.Name, "screenshot") ||

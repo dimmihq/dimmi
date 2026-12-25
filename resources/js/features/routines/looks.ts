@@ -14,6 +14,7 @@ import {
   RiQuillPenLine,
   RiRobot2Line,
   RiSearchEyeLine,
+  RiShieldCheckLine,
   RiStarLine,
   RiTestTubeLine,
 } from "@remixicon/react";
@@ -36,6 +37,7 @@ const looks: Record<string, { icon: ComponentType<{ className?: string }>; tint:
   tpl_ai_handover_review: { icon: RiRobot2Line, tint: "purple" },
   tpl_simulation_review: { icon: RiTestTubeLine, tint: "blue" },
   tpl_workflow_checkup: { icon: RiFlowChart, tint: "purple" },
+  tpl_fact_check: { icon: RiShieldCheckLine, tint: "lime" },
   tpl_custom: { icon: RiQuillPenLine, tint: "neutral" },
 };
 
@@ -47,7 +49,7 @@ const looks: Record<string, { icon: ComponentType<{ className?: string }>; tint:
 const categories: { title: string; keys: string[] }[] = [
   {
     title: "Keep knowledge up to date",
-    keys: ["tpl_knowledge_gap_finder", "tpl_knowledge_staleness_audit", "tpl_github_pr_docs_sync"],
+    keys: ["tpl_knowledge_gap_finder", "tpl_fact_check", "tpl_knowledge_staleness_audit", "tpl_github_pr_docs_sync"],
   },
   { title: "Hear your customers", keys: ["tpl_voice_of_customer", "tpl_feature_request_roundup"] },
   { title: "Catch what needs a person", keys: ["tpl_unhappy_customer_watch", "tpl_waiting_conversations"] },

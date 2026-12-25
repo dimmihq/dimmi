@@ -198,6 +198,6 @@ func TestOperatorWorkKinds(t *testing.T) {
 		assert.Contains(t, listed.Text, "audit_articles")
 		assert.Contains(t, read["steps"], "How to")
 		assert.True(t, wrong.IsError)
-		assert.Contains(t, wrong.Text, "The skills are write_article_with_screenshots, find_knowledge_gaps, audit_articles")
+		assert.Contains(t, wrong.Text, "The skills are write_article_with_screenshots, fact_check_articles, find_knowledge_gaps")
 	})
 }

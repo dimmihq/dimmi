@@ -70,9 +70,9 @@ export function ArticleOperatorPanel({
   const writing = [
     {
       icon: RiSearchEyeLine,
-      title: "Check this article for mistakes",
-      detail: "Finds facts that disagree with other articles or went stale.",
-      onPick: () => chat.ask("Check this article for mistakes and stale facts, and suggest fixes."),
+      title: "Fact-check this article",
+      detail: "Checks it against your code, sources and product, and shows proof for each fix.",
+      onPick: () => chat.ask("Fact-check this article and suggest a fix, with proof, for anything that is wrong."),
     },
     {
       icon: RiEditLine,

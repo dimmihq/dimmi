@@ -287,6 +287,7 @@ func (e *Engine) writeText(ctx context.Context, s *session, ref int, text string
 		return result{}, err
 	}
 	step.Text = text
+	b.entered = b.entered || strings.ReplaceAll(text, " ", "") == "{{password}}"
 	b.trail, b.changed = append(b.trail, step), true
 	return e.arrived(ctx, s, "Typed "+truncate(text, 40)+" into "+named(target))
 }
@@ -325,34 +326,6 @@ func (e *Engine) fillIn(ctx context.Context, b *browsing, ref int, text string) 
 			errBadArguments)
 	}
 	return text, nil
-}
-
-/*
-finishSignIn ends the part where the helper may type, and keeps the
-sign-in for the next visit.
-*/
-func (e *Engine) finishSignIn(ctx context.Context, s *session, _ json.RawMessage) (result, error) {
-	b := s.browse
-	if !b.signing {
-		return e.arrived(ctx, s, "You are signed in already")
-	}
-	asks, err := b.window.AsksPassword(ctx)
-	if err != nil {
-		return result{}, err
-	}
-	if asks {
-		return result{}, fmt.Errorf("%w: the page still asks for a password, so you are not signed in yet. If the "+
-			"product refuses the account, skip every screenshot with what it says", errBadArguments)
-	}
-	b.restrict()
-	stored, err := b.window.Save(ctx)
-	if err == nil {
-		err = e.Services.Products.Connections.SignedIn(ctx, b.conn, stored)
-	}
-	unsaved(ctx, "product_session_save_failed", err)
-	out, err := e.arrived(ctx, s, "Signed in to "+b.conn.Name)
-	b.trail, b.pointing = []products.Step{{Do: "open", Address: b.address}}, false
-	return out, err
 }
 
 /*

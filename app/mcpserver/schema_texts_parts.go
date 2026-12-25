@@ -44,7 +44,7 @@ func schemaTextPartsFromAIAction() []map[string]map[string]string {
 		schemaTextsFromAiRunAndAiRunStep(),
 		schemaTextsFromAiUsage(),
 		schemaTextsFromAllowedAddressBody(),
-		schemaTextsFromArticle(),
+		schemaTextsFromArticle(), schemaTextsFactChecks(),
 		schemaTextsFromAssignmentStatus(),
 		schemaTextsFromAttribute(),
 		schemaTextsFromAttributeProblem(),

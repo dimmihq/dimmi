@@ -57,8 +57,19 @@ func articleSkills() []skill {
 				"screenshots in an article that has none",
 			chat: true,
 		},
+		{
+			name: skillFactCheck,
+			when: "the routine or a teammate asks to fact-check help articles, or to check one against the " +
+				"product, the code or the sources",
+			chat: true,
+		},
 	}
 }
+
+/*
+skillFactCheck is the skill that makes every fix need its proof.
+*/
+const skillFactCheck = "fact_check_articles"
 
 /*
 supportSkills are the skills about knowledge, conversations and the
@@ -211,6 +222,9 @@ func (e *Engine) readSkill(_ context.Context, s *session, args json.RawMessage) 
 	}
 	if slices.Contains(skillNames(), in.Name) {
 		s.building = s.building || isChatSkill(in.Name)
+		if in.Name == skillFactCheck {
+			s.evidence.check()
+		}
 		label := strings.ReplaceAll(in.Name, "_", " ")
 		step := Step{Tool: "get_skill_by_name", Summary: "Read how to " + label}
 

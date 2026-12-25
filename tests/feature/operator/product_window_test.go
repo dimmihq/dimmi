@@ -22,6 +22,8 @@ type window struct {
 	careful  bool
 	typed    map[int]string
 	closed   bool
+	/* The product asks for the username alone first. */
+	emailFirst bool
 }
 
 /*
@@ -47,7 +49,11 @@ func (w *window) Goto(context.Context, string) error { return nil }
 
 func (w *window) Read(context.Context, int) (browser.View, error) {
 	raw, _ := json.Marshal(w.elements())
-	return browser.View{Title: "Board", URL: "https://app.example.com/board", Outline: string(raw)}, nil
+	title := "Board"
+	if !w.in {
+		title = "Sign in or create an account"
+	}
+	return browser.View{Title: title, URL: "https://app.example.com/board", Outline: string(raw)}, nil
 }
 
 func (w *window) Click(_ context.Context, ref int) error {
@@ -89,7 +95,13 @@ func (w *window) Facts(_ context.Context, ref int) (browser.Facts, error) {
 	return browser.Facts{Password: ref == 2, InDialog: ref == 7, Submits: ref == 3, Reads: target.Name}, nil
 }
 
-func (w *window) AsksPassword(context.Context) (bool, error) { return !w.in, nil }
+/*
+AsksPassword reports a password field, which some products show only
+after the username.
+*/
+func (w *window) AsksPassword(context.Context) (bool, error) {
+	return !w.in && (!w.emailFirst || w.typed[1] != ""), nil
+}
 
 func (w *window) Find(_ context.Context, t browser.Target) (int, error) {
 	for ref, target := range w.elements() {

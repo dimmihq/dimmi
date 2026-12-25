@@ -88,6 +88,8 @@ type tool struct {
 	routine bool
 	group   string
 	was     map[string]string
+	/* Whether a chat is offered a routine's tool too, when it has repositories to read. */
+	chat bool
 	/* Whether subagents are kept from the tool, and whether it runs with no other call beside it. */
 	mainOnly, alone bool
 }
@@ -102,7 +104,8 @@ func (e *Engine) registry(s *session) map[string]tool {
 	all := slices.Concat(e.conversationTools(), e.knowledgeTools(), e.insightTools(), e.procedureTools(),
 		e.writeTools(), e.actionTools(s), e.routineTools(), e.githubTools(), e.codeTools(),
 		e.workflowTools(), e.seriesTools(), e.automationTools(), e.simulationTools(),
-		[]tool{e.subagentsTool(), e.suggestionTool(), e.relatedTool()}, e.screenshotTools(), e.catalogTools(s))
+		[]tool{e.subagentsTool(), e.suggestionTool(), e.relatedTool()}, e.screenshotTools(), e.factCheckTools(),
+		e.catalogTools(s))
 	return byName(all)
 }
 
@@ -156,7 +159,7 @@ func (e *Engine) offers(s *session, t tool) bool {
 	if s.browse != nil {
 		return true
 	}
-	if s.routine == nil && t.routine {
+	if s.routine == nil && t.routine && (!t.chat || len(s.repos) == 0 || e.Services.GitHub == nil) {
 		return false
 	}
 	if s.sub != nil && (t.mainOnly || len(t.writes) > 0) {

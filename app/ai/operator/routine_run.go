@@ -173,7 +173,7 @@ func (e *Engine) lockRun(ctx context.Context, q *models.Queries, s *session, ref
 	s.routine = &routineRun{
 		row: row, run: run, scope: ScopeOf(row.Scope), dryRun: run.Trigger == TriggerDryRun, code: &codebase{},
 	}
-	s.evidence = &evidence{}
+	s.evidence = &evidence{strict: true}
 	s.evidence.saw(row.Prompt)
 	s.m.Workspace.ID = ref.workspace
 	return nil

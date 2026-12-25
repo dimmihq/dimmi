@@ -24,13 +24,20 @@ import (
 
 /*
 evidence is every figure a run has read, shared by the main agent and
-its subagents.
+its subagents, and the texts it read them in. Strict refuses an edit
+that adds a figure nothing says, as a routine's always is; checking
+also asks each fix for its proof.
 */
 type evidence struct {
 	mu      sync.Mutex
 	figures map[string]bool
 	/* An edit was refused, and the model was told once not to drop the rest of it. */
 	refused, reminded bool
+	strict, checking  bool
+	/* A large pull request was read, and the articles left as they are were asked about once. */
+	large, asked bool
+	readings     []reading
+	size         int
 }
 
 /*
@@ -125,11 +132,23 @@ func plainFigure(n float64) string {
 }
 
 /*
+isStrict reports whether an edit's figures must have been read.
+*/
+func (v *evidence) isStrict() bool {
+	if v == nil {
+		return false
+	}
+	v.mu.Lock()
+	defer v.mu.Unlock()
+	return v.strict
+}
+
+/*
 unsupported refuses an edit that leaves a blank or adds a figure the run
 never read, telling the model what to do about it.
 */
 func (s *session) unsupported(current, body string) error {
-	if s.evidence == nil {
+	if !s.evidence.isStrict() {
 		return nil
 	}
 	for _, blank := range blankPattern.FindAllString(body, -1) {

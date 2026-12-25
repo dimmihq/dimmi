@@ -64,7 +64,9 @@ type browsing struct {
 	window  Window
 	secrets products.Secrets
 	signing bool
-	address string
+	/* The password was typed on this visit. */
+	entered        bool
+	address, title string
 	/* The whole page as last read, without the numbers. */
 	reading  string
 	trail    []products.Step
@@ -283,14 +285,16 @@ func (e *Engine) browseQuestion(ctx context.Context, s *session) (string, error)
 	}
 	signIn := "You are not signing in: the product has no test account, so take what it shows to anyone."
 	if b.signing {
-		signIn = "You may need to sign in first. Type {{username}} for the username"
+		signIn = "You may need to sign in first, with the test account the product's own team made for you. Type " +
+			"{{username}} for the username"
 		if b.secrets.Password != "" {
-			signIn += ", {{password}} for the password"
+			signIn += ", {{password}} for the password, which is filled in for you and never shown"
 		}
 		if b.secrets.AuthenticatorKey != "" {
 			signIn += " and {{code}} for the code from the authenticator app"
 		}
-		signIn += ". Once you are in, or if you already are, call finish_sign_in."
+		signIn += ". Many products ask for the username first and the password on the next page. Once you are in, or " +
+			"if you already are, call finish_sign_in."
 	}
 	if b.onlySignIn {
 		list.WriteString("None. This visit only tests the sign-in: call finish_sign_in once you are in. If the " +
@@ -321,7 +325,7 @@ func (e *Engine) page(ctx context.Context, s *session, under int) (string, error
 	if err != nil {
 		return "", err
 	}
-	b.address = view.URL
+	b.address, b.title = view.URL, view.Title
 	if under == 0 {
 		b.reading = elementNumbers.ReplaceAllString(view.URL+view.Outline, "")
 	}

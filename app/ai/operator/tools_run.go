@@ -167,6 +167,7 @@ func (e *Engine) finishCall(ctx context.Context, s *session, p *pending) contrac
 		out.text, out.step.Summary = refusal(err), out.step.Summary+": "+refusal(err)
 	} else {
 		e.keepFigures(s, p, out.text)
+		s.keepReading(p.tool.spec.Name, out)
 	}
 	if err == nil && s.layer != nil {
 		out.text = s.layer.set.Compact(out.text)

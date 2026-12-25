@@ -175,6 +175,7 @@ func (e *Engine) Ask(ctx context.Context, q Question) (Answer, error) {
 	if err != nil {
 		return Answer{}, err
 	}
+	defer s.code.close()
 	s.viewing = q.Viewing
 	s.looking = e.lookAt(ctx, s)
 	text, status := e.converse(ctx, s)

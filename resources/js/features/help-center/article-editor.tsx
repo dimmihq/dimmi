@@ -40,6 +40,7 @@ import { ArticlePage } from "./article-page";
 import { ArticleSettings } from "./article-settings";
 import { type ArticleRequest, useArticleDecision } from "./change-requests";
 import { collectionOptions, type Draft, sharingOf } from "./docs-format";
+import { FactNote } from "./fact-note";
 import { useHistoryPane } from "./history-pane";
 import { LanguageMenu } from "./language-menu";
 import { RequestNote } from "./request-note";
@@ -197,7 +198,7 @@ export function ArticleEditor({ id }: { id: string }) {
         }
       />
       <ScrollArea>
-        <RequestNote request={request} waiting={waiting} />
+        {request ? <RequestNote request={request} waiting={waiting} /> : <FactNote check={article.fact_check} />}
         <ArticlePage
           workspace={workspace}
           draft={draft}

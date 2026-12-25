@@ -98,6 +98,9 @@ func (c *codebase) open(repo string, download func() (*archive.Tree, error)) (*a
 close deletes everything downloaded.
 */
 func (c *codebase) close() {
+	if c == nil {
+		return
+	}
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	for _, tree := range c.trees {
@@ -114,26 +117,26 @@ func (e *Engine) codeTools() []tool {
 		{
 			spec: contracts.ToolSpec{
 				Name: "github_search_code",
-				Description: "Search the current code of one of this routine's repositories for exact words, in any " +
+				Description: "Search the current code of a repository you may read for exact words, in any " +
 					"case, such as a label, a setting's name or a limit you saw in a diff. Returns the matching " +
 					"lines with their file and line number, and files whose path matches. Tests are left out.",
 				Schema: schema(`{"type":"object","required":["repository","query"],"properties":{` +
-					`"repository":{"type":"string","description":"owner/repo, one of this routine's repositories."},` +
+					`"repository":{"type":"string","description":"owner/repo, a repository you may read."},` +
 					`"query":{"type":"string","minLength":3,"maxLength":200,"description":"The exact words to find, ` +
 					`on one line."},` +
 					`"folder":{"type":"string","description":"Only search under this folder, like src/pages."}}}`),
-			}, handle: e.searchCode, routine: true, group: RoutineGroupGitHub,
+			}, handle: e.searchCode, routine: true, chat: true, group: RoutineGroupGitHub,
 		},
 		{
 			spec: contracts.ToolSpec{
 				Name: "github_read_file",
-				Description: "Read a file of the current code of one of this routine's repositories, up to 250 lines " +
+				Description: "Read a file of the current code of a repository you may read, up to 250 lines " +
 					"from the line you give.",
 				Schema: schema(`{"type":"object","required":["repository","path"],"properties":{` +
-					`"repository":{"type":"string","description":"owner/repo, one of this routine's repositories."},` +
+					`"repository":{"type":"string","description":"owner/repo, a repository you may read."},` +
 					`"path":{"type":"string","description":"The file's path, as a search or a diff names it."},` +
 					`"start_line":{"type":"integer","minimum":1,"description":"First line to read; 1 by default."}}}`),
-			}, handle: e.readCode, routine: true, group: RoutineGroupGitHub,
+			}, handle: e.readCode, routine: true, chat: true, group: RoutineGroupGitHub,
 		},
 	}
 }
@@ -146,7 +149,11 @@ func (e *Engine) code(ctx context.Context, s *session, name string) (*archive.Tr
 	if err != nil {
 		return nil, "", err
 	}
-	tree, err := s.routine.code.open(repo, func() (*archive.Tree, error) {
+	files := s.code
+	if s.routine != nil {
+		files = s.routine.code
+	}
+	tree, err := files.open(repo, func() (*archive.Tree, error) {
 		return e.Services.GitHub.Code(ctx, scope.InstallationID, repo, scope.BaseBranch)
 	})
 	return tree, repo, err

@@ -62,6 +62,14 @@ export interface OperatorMessage {
 
 export type ChangesetStatus = "pending" | "applied" | "declined" | "reverted" | "failed";
 
+/*
+ * OperatorProof is a line that shows a fix is right, and where it stands.
+ */
+export interface OperatorProof {
+  quote: string;
+  source: string;
+}
+
 export interface OperatorOperation {
   kind: string;
   label: string;
@@ -76,6 +84,7 @@ export interface OperatorOperation {
   series_id?: string;
   title?: string;
   visibility?: "public" | "agent_only";
+  proof?: OperatorProof[];
 }
 
 export interface OperatorChangeset {

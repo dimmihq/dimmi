@@ -77,6 +77,27 @@ pull request, and returns its readers and what the run read of it.
 */
 func readLarge(t *testing.T, answer func(changes string) fake.Step) (*partReader, string, *testkit.Response) {
 	t.Helper()
+	k, reader, routine := largeDesk(t, answer)
+	k.llm.Script(largeDiff(), reply("Nothing to change."))
+	run := k.runRoutine(routine, true)
+	return reader, k.lastResult(1), run
+}
+
+/*
+largeDiff is the call that reads the large pull request.
+*/
+func largeDiff() fake.Step {
+	return tools(call("github_get_pull_request_diff", map[string]any{
+		"repository": "acme/app", "pull_request_number": 412,
+	}))
+}
+
+/*
+largeDesk is a workspace whose routine watches a repository with one
+large pull request, and what answers for its readers.
+*/
+func largeDesk(t *testing.T, answer func(changes string) fake.Step) (*desk, *partReader, string) {
+	t.Helper()
 	k := newDesk(t)
 	reader := &partReader{LLM: k.llm, answer: answer}
 	k.d.TC.App.LLM.Extend(enums.AIProvider("fake"), func(
@@ -86,14 +107,7 @@ func readLarge(t *testing.T, answer func(changes string) fake.Step) (*partReader
 	})
 	gh := &fakeGitHub{pulls: []operator.Pull{exportLimit()}, files: manyFiles(120)}
 	routine := k.docsRoutine(k.github(gh), nil, nil)
-	k.llm.Script(
-		tools(call("github_get_pull_request_diff", map[string]any{
-			"repository": "acme/app", "pull_request_number": 412,
-		})),
-		reply("Nothing to change."),
-	)
-	run := k.runRoutine(routine, true)
-	return reader, k.lastResult(1), run
+	return k, reader, routine
 }
 
 /*
@@ -124,6 +138,29 @@ func TestOperatorLargePullRequests(t *testing.T) {
 		assert.Contains(t, read, "src/zz/words.json (too large for GitHub to show)")
 		assert.NotContains(t, read, "FAILED")
 		run.AssertJSONPath("data.status", "completed")
+	})
+
+	t.Run("asks once about the articles it read and suggested nothing for", func(t *testing.T) {
+		t.Parallel()
+		k, _, routine := largeDesk(t, func(string) fake.Step { return reply("Nothing customers would notice.") })
+		exports, plans := k.published("Exports", "Exports expire after 14 days."), k.published("Plans", "Pro costs 10.")
+		reads := func(article string) contracts.ToolCall {
+			return call("get_article_by_id", map[string]any{"article_id": article})
+		}
+		rename := map[string]any{"fixes": []map[string]any{{
+			"article_id": plans, "edits": []map[string]any{{"find": "Pro costs 10.", "replace": "Pro is 10."}},
+			"suggestion_title": "Fix the Pro plan", "reason": "It changed.",
+		}}}
+		k.llm.Script(
+			largeDiff(), tools(reads(exports), reads(plans)),
+			tools(call("propose_article_edits", rename)), tools(call("propose_article_edits", rename)),
+			reply("One suggestion."),
+		)
+
+		k.runRoutine(routine, true)
+
+		assert.Contains(t, k.lastResult(3), "suggested nothing for them: the article “Exports”.")
+		assert.NotContains(t, k.lastResult(4), "suggested nothing for them")
 	})
 
 	t.Run("a part that could not be read is named, to be read again", func(t *testing.T) {

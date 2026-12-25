@@ -422,6 +422,9 @@ type Article struct {
 	UpdatedAt             time.Time       `json:"updated_at"`
 	TitleTrgm             *string         `json:"title_trgm"`
 	AudienceID            *ids.UUID       `json:"audience_id"`
+	FactCheckedAt         *time.Time      `json:"fact_checked_at"`
+	FactCheckResult       *string         `json:"fact_check_result"`
+	FactCheckedHash       *string         `json:"fact_checked_hash"`
 }
 
 type ArticleCapture struct {
@@ -446,6 +449,17 @@ type ArticleCapture struct {
 	TakenAt           *time.Time      `json:"taken_at"`
 	CreatedAt         time.Time       `json:"created_at"`
 	UpdatedAt         time.Time       `json:"updated_at"`
+}
+
+type ArticleCheck struct {
+	ID          ids.UUID        `json:"id"`
+	WorkspaceID ids.UUID        `json:"workspace_id"`
+	ArticleID   ids.UUID        `json:"article_id"`
+	AiRunID     *ids.UUID       `json:"ai_run_id"`
+	Result      string          `json:"result"`
+	Facts       json.RawMessage `json:"facts"`
+	Unchecked   json.RawMessage `json:"unchecked"`
+	CreatedAt   time.Time       `json:"created_at"`
 }
 
 type ArticleRating struct {

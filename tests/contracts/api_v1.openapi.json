@@ -3982,6 +3982,9 @@
               "null"
             ]
           },
+          "fact_check": {
+            "$ref": "#/components/schemas/FactCheck"
+          },
           "has_unpublished_changes": {
             "description": "True when the article is published and its working copy has edits that are not live yet.",
             "type": "boolean"
@@ -4056,6 +4059,7 @@
           "has_unpublished_changes",
           "lock_version",
           "word_count",
+          "fact_check",
           "published_at",
           "created_at",
           "updated_at"
@@ -21192,6 +21196,30 @@
         },
         "type": "object"
       },
+      "FactCheck": {
+        "additionalProperties": false,
+        "properties": {
+          "checked_at": {
+            "description": "When Operator last checked the article's facts.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "outdated": {
+            "description": "True when the article's text changed since the check.",
+            "type": "boolean"
+          },
+          "result": {
+            "description": "What came of the check: right (every fact it could check holds), wrong (at least one did not, and a fix was suggested) or unsure (it could check none).",
+            "type": "string"
+          }
+        },
+        "required": [
+          "checked_at",
+          "result",
+          "outdated"
+        ],
+        "type": "object"
+      },
       "Factor": {
         "additionalProperties": false,
         "properties": {
@@ -29192,6 +29220,16 @@
             "description": "Id of the procedure the operation changes (starts with prc_). Left out for other kinds.",
             "type": "string"
           },
+          "proof": {
+            "description": "Lines that show an article's fix is right, copied word for word from what Operator read. Left out when none was given.",
+            "items": {
+              "$ref": "#/components/schemas/OperatorProof"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
           "series_id": {
             "description": "Id of the series whose working copy the operation changes (starts with srs_). Left out for other kinds.",
             "type": "string"
@@ -29216,6 +29254,24 @@
         "required": [
           "kind",
           "label"
+        ],
+        "type": "object"
+      },
+      "OperatorProof": {
+        "additionalProperties": false,
+        "properties": {
+          "quote": {
+            "description": "The line that shows the fix is right, word for word.",
+            "type": "string"
+          },
+          "source": {
+            "description": "Where the line stands, such as a file of your code, another article or your product.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "quote",
+          "source"
         ],
         "type": "object"
       },
@@ -41866,7 +41922,7 @@
             "$ref": "#/components/schemas/OperatorRoutineScopeInput"
           },
           "template_key": {
-            "description": "The template the new routine starts from; fields you leave out take its values. One of tpl_knowledge_gap_finder, tpl_github_pr_docs_sync, tpl_knowledge_staleness_audit, tpl_qa_procedure_digest, tpl_voice_of_customer, tpl_feature_request_roundup, tpl_unhappy_customer_watch, tpl_waiting_conversations, tpl_ai_handover_review, tpl_simulation_review or tpl_custom. Left out, it is tpl_custom. Such as \"tpl_knowledge_gap_finder\".",
+            "description": "The template the new routine starts from; fields you leave out take its values. One of tpl_knowledge_gap_finder, tpl_github_pr_docs_sync, tpl_knowledge_staleness_audit, tpl_qa_procedure_digest, tpl_voice_of_customer, tpl_feature_request_roundup, tpl_unhappy_customer_watch, tpl_waiting_conversations, tpl_ai_handover_review, tpl_simulation_review, tpl_fact_check or tpl_custom. Left out, it is tpl_custom. Such as \"tpl_knowledge_gap_finder\".",
             "maxLength": 64,
             "type": "string"
           },

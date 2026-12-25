@@ -86,7 +86,7 @@ func (q *Queries) CollectionAudiences(ctx context.Context, workspaceID ids.UUID)
 const setArticleAudience = `-- name: SetArticleAudience :one
 UPDATE articles SET audience_id = $1, updated_at = $2
 WHERE workspace_id = $3 AND id = $4 AND deleted_at IS NULL
-RETURNING id, workspace_id, help_center_id, collection_id, title, slug, description, body_markdown, status, visibility, published_version_id, has_unpublished_changes, content_hash, position, seo, author_member_id, last_edited_by_type, last_edited_by_id, lock_version, word_count, published_at, first_published_at, archived_at, deleted_at, created_at, updated_at, title_trgm, audience_id
+RETURNING id, workspace_id, help_center_id, collection_id, title, slug, description, body_markdown, status, visibility, published_version_id, has_unpublished_changes, content_hash, position, seo, author_member_id, last_edited_by_type, last_edited_by_id, lock_version, word_count, published_at, first_published_at, archived_at, deleted_at, created_at, updated_at, title_trgm, audience_id, fact_checked_at, fact_check_result, fact_checked_hash
 `
 
 type SetArticleAudienceParams struct {
@@ -135,6 +135,9 @@ func (q *Queries) SetArticleAudience(ctx context.Context, arg SetArticleAudience
 		&i.UpdatedAt,
 		&i.TitleTrgm,
 		&i.AudienceID,
+		&i.FactCheckedAt,
+		&i.FactCheckResult,
+		&i.FactCheckedHash,
 	)
 	return i, err
 }

@@ -28,7 +28,7 @@ func TestUnsupported(t *testing.T) {
 		"a blank":                        {"sizes.large", "Upload up to [new contact limit] contacts.", "blank"},
 	} {
 		t.Run(name, func(t *testing.T) {
-			s := &session{evidence: &evidence{}}
+			s := &session{evidence: &evidence{strict: true}}
 			s.evidence.saw(tc.read)
 			err := s.unsupported(current, tc.body)
 			if tc.wrong == "" {

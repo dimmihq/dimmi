@@ -288,6 +288,35 @@ func TestOperatorBrowsesWithinItsLimits(t *testing.T) {
 		assert.Contains(t, answers[11], "would save or change something")
 	})
 
+	t.Run("is not signed in while the page still asks who signs in", func(t *testing.T) {
+		t.Parallel()
+		k := newDesk(t)
+		var answers []string
+		early := tools(call("finish_sign_in", map[string]any{}))
+		k.withProduct(&director{
+			writer: func(turn int, _ string) fake.Step {
+				return []fake.Step{
+					askFor("The board"), tools(call("read_screenshots", map[string]any{})), reply("Done."),
+				}[turn]
+			},
+			helper: func(turn int, read string) fake.Step {
+				answers = append(answers, read)
+				if turn == 0 {
+					return early
+				}
+				if step, ok := signIn(turn - 1); ok {
+					return step
+				}
+				return unmarkedShot()
+			},
+		}).emailFirst = true
+
+		k.ask(k.thread(""), "Take a picture of the board").AssertOK()
+
+		assert.Contains(t, answers[1], "this is still the sign-in page")
+		assert.Contains(t, answers[5], "Signed in to Orbit")
+	})
+
 	t.Run("fills in and saves where an admin allows it, and still never deletes", func(t *testing.T) {
 		t.Parallel()
 		k := newDesk(t)

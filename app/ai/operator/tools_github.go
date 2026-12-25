@@ -150,8 +150,11 @@ func (e *Engine) githubTools() []tool {
 repository checks a repository is one the routine may read.
 */
 func (s *session) repository(name string) (*GitHubScope, string, error) {
-	scope := s.routine.scope.GitHub
 	name = strings.TrimSpace(name)
+	if s.routine == nil {
+		return s.chatRepository(name)
+	}
+	scope := s.routine.scope.GitHub
 	allowed := func(r string) bool { return strings.EqualFold(r, name) }
 	if scope == nil {
 		return nil, "", fmt.Errorf("%w: this routine has no repositories", errBadArguments)

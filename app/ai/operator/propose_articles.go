@@ -47,6 +47,9 @@ const articleEditsSchema = `{"type":"object","required":["fixes"],"properties":{
 	`get_article_by_id: one whole sentence or list item is best. It is replaced everywhere it appears."},
 "replace":{"type":"string","description":"What the passage should say instead, in Markdown. Empty to ` +
 	`remove the passage. Must differ from find."}}}},
+"proof":{"type":"array","maxItems":5,"items":{"type":"string"},"description":"The lines that show the new text is ` +
+	`right, each copied letter for letter from something you read in this run other than this article: code, ` +
+	`another article, a source or a screen. Needed while you check facts."},
 "suggestion_title":{"type":"string","maxLength":200,"description":"What the fix does in a few everyday words, like ` +
 	`'Fix the refund window in the returns guide'. Not the article's title."},
 "reason":{"type":"string","maxLength":2000,"description":"` + reasonHelp + `"},
@@ -109,6 +112,7 @@ type articleFix struct {
 	ArticleID string       `json:"article_id"`
 	Article   string       `json:"article"`
 	Edits     passageEdits `json:"edits"`
+	Proof     quotes       `json:"proof"`
 	Title     string       `json:"suggestion_title"`
 	Reason    string       `json:"reason"`
 	DedupKey  string       `json:"dedup_key"`
@@ -123,7 +127,7 @@ func (f articleFix) proposal() proposal {
 	return proposal{
 		Title: f.Title, Reason: f.Reason, DedupKey: f.DedupKey,
 		Operations: []opInput{{
-			Kind: KindArticleEdit, Article: either(f.ArticleID, f.Article), Edits: f.Edits,
+			Kind: KindArticleEdit, Article: either(f.ArticleID, f.Article), Edits: f.Edits, Proof: f.Proof,
 			Title: f.NewTitle, Body: f.Body,
 		}},
 	}
@@ -155,12 +159,24 @@ func (f *articleFixes) UnmarshalJSON(raw []byte) error {
 }
 
 /*
-proposeArticleEdits suggests fixes to articles, each as a suggestion of
+proposeArticleEdits suggests fixes to articles, and after a large pull
+request asks once about the articles that got none.
+*/
+func (e *Engine) proposeArticleEdits(ctx context.Context, s *session, args json.RawMessage) (result, error) {
+	out, err := e.suggestFixes(ctx, s, args)
+	if err == nil {
+		out.text += s.untouched()
+	}
+	return out, err
+}
+
+/*
+suggestFixes suggests fixes to articles, each as a suggestion of
 its own. A call with one fix answers as that fix does; with several,
 every fix is tried, the ones that hold are suggested, and the model is
 told which were not and why, so it sends only those again.
 */
-func (e *Engine) proposeArticleEdits(ctx context.Context, s *session, args json.RawMessage) (result, error) {
+func (e *Engine) suggestFixes(ctx context.Context, s *session, args json.RawMessage) (result, error) {
 	var in struct {
 		Fixes articleFixes `json:"fixes"`
 		articleFix

@@ -34,6 +34,7 @@ import { cx } from "@/utils/cx";
 
 import { emphasized } from "./emphasized";
 import { picturesIn } from "./pictures-in";
+import { Proofs } from "./proofs";
 import { reviewTarget } from "./review-target";
 import { failureText } from "./use-operator-chat";
 
@@ -166,6 +167,7 @@ export function ChangesetCard({
         )}
       </div>
       {changeset.reason ? <Reason text={changeset.reason} /> : null}
+      <Proofs proof={changeset.operations.flatMap((o) => o.proof ?? [])} />
       <Pictures changeset={changeset} />
       {target === null ? <Details changeset={changeset} /> : null}
       {children}
