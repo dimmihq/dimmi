@@ -29,7 +29,7 @@ func packed(t *testing.T, entries ...tar.Header) *bytes.Buffer {
 	w := tar.NewWriter(zipped)
 
 	for _, e := range entries {
-		body := e.PAXRecords["DIMMI.body"]
+		body := e.PAXRecords["ACME.body"]
 		e.PAXRecords, e.Mode, e.Size = nil, 0o644, int64(len(body))
 		require.NoError(t, w.WriteHeader(&e))
 		_, err := w.Write([]byte(body))
@@ -46,7 +46,7 @@ func packed(t *testing.T, entries ...tar.Header) *bytes.Buffer {
 file is one regular file of an archive.
 */
 func file(name, body string) tar.Header {
-	return tar.Header{Typeflag: tar.TypeReg, Name: name, PAXRecords: map[string]string{"DIMMI.body": body}}
+	return tar.Header{Typeflag: tar.TypeReg, Name: name, PAXRecords: map[string]string{"ACME.body": body}}
 }
 
 /*
@@ -150,7 +150,7 @@ func TestUnpack(t *testing.T) {
 	t.Run("sweeps the folders a dead process left", func(t *testing.T) {
 		t.Setenv("TMPDIR", t.TempDir())
 
-		old, fresh := filepath.Join(os.TempDir(), "dimmi-archive-old"), filepath.Join(os.TempDir(), "dimmi-archive-new")
+		old, fresh := filepath.Join(os.TempDir(), "source-archive-old"), filepath.Join(os.TempDir(), "source-archive-new")
 		require.NoError(t, os.Mkdir(old, 0o700))
 		require.NoError(t, os.Mkdir(fresh, 0o700))
 
