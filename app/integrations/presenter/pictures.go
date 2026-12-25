@@ -78,7 +78,8 @@ func (p *Painter) Draw(ctx context.Context, with Access, description string, ver
 /*
 Dressing is a picture of somebody, the clothes they get and the key of the
 place they are put in. With a staging they are filmed for all of a video:
-seated at a desk, or in front of a green wall when they are cut out. Color
+seated at a desk, standing before a lit wall when a panel comes in beside
+them, or in front of a green wall when they are cut out. Color
 is the color of the video, such as #2563eb, and Logo the picture on their
 laptop, a PNG that may be empty.
 */
@@ -105,6 +106,11 @@ func (p *Painter) Dress(ctx context.Context, with Access, in Dressing) (Drawn, e
 
 	switch in.Staging {
 	case "":
+	case film.StagingPanel:
+		/* A studio is a wall, and that has the color of the video. */
+		if in.Place == Places()[0].Key {
+			asked.prompt = dressPrompt(in.Outfit, glow(in.Color))
+		}
 	case film.StagingFront:
 		asked.prompt = dressPrompt(in.Outfit, greenWall)
 	default:
@@ -152,6 +158,19 @@ func dressPrompt(outfit, place string) string {
 		"pose, hands, body, framing and size in frame exactly as they are. Change only two things. Clothes: they " +
 		"wear " + outfit + ", with dark trousers. Background: " + place + ", with light on the person that matches " +
 		"it. Realistic camera footage, no text, no logos."
+}
+
+/*
+glow is what somebody stands in front of who takes turns with the product:
+a studio wall in a quiet tone of the color of the video, lit from one side.
+*/
+func glow(color string) string {
+	return "a plain seamless studio wall painted in the one color " + film.Backdrop(color) + ", lit by one large, " +
+		"soft, slightly warm lamp out of frame on the left. It throws a wide glow on the wall right beside and behind" +
+		" their shoulder on the left: there the wall is almost as pale as cream, and from there it falls off " +
+		"smoothly through the color into a clearly deeper shade of it at the right edge. The same light touches that " +
+		"side of their hair and shoulder, and their skin stays neutral. Nothing else is there: no objects, no " +
+		"window, no hard shadow, no visible lamp, no floor"
 }
 
 /*

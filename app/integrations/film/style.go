@@ -117,7 +117,7 @@ func (s Style) Check() (Style, error) {
 	}
 
 	/* Nothing is under a product that fills the video. */
-	if s.Backdrop == BackdropNone && s.Captions == CaptionsBelow {
+	if s.edgeToEdge() && s.Captions == CaptionsBelow {
 		s.Captions = CaptionsBox
 	}
 
@@ -183,6 +183,11 @@ type panel struct {
 }
 
 /*
+edgeToEdge reports whether the product fills the video.
+*/
+func (s Style) edgeToEdge() bool { return s.Backdrop == BackdropNone || s.Staging == StagingPanel }
+
+/*
 panel leaves room for what is around the product.
 */
 func (s Style) panel() panel {
@@ -191,7 +196,7 @@ func (s Style) panel() panel {
 		return s.besidePanel()
 	case s.Staging == StagingFront:
 		return s.frontPanel()
-	case s.Backdrop == BackdropNone:
+	case s.edgeToEdge():
 		return panel{width: Width, height: Height}
 	case s.Captions == CaptionsBelow:
 		return panel{x: 128, y: 32, width: 1664, height: 936, radius: 16}

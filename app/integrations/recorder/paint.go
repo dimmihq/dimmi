@@ -69,6 +69,8 @@ func (p painter) staging(ctx context.Context, out *film.Painted) error {
 	switch p.style.Staging {
 	case film.StagingDesk, film.StagingBeside:
 		out.Beside, err = p.page.Paint(ctx, p.style.Beside().BackPage())
+	case film.StagingPanel:
+		out.PanelBack, err = p.page.Paint(ctx, p.style.PanelBack())
 	case film.StagingFront:
 		out.Bare, err = p.page.Paint(ctx, p.style.SlideBack())
 	}
@@ -81,11 +83,20 @@ slides draws every slide.
 */
 func (p painter) slides(ctx context.Context, plan film.Plan, out *film.Painted) error {
 	for _, scene := range plan.Scenes {
-		if scene.Kind != film.SceneSlide {
+		var (
+			parts [][]byte
+			err   error
+		)
+
+		switch {
+		case scene.Host == film.HostPanel:
+			parts, err = p.panel(ctx, *scene.Slide)
+		case scene.Kind == film.SceneSlide:
+			parts, err = p.slide(ctx, *scene.Slide)
+		default:
 			continue
 		}
 
-		parts, err := p.slide(ctx, *scene.Slide)
 		if err != nil {
 			return err
 		}
@@ -102,6 +113,24 @@ func (p painter) slides(ctx context.Context, plan film.Plan, out *film.Painted) 
 	out.SlideBack, err = p.page.Paint(ctx, p.style.SlideBack())
 
 	return err
+}
+
+/*
+panel draws the words of a panel beside the host part by part.
+*/
+func (p painter) panel(ctx context.Context, slide film.Slide) ([][]byte, error) {
+	parts := make([][]byte, 0, len(slide.Points)+1)
+
+	for part := range len(slide.Points) + 1 {
+		png, err := p.page.Paint(ctx, p.style.PanelPage(slide, part))
+		if err != nil {
+			return nil, err
+		}
+
+		parts = append(parts, png)
+	}
+
+	return parts, nil
 }
 
 /*
