@@ -140,6 +140,12 @@ export interface WidgetSettings extends WidgetSummary {
   native_apps_enabled: boolean;
   help_tab_enabled: boolean;
   changelog_tab_enabled: boolean;
+  /* calls_available says this install has a voice to call with. */
+  calls_available: boolean;
+  calls_enabled: boolean;
+  /* calls_confirmed says someone confirmed the site is fit for calls. */
+  calls_confirmed: boolean;
+  calls_voice: "warm" | "bright" | "calm" | "deep";
   intercom_shim: boolean;
   show_branding: boolean | null;
   home_links: HomeLink[];
@@ -152,7 +158,7 @@ export interface WidgetSettings extends WidgetSummary {
  * the words merged over what the messenger has.
  */
 export type WidgetChange = Partial<
-  Omit<WidgetSettings, "id" | "inbox" | "appearance" | "last_boot_at" | "last_boot_origin">
+  Omit<WidgetSettings, "id" | "inbox" | "appearance" | "calls_available" | "last_boot_at" | "last_boot_origin">
 > & {
   appearance?: Partial<Omit<WidgetAppearance, "launcher" | "background">> & {
     launcher?: Partial<WidgetAppearance["launcher"]>;

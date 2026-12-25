@@ -98,5 +98,22 @@
   "verify_sent": "Inserisci il codice di 6 cifre che abbiamo inviato a {email}",
   "verify_submit": "Verifica",
   "welcome_message": "",
-  "more_sources": "Altri {count}"
+  "more_sources": "Altri {count}",
+  "call_title": "Parla con noi",
+  "call_body": "Gratis, direttamente dal browser",
+  "call_start": "Avvia una chiamata",
+  "call_connecting": "Connessione…",
+  "call_listening": "In ascolto",
+  "call_ringing": "Cerchiamo qualcuno del team…",
+  "call_on_line": "In linea",
+  "call_notice_ai": "Risponde un agente IA. La chiamata viene trascritta in questa chat.",
+  "call_notice": "La chiamata viene trascritta in questa chat.",
+  "call_mute": "Disattiva microfono",
+  "call_unmute": "Riattiva microfono",
+  "call_end": "Riaggancia",
+  "call_ended": "Chiamata terminata",
+  "call_unanswered": "Nessuno ha potuto rispondere. Continua qui in chat.",
+  "call_blocked": "Consenti il microfono nel browser, poi riprova.",
+  "call_busy": "Tutte le linee sono occupate. Riprova tra qualche minuto.",
+  "call_lost": "La chiamata è caduta. Continua qui in chat."
 }

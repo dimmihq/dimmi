@@ -29,6 +29,7 @@ import { failureText } from "../teams";
 import { useAccount } from "../use-account";
 import { type AudienceChoices, audienceChange, audienceProblem, type Slot, savedChoice } from "./audience-choices";
 import { AudiencesSection } from "./audiences-section";
+import { CallsSection } from "./calls-section";
 import { changed, withChange, withDraft } from "./draft";
 import { forPreview, linkProblems } from "./links";
 import { LinksSection } from "./links-section";
@@ -155,6 +156,7 @@ function Editor({ workspace, saved }: { workspace: string; saved: WidgetSettings
           <TextsSection {...props} locales={locales} language={language} onLanguage={setLanguage} />
           <VisitorsSection {...props} />
           <LinksSection {...props} problems={problems} />
+          <CallsSection {...props} />
           <TabsSection {...props} />
           <AudiencesSection
             workspace={workspace}

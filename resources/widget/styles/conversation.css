@@ -508,3 +508,9 @@ textarea::placeholder {
   border-inline-start: 2px solid var(--border-button);
   color: var(--text-secondary);
 }
+
+.chat-tools {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}

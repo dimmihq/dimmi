@@ -6,7 +6,7 @@
  */
 import { Tools } from "../components/chrome";
 import { Faces } from "../components/faces";
-import { ArrowRightIcon, ChevronRightIcon, Mark } from "../components/icons";
+import { ArrowRightIcon, ChevronRightIcon, Mark, PhoneIcon } from "../components/icons";
 import { ConversationRow, LinkRow, Section } from "../components/rows";
 import { Loadable, SkeletonSection } from "../components/skeleton";
 import type { Content } from "../content";
@@ -48,6 +48,17 @@ export function Home({ options, content }: { options: Options; content: Content 
             <ArrowRightIcon />
           </span>
         </button>
+        {options.calls ? (
+          <button className="card chat" type="button" data-action="click->call">
+            <span className="text">
+              <strong>{texts.call_title}</strong>
+              <small>{texts.call_body}</small>
+            </span>
+            <span className="go">
+              <PhoneIcon />
+            </span>
+          </button>
+        ) : null}
         <Loadable
           skeleton={
             <>

@@ -129,6 +129,7 @@ export function Messenger({ options, content }: { options: Options; content: Con
           <div className="view" data-view="ticket" data-load />
           <Pages options={options} content={content} />
         </div>
+        <div className="call-slot" data-target="call" />
         <TabBar options={options} content={content} />
         <Viewer />
       </section>

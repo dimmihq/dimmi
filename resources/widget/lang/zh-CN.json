@@ -98,5 +98,22 @@
   "verify_sent": "请输入我们发送到 {email} 的 6 位验证码",
   "verify_submit": "验证",
   "welcome_message": "",
-  "more_sources": "还有 {count} 篇"
+  "more_sources": "还有 {count} 篇",
+  "call_title": "语音通话",
+  "call_body": "在浏览器中免费通话",
+  "call_start": "开始通话",
+  "call_connecting": "正在连接…",
+  "call_listening": "正在聆听",
+  "call_ringing": "正在寻找客服人员…",
+  "call_on_line": "通话中",
+  "call_notice_ai": "由 AI 智能体接听，通话内容会记录在此聊天中。",
+  "call_notice": "通话内容会记录在此聊天中。",
+  "call_mute": "静音",
+  "call_unmute": "取消静音",
+  "call_end": "结束通话",
+  "call_ended": "通话已结束",
+  "call_unanswered": "暂时无人接听，请在聊天中继续。",
+  "call_blocked": "请在浏览器中允许使用麦克风，然后重试。",
+  "call_busy": "线路繁忙，请几分钟后再试。",
+  "call_lost": "通话已中断，请在聊天中继续。"
 }

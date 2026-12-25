@@ -41,6 +41,7 @@ import { MessengerController } from "./controllers/messenger_controller";
 import { ScrollController } from "./controllers/scroll_controller";
 import { SearchController } from "./controllers/search_controller";
 import { VoiceController } from "./controllers/voice_controller";
+import { drawCall, startCall } from "./lib/calls";
 import { Application } from "./lib/controller";
 import { Live } from "./lib/live";
 import { type Config, fromConfig, links } from "./lib/map";
@@ -220,6 +221,7 @@ export function boot(win: Window & DimmiWindow, doc: Document): Widget | undefin
       find()?.show(tab);
     }
     drawTickets(tab);
+    drawCall();
   };
 
   /*
@@ -462,6 +464,10 @@ export function boot(win: Window & DimmiWindow, doc: Document): Widget | undefin
       } else {
         void live?.send(sent.body, sent.files, sent.choice);
       }
+    });
+    root.addEventListener("dimmi:call", (event) => {
+      const { fresh } = (event as CustomEvent<{ fresh: boolean }>).detail;
+      void startCall(live, root, fresh);
     });
     root.addEventListener("dimmi:typing", () => live?.typing(true));
     root.addEventListener("dimmi:open", () => void live?.loadTicketing());

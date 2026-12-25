@@ -98,5 +98,22 @@
   "verify_sent": "הזינו את הקוד בן 6 הספרות ששלחנו אל {email}",
   "verify_submit": "אימות",
   "welcome_message": "",
-  "more_sources": "עוד {count}"
+  "more_sources": "עוד {count}",
+  "call_title": "לשיחה קולית",
+  "call_body": "בחינם, ישירות מהדפדפן",
+  "call_start": "התחלת שיחה",
+  "call_connecting": "מתחברים…",
+  "call_listening": "בהקשבה",
+  "call_ringing": "מחפשים נציג…",
+  "call_on_line": "על הקו",
+  "call_notice_ai": "סוכן בינה מלאכותית עונה. השיחה מתומללת בצ'אט הזה.",
+  "call_notice": "השיחה מתומללת בצ'אט הזה.",
+  "call_mute": "השתקה",
+  "call_unmute": "ביטול השתקה",
+  "call_end": "סיום השיחה",
+  "call_ended": "השיחה הסתיימה",
+  "call_unanswered": "אף אחד לא פנוי לענות כרגע. אפשר להמשיך כאן בצ'אט.",
+  "call_blocked": "יש לאפשר את המיקרופון בדפדפן ולנסות שוב.",
+  "call_busy": "כל הקווים תפוסים. אפשר לנסות שוב בעוד כמה דקות.",
+  "call_lost": "השיחה נותקה. אפשר להמשיך כאן בצ'אט."
 }

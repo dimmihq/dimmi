@@ -46,7 +46,9 @@ func CallsVoice(w models.WidgetSetting) contracts.VoiceStyle {
 applyCalls copies the call settings.
 */
 func applyCalls(p *models.SaveWidgetSettingsParams, c SettingsChange, now time.Time) error {
-	if c.CallsConfirmed != nil && *c.CallsConfirmed && p.CallsConfirmedAt == nil {
+	if c.CallsConfirmed != nil && !*c.CallsConfirmed {
+		p.CallsConfirmedAt = nil
+	} else if c.CallsConfirmed != nil && p.CallsConfirmedAt == nil {
 		p.CallsConfirmedAt = &now
 	}
 
