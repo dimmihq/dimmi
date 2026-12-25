@@ -33,6 +33,7 @@ import type { ChangesetDecision, ChangesetStatus, OperatorChangeset } from "@/li
 import { cx } from "@/utils/cx";
 
 import { emphasized } from "./emphasized";
+import { picturesIn } from "./pictures-in";
 import { reviewTarget } from "./review-target";
 import { failureText } from "./use-operator-chat";
 
@@ -165,6 +166,7 @@ export function ChangesetCard({
         )}
       </div>
       {changeset.reason ? <Reason text={changeset.reason} /> : null}
+      <Pictures changeset={changeset} />
       {target === null ? <Details changeset={changeset} /> : null}
       {children}
       {changeset.error || failure ? (
@@ -223,6 +225,32 @@ function targetLine(changeset: OperatorChangeset): string {
   }
   const n = changeset.operations.length;
   return n === 1 ? (changeset.operations[0]?.label ?? noun) : `${noun} · ${n} changes`;
+}
+
+/*
+ * Pictures are the pictures of an article Operator suggests, small, so a
+ * teammate sees what readers would before opening it.
+ */
+function Pictures({ changeset }: { changeset: OperatorChangeset }) {
+  const pictures = picturesIn(changeset.operations.map((o) => (o.kind.startsWith("article.") ? (o.text ?? "") : "")));
+  if (pictures.length === 0) {
+    return null;
+  }
+  return (
+    <ul aria-label="Pictures in the article" className="flex gap-2 overflow-x-auto rounded-lg">
+      {pictures.map((picture) => (
+        <li key={picture.src} className="shrink-0">
+          <img
+            src={picture.src}
+            alt={picture.alt}
+            title={picture.alt}
+            loading="lazy"
+            className="h-20 max-w-40 rounded-lg border border-separator-border object-cover object-left-top"
+          />
+        </li>
+      ))}
+    </ul>
+  );
 }
 
 /*

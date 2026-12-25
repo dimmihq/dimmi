@@ -140,6 +140,24 @@ func sane(values ...float64) bool {
 }
 
 /*
+within refuses a mark or a crop that lies outside the picture.
+*/
+func within(d Drawing, whole Crop) error {
+	for i, m := range d.Marks {
+		if m.X >= whole.Width || m.Y >= whole.Height || m.X+m.Width <= 0 || m.Y+m.Height <= 0 {
+			return fmt.Errorf("%w: mark %d", ErrInvalid, i+1)
+		}
+	}
+
+	if d.Crop.X < 0 || d.Crop.Y < 0 || d.Crop.X+d.Crop.Width > whole.Width+1 ||
+		d.Crop.Y+d.Crop.Height > whole.Height+1 {
+		return fmt.Errorf("%w: the crop", ErrInvalid)
+	}
+
+	return nil
+}
+
+/*
 Draw returns the picture readers see, as a PNG.
 */
 func Draw(d Drawing) ([]byte, error) {
@@ -152,9 +170,14 @@ func Draw(d Drawing) ([]byte, error) {
 		return nil, fmt.Errorf("read the screenshot: %w", err)
 	}
 
+	whole := Crop{Width: float64(cfg.Width) / d.Scale, Height: float64(cfg.Height) / d.Scale}
+	if err := within(d, whole); err != nil {
+		return nil, err
+	}
+
 	crop := d.Crop
 	if crop == (Crop{}) {
-		crop = Crop{Width: float64(cfg.Width) / d.Scale, Height: float64(cfg.Height) / d.Scale}
+		crop = whole
 	}
 
 	p := &pen{scale: d.Scale, crop: crop, clean: src, taken: moved(d.Marks, crop)}

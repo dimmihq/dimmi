@@ -46,3 +46,9 @@ RETURNING *;
 UPDATE article_captures SET marks = @marks, crop = @crop, recipe = recipe || '{"edited": true}', paths = paths || @path::text, updated_at = @now::timestamptz
 WHERE workspace_id = @workspace_id AND id = @id
 RETURNING *;
+
+-- name: DetachArticleCaptures :exec
+-- DetachArticleCaptures forgets which product the captures are of, once
+-- it is no longer connected. The pictures stay.
+UPDATE article_captures SET connection_id = NULL, updated_at = @now::timestamptz
+WHERE workspace_id = @workspace_id AND connection_id = @connection_id;

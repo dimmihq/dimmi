@@ -211,6 +211,11 @@ func helpCenterTables() []ArchiveTable {
 			Name: "help_center_images", About: "Pictures in articles; archive_path is the file in this archive.",
 			Key: byID(),
 		},
+		{
+			Name: "product_connections", About: "Products screenshots are taken of, without their test accounts' passwords.",
+			Key: byID(), Omit: []string{"credentials_encrypted", "session_encrypted"},
+		},
+		{Name: "article_captures", About: "Screenshots taken for articles, with their marks.", Key: byID()},
 		{Name: "collections", About: "Help center collections.", Key: byID()},
 		{
 			Name: "articles", About: "Help center articles as they are being edited.", Key: byID(),

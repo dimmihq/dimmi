@@ -69,6 +69,24 @@ func (q *Queries) CreateArticleCapture(ctx context.Context, arg CreateArticleCap
 	return i, err
 }
 
+const detachArticleCaptures = `-- name: DetachArticleCaptures :exec
+UPDATE article_captures SET connection_id = NULL, updated_at = $1::timestamptz
+WHERE workspace_id = $2 AND connection_id = $3
+`
+
+type DetachArticleCapturesParams struct {
+	Now          time.Time `json:"now"`
+	WorkspaceID  ids.UUID  `json:"workspace_id"`
+	ConnectionID *ids.UUID `json:"connection_id"`
+}
+
+// DetachArticleCaptures forgets which product the captures are of, once
+// it is no longer connected. The pictures stay.
+func (q *Queries) DetachArticleCaptures(ctx context.Context, arg DetachArticleCapturesParams) error {
+	_, err := q.db.Exec(ctx, detachArticleCaptures, arg.Now, arg.WorkspaceID, arg.ConnectionID)
+	return err
+}
+
 const failArticleCapture = `-- name: FailArticleCapture :one
 UPDATE article_captures SET status = 'failed', failure = $1, updated_at = $2::timestamptz
 WHERE workspace_id = $3 AND id = $4

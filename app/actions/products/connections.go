@@ -533,8 +533,10 @@ func (c *Connections) Delete(ctx context.Context, m authz.Membership, id ids.UUI
 	}
 
 	return c.DB.Transaction(ctx, func(ctx context.Context, tx *database.Tx) error {
-		n, err := models.New(tx).DeleteProductConnection(ctx, models.DeleteProductConnectionParams{
-			WorkspaceID: m.Workspace.ID, ID: id, Now: c.Clock.Now(),
+		q, now := models.New(tx), c.Clock.Now()
+
+		n, err := q.DeleteProductConnection(ctx, models.DeleteProductConnectionParams{
+			WorkspaceID: m.Workspace.ID, ID: id, Now: now,
 		})
 		if err != nil {
 			return fmt.Errorf("delete product connection: %w", err)
@@ -542,6 +544,13 @@ func (c *Connections) Delete(ctx context.Context, m authz.Membership, id ids.UUI
 
 		if n == 0 {
 			return exceptions.ErrNotFound
+		}
+
+		err = q.DetachArticleCaptures(ctx, models.DetachArticleCapturesParams{
+			WorkspaceID: m.Workspace.ID, ConnectionID: &id, Now: now,
+		})
+		if err != nil {
+			return fmt.Errorf("detach screenshots: %w", err)
 		}
 
 		return nil
