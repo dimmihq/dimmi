@@ -222,6 +222,14 @@ func (e *Engine) saveWishes(ctx context.Context, s *session, args json.RawMessag
 			"Leave it when the teammate only spoke of %s videos. Send it again when they said all videos",
 			errBadArguments, kept, kept)
 	}
+	/* The model takes "all our walkthroughs" for all videos, so it reads the words once more. */
+	if in.Kind == videos.KindEvery && s.wishesKept == "" && !s.everyAsked {
+		s.everyAsked = true
+
+		return result{}, fmt.Errorf("%w: nothing was kept yet. every holds for all kinds of video. Read again what the "+
+			"teammate said: when they named a kind, such as our launch videos or all walkthroughs, send it with that "+
+			"kind. When they meant all videos or named none, send it as it was", errBadArguments)
+	}
 	if _, err := settings.SavePreset(ctx, s.m, in); err != nil {
 		return result{}, err
 	}
