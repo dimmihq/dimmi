@@ -178,16 +178,18 @@ func seatPrompt(outfit, desk, lid string) string {
 		"hair, glasses, jewelry and " +
 		"build exactly as they are. They are now seated on a chair at " + desk + ". They wear " + outfit + ". An " +
 		"open slim laptop stands on the desk right of the middle of the frame, turned three quarters away so that " +
-		"the back of its lid is seen. The back of the lid is " + lid + ". Their forearms rest on the desk, hands " +
-		"relaxed and fully visible, with natural fingers. They look straight into the camera, caught mid-sentence " +
-		"with bright eyes and an easy, warm smile. They sit in the center of the frame, seen from the waist up with " +
-		"room above the head, the edge of the desk along the bottom. Eye level, 35mm lens, shallow depth of field, " +
+		"the back of its lid is seen and its screen is not. The back of the lid is " + lid + ". " +
+		"Their forearms rest on the desk, hands relaxed and fully visible, with natural fingers. They look straight " +
+		"into the camera, caught mid-sentence with bright eyes and an easy, warm smile. They sit in the center " +
+		"of the frame, seen from the waist up with room above the head, the edge of the desk along the bottom. " +
+		"Eye level, 35mm lens, shallow depth of field, " +
 		"soft key light from the left with a little of the wall's light on their shoulders. Natural skin texture, " +
 		"a frame of a premium product film, nobody else in it, no text and no other logos. 16:9."
 }
 
 /*
-turnPrompt moves the camera and nothing else.
+turnPrompt moves the camera and leaves the laptop out: from there its screen
+would be seen, and it looks switched off.
 */
 const turnPrompt = "The same second of the same shoot, seen by a second camera. It stands to " +
 	"the side of the desk, " +
@@ -195,10 +197,10 @@ const turnPrompt = "The same second of the same shoot, seen by a second camera. 
 	"profile, facing the right of the frame. They speak to the first camera, which is out of the " +
 	"frame on the right, " +
 	"and do not look into this one. Keep the person exactly: face, age, skin, hair, glasses, jewelry, build and " +
-	"clothes. Keep the desk, the furniture, the color of the wall and the light. The laptop is open on the desk at " +
-	"the right, and now its lit screen is seen at an angle, soft and unreadable. The person sits " +
-	"in the center of the " +
-	"frame, seen from the waist up with room above the head, hands on the desk with natural fingers. 35mm lens, " +
+	"clothes. Keep the desk, the furniture, the color of the wall and the light. The laptop is outside " +
+	"the frame: no laptop, no monitor and no screen of any kind is seen, and the desk in front of them is clear. " +
+	"The person sits in the center of the frame, seen from the waist up with room above " +
+	"the head, hands on the desk with natural fingers. 35mm lens, " +
 	"shallow depth of field, natural skin texture, a frame of a premium product film. Nobody else, no text, no " +
 	"cameras or lamps in the picture. 16:9."
 

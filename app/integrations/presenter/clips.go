@@ -14,6 +14,7 @@
 package presenter
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -123,11 +124,12 @@ func (a *Animator) Say(ctx context.Context, with Access, in Saying) (Clip, error
 }
 
 /*
-ordered is a clip that is wanted: how many seconds it plays, what happens
-in it, who and what is heard.
+ordered is a clip that is wanted: how many seconds it plays, how many are
+bought when not just all of them, what happens in it, who and what is heard.
 */
 type ordered struct {
 	plays          float64
+	buys           int
 	prompt         string
 	picture, sound []byte
 }
@@ -139,7 +141,7 @@ Its cost is known as soon as it is made, also when the file is lost.
 func (a *Animator) make(ctx context.Context, with Access, in ordered) (Clip, error) {
 	var asked work
 
-	lasts := max(int(math.Ceil(in.plays)), clipLeast)
+	lasts := max(cmp.Or(in.buys, int(math.Ceil(in.plays))), clipLeast)
 
 	err := a.read(with, &asked, func(r *httpclient.Request) (*httpclient.Response, error) {
 		return r.Post(ctx, with.URL+"/videos", order(with.Service, lasts, in.prompt,

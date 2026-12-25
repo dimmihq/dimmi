@@ -6,6 +6,8 @@ import (
 	"image/color"
 	"image/draw"
 	"image/png"
+	"math"
+	"slices"
 	"strings"
 	"testing"
 
@@ -94,6 +96,40 @@ func TestADeskIsFilmedInShots(t *testing.T) {
 	for _, r := range reels {
 		assert.LessOrEqual(t, r.Seconds(), 8.0)
 	}
+}
+
+/*
+TestFootageIsBoughtForWhatIsSeen counts the seconds: those in which the host
+is seen, the silence of a cut and what is missing to a whole second.
+*/
+func TestFootageIsBoughtForWhatIsSeen(t *testing.T) {
+	t.Parallel()
+
+	assert.Equal(t, 5, film.Reel{Until: 5.08}.Bought(), "the last picture stays for a moment")
+	assert.Equal(t, 6, film.Reel{Until: 5.2}.Bought())
+	assert.Equal(t, 4, film.Reel{Until: 2}.Bought())
+
+	/* A pause in which the first shot can end as its fifth second does. */
+	p, lines := hosting(film.StagingDesk, longLine)
+	p, lines = film.Plan{Scenes: p.Scenes[:1]}, lines[:1]
+	words := lines[0].Words
+	from := slices.IndexFunc(words, func(w film.Word) bool { return w.Start > 4.6 })
+
+	for i := from; i < len(words); i++ {
+		words[i].Start += 0.5
+		words[i].End += 0.5
+	}
+
+	lines[0].Seconds += 0.5
+	cutTo := film.Cut(film.Take{}, p, lines)
+
+	paid, seen := 0, 0.0
+	for _, r := range cutTo.Reels(p, lines, film.StagingDesk, 30) {
+		paid, seen = paid+r.Bought(), seen+r.Until-r.From
+	}
+
+	assert.InDelta(t, cutTo.Length, seen, 1e-9)
+	assert.LessOrEqual(t, float64(paid), math.Ceil(seen+0.5))
 }
 
 func TestAHostComesAndGoes(t *testing.T) {

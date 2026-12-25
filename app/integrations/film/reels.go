@@ -30,7 +30,9 @@ const (
 /*
 The shortest reel, the longest shot of a desk and the length one likes to
 have, how long the host stays still before they move aside, and the
-silence a reel starts with when it cuts into a sentence, in seconds.
+silence a reel starts with when it cuts into a sentence, in seconds. Footage
+is sold in whole seconds: the last picture is held this long rather than
+buy one more, and a second is worth moving a cut by so much.
 */
 const (
 	reelLeast = 4.0
@@ -38,6 +40,8 @@ const (
 	shotLikes = 5.5
 	stillLeft = 1.2
 	reelLead  = 0.5
+	reelHeld  = 0.1
+	secondFor = 1.5
 )
 
 /*
@@ -71,6 +75,13 @@ Seconds is how long its footage is.
 func (r Reel) Seconds() float64 { return r.Until - r.From + r.Lead }
 
 /*
+Bought is how many seconds of footage it takes.
+*/
+func (r Reel) Bought() int { return bought(r.Seconds()) }
+
+func bought(seconds float64) int { return int(math.Ceil(max(seconds-reelHeld, reelLeast) - 0.001)) }
+
+/*
 Heard is the moment of the video the host has said everything of a reel,
 with a breath after it.
 */
@@ -79,7 +90,7 @@ func (r Reel) Heard() float64 {
 		return r.From
 	}
 
-	return min(r.From-r.Lead+r.Beats[len(r.Beats)-1].Until+0.1, r.Until)
+	return min(r.From-r.Lead+min(r.Beats[len(r.Beats)-1].Until+0.1, float64(r.Bought())), r.Until)
 }
 
 /*
@@ -127,7 +138,7 @@ func (t Timeline) Reels(p Plan, lines []Line, staging string, most float64) []Re
 		for from := s.from; from < s.until; {
 			until := s.until
 			if staging == StagingDesk {
-				until = t.breath(p, lines, stretch{from, s.until})
+				until = t.breath(p, lines, stretch{from, s.until}, s.began(from))
 			}
 
 			if until-from > most {
@@ -178,9 +189,10 @@ func (t Timeline) alternate(shots []Reel) {
 /*
 breath is where a shot makes way for the next: between two sentences or at
 least between two words of a line on camera, and never as the host moves
-aside.
+aside. Of places that are as good it is the one that buys fewer seconds, counted
+from when the footage began.
 */
-func (t Timeline) breath(p Plan, lines []Line, in stretch) float64 {
+func (t Timeline) breath(p Plan, lines []Line, in stretch, began float64) float64 {
 	best, least := in.until, math.Inf(1)
 	if in.until-in.from <= shotMost {
 		return best
@@ -194,19 +206,50 @@ func (t Timeline) breath(p Plan, lines []Line, in stretch) float64 {
 		latest := min(in.from+shotMost, t.stays(i), in.until-reelLeast)
 
 		for n, w := range lines[i].Words {
-			at := said + w.Start - 0.05
+			at := said + fitted(lines[i].Words, n, began-said)
 			if at < in.from+reelLeast || at > latest {
 				continue
 			}
 
 			before := p.Scenes[i].Narration[lines[i].Words[max(n-1, 0)].From:w.From]
-			if off := math.Abs(at-in.from-shotLikes) - rest(before); off < least {
+			costs := bought(at-began) + bought(in.until-at+reelLead)
+			if off := math.Abs(at-in.from-shotLikes) - rest(before) + secondFor*float64(costs); off < least {
 				best, least = at, off
 			}
 		}
 	}
 
 	return best
+}
+
+/*
+began is when the footage starts of a shot that is seen from a moment on.
+*/
+func (s stretch) began(from float64) float64 {
+	if from > s.from {
+		return from - reelLead
+	}
+
+	return from
+}
+
+/*
+fitted is where a cut comes before a word of a line: right before it, or
+sooner in the pause when the footage that began at a moment has filled its
+last second there.
+*/
+func fitted(words []Word, n int, began float64) float64 {
+	at := words[n].Start - 0.05
+	if n == 0 {
+		return at
+	}
+
+	lasts := at - began - reelHeld
+	if full := at - (lasts - math.Floor(lasts)); full >= words[n-1].End+0.05 {
+		return full
+	}
+
+	return at
 }
 
 /*

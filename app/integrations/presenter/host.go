@@ -56,7 +56,7 @@ func (a *Animator) Host(ctx context.Context, with Access, in Hosting) (Clip, err
 	defer cancel()
 
 	return a.make(ctx, with, ordered{
-		plays: in.Reel.Seconds(), prompt: hostPrompt(in), picture: in.Picture, sound: in.Sound,
+		plays: in.Reel.Seconds(), buys: in.Reel.Bought(), prompt: hostPrompt(in), picture: in.Picture, sound: in.Sound,
 	})
 }
 
@@ -90,13 +90,13 @@ func atWork() []string {
 }
 
 /*
-besideWork is the same seen from the side. There they keep their hands off
-the laptop, or it turns towards the camera by itself.
+besideWork is the same seen from the side, where the laptop is outside the
+frame. Nothing here names it, or it comes into the picture.
 */
 func besideWork() []string {
 	return []string{
 		"they speak to the viewer and present it with an open hand, nodding as it does what they say",
-		"they glance at the laptop's screen, pleased, then turn back to the viewer and explain it with both hands",
+		"they glance down for a moment, pleased, then turn back to the viewer and explain it with both hands",
 		"they lean towards the viewer as if letting them in on it, one palm turned up, and smile as it works",
 	}
 }
@@ -178,11 +178,10 @@ func camera(staging string, side bool) string {
 	case side:
 		return still + "This is the second camera, at their side. They speak to the first one, out of frame on the " +
 			"right, which is where the viewer is, and never look into this lens. They stay seated in the center " +
-			"and the laptop is fixed to the desk: it never turns, its screen stays a soft glow seen from the side, " +
-			"and they do not touch it."
+			"behind a clear desk. No laptop, monitor or screen is in this shot, and none comes into it."
 	default:
 		return still + "They look into the lens as into the eyes of a friend. They stay seated in the center and the " +
-			"laptop never moves; its lid stays as it is."
+			"laptop never moves: only the back of its lid is seen, and never its screen."
 	}
 }
 
@@ -221,7 +220,12 @@ func playing(in Hosting, i int) string {
 			"share it. The body: " + does + "."
 	}
 
-	if wanted := direction(about(beat.Direction, beat.Text)); wanted != "" {
+	wanted := about(beat.Direction, beat.Text)
+	if in.Reel.Camera == film.CameraSide {
+		wanted = atSide(wanted)
+	}
+
+	if wanted = direction(wanted); wanted != "" {
 		return "Tone and expression: " + wanted + ". The body: " + does + "."
 	}
 
@@ -277,6 +281,26 @@ func about(direction, text string) string {
 }
 
 /*
+machine finds a direction that needs the laptop.
+*/
+var machine = regexp.MustCompile(`(?i)\b(laptop|computer|screen|monitor|trackpad|keyboard|keys|typ(e|es|ing))\b`)
+
+/*
+atSide leaves out of a direction what the second camera cannot show.
+*/
+func atSide(direction string) string {
+	var out []string
+
+	for _, sentence := range strings.SplitAfter(direction, ". ") {
+		if !machine.MatchString(sentence) {
+			out = append(out, strings.TrimSpace(sentence))
+		}
+	}
+
+	return strings.Join(out, " ")
+}
+
+/*
 before is what a host does until a line starts, by where they looked and
 where they look next.
 */
@@ -293,13 +317,13 @@ func before(in Hosting, i int) string {
 	switch {
 	case i == 0 && next:
 		return "a small breath in, eyes already smiling, mouth closed."
-	case i == 0 && desk:
+	case i == 0 && desk && in.Reel.Camera != film.CameraSide:
 		return "a look at the laptop, a hand on its trackpad, mouth closed."
 	case desk && !next && in.Reel.Camera == film.CameraSide:
-		return "they glance at the laptop's screen, still smiling, mouth closed, their hands stay with them."
+		return "they glance down for a moment, still smiling, mouth closed."
 	case was && !next && desk:
 		return "they turn to the laptop and wake it with one hand, still smiling, mouth closed."
-	case !was && next && desk:
+	case !was && next && desk && in.Reel.Camera != film.CameraSide:
 		return "they leave the laptop and turn back to the viewer, mouth closed."
 	default:
 		return "a short breath and a nod to what was just said, mouth closed."
