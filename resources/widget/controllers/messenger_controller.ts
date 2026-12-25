@@ -222,6 +222,18 @@ export class MessengerController extends Controller {
   }
 
   /*
+   * call starts a voice call through a "dimmi:call" event: in the
+   * conversation on screen, or in a new one from anywhere else.
+   */
+  call(): void {
+    const fresh = this.tab !== "conversation";
+    this.dispatch("call", { fresh });
+    if (fresh) {
+      this.#converse(undefined);
+    }
+  }
+
+  /*
    * converse opens the conversation, a new one when the id names none the
    * server knows.
    */

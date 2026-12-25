@@ -112,7 +112,7 @@ func (r *Runner) open(ctx context.Context, args Args, settings *TurnSettings) (*
 		}
 
 		if settings == nil {
-			settings = settingsFor(e)
+			settings = settingsFor(e).speaking(args)
 		}
 		st, early, err = r.start(ctx, tx, &run{env: e, args: args, settings: settings})
 		return err

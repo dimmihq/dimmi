@@ -11,12 +11,12 @@ Admins add provider connections in **Settings → AI providers**. Once connected
 
 You can bring your own models in two ways:
 
-- **One OpenRouter key** turns on every AI feature in dimmi. You get one bill and one key to replace.
+- **One OpenRouter key** turns on every AI feature in dimmi except [voice calls](/channels/voice-calls/), which need a Google or OpenAI key. You get one bill and one key to replace.
 - **Separate provider keys** turn on only what each company sells. A Meta key gives your agents Muse models but not smart search, because Meta sells no search model.
 
 **Settings → AI providers** lists each AI feature under **What your keys turn on**. It shows whether the feature is on, which key runs it, and which key to add when it's off.
 
-You can mix both. For smart search, dimmi tries the company that makes the model first and OpenRouter last. For answers, you pick the connection and the model yourself.
+You can mix both. For smart search, dimmi tries the company that makes the model first and OpenRouter last. Voice calls use Google first, then OpenAI. For answers, you pick the connection and the model yourself.
 
 ## Supported providers
 
@@ -26,9 +26,9 @@ You can add up to 20 connections per workspace.
 | --- | --- | --- |
 | **dimmi** | Nothing. It works out of the box on dimmi cloud. On a self-hosted server, it appears after you add [AI provider keys](/self-hosting/ai-providers/). | Answers, smart search |
 | **Anthropic** | Your Anthropic API key. | Answers |
-| **OpenAI** | Your OpenAI API key. | Answers, smart search |
+| **OpenAI** | Your OpenAI API key. | Answers, smart search, voice calls |
 | **OpenRouter** | Your OpenRouter API key. Offers the Claude, GPT, Gemini, Muse, GLM, DeepSeek, and Inkling models dimmi supports. | Answers, smart search |
-| **Google Gemini** | Your Gemini API key. | Answers, smart search |
+| **Google Gemini** | Your Gemini API key. | Answers, smart search, voice calls |
 | **Meta Muse** | Your Meta API key. | Answers |
 | **Baseten** | Your Baseten API key. | Answers |
 | **SubQ** | Your SubQ API key. Offers Savant 1.4, which always reasons and reads up to 4M tokens. | Answers |

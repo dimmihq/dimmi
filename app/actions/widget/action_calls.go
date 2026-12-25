@@ -92,7 +92,7 @@ ref finds the visitor's conversation and names the call in it.
 func (a *VisitorActionCalls) ref(ctx context.Context, in ActionCallInput) (actionkit.Ref, error) {
 	var ref actionkit.Ref
 	err := a.DB.Transaction(ctx, func(ctx context.Context, tx *database.Tx) error {
-		found, err := models.New(tx).FindWidgetConversation(ctx, scopeOf(in.Auth, in.Conversation))
+		found, err := models.New(tx).FindWidgetConversation(ctx, ScopeOf(in.Auth, in.Conversation))
 		if err != nil {
 			return exceptions.ErrWidgetConversationNotFound
 		}

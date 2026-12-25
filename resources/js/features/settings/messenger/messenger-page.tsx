@@ -29,6 +29,7 @@ import { failureText } from "../teams";
 import { useAccount } from "../use-account";
 import { type AudienceChoices, audienceChange, audienceProblem, type Slot, savedChoice } from "./audience-choices";
 import { AudiencesSection } from "./audiences-section";
+import { CallsSection } from "./calls-section";
 import { changed, withChange, withDraft } from "./draft";
 import { forPreview, linkProblems } from "./links";
 import { LinksSection } from "./links-section";
@@ -119,6 +120,7 @@ function useMessengerDraft(workspace: string, saved: WidgetSettings) {
 function Editor({ workspace, saved }: { workspace: string; saved: WidgetSettings }) {
   const edit = useMessengerDraft(workspace, saved);
   const canWrite = usePermission(workspace, "settings:write");
+  const { cloud } = useAccount();
   const locked = !(usePermission(workspace, "widgets:manage") && canWrite);
   const sent = forPreview(edit.draft);
   const [language, setLanguage] = useState(allLanguages);
@@ -155,6 +157,7 @@ function Editor({ workspace, saved }: { workspace: string; saved: WidgetSettings
           <TextsSection {...props} locales={locales} language={language} onLanguage={setLanguage} />
           <VisitorsSection {...props} />
           <LinksSection {...props} problems={problems} />
+          <CallsSection {...props} cloud={cloud} />
           <TabsSection {...props} />
           <AudiencesSection
             workspace={workspace}

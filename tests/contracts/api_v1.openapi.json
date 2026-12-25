@@ -6130,7 +6130,7 @@
             "type": "string"
           },
           "kind": {
-            "description": "What the line counts: conversations_ai, conversations_human, free_conversations, credits, free_credits, videos, email or carried.",
+            "description": "What the line counts: conversations_ai, conversations_human, free_conversations, credits, free_credits, videos, email, voice_calls or carried.",
             "type": "string"
           },
           "quantity": {
@@ -17210,6 +17210,10 @@
             "description": "True when visitors may attach files to messages.",
             "type": "boolean"
           },
+          "calls": {
+            "description": "True when visitors may start a voice call with the AI agent.",
+            "type": "boolean"
+          },
           "collect_email": {
             "description": "When the messenger asks a visitor for their email: never, offline (only when the team is away) or always.",
             "type": "string"
@@ -17254,6 +17258,7 @@
           "identity_mode",
           "intercom_shim",
           "opener",
+          "calls",
           "dev_context"
         ],
         "type": "object"
@@ -36418,6 +36423,18 @@
         ],
         "type": "object"
       },
+      "ResourceVoiceCall": {
+        "additionalProperties": false,
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/VoiceCall"
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "type": "object"
+      },
       "ResourceWebhookDeliveryDetail": {
         "additionalProperties": false,
         "properties": {
@@ -49406,6 +49423,47 @@
         ],
         "type": "object"
       },
+      "VoiceCall": {
+        "additionalProperties": false,
+        "properties": {
+          "conversation_id": {
+            "description": "Id of the conversation the call goes on in. Null until the visitor says something when the call starts a new one.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "id": {
+            "description": "The id of this record. Send it wherever an endpoint asks for this record; never use its name or title in its place.",
+            "type": "string"
+          },
+          "object": {
+            "description": "The kind of record this is, the same for every record of its kind, such as article.",
+            "type": "string"
+          },
+          "protocol": {
+            "description": "The first WebSocket subprotocol to offer when opening the socket.",
+            "type": "string"
+          },
+          "token": {
+            "description": "Opens the socket once, within a minute. Offer it as the second WebSocket subprotocol, never in the address.",
+            "type": "string"
+          },
+          "url": {
+            "description": "The address of the call's WebSocket.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "object",
+          "conversation_id",
+          "url",
+          "protocol",
+          "token"
+        ],
+        "type": "object"
+      },
       "Warning": {
         "additionalProperties": false,
         "properties": {
@@ -50925,6 +50983,18 @@
           "branding": {
             "$ref": "#/components/schemas/Branding"
           },
+          "calls_available": {
+            "description": "True when calls can be turned on: a Google or OpenAI key is set up and calls are not blocked for the workspace.",
+            "type": "boolean"
+          },
+          "calls_enabled": {
+            "description": "True when visitors may start a voice call with the AI agent.",
+            "type": "boolean"
+          },
+          "calls_voice": {
+            "description": "How the voice on calls sounds: warm, bright, calm or deep.",
+            "type": "string"
+          },
           "changelog_tab_enabled": {
             "description": "True when the messenger's What's new tab is turned on; it shows only when a help center is linked.",
             "type": "boolean"
@@ -51092,6 +51162,9 @@
           "changelog_tab_enabled",
           "intercom_shim",
           "show_branding",
+          "calls_available",
+          "calls_enabled",
+          "calls_voice",
           "home_links",
           "audiences",
           "branding",
@@ -51129,6 +51202,20 @@
           "attachments_enabled": {
             "description": "Whether visitors may upload files in the messenger. true allows attachments, false refuses uploads. New messengers start with true. Example: false.",
             "type": "boolean"
+          },
+          "calls_enabled": {
+            "description": "Whether visitors may start a voice call with the AI agent. Off by default. Example: true.",
+            "type": "boolean"
+          },
+          "calls_voice": {
+            "description": "How the voice on calls sounds: warm, bright, calm or deep. Such as \"calm\".",
+            "enum": [
+              "warm",
+              "bright",
+              "calm",
+              "deep"
+            ],
+            "type": "string"
           },
           "changelog_tab_enabled": {
             "description": "Whether the messenger shows a changelog tab. The tab only appears when the messenger also has a help center set (help_center_id). Example: true.",
@@ -58480,6 +58567,87 @@
         "x-abilities": [
           "broadcasts:write"
         ]
+      }
+    },
+    "/calls/{call}/answers": {
+      "post": {
+        "description": "Takes a visitor's voice call that is ringing for you and assigns you its conversation. The first teammate to answer gets the call; it answers call_taken after that. Returns the call, with the address and the one-time token of its socket.",
+        "operationId": "calls.answers.store",
+        "parameters": [
+          {
+            "description": "Id of the ringing call, such as call_8f3k2m.",
+            "in": "path",
+            "name": "call",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResourceVoiceCall"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseError"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Answer a voice call",
+        "x-abilities": [
+          "conversations:write"
+        ],
+        "x-internal": true
+      }
+    },
+    "/calls/{call}/declines": {
+      "post": {
+        "description": "Stops a visitor's voice call ringing for you. It goes on ringing for the others it rings for.",
+        "operationId": "calls.declines.store",
+        "parameters": [
+          {
+            "description": "Id of the ringing call, such as call_8f3k2m.",
+            "in": "path",
+            "name": "call",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseError"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Decline a voice call",
+        "x-abilities": [
+          "conversations:write"
+        ],
+        "x-internal": true
       }
     },
     "/changelog-entries/{entry}": {

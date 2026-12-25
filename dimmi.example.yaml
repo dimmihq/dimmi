@@ -1039,6 +1039,34 @@ ai:
   videos:
     recorder_url: ""  # DIMMI_AI__VIDEOS__RECORDER_URL
     recorder_token: ""  # DIMMI_AI__VIDEOS__RECORDER_TOKEN (secret; or DIMMI_AI__VIDEOS__RECORDER_TOKEN_FILE naming a file)
+  # AICallsConfig configures voice calls. Calls run on the install's and the
+  # workspaces' keys for Google and OpenAI. Provider keeps them on one of
+  # the two, gemini or openai; empty asks Gemini first. MaxLength ends a
+  # call, RingFor is how long teammates have to answer, and MaxAtOnce caps a
+  # workspace's calls going on together.
+  calls:
+    provider: ""  # DIMMI_AI__CALLS__PROVIDER
+    # AIVoiceConfig is one voice provider: its model and address when they
+    # are not the usual ones.
+    gemini:
+      model: ""  # DIMMI_AI__CALLS__GEMINI__MODEL
+      address: ""  # DIMMI_AI__CALLS__GEMINI__ADDRESS
+    # AIVoiceConfig is one voice provider: its model and address when they
+    # are not the usual ones.
+    openai:
+      model: ""  # DIMMI_AI__CALLS__OPENAI__MODEL
+      address: ""  # DIMMI_AI__CALLS__OPENAI__ADDRESS
+    # AICallRelayConfig is the TURN relay between a visitor and a teammate:
+    # Cloudflare's when its key is set, else the server at URLs, which shares
+    # Secret with this install.
+    relay:
+      cloudflare_key_id: ""  # DIMMI_AI__CALLS__RELAY__CLOUDFLARE_KEY_ID
+      cloudflare_api_token: ""  # DIMMI_AI__CALLS__RELAY__CLOUDFLARE_API_TOKEN (secret; or DIMMI_AI__CALLS__RELAY__CLOUDFLARE_API_TOKEN_FILE naming a file)
+      urls: []  # DIMMI_AI__CALLS__RELAY__URLS
+      secret: ""  # DIMMI_AI__CALLS__RELAY__SECRET (secret; or DIMMI_AI__CALLS__RELAY__SECRET_FILE naming a file)
+    max_length: 15m  # DIMMI_AI__CALLS__MAX_LENGTH
+    ring_for: 30s  # DIMMI_AI__CALLS__RING_FOR
+    max_at_once: 20  # DIMMI_AI__CALLS__MAX_AT_ONCE
   answer_effort: low  # DIMMI_AI__ANSWER_EFFORT
   traces_retention_days: 30  # DIMMI_AI__TRACES_RETENTION_DAYS
   runs_retention_days: 400  # DIMMI_AI__RUNS_RETENTION_DAYS

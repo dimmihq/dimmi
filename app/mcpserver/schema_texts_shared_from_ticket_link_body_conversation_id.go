@@ -173,6 +173,10 @@ func sharedTextsFromWhatsAppTemplateButtonBodyType() map[string]string {
 		"WidgetSettingsBody.attachments_enabled": "Whether visitors may upload files in the " +
 			"messenger. true allows attachments, false refuses uploads. New messengers start with true. " +
 			"Example: false.",
+		"WidgetSettingsBody.calls_enabled": "Whether visitors may start a voice call with the AI agent. Off by " +
+			"default. Example: true.",
+		"WidgetSettingsBody.calls_voice": "How the voice on calls sounds: warm, bright, calm or deep. " +
+			"Such as \"calm\".",
 		"WidgetSettingsBody.changelog_tab_enabled": "Whether the messenger shows a changelog tab. " +
 			"The tab only appears when the messenger also has a help center set (help_center_id). Example: " +
 			"true.",

@@ -138,6 +138,10 @@ preview_widget_settings.
 func midNestedTextsFromPreviewWidgetSettings() map[string]map[string]string {
 	return map[string]map[string]string{
 		"preview_widget_settings": {
+			"request_body.calls_enabled": "Whether visitors may start a voice call with the AI agent. Off by " +
+				"default. Example: true.",
+			"request_body.calls_voice": "How the voice on calls sounds: warm, bright, calm or deep. " +
+				"Such as \"calm\".",
 			"request_body.changelog_tab_enabled": "Whether the messenger shows a changelog tab. The tab only " +
 				"appears when the messenger also has a help center set (help_center_id). Example: true.",
 			"request_body.collect_email": "When the messenger asks a visitor for their email: never, offline " +

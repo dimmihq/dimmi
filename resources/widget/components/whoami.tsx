@@ -29,7 +29,7 @@ export function Whoami({ content, ai = aiTexts }: { content: Content; ai?: AiTex
         {content.reply_time ? (
           <small>
             <i className="online" />
-            {content.reply_time}
+            <span>{content.reply_time}</span>
           </small>
         ) : null}
       </span>

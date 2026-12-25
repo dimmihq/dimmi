@@ -57,18 +57,20 @@ type env struct {
 	// WorkflowAnswered says a workflow took the trigger: a customer-facing
 	// run that acted held the conversation when it came, or started on it.
 	WorkflowAnswered bool
-	ChannelType      string
-	AnswerKey        *models.AiProviderKey
-	ClassifierKey    *models.AiProviderKey
-	Facts            facts
-	Triage           triageFacts
-	Version          string
-	Defaults         map[string]string
-	WorkflowStep     *workflowspec.AgentHandling
-	Procedures       []liveProcedure
-	AllProcedures    []liveProcedure
-	ActiveProcedure  *activeProcedure
-	TicketTypes      []tickets.AgentType
+	// Spoken says the customer is on a voice call.
+	Spoken          bool
+	ChannelType     string
+	AnswerKey       *models.AiProviderKey
+	ClassifierKey   *models.AiProviderKey
+	Facts           facts
+	Triage          triageFacts
+	Version         string
+	Defaults        map[string]string
+	WorkflowStep    *workflowspec.AgentHandling
+	Procedures      []liveProcedure
+	AllProcedures   []liveProcedure
+	ActiveProcedure *activeProcedure
+	TicketTypes     []tickets.AgentType
 	// GuidanceArticles names the articles the agent's guidance cites,
 	// by public id.
 	GuidanceArticles map[string]string
@@ -112,7 +114,7 @@ func (r *Runner) loadEnv(ctx context.Context, tx *database.Tx, args Args) (*env,
 		return nil, fmt.Errorf("find workspace: %w", err)
 	}
 
-	e := &env{Workspace: ws, Conversation: conv, now: r.Clock.Now()}
+	e := &env{Workspace: ws, Conversation: conv, Spoken: args.Spoken, now: r.Clock.Now()}
 	if err := loadWorkflowStep(ctx, q, e); err != nil {
 		return nil, err
 	}

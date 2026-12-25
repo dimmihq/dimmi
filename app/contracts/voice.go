@@ -1,0 +1,178 @@
+/*
+|--------------------------------------------------------------------------
+| Voice Contract
+|--------------------------------------------------------------------------
+|
+| A voice listens to a caller and speaks to them, and does nothing else.
+| It says when the caller finished, hands over what they said, and reads
+| out the reply it is given. What to say is always the agent's to
+| decide, so a caller talks to the same agent a chat does, and one
+| provider's voice can replace another's without the agent changing.
+|
+| Sound travels both ways as 16-bit little-endian PCM, one channel, at
+| VoiceSampleRate.
+|
+*/
+
+package contracts
+
+import (
+	"context"
+	"math"
+)
+
+/*
+VoiceSampleRate is the samples a second of the sound a voice hears and
+speaks.
+*/
+const VoiceSampleRate = 24000
+
+/*
+VoiceEventKind names what happened on a call.
+*/
+type VoiceEventKind string
+
+/*
+The voice events. Audio is sound to play. Heard is words the caller
+said, and Said words the voice spoke. Asked means the caller finished
+and the voice waits for a reply. Interrupted means the caller spoke over
+the voice, so sound not played yet must be dropped. TurnDone means the
+voice has nothing left to say. Used counts what a turn spent.
+*/
+const (
+	VoiceEventAudio       VoiceEventKind = "audio"
+	VoiceEventHeard       VoiceEventKind = "heard"
+	VoiceEventSaid        VoiceEventKind = "said"
+	VoiceEventAsked       VoiceEventKind = "asked"
+	VoiceEventInterrupted VoiceEventKind = "interrupted"
+	VoiceEventTurnDone    VoiceEventKind = "turn_done"
+	VoiceEventUsed        VoiceEventKind = "used"
+)
+
+/*
+VoiceStyle is how a voice sounds. Each provider answers a style with the
+closest of its own voices, so a workspace's choice outlives a change of
+provider.
+*/
+type VoiceStyle string
+
+/*
+The voice styles, warm when a workspace chose none.
+*/
+const (
+	VoiceStyleWarm   VoiceStyle = "warm"
+	VoiceStyleBright VoiceStyle = "bright"
+	VoiceStyleCalm   VoiceStyle = "calm"
+	VoiceStyleDeep   VoiceStyle = "deep"
+)
+
+/*
+VoiceRequest opens a call. Instructions say how to speak, never what is true:
+facts come from the agent's replies alone.
+*/
+type VoiceRequest struct {
+	Style        VoiceStyle
+	Instructions string
+}
+
+/*
+VoiceEvent is one thing that happened on a call. Audio carries sound.
+Text carries words for Heard and Said, and for Asked the voice's own
+account of what the caller wants, which is less exact than the words
+Heard. AskID names the question a reply answers. Usage is set for Used.
+*/
+type VoiceEvent struct {
+	Kind  VoiceEventKind
+	Audio []byte
+	Text  string
+	AskID string
+	Usage VoiceUsage
+}
+
+/*
+VoiceUsage is the tokens one turn of a call spent. The cached counts are
+part of the input counts beside them.
+*/
+type VoiceUsage struct {
+	TextInput        int64
+	AudioInput       int64
+	CachedTextInput  int64
+	CachedAudioInput int64
+	TextOutput       int64
+	AudioOutput      int64
+}
+
+/*
+VoicePrices are what a million tokens of each kind cost, in US dollars.
+*/
+type VoicePrices struct {
+	TextInput        float64
+	AudioInput       float64
+	CachedTextInput  float64
+	CachedAudioInput float64
+	TextOutput       float64
+	AudioOutput      float64
+}
+
+/*
+Cost is what the usage costs in millionths of a dollar, rounded up.
+*/
+func (p VoicePrices) Cost(u VoiceUsage) int64 {
+	cost := float64(u.TextInput-u.CachedTextInput)*p.TextInput + float64(u.CachedTextInput)*p.CachedTextInput +
+		float64(u.AudioInput-u.CachedAudioInput)*p.AudioInput + float64(u.CachedAudioInput)*p.CachedAudioInput +
+		float64(u.TextOutput)*p.TextOutput + float64(u.AudioOutput)*p.AudioOutput
+	return int64(math.Ceil(cost))
+}
+
+/*
+VoiceSession is one open call. One goroutine calls Next while others
+send sound and replies.
+*/
+type VoiceSession interface {
+	/*
+		Hear passes the caller's sound to the voice.
+	*/
+	Hear(ctx context.Context, pcm []byte) error
+
+	/*
+		Reply gives the voice the reply to speak for a question.
+	*/
+	Reply(ctx context.Context, askID, text string) error
+
+	/*
+		Say has the voice speak the words though the caller asked nothing,
+		such as a greeting.
+	*/
+	Say(ctx context.Context, text string) error
+
+	/*
+		Next waits for the next event. It returns io.EOF once the
+		provider ended the call normally.
+	*/
+	Next(ctx context.Context) (VoiceEvent, error)
+
+	/*
+		Close ends the call.
+	*/
+	Close() error
+}
+
+/*
+Voice opens calls with one provider.
+*/
+type Voice interface {
+	/*
+		Provider names who hears the call and the model it uses.
+	*/
+	Provider() (provider, model string)
+
+	/*
+		Prices are what the model charges.
+	*/
+	Prices() VoicePrices
+
+	/*
+		Open starts a call and returns once the voice is listening.
+	*/
+	Open(ctx context.Context, req VoiceRequest) (VoiceSession, error)
+}

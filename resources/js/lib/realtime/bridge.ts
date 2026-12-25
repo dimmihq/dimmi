@@ -14,7 +14,8 @@
  * patches while its fetch is in flight is fetched again, since that
  * fetch may have read before the change. Who views a conversation
  * patches the rows that show it and nothing else. Operator's own stream
- * belongs to the chat that asked and changes nothing cached here.
+ * belongs to the chat that asked and changes nothing cached here, and a
+ * ringing call belongs to the card that shows it.
  */
 import type { QueryClient, QueryKey } from "@tanstack/react-query";
 
@@ -126,6 +127,7 @@ export class Bridge {
   apply(workspace: string, channel: string, envelope: Envelope): boolean {
     if (
       envelope.event.startsWith("operator.") ||
+      envelope.event.startsWith("call.") ||
       this.duplicate(channel, envelope.id) ||
       this.mutations.isOwn(envelope.meta?.client_mutation_id)
     ) {
