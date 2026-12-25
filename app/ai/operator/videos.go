@@ -312,9 +312,21 @@ func toldVideo(row models.ArticleVideo) string {
 		out.WriteString("Told on slides, because the product could not be shown: " + untrusted(why) +
 			"\nTell the teammate so, with what they can do about it. The article does not mention it.\n")
 	}
+	if missedPresenter(plan) {
+		out.WriteString("The presenter is not in it, or not in all of it: a clip of them could not be made, so the " +
+			"voice says those lines over a slide. Tell the teammate so. They can ask for the video again later.\n")
+	}
 	out.WriteString("The narrator says: " + untrusted(strings.Join(plan.Narration(), " ")))
 
 	return out.String()
+}
+
+/*
+missedPresenter reports whether a scene meant for the presenter was made
+without them.
+*/
+func missedPresenter(plan film.Plan) bool {
+	return slices.ContainsFunc(plan.Scenes, func(s film.Scene) bool { return s.OnCamera && s.Kind != film.SceneClip })
 }
 
 /*

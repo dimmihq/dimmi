@@ -265,13 +265,15 @@ func TestOperatorPutsAPresenterOnCamera(t *testing.T) {
 	t.Run("shows the slide when the clip fails", func(t *testing.T) {
 		t.Parallel()
 		k := newDesk(t)
-		k.withProduct(k.filmCrew(says(askedFor("daniel"), read), nil, presented))
+		d := k.filmCrew(says(askedFor("daniel"), read), nil, presented)
+		k.withProduct(d)
 		cam, _ := k.withVideos()
 		k.withPresenters().offline = true
 
 		k.ask(k.thread(""), "Make an explainer about webhooks").AssertOK()
 
 		require.Len(t, cam.scripts, 1)
+		assert.Contains(t, d.read.String(), "The presenter is not in it")
 		assert.Equal(t, film.SceneSlide, cam.scripts[0].Plan.Scenes[0].Kind)
 		assert.Equal(t, "sound", string(cam.scripts[0].Voices[0]))
 		assert.Equal(t, 1, k.count("SELECT count(*) FROM article_videos WHERE status = 'ready'"))

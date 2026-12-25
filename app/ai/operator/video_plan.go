@@ -168,6 +168,12 @@ func fitting(plan film.Plan, take film.Take, try int) (film.Plan, error) {
 }
 
 /*
+unnamedProduct stands for the product of a workspace that connected none.
+A model that is told nothing makes up a well-known name.
+*/
+const unnamedProduct = `The one the facts name. When they name none, call it "the app" and never guess a name.`
+
+/*
 scriptPrompt is what the model that writes a script is asked.
 */
 func scriptPrompt(row models.ArticleVideo, on filming, in voice.Language) prompt {
@@ -179,7 +185,7 @@ func scriptPrompt(row models.ArticleVideo, on filming, in voice.Language) prompt
 		}),
 		messages: []contracts.ChatMessage{{Role: contracts.ChatRoleUser, Parts: textParts(
 			prompts.Task(taskPlanVideoQuestion, prompts.Vars{
-				"product": cmp.Or(on.conn.Name, "Named in the facts."), "title": row.Title,
+				"product": cmp.Or(on.conn.Name, unnamedProduct), "title": row.Title,
 				"request":   requestOf(row, on.brief),
 				"facts":     factsInWords(on.brief.Facts),
 				"recording": recorded(on.take, on.recipe),
