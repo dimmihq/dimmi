@@ -28,6 +28,7 @@ How to check:
 5. Call record_article_checks once, with an answer for every number above:
    - holds: a line you read says the same. Quote it.
    - wrong: a line you read says something else about the very same thing. Quote it, and write the statement again as it should be, with the fewest words changed.
+     Call a statement wrong only when a customer who believes it would do the wrong thing or expect the wrong result. One that is true and says less than the code, or says it in other words, holds: "the oldest list comes first" holds when new lists always go to the end.
    - not_shown: nothing you read settles it. That is an honest answer, and better than a guess. A line about something else, a comment about later plans or a test's value settles nothing.
 6. Then end with one sentence. What you recorded is passed on for you.
 
