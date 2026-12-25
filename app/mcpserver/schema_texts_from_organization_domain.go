@@ -286,7 +286,9 @@ func schemaTextsFromProvider() map[string]map[string]string {
 			"auth_type": "How the AI provider is connected: managed (built in), api_key or oauth.",
 			"available": "True when this server can actually serve the provider; false when it is not " +
 				"set up here.",
-			"docs_url":     "Where to get a key for the provider. Empty when there is no such page.",
+			"docs_url": "Where to get a key for the provider. Empty when there is no such page.",
+			"features": "What a key of this provider turns on here: answers, search, images, voice, " +
+				"music, video or calls.",
 			"key_required": "True when connecting the provider needs an API key.",
 			"name":         "The provider's name for the picker, such as Anthropic or OpenAI.",
 		},

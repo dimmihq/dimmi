@@ -71,7 +71,9 @@ function detailOf(connection: AiProviderKey): string {
   if (connection.base_url) {
     parts.push(connection.base_url.replace(/^https?:\/\//, ""));
   }
-  parts.push(modelCount(connection));
+  if (connection.provider !== "fishaudio") {
+    parts.push(modelCount(connection));
+  }
 
   return parts.join(" · ");
 }
@@ -203,7 +205,7 @@ function RemoveDialog({
       isOpen
       onOpenChange={(open) => (open ? undefined : onClose())}
       title={`Remove ${connection.name}?`}
-      description="The key is deleted from dimmi. If the agent answers with one of its models, choose another model first."
+      description="dimmi deletes the key, and whatever it alone turned on stops. If an agent answers with one of its models, choose another model first."
       confirmLabel="Remove"
       pendingLabel="Removing…"
       onConfirm={() => remove.mutateAsync()}

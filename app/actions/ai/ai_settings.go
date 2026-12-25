@@ -21,7 +21,6 @@ import (
 
 	"github.com/dimmihq/dimmi/framework/clock"
 	"github.com/dimmihq/dimmi/framework/database"
-	"github.com/dimmihq/dimmi/framework/fault"
 	"github.com/dimmihq/dimmi/framework/ids"
 
 	"github.com/dimmihq/dimmi/app/ai/agents"
@@ -84,8 +83,7 @@ func (a *Agents) UpdateSettings(ctx context.Context, m authz.Membership, p Setti
 			"answer_key_id": p.AnswerKeyID, "classifier_key_id": p.ClassifierKeyID, "fallback_key_id": p.FallbackKeyID,
 		} {
 			if err := checkKey(ctx, tx, m.Workspace.ID, id); err != nil {
-				return fault.New(fault.Invalid, "provider_key_not_found", "the connection does not exist").
-					OnField(field)
+				return roleFault(field, err)
 			}
 		}
 		setOptional(&s.AnswerKeyID, p.AnswerKeyID)

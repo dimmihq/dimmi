@@ -1995,6 +1995,16 @@
             "description": "The models that can be picked, as lists keyed by provider such as dimmi or chatgpt. Each entry has the model id, display name and prices.",
             "type": "object"
           },
+          "coverage": {
+            "description": "Which AI features work for the workspace, and on whose key.",
+            "items": {
+              "$ref": "#/components/schemas/AIFeatureCoverage"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
           "keys": {
             "description": "The workspace's provider connections, without their secrets.",
             "items": {
@@ -2057,6 +2067,7 @@
           "keys",
           "providers",
           "catalog",
+          "coverage",
           "ready",
           "readiness_errors",
           "managed",
@@ -2208,6 +2219,32 @@
             "type": "string"
           }
         },
+        "type": "object"
+      },
+      "AIFeatureCoverage": {
+        "additionalProperties": false,
+        "properties": {
+          "feature": {
+            "description": "The feature: answers, search, images, voice, music, video or calls.",
+            "type": "string"
+          },
+          "key_id": {
+            "description": "Id of the workspace's own connection that does it. Null when the built-in models do, or when nothing does.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "on": {
+            "description": "True when a key turns the feature on.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "feature",
+          "on",
+          "key_id"
+        ],
         "type": "object"
       },
       "AIImportAgentSimulationBody": {
@@ -31702,6 +31739,16 @@
             "description": "Where to get a key for the provider. Empty when there is no such page.",
             "type": "string"
           },
+          "features": {
+            "description": "What a key of this provider turns on here: answers, search, images, voice, music, video or calls.",
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
           "id": {
             "description": "The id of this record. Send it wherever an endpoint asks for this record; never use its name or title in its place.",
             "type": "string"
@@ -31721,7 +31768,8 @@
           "auth_type",
           "key_required",
           "docs_url",
-          "available"
+          "available",
+          "features"
         ],
         "type": "object"
       },

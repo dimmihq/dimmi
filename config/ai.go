@@ -61,6 +61,11 @@ Machines for its Inkling models, all
 optional so an install can run any subset. On dimmi cloud these are
 dimmi's own keys; on self-host the operator's, and absent means the
 built-in provider is hidden.
+
+Google, Meta and FishAudio hold the keys of those companies: Gemini,
+Muse and Fish Audio's voices. OpenRouter is one key that does the work of
+all the others: whatever has no key of its own here is asked of
+OpenRouter, search included.
 */
 type AIManagedConfig struct {
 	Anthropic  AIManagedUpstream   `koanf:"anthropic"`
@@ -69,6 +74,10 @@ type AIManagedConfig struct {
 	SubQ       AIManagedUpstream   `koanf:"subq"`
 	// ThinkingMachines is Tinker, the only host of the Inkling models.
 	ThinkingMachines AIManagedUpstream `koanf:"thinkingmachines"`
+	Google           AIManagedUpstream `koanf:"google"`
+	Meta             AIManagedUpstream `koanf:"meta"`
+	FishAudio        AIManagedUpstream `koanf:"fishaudio"`
+	OpenRouter       AIManagedUpstream `koanf:"openrouter"`
 
 	Embeddings AIManagedEmbeddings `koanf:"embeddings"`
 }

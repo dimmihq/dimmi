@@ -17,8 +17,11 @@ import (
 	"github.com/dimmihq/dimmi/app/contracts"
 	"github.com/dimmihq/dimmi/app/drivers/embeddings/dimmi"
 	"github.com/dimmihq/dimmi/app/drivers/embeddings/fake"
+	"github.com/dimmihq/dimmi/app/drivers/embeddings/google"
 	"github.com/dimmihq/dimmi/app/drivers/embeddings/openai"
 	"github.com/dimmihq/dimmi/app/drivers/embeddings/openaicompat"
+	"github.com/dimmihq/dimmi/app/drivers/embeddings/openrouter"
+	rerank "github.com/dimmihq/dimmi/app/drivers/rerank/voyage"
 )
 
 /*
@@ -73,6 +76,67 @@ func norm(v []float32) float64 {
 		s += float64(x) * float64(x)
 	}
 	return math.Sqrt(s)
+}
+
+func TestEmbeddingsThroughOtherKeys(t *testing.T) {
+	t.Parallel()
+
+	t.Run("asks openrouter for the same model at the same size, saying what each input is", func(t *testing.T) {
+		t.Parallel()
+		hc, f := fakeHTTP(t)
+		f.Stub("POST https://openrouter.ai/api/v1/embeddings", vectorsBody(ramp(1024)))
+		drv := openrouter.New(openrouter.Options{APIKey: "sk-or-test", HTTP: hc})
+
+		_, err := drv.Embed(t.Context(), contracts.EmbedRequest{
+			Model: "voyage-4-lite", Inputs: []string{"Is it prorated?"}, Dimensions: 1024,
+			InputType: contracts.EmbedInputQuery,
+		})
+
+		require.NoError(t, err)
+		var sent map[string]any
+		require.NoError(t, json.Unmarshal(f.Sent()[0].Body, &sent))
+		assert.Equal(t, "mongodb/voyage-4-lite", sent["model"])
+		assert.EqualValues(t, 1024, sent["dimensions"])
+		assert.Equal(t, "query", sent["input_type"])
+	})
+
+	t.Run("tells gemini a question from a passage in words", func(t *testing.T) {
+		t.Parallel()
+		hc, f := fakeHTTP(t)
+		f.Stub("POST https://generativelanguage.googleapis.com/v1beta/openai/embeddings", vectorsBody(ramp(1024)))
+		drv := google.New(google.Options{APIKey: "g-test", HTTP: hc})
+
+		for _, kind := range []contracts.EmbedInputType{contracts.EmbedInputQuery, contracts.EmbedInputDocument} {
+			_, err := drv.Embed(t.Context(), contracts.EmbedRequest{
+				Model: "gemini-embedding-2", Inputs: []string{"refunds"}, Dimensions: 1024, InputType: kind,
+			})
+			require.NoError(t, err)
+		}
+
+		assert.Contains(t, string(f.Sent()[0].Body), "task: search result | query: refunds")
+		assert.Contains(t, string(f.Sent()[1].Body), "title: none | text: refunds")
+		assert.NotContains(t, string(f.Sent()[0].Body), "input_type")
+	})
+
+	t.Run("reads reranked passages under either name", func(t *testing.T) {
+		t.Parallel()
+		hc, f := fakeHTTP(t)
+		f.Stub("POST https://openrouter.ai/api/v1/rerank", httpclient.Response{
+			Status: fhttp.StatusOK, Header: fhttp.Header{"Content-Type": {"application/json"}},
+			Body: []byte(`{"results":[{"index":1,"relevance_score":0.9},{"index":0,"relevance_score":0.2}],` +
+				`"usage":{"total_tokens":9}}`),
+		})
+		drv := rerank.New(rerank.Options{
+			BaseURL: "https://openrouter.ai/api/v1", APIKey: "sk-or-test", Model: "mongodb/rerank-2.5-lite", HTTP: hc,
+		})
+
+		out, err := drv.Rerank(t.Context(), contracts.RerankRequest{Query: "q", Documents: []string{"a", "b"}})
+
+		require.NoError(t, err)
+		require.Len(t, out.Results, 2)
+		assert.Equal(t, 1, out.Results[0].Index)
+		assert.EqualValues(t, 9, out.Usage.InputTokens)
+	})
 }
 
 func TestEmbeddingDrivers(t *testing.T) {

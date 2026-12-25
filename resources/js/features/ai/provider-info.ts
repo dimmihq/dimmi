@@ -33,6 +33,30 @@ export const providerInfo: Record<string, ProviderInfo> = {
     keyLabel: "API key",
     keyPlaceholder: "sk-…",
   },
+  openrouter: {
+    name: "OpenRouter",
+    blurb: "One key for every model dimmi uses.",
+    keyLabel: "API key",
+    keyPlaceholder: "sk-or-…",
+  },
+  google: {
+    name: "Google Gemini",
+    blurb: "Gemini models with your own API key.",
+    keyLabel: "API key",
+    keyPlaceholder: "Your Gemini API key",
+  },
+  meta: {
+    name: "Meta Muse",
+    blurb: "Muse models with your own API key.",
+    keyLabel: "API key",
+    keyPlaceholder: "Your Meta API key",
+  },
+  fishaudio: {
+    name: "Fish Audio",
+    blurb: "Voices only. Your agents still need another provider to answer.",
+    keyLabel: "API key",
+    keyPlaceholder: "Your Fish Audio API key",
+  },
   chatgpt: {
     name: "ChatGPT subscription",
     blurb: "Sign in with a ChatGPT plan instead of a key.",
