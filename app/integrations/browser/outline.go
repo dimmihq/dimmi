@@ -54,6 +54,11 @@ type Target struct {
 }
 
 /*
+Any is the target without its place among those that read the same.
+*/
+func (t Target) Any() Target { return Target{Role: t.Role, Name: t.Name} }
+
+/*
 Toggles reports whether clicking the element flips a setting.
 */
 func (t Target) Toggles() bool {
@@ -400,7 +405,8 @@ func (t Target) starts(meant Target) bool {
 
 	a, b := strings.Fields(t.Name), strings.Fields(meant.Name)
 
-	return t.Role == meant.Role && slices.Contains([]string{"button", "combobox"}, t.Role) &&
+	return (Target{Role: t.Role}) == (Target{Role: meant.Role}) &&
+		slices.Contains([]string{"button", "combobox"}, t.Role) &&
 		len(a) > 2 && len(b) > 2 && slices.Equal(a[:2], b[:2])
 }
 

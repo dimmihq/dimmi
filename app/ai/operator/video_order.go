@@ -24,27 +24,36 @@ import (
 )
 
 /*
+withKinds fills a schema in: KINDS with the kinds of video it takes, TOLD
+with what each is for, and LOOK with the schema of a look. All of it is
+dimmi's own text.
+*/
+func withKinds(text string, kinds []string) string {
+	return strings.NewReplacer("KINDS", jsonList(kinds...), "TOLD", kindsInWords(), "LOOK", lookSchema()).Replace(text)
+}
+
+/*
 makeVideoSchema is the schema of make_video.
 */
 func makeVideoSchema() string {
-	return `{"type":"object","required":["kind","title"],"properties":{
-"kind":{"type":"string","enum":` + jsonList(kindKeys()...) + `,"description":"` + kindsInWords() + `"},
-"title":{"type":"string","maxLength":90,"description":"What the viewer learns, as the video's name, such as ` +
+	return withKinds(`{"type":"object","required":["kind","title"],"properties":{
+"kind":{"type":"string","enum":KINDS,"description":"TOLD"},
+"title":{"type":"string","maxLength":90,"description":"What the viewer learns, as the video's name, such as `+
 		`'Move a task to another column'. Readers see it."},
-"shows":{"type":"string","maxLength":800,"description":"What is recorded in the connected product, from start ` +
-		`to end. For a guide: the one task, where it starts, what is done and how the viewer sees that it worked. ` +
-		`For a walkthrough: the page and the parts of it to stop at. For the others: what to show of it at work. Say ` +
+"shows":{"type":"string","maxLength":800,"description":"What is recorded in the connected product, from start `+
+		`to end. For a guide: the one task, where it starts, what is done and how the viewer sees that it worked. `+
+		`For a walkthrough: the page and the parts of it to stop at. For the others: what to show of it at work. Say `+
 		`how to do it when that matters, such as by dragging. Leave it out for a video of slides alone."},
-"facts":{"type":"string","maxLength":6000,"description":"Everything the video may tell that is not on the recorded ` +
-		`screens, copied from the articles, the changelog or the teammate's words: what it is, why it matters, how ` +
-		`it works, who has it, limits. The writer of the video sees nothing else, and says nothing that is not here ` +
+"facts":{"type":"string","maxLength":6000,"description":"Everything the video may tell that is not on the recorded `+
+		`screens, copied from the articles, the changelog or the teammate's words: what it is, why it matters, how `+
+		`it works, who has it, limits. The writer of the video sees nothing else, and says nothing that is not here `+
 		`or on the screens. Needed for every kind but a guide."},
-"wishes":{"type":"string","maxLength":1000,"description":"How the teammate wants this one video, when they said so: ` +
+"wishes":{"type":"string","maxLength":1000,"description":"How the teammate wants this one video, when they said so: `+
 		`length, tone, what to leave out. What the workspace wants for every video of the kind is followed anyway."},
-"look":` + lookSchema() + `,
+"look":LOOK,
 "product":{"type":"string","description":"The name of the connected product, when there is more than one."},
-"guidance":{"type":"string","maxLength":1000,"description":"Anything that helps find the way in the product, such as ` +
-		`which project to use as the example. Never a password."}}}`
+"guidance":{"type":"string","maxLength":1000,"description":"Anything that helps find the way in the product, such as `+
+		`which project to use as the example. Never a password."}}}`, kindKeys())
 }
 
 /*

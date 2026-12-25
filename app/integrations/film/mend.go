@@ -69,7 +69,7 @@ func (s Screen) twin(element int, target *browser.Target) int {
 
 	for _, p := range s.Places {
 		if p.Ref == element {
-			named = p.Target.Role == target.Role && p.Target.Name == target.Name
+			named = p.Target.Any() == target.Any()
 		}
 
 		if p.Target == *target {
