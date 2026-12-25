@@ -348,6 +348,10 @@ linters:
             - "os$"
             - github.com/dimmihq/dimmi/bootstrap
             - github.com/dimmihq/dimmi/cli$
+            # The recorder runs on a machine of its own, without the app.
+            - github.com/dimmihq/dimmi/app/integrations/recorder$
+            - github.com/dimmihq/dimmi/framework/screen$
+            - "context$"
 
         # The dimmi CLI runs on customers' machines and talks to dimmi over
         # its public API only, so it never reaches into the server's code.
@@ -631,7 +635,7 @@ linters:
       - path: '^framework/httpclient/'
         linters: [forbidigo]
         text: '\[httpclient\]'
-      - path: '^framework/foundation/'
+      - path: '^framework/(foundation/|http/standalone\.go)'
         linters: [forbidigo]
         text: 'servers started by framework/foundation only'
       - path: '^(cmd/|framework/foundation/|framework/testkit/|framework/console/)'

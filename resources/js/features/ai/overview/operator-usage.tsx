@@ -10,6 +10,8 @@ import {
   RiChat3Line,
   RiFileList3Line,
   RiInboxArchiveLine,
+  RiScreenshot2Line,
+  RiVideoLine,
 } from "@remixicon/react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
@@ -41,6 +43,8 @@ const purposes: Record<OperatorPurpose, { label: string; icon: typeof RiChat3Lin
   brief: { label: "Briefs on conversations", icon: RiFileList3Line },
   triage: { label: "Triage as conversations arrive", icon: RiInboxArchiveLine },
   routine: { label: "Routines", icon: RiCalendarScheduleLine },
+  screenshots: { label: "Screenshots for articles", icon: RiScreenshot2Line },
+  video: { label: "Videos for articles", icon: RiVideoLine },
 };
 
 /*

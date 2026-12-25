@@ -48,6 +48,7 @@ func (e *Engine) converse(ctx context.Context, s *session) (string, string) {
 
 	text, status := e.converseLoop(ctx, s)
 	e.closeGallery(s)
+	e.closeReels(s)
 	if status == "failed" {
 		span.Fail()
 	}
@@ -118,7 +119,7 @@ names it.
 func tracedKind(s *session) string {
 	switch {
 	case s.browse != nil:
-		return PurposeScreenshots
+		return purposeOf(s)
 	case s.sub != nil:
 		return "subagent"
 	case s.routine != nil:

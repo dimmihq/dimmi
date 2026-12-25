@@ -73,7 +73,10 @@ type Launcher struct {
 Options say how a session looks and where it may go. Hosts are the
 hosts it may reach, each "example.com" or "*.example.com" for every
 host under it. Width and Height are the window in CSS pixels, drawn at
-Scale. Locale and TimeZone are what the page is told, when set.
+Scale. Locale and TimeZone are what the page is told, when set. Hand,
+when set, moves the mouse of a session that is filmed, and Acts is
+called twice for each step: the moment it takes effect, and once it is
+done, before the page has answered.
 */
 type Options struct {
 	Hosts    []string
@@ -82,6 +85,8 @@ type Options struct {
 	Scale    float64
 	Locale   string
 	TimeZone string
+	Hand     Hand
+	Acts     func(done bool)
 }
 
 /*

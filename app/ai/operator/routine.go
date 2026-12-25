@@ -229,6 +229,10 @@ limits are the model and tool calls the session may make: the
 routine's own, a screenshot helper's, a building chat's, or the defaults.
 */
 func (s *session) limits() (int, int) {
+	if s.browse != nil && s.browse.video != nil {
+		calls := signInCalls + rehearsalCalls
+		return calls, 2 * calls
+	}
 	if s.browse != nil {
 		calls := signInCalls + callsPerPicture*len(s.browse.shots)
 		if s.browse.conn.AllowChanges {

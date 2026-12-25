@@ -76,6 +76,10 @@ func writeEmbed(w util.BufWriter, n *directiveNode) {
 	if title == "" {
 		title = "Embedded content"
 	}
+	if embed.Provider == ownProvider {
+		writeVideo(w, embed.Player, title)
+		return
+	}
 
 	_, _ = w.WriteString(`<figure class="embed embed-` + embed.Provider + `"><iframe src="`)
 	_, _ = w.Write(util.EscapeHTML([]byte(embed.Player)))
@@ -83,6 +87,18 @@ func writeEmbed(w util.BufWriter, n *directiveNode) {
 	_, _ = w.Write(util.EscapeHTML([]byte(title)))
 	_, _ = w.WriteString(`" loading="lazy" allow="` + embedAllow + `" allowfullscreen="" sandbox="` + embedSandbox +
 		`" referrerpolicy="` + embedReferrer + `"></iframe></figure>` + "\n")
+}
+
+/*
+writeVideo writes one of the site's own videos with the browser's player.
+Nothing of it loads before it is played but its first moment.
+*/
+func writeVideo(w util.BufWriter, src, title string) {
+	_, _ = w.WriteString(`<figure class="embed embed-` + ownProvider + `"><video src="` + src + `" poster="` +
+		beside(src, ".jpg") + `" controls="" playsinline="" preload="none" aria-label="`)
+	_, _ = w.Write(util.EscapeHTML([]byte(title)))
+	_, _ = w.WriteString(`"><track kind="captions" src="` + beside(src, ".vtt") +
+		`" label="CC"></video></figure>` + "\n")
 }
 
 /*

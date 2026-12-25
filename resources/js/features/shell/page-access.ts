@@ -47,6 +47,7 @@ const access: Record<string, readonly string[]> = {
   "settings-ai-providers": ["ai:keys"],
   "settings-help-centers": ["help_centers:manage"],
   "settings-screenshots": ["ai_actions:manage"],
+  "settings-videos": ["ai_actions:manage"],
   "settings-knowledge": ["knowledge:manage"],
   "settings-changelog": ["help_centers:manage"],
   "settings-feedback": ["settings:write"],

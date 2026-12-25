@@ -1033,6 +1033,12 @@ ai:
     cloudflare_account_id: ""  # DIMMI_AI__KNOWLEDGE__CLOUDFLARE_ACCOUNT_ID
     cloudflare_browser_hour_micros: 90000  # DIMMI_AI__KNOWLEDGE__CLOUDFLARE_BROWSER_HOUR_MICROS
     browser_url: ""  # DIMMI_AI__KNOWLEDGE__BROWSER_URL
+  # AIVideosConfig names the machine. RecorderURL is where
+  # dimmi-recorder runs, such as http://recorder:8090, and RecorderToken the
+  # secret both know.
+  videos:
+    recorder_url: ""  # DIMMI_AI__VIDEOS__RECORDER_URL
+    recorder_token: ""  # DIMMI_AI__VIDEOS__RECORDER_TOKEN (secret; or DIMMI_AI__VIDEOS__RECORDER_TOKEN_FILE naming a file)
   # AICallsConfig configures voice calls. Calls run on the install's and the
   # workspaces' keys for Google and OpenAI. Provider keeps them on one of
   # the two, gemini or openai; empty asks Gemini first. MaxLength ends a

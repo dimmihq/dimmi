@@ -50,6 +50,13 @@ func (e *Engine) visitor(ctx context.Context, m authz.Membership) (*session, err
 	if p := e.Services.Products; p == nil || p.Browser == nil || !p.Browser.Configured() {
 		return nil, ErrNoBrowser
 	}
+	return e.unasked(ctx, m)
+}
+
+/*
+unasked opens a session no teammate waits for, with the workspace's model.
+*/
+func (e *Engine) unasked(ctx context.Context, m authz.Membership) (*session, error) {
 	s := &session{m: m, background: true}
 	err := e.DB.Transaction(ctx, func(ctx context.Context, tx *database.Tx) error {
 		q := models.New(tx)
@@ -63,7 +70,7 @@ func (e *Engine) visitor(ctx context.Context, m authz.Membership) (*session, err
 		return nil, err
 	}
 	if s.llm, err = e.LLM.ForKey(ctx, s.key); err != nil {
-		return nil, fmt.Errorf("open browsing model: %w", err)
+		return nil, fmt.Errorf("open model: %w", err)
 	}
 	return s, nil
 }

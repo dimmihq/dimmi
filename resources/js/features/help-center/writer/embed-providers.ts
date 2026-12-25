@@ -11,6 +11,15 @@ export interface Embed {
   player: string;
 }
 
+/* The provider of a video dimmi keeps itself, which its own player shows. */
+export const OWN_VIDEO = "video";
+
+/*
+ * ownVideo is the address of a video the site keeps itself: a file with a
+ * random name in one folder of the site.
+ */
+const ownVideo = /^\/[a-z][a-z-]*\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.mp4$/;
+
 interface Provider {
   name: string;
   label: string;
@@ -193,6 +202,10 @@ function parseURL(raw: string): URL | null {
  * not from an allowed host or has no valid id.
  */
 export function resolveEmbed(raw: string): Embed | null {
+  const own = raw.trim();
+  if (ownVideo.test(own)) {
+    return { provider: OWN_VIDEO, player: own };
+  }
   const url = parseURL(raw);
   if (!url || url.username || url.password || url.port) {
     return null;

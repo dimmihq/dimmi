@@ -72,6 +72,7 @@ func bootOperatorAgent(a *app.App) error {
 		queue.Register(a.Queue, &aijobs.QueueOperatorRoutines{Operator: engine, Queue: a.Queue}),
 		queue.Register(a.Queue, &aijobs.RunOperatorRoutine{Operator: engine}),
 		queue.Register(a.Queue, &aijobs.ExpireOperatorSuggestions{Operator: engine}),
+		queue.Register(a.Queue, &aijobs.MakeArticleVideo{Operator: engine}),
 	)
 }
 
@@ -115,7 +116,7 @@ func newOperatorEngine(a *app.App) *operator.Engine {
 			Workflows: a.Actions.Workflows, Series: a.Actions.Series, WorkflowSims: a.Actions.WorkflowSims,
 			Actions: a.AI.Actions, Memory: a.Vectors,
 			GitHub:    &operator.GitHubAPI{HTTP: a.HTTP, Tokens: a.Actions.Integrations.Tokens},
-			Decisions: a.Decisions, Products: operatorProducts(a),
+			Decisions: a.Decisions, Products: operatorProducts(a), Videos: operatorVideos(a),
 		},
 	}
 }

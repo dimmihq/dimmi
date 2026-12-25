@@ -11,10 +11,30 @@ import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/base/buttons/button";
 import { Input } from "@/components/base/input/input";
 import { Popover, PopoverFooter, PopoverHeader } from "@/components/base/popover/popover";
+import { ArticlePlayer, RecordAgain } from "@/features/videos/article-video";
 import { cx } from "@/utils/cx";
 
 import { BlockActions } from "./block-actions";
-import { embedProviders, resolveEmbed } from "./embed-providers";
+import { type Embed, embedProviders, OWN_VIDEO, resolveEmbed } from "./embed-providers";
+
+/* Player plays an embed the way readers get it. */
+function Player({ embed, title }: { embed: Embed; title: string }) {
+  if (embed.provider === OWN_VIDEO) {
+    return <ArticlePlayer src={embed.player} title={title} />;
+  }
+
+  return (
+    <iframe
+      src={embed.player}
+      title={title || "Embedded content"}
+      loading="lazy"
+      allow="autoplay; fullscreen; picture-in-picture; encrypted-media; clipboard-write"
+      allowFullScreen
+      sandbox="allow-scripts allow-same-origin allow-popups allow-presentation allow-forms"
+      referrerPolicy="strict-origin-when-cross-origin"
+    />
+  );
+}
 
 export function EmbedView({ node, updateAttributes, deleteNode, editor, selected }: NodeViewProps) {
   const src = String(node.attrs.src ?? "");
@@ -58,15 +78,7 @@ export function EmbedView({ node, updateAttributes, deleteNode, editor, selected
       <div ref={anchor} contentEditable={false} className="relative">
         {embed ? (
           <figure className={cx("embed", `embed-${embed.provider}`)}>
-            <iframe
-              src={embed.player}
-              title={title || "Embedded content"}
-              loading="lazy"
-              allow="autoplay; fullscreen; picture-in-picture; encrypted-media; clipboard-write"
-              allowFullScreen
-              sandbox="allow-scripts allow-same-origin allow-popups allow-presentation allow-forms"
-              referrerPolicy="strict-origin-when-cross-origin"
-            />
+            <Player embed={embed} title={title} />
             {selected ? null : <span aria-hidden className="embed-cover" />}
           </figure>
         ) : (
@@ -87,7 +99,9 @@ export function EmbedView({ node, updateAttributes, deleteNode, editor, selected
             }}
             editLabel="Change link"
             onRemove={deleteNode}
-          />
+          >
+            {embed?.provider === OWN_VIDEO ? <RecordAgain editor={editor} path={embed.player} /> : null}
+          </BlockActions>
         ) : null}
       </div>
       <Popover

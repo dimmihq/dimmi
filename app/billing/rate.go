@@ -13,8 +13,10 @@ rules. Conversations are units: AIManaged on dimmi's models, AIOwn on
 the workspace's own key (priced at the human rate), Human with no AI
 reply; the Extra counts are the further units every 10 AI replies add.
 CreditCostMicros is what Operator runs, routines and simulations cost on
-dimmi's models, in US dollar micros. Emails are broadcast and series
-sends. CallCostMicros is what the voice of the Calls cost.
+dimmi's models, in US dollar micros. VideoCostMicros is what the models
+and the voice of narrated videos cost, in the same unit. Emails are
+broadcast and series sends. CallCostMicros is what the voice of the Calls
+cost.
 */
 type Usage struct {
 	AIManaged        int64
@@ -24,6 +26,7 @@ type Usage struct {
 	AIOwnExtra       int64
 	CreditRuns       int64
 	CreditCostMicros int64
+	VideoCostMicros  int64
 	Emails           int64
 	Calls            int64
 	CallCostMicros   int64
@@ -51,6 +54,7 @@ const (
 	LineFreeConversations  LineKind = "free_conversations"
 	LineCredits            LineKind = "credits"
 	LineFreeCredits        LineKind = "free_credits"
+	LineVideos             LineKind = "videos"
 	LineEmail              LineKind = "email"
 	LineVoiceCalls         LineKind = "voice_calls"
 	LineCarried            LineKind = "carried"
@@ -89,6 +93,7 @@ func Rate(currency Currency, prices Prices, usage Usage) Bill {
 	bill := Bill{Currency: currency}
 	bill.conversations(prices, usage)
 	bill.credits(prices, usage)
+	bill.videos(prices, usage)
 	bill.email(prices, usage)
 	bill.calls(prices, usage)
 
@@ -183,6 +188,22 @@ func (b *Bill) credits(prices Prices, usage Usage) {
 			AmountMinor: -free,
 		})
 	}
+}
+
+/*
+videos adds what narrated videos cost, passed on as it is: no markup, and
+no part of the free credits.
+*/
+func (b *Bill) videos(prices Prices, usage Usage) {
+	if usage.VideoCostMicros <= 0 {
+		return
+	}
+
+	b.add(Line{
+		Kind:        LineVideos,
+		Description: "Narrated videos, AI and voice at cost",
+		AmountMinor: int64(math.Round(float64(usage.VideoCostMicros) * float64(prices.UsdRate) / 1e6)),
+	})
 }
 
 /*

@@ -105,6 +105,7 @@ export interface BillingLine {
     | "free_conversations"
     | "credits"
     | "free_credits"
+    | "videos"
     | "email"
     | "voice_calls"
     | "carried";

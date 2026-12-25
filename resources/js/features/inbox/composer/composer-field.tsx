@@ -37,17 +37,22 @@ function load(): Promise<Editor> {
 /*
  * How the editor arrived: before the field showed, so it focuses as asked;
  * in a field nobody was in, so it leaves the focus where it is; or in the
- * field being written in, so it takes the focus.
+ * field being written in, so it takes the focus. That holds until the
+ * focus is asked for again, such as once a note was added.
  */
 type Arrival = "first" | "aside" | "inside";
 
 export function ComposerField(props: RichEditorProps) {
-  const [editor, setEditor] = useState<{ component: Editor; arrival: Arrival } | undefined>(() => {
+  const [editor, setEditor] = useState<{ component: Editor; arrival: Arrival; focusKey?: string } | undefined>(() => {
     const ready = loaded ?? loadedEditor();
     return ready ? { component: ready, arrival: "first" } : undefined;
   });
   const focused = useRef(false);
   const typedAt = useRef(0);
+  const focusKey = useRef(props.focusKey);
+  useEffect(() => {
+    focusKey.current = props.focusKey;
+  }, [props.focusKey]);
 
   useEffect(() => {
     if (editor) {
@@ -60,12 +65,12 @@ export function ComposerField(props: RichEditorProps) {
         return;
       }
       if (!focused.current) {
-        setEditor({ component, arrival: "aside" });
+        setEditor({ component, arrival: "aside", focusKey: focusKey.current });
         return;
       }
       const quiet = performance.now() - typedAt.current;
       if (quiet >= pause) {
-        setEditor({ component, arrival: "inside" });
+        setEditor({ component, arrival: "inside", focusKey: focusKey.current });
       } else {
         timer = window.setTimeout(() => arrive(component), pause - quiet);
       }
@@ -80,7 +85,8 @@ export function ComposerField(props: RichEditorProps) {
 
   if (editor) {
     const Rich = editor.component;
-    const autoFocus = { first: props.autoFocus, aside: false, inside: true }[editor.arrival];
+    const arrived = { first: props.autoFocus, aside: false, inside: true }[editor.arrival];
+    const autoFocus = props.focusKey === editor.focusKey ? arrived : props.autoFocus;
 
     return <Rich key={props.label} {...props} autoFocus={autoFocus} />;
   }

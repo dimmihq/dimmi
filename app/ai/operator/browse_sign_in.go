@@ -36,7 +36,7 @@ func (e *Engine) finishSignIn(ctx context.Context, s *session, _ json.RawMessage
 	}
 	if asks {
 		return result{}, fmt.Errorf("%w: the page still asks for a password, so you are not signed in yet. If the "+
-			"product refuses the account, skip every screenshot with what it says", errBadArguments)
+			"product refuses the account, give up with what it says", errBadArguments)
 	}
 	page, err := e.page(ctx, s, 0)
 	if err != nil {

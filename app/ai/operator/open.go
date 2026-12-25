@@ -91,6 +91,16 @@ type session struct {
 	/* The screenshots the run asked for, and the browser when the session is the helper taking them. */
 	gallery *gallery
 	browse  *browsing
+	/* The videos the run asked for. */
+	reels []*reel
+	/* Whether the run has seen how videos are wanted, so it may write over that. */
+	wishesRead bool
+	/* The kind of video it last kept something for. */
+	wishesKept string
+	/* Whether it was told that a background or a voice is not kept as words. */
+	lookAsked bool
+	/* The session writes the script of a video. */
+	making bool
 	/* The repositories a chat may read the code of, by way of the routines that read them. */
 	repos []GitHubScope
 	code  *codebase

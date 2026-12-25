@@ -31,6 +31,7 @@ type AIConfig struct {
 	Bootstrap AIBootstrapConfig `koanf:"bootstrap"`
 	Decisions AIDecisionsConfig `koanf:"decisions"`
 	Knowledge AIKnowledgeConfig `koanf:"knowledge"`
+	Videos    AIVideosConfig    `koanf:"videos"`
 	Calls     AICallsConfig     `koanf:"calls"`
 
 	// AnswerEffort is how hard the answer model reasons on each call:

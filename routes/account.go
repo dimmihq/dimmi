@@ -24,6 +24,7 @@ import (
 	"github.com/dimmihq/dimmi/app"
 	"github.com/dimmihq/dimmi/app/actions/helpcenters"
 	"github.com/dimmihq/dimmi/app/actions/users"
+	"github.com/dimmihq/dimmi/app/actions/videos"
 	v1 "github.com/dimmihq/dimmi/app/http/controllers/api/v1"
 	"github.com/dimmihq/dimmi/app/http/controllers/web"
 )
@@ -35,8 +36,8 @@ at the size limit, so a picture just under it is judged by its own bytes.
 const avatarUploadOverhead = 16 << 10
 
 /*
-Account declares the pages that serve pictures: people's and the ones
-placed in articles.
+Account declares the pages that serve pictures, people's and the ones
+placed in articles, and the videos in articles.
 */
 func Account(a *app.App) {
 	avatars := &web.AvatarController{Disks: a.Storage}
@@ -46,6 +47,9 @@ func Account(a *app.App) {
 	images := &web.HelpImageController{Disks: a.Storage, Dir: helpcenters.ImageDir}
 	a.Router.Handle(fhttp.MethodGet, "/"+helpcenters.ImageDir+"/{file}", "help-images.show",
 		fhttp.HandlerFunc(images.Show))
+
+	films := &web.HelpVideoController{Disks: a.Storage, Dir: videos.Dir}
+	a.Router.Handle(fhttp.MethodGet, "/"+videos.Dir+"/{file}", "help-videos.show", fhttp.HandlerFunc(films.Show))
 }
 
 /*

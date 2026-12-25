@@ -277,7 +277,7 @@ a teammate's question fails at once, since they can ask again.
 func (e *Engine) generateWithRetry(ctx context.Context, s *session, p prompt, tools []contracts.ToolSpec,
 ) (streamed, error) {
 	out, err := e.generate(ctx, s, p, tools)
-	for try := 1; try <= routineRetries && (!s.chatting() || s.browse != nil) && retriable(out, err); try++ {
+	for try := 1; try <= routineRetries && s.unwatched() && retriable(out, err); try++ {
 		if e.RetryWait > 0 {
 			select {
 			case <-ctx.Done():
@@ -290,6 +290,11 @@ func (e *Engine) generateWithRetry(ctx context.Context, s *session, p prompt, to
 	}
 	return out, err
 }
+
+/*
+unwatched reports whether nobody waits for the run's next word.
+*/
+func (s *session) unwatched() bool { return !s.chatting() || s.browse != nil || s.making }
 
 /*
 retriable reports whether a failed call produced nothing and failed in
@@ -321,7 +326,7 @@ func (e *Engine) generate(ctx context.Context, s *session, p prompt, tools []con
 	req := contracts.ChatRequest{
 		Model: s.model, System: []contracts.SystemBlock{{Text: p.system, Cacheable: true}}, Messages: p.messages,
 		Tools:           tools,
-		MaxOutputTokens: maxOutputTokens, CacheHint: true, Effort: effortOf(s.settings),
+		MaxOutputTokens: outputLimit(s), CacheHint: true, Effort: effortOf(s.settings),
 		Timeout:  llmretry.StepTimeouts(e.Timeouts, llmretry.StepGenerate),
 		Metadata: map[string]string{"session_id": s.thread.ID.String()},
 	}
@@ -336,6 +341,17 @@ func (e *Engine) generate(ctx context.Context, s *session, p prompt, tools []con
 		requestID: out.requestID, responseModel: out.model,
 	})
 	return out, err
+}
+
+/*
+outputLimit is how much one call may write. A video's script is written
+in one go, with the thinking behind it.
+*/
+func outputLimit(s *session) int {
+	if s.making {
+		return scriptTokens
+	}
+	return maxOutputTokens
 }
 
 /*

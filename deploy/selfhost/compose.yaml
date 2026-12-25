@@ -186,6 +186,17 @@ services:
     volumes: [clamav:/var/lib/clamav]
     networks: [dimmi]
 
+  # Films products and makes the videos Operator puts in articles. It wants
+  # 4 CPUs and 8 GB of memory while it works, so it is off unless
+  # COMPOSE_PROFILES includes recorder.
+  recorder:
+    profiles: [recorder]
+    image: ${RECORDER_IMAGE:-${IMAGE:-ghcr.io/dimmihq/dimmi:latest}-recorder}
+    restart: unless-stopped
+    environment:
+      DIMMI_RECORDER_TOKEN: ${DIMMI_AI__VIDEOS__RECORDER_TOKEN:-}
+    networks: [dimmi]
+
 networks:
   dimmi:
     ipam:

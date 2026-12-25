@@ -54,6 +54,11 @@ type Target struct {
 }
 
 /*
+Any is the target without its place among those that read the same.
+*/
+func (t Target) Any() Target { return Target{Role: t.Role, Name: t.Name} }
+
+/*
 Toggles reports whether clicking the element flips a setting.
 */
 func (t Target) Toggles() bool {
@@ -359,20 +364,50 @@ func (s *Session) TargetOf(ref int) (Target, bool) {
 
 /*
 Find returns the number of the element a target names on the page as it
-is now, zero when the page has none.
+is now, zero when the page has none. The name of a button that says its
+value, such as "Due date in 3 days", changes with it, so one that starts
+the same is taken when it is the only one.
 */
 func (s *Session) Find(ctx context.Context, t Target) (int, error) {
 	if _, err := s.Read(ctx, 0); err != nil {
 		return 0, err
 	}
 
+	near := make([]int, 0, 1)
+
 	for ref, known := range s.refs.targets {
-		if known == t && s.present(ctx, ref) {
+		if !known.starts(t) || !s.present(ctx, ref) {
+			continue
+		}
+
+		if known == t {
 			return ref, nil
 		}
+
+		near = append(near, ref)
+	}
+
+	if len(near) == 1 {
+		return near[0], nil
 	}
 
 	return 0, nil
+}
+
+/*
+starts reports whether an element is the one meant, or a control whose
+name starts with the same two words.
+*/
+func (t Target) starts(meant Target) bool {
+	if t == meant {
+		return true
+	}
+
+	a, b := strings.Fields(t.Name), strings.Fields(meant.Name)
+
+	return (Target{Role: t.Role}) == (Target{Role: meant.Role}) &&
+		slices.Contains([]string{"button", "combobox"}, t.Role) &&
+		len(a) > 2 && len(b) > 2 && slices.Equal(a[:2], b[:2])
 }
 
 /*

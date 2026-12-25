@@ -55,6 +55,7 @@ import {
   RiTimeLine,
   RiTimerLine,
   RiUserLine,
+  RiVideoLine,
   RiWebhookLine,
 } from "@remixicon/react";
 
@@ -344,6 +345,13 @@ export const settingsPages = {
     "/d/settings/screenshots",
     "Where Operator goes to take the pictures in your articles.",
   ),
+  videos: page(
+    "settings-videos",
+    "Videos",
+    RiVideoLine,
+    "/d/settings/videos",
+    "How the narrated videos in your articles sound and look.",
+  ),
   "conversation-attributes": page(
     "settings-conversation-attributes",
     "Conversation attributes",
@@ -586,7 +594,7 @@ export function settingsSections(options: { billing?: boolean } = {}): Dashboard
     {
       key: "content",
       label: "Content",
-      items: [pages["help-centers"], pages.screenshots, pages.knowledge, pages.changelog, pages.feedback],
+      items: [pages["help-centers"], pages.screenshots, pages.videos, pages.knowledge, pages.changelog, pages.feedback],
     },
     { key: "developers", label: "Developers", items: [pages.webhooks, pages.identity] },
     { key: "administration", label: "Administration", items: admin },

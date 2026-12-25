@@ -70,6 +70,13 @@ const (
 	taskBrowseQuestion     = "operator/browse_question"
 	taskBrowseLooking      = "operator/browse_looking"
 	taskBrowseChanging     = "operator/browse_changing"
+	taskRehearse           = "operator/rehearse"
+	taskRehearseQuestion   = "operator/rehearse_question"
+	taskRehearseLooking    = "operator/rehearse_looking"
+	taskRehearseChanging   = "operator/rehearse_changing"
+	taskPlanVideo          = "operator/plan_video"
+	taskPlanVideoQuestion  = "operator/plan_video_question"
+	taskPlanVideoCheck     = "operator/plan_video_check"
 )
 
 /*
@@ -78,6 +85,13 @@ the run answers (a teammate, or nobody when it runs a routine), then
 the parts that apply to this run.
 */
 func (e *Engine) systemPrompt(s *session) string {
+	if s.browse != nil && s.browse.video != nil {
+		limits := taskRehearseLooking
+		if s.browse.conn.AllowChanges {
+			limits = taskRehearseChanging
+		}
+		return prompts.Task(taskRehearse, prompts.Vars{"limits": prompts.Task(limits, nil)})
+	}
 	if s.browse != nil {
 		limits := taskBrowseLooking
 		if s.browse.conn.AllowChanges {

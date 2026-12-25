@@ -84,6 +84,7 @@ func catalog() map[string]Doc {
 		slaDocs(), ticketIssueDocs(), ticketReportDocs(), channelDocs(), noteDocs(), unexposedDocs(),
 		catalogVoiceCalls(),
 		unexposedProductDocs(),
+		unexposedVideoDocs(),
 	} {
 		maps.Copy(out, area)
 	}

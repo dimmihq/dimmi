@@ -144,17 +144,34 @@ article pictures are served from, and notes it with them so that purging
 the workspace deletes it.
 */
 func (i *Images) KeepPrivate(ctx context.Context, workspaceID ids.UUID, path string, png []byte) error {
+	return i.KeepFile(ctx, workspaceID, File{Path: path, ContentType: "image/png", Contents: png})
+}
+
+/*
+File is a file the application made itself, and where it is kept.
+*/
+type File struct {
+	Path        string
+	ContentType string
+	Contents    []byte
+}
+
+/*
+KeepFile keeps any file that goes with a workspace's articles, such as a
+video, noted like a picture so that purging the workspace deletes it.
+*/
+func (i *Images) KeepFile(ctx context.Context, workspaceID ids.UUID, f File) error {
 	disk, err := i.Disks.Default()
 	if err != nil {
 		return fmt.Errorf("image disk: %w", err)
 	}
 
-	if err := i.record(ctx, workspaceID, path); err != nil {
+	if err := i.record(ctx, workspaceID, f.Path); err != nil {
 		return err
 	}
 
-	if err := disk.Put(ctx, path, png, filesystem.PutOptions{ContentType: "image/png"}); err != nil {
-		return fmt.Errorf("store image: %w", err)
+	if err := disk.Put(ctx, f.Path, f.Contents, filesystem.PutOptions{ContentType: f.ContentType}); err != nil {
+		return fmt.Errorf("store file: %w", err)
 	}
 
 	return nil

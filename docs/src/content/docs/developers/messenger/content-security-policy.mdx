@@ -9,8 +9,8 @@ Add `<dimmi_host>` (`https://trydimmi.com` on dimmi Cloud, or your self-hosted U
 | --- | --- |
 | `script-src` | `<dimmi_host>`, or a nonce with `'strict-dynamic'`. Add your CDN origin too if you self-host assets on a CDN. |
 | `connect-src` | `<dimmi_host>`, plus your proxy origin if you set `apiBase`. For [voice calls](/channels/voice-calls/), add the same host with `wss://`, such as `wss://trydimmi.com`. |
-| `img-src` | `<dimmi_host>` and `data:`. Add your file storage origin if conversation images use signed storage URLs. |
-| `media-src` | Your file storage origin (needed only for voice messages). |
+| `img-src` | `<dimmi_host>` and `data:`. Add your file storage origin if conversation images use signed storage URLs, and your help center's address for the first picture of videos. |
+| `media-src` | Your help center's address, such as `https://acme.dimmi.help`, to play videos Operator made inside the messenger. Add your file storage origin for voice messages. |
 | `style-src` | No changes needed. |
 
 ```http

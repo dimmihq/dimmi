@@ -4,13 +4,15 @@
  * customer markup ever reaches the page. Code in a known language comes
  * as tokens marked keyword, string, number or comment, drawn as spans
  * the stylesheet colors. A video or demo opens on its own site rather
- * than playing inside the host page, a button is a link drawn as one,
+ * than playing inside the host page, unless it is one dimmi made and
+ * keeps, a button is a link drawn as one,
  * and a collapsible section is the browser's own disclosure. Each page ends by asking what
  * the visitor thought, with a way into a conversation. An article asks
  * whether it helped, and the answer shows as chosen with a thank-you,
  * changeable by picking the other face.
  */
 import type { Block as Content, Token } from "../content";
+import { thread } from "../lib/threads";
 import type { Options } from "../options";
 import { ChevronRightIcon, ExternalIcon, ImageIcon, SparkleIcon, VideoIcon } from "./icons";
 
@@ -20,6 +22,24 @@ import { ChevronRightIcon, ExternalIcon, ImageIcon, SparkleIcon, VideoIcon } fro
  */
 function webLink(url: string | undefined): string | null {
   return url && /^(?:https?:\/\/|mailto:)/i.test(url) ? url : null;
+}
+
+/*
+ * OpensElsewhere is a video or demo that opens on its own site.
+ */
+function OpensElsewhere({ url, title }: { url: string; title: string }) {
+  return (
+    <a className="row embed" href={url} target="_blank" rel="noopener noreferrer">
+      <span className="row-icon">
+        <VideoIcon />
+      </span>
+      <span className="text">
+        <span>{title}</span>
+        <small>{new URL(url).hostname}</small>
+      </span>
+      <ExternalIcon />
+    </a>
+  );
 }
 
 function Block({ block }: { block: Content }) {
@@ -54,20 +74,11 @@ function Block({ block }: { block: Content }) {
       );
     case "embed": {
       const url = webLink(block.url);
-      return url ? (
-        <a className="row embed" href={url} target="_blank" rel="noopener noreferrer">
-          <span className="row-icon">
-            <VideoIcon />
-          </span>
-          <span className="text">
-            <span>{text}</span>
-            <small>{new URL(url).hostname}</small>
-          </span>
-          <ExternalIcon />
-        </a>
-      ) : (
-        <p>{text}</p>
-      );
+      if (!url) {
+        return <p>{text}</p>;
+      }
+      const link = <OpensElsewhere url={url} title={text} />;
+      return thread()?.Film({ url, title: text, link }) ?? link;
     }
     case "button": {
       const url = webLink(block.url);

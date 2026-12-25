@@ -177,13 +177,16 @@ func TestHelpCenterSubfolders(t *testing.T) {
 		t.Parallel()
 		c := newCenter(t)
 		c.inFolder(t)
-		c.published(t, testkit.JSON{"title": "Export data", "body_markdown": "![A chart](/help-images/chart.png)"})
+		c.published(t, testkit.JSON{"title": "Export data", "body_markdown": "![A chart](/help-images/chart.png)\n\n" +
+			`::embed[Export]{src="/help-videos/0198f0a2-7c11-7a34-9d52-3f1c2b7a9e10.mp4"}`})
 		res := c.folderPage("/articles/export-data").AssertOK()
 		body := string(res.Body)
 		assert.Contains(t, body, `src="/help/help-images/chart.png"`)
+		assert.Contains(t, body, `src="/help/help-videos/0198f0a2-7c11-7a34-9d52-3f1c2b7a9e10.mp4"`)
 		assert.NotContains(t, body, `="/build/`)
 		assert.NotContains(t, body, `="/hc/`)
 		assert.Contains(t, string(c.folderPage("/articles/export-data.md").AssertOK().Body), siteFolder+"/help-images/")
+		assert.Contains(t, string(c.folderPage("/articles/export-data.md").AssertOK().Body), siteFolder+"/help-videos/")
 		link := assetLink.FindStringSubmatch(body)
 		if link != nil {
 			assert.True(t, strings.HasPrefix(link[1], "/help/theme-assets/"), link[1])

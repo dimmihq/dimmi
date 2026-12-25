@@ -178,6 +178,21 @@ func TestProviderFeatures(t *testing.T) {
 		assert.Contains(t, after, `"id":"fishaudio"`)
 	})
 
+	t.Run("speaks narration once a workspace brings a key", func(t *testing.T) {
+		t.Parallel()
+		d := tests.NewDesk(t)
+		stubProviders(d)
+		voices, workspace := d.TC.App.Actions.Videos.Voice, d.TC.Workspace.Workspace.ID
+		assert.False(t, voices.Configured(t.Context(), workspace))
+
+		connect(t, d, "openrouter")
+		by, err := voices.Access(t.Context(), workspace)
+
+		require.NoError(t, err)
+		assert.True(t, by.OpenRouter && by.Own)
+		assert.Equal(t, "https://openrouter.ai/api/v1", by.URL)
+	})
+
 	t.Run("never lets a voice key write answers", func(t *testing.T) {
 		t.Parallel()
 		d := tests.NewDesk(t)

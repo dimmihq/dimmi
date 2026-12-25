@@ -212,7 +212,7 @@ func (e *Engine) openSubagent(ctx context.Context, s *session, task subagentTask
 	/* A subagent reads code and long pages: whole, and without asking for each tool first. */
 	sub.looking, sub.settings.ToolLayer, sub.settings.CompactResults = "", false, false
 	sub.steps, sub.proposed, sub.tally, sub.toolCalls = nil, nil, tally{}, 0
-	sub.closing, sub.failure, sub.layer, sub.gallery = false, nil, nil, nil
+	sub.closing, sub.failure, sub.layer, sub.gallery, sub.reels = false, nil, nil, nil, nil
 	err := e.DB.Transaction(ctx, func(ctx context.Context, tx *database.Tx) error {
 		var err error
 		sub.run, err = e.startRun(ctx, models.New(tx), &sub)

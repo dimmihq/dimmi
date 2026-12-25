@@ -91,6 +91,8 @@ const (
 	PurposeRoutine = "routine"
 	/* PurposeScreenshots is a helper taking pictures of a customer's product. */
 	PurposeScreenshots = "screenshots"
+	/* PurposeVideo is the rehearsal or the making of a video, which is billed at cost. */
+	PurposeVideo = "video"
 )
 
 /*
@@ -98,6 +100,8 @@ purposeOf says why the session runs.
 */
 func purposeOf(s *session) string {
 	switch {
+	case s.making, s.browse != nil && s.browse.forVideo():
+		return PurposeVideo
 	case s.browse != nil:
 		return PurposeScreenshots
 	case s.routine != nil:

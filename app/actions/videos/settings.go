@@ -1,0 +1,450 @@
+/*
+|--------------------------------------------------------------------------
+| Video Settings
+|--------------------------------------------------------------------------
+|
+| One set of choices for all of a workspace's videos, so they look and
+| sound like they belong together: the voice and the language it speaks,
+| what is behind the product, where captions go, the color things are
+| pointed out in, the music, and how the workspace says its own words.
+|
+*/
+
+package videos
+
+import (
+	"context"
+	"embed"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"slices"
+	"strings"
+	"unicode/utf8"
+
+	"github.com/dimmihq/dimmi/framework/clock"
+	"github.com/dimmihq/dimmi/framework/database"
+	"github.com/dimmihq/dimmi/framework/fault"
+	"github.com/dimmihq/dimmi/framework/ids"
+	"github.com/dimmihq/dimmi/framework/tenancy"
+
+	"github.com/dimmihq/dimmi/app/actions/helpcenters"
+	"github.com/dimmihq/dimmi/app/actions/products"
+	"github.com/dimmihq/dimmi/app/auth/authz"
+	"github.com/dimmihq/dimmi/app/integrations/film"
+	"github.com/dimmihq/dimmi/app/integrations/voice"
+	"github.com/dimmihq/dimmi/app/models"
+)
+
+/*
+The bounds of the settings, the largest music file, the music a
+workspace uploaded, and the folder that is kept in. No page serves it.
+*/
+const (
+	maxPronunciations = 100
+	maxWord           = 60
+	MaxMusicBytes     = 15 << 20
+	OwnMusic          = "own"
+	musicDir          = "video-music"
+)
+
+/*
+Settings are how a workspace's videos sound and look. Music is empty for
+none, a track's key, or "own" for the workspace's file.
+*/
+type Settings struct { //nolint:recvcheck // The checks tidy what they read.
+	Voice          string                `json:"voice"`
+	Language       string                `json:"language"`
+	Backdrop       string                `json:"backdrop"`
+	Captions       string                `json:"captions"`
+	Accent         string                `json:"accent"`
+	Music          string                `json:"music"`
+	MusicName      string                `json:"music_name,omitempty"`
+	Pronunciations []voice.Pronunciation `json:"pronunciations"`
+
+	musicPath string
+}
+
+/*
+Style is the part of the settings that is seen.
+*/
+func (s Settings) Style() film.Style {
+	return film.Style{Backdrop: s.Backdrop, Captions: s.Captions, Accent: s.Accent, Language: s.Language}
+}
+
+/*
+Defaults are the settings of a workspace that changed none.
+*/
+func Defaults() Settings {
+	style, _ := film.Style{}.Check()
+
+	return Settings{
+		Voice: voice.Voices()[0].Key, Language: voice.Languages()[0].Code, Backdrop: style.Backdrop,
+		Captions: style.Captions, Accent: style.Accent, Pronunciations: []voice.Pronunciation{},
+	}
+}
+
+/*
+Track is music that comes with dimmi, made for it.
+*/
+type Track struct {
+	Key  string
+	Name string
+}
+
+/*
+Tracks are the music to pick from.
+*/
+func Tracks() []Track {
+	return []Track{{"calm", "Calm"}, {"bright", "Bright"}, {"focus", "Focus"}, {"evening", "Evening"}}
+}
+
+//go:embed music/*.mp3
+var tracks embed.FS
+
+/*
+TrackSound is a track as an MP3 file.
+*/
+func TrackSound(key string) ([]byte, error) {
+	if !slices.ContainsFunc(Tracks(), func(t Track) bool { return t.Key == key }) {
+		return nil, invalid("music", "Choose a track from the list.")
+	}
+
+	raw, err := tracks.ReadFile("music/" + key + ".mp3")
+	if err != nil {
+		return nil, fmt.Errorf("read a track: %w", err)
+	}
+
+	return raw, nil
+}
+
+/*
+Preferences reads and changes a workspace's video settings.
+*/
+type Preferences struct {
+	DB     *database.DB
+	Clock  clock.Clock
+	Images *helpcenters.Images
+}
+
+/*
+Show returns the settings for a teammate.
+*/
+func (p *Preferences) Show(ctx context.Context, m authz.Membership) (Settings, error) {
+	if err := products.RequireRead(m); err != nil {
+		return Settings{}, err
+	}
+
+	return p.Of(ctx, m.Workspace.ID)
+}
+
+/*
+Of returns a workspace's settings, the defaults when it changed none.
+*/
+func (p *Preferences) Of(ctx context.Context, workspaceID ids.UUID) (Settings, error) {
+	var row models.VideoSetting
+
+	err := p.DB.Transaction(tenancy.With(ctx, workspaceID.String()), func(ctx context.Context, tx *database.Tx) error {
+		var err error
+
+		row, err = models.New(tx).FindVideoSettings(ctx, workspaceID)
+
+		return err
+	})
+	if errors.Is(err, database.ErrNotFound) {
+		return Defaults(), nil
+	}
+
+	if err != nil {
+		return Settings{}, fmt.Errorf("read video settings: %w", err)
+	}
+
+	return settingsOf(row), nil
+}
+
+/*
+settingsOf reads stored settings.
+*/
+func settingsOf(row models.VideoSetting) Settings {
+	out := Settings{
+		Voice: row.Voice, Language: row.Language, Backdrop: row.Backdrop, Captions: row.Captions, Accent: row.Accent,
+		Music: row.Music, Pronunciations: []voice.Pronunciation{},
+	}
+	if row.MusicPath != nil {
+		out.musicPath = *row.MusicPath
+	}
+
+	if row.MusicName != nil {
+		out.MusicName = *row.MusicName
+	}
+
+	_ = json.Unmarshal(row.Pronunciations, &out.Pronunciations)
+
+	return out
+}
+
+/*
+Change is a teammate's change of the settings: nil leaves one as it is.
+*/
+type Change struct {
+	Voice          *string
+	Language       *string
+	Backdrop       *string
+	Captions       *string
+	Accent         *string
+	Music          *string
+	Pronunciations *[]voice.Pronunciation
+}
+
+/*
+Update changes the settings.
+*/
+func (p *Preferences) Update(ctx context.Context, m authz.Membership, in Change) (Settings, error) {
+	if err := products.RequireManage(m); err != nil {
+		return Settings{}, err
+	}
+
+	next, err := p.Of(ctx, m.Workspace.ID)
+	if err != nil {
+		return next, err
+	}
+
+	for _, f := range []struct{ to, from *string }{
+		{&next.Voice, in.Voice},
+		{&next.Language, in.Language},
+		{&next.Backdrop, in.Backdrop},
+		{&next.Captions, in.Captions},
+		{&next.Accent, in.Accent},
+		{&next.Music, in.Music},
+	} {
+		if f.from != nil {
+			*f.to = strings.TrimSpace(*f.from)
+		}
+	}
+
+	if in.Pronunciations != nil {
+		next.Pronunciations = *in.Pronunciations
+	}
+
+	if err := next.check(); err != nil {
+		return next, err
+	}
+
+	return p.save(ctx, m, next)
+}
+
+/*
+check refuses settings that name something there is not.
+*/
+func (s *Settings) check() error {
+	if _, err := voice.Find(s.Voice); err != nil {
+		return invalid("voice", "Choose a voice from the list.")
+	}
+
+	if _, err := voice.FindLanguage(s.Language); err != nil {
+		return invalid("language", "Choose a language from the list.")
+	}
+
+	if !slices.Contains(film.Backdrops(), s.Backdrop) {
+		return invalid("backdrop", "Choose a background from the list.")
+	}
+
+	if !slices.Contains(film.CaptionPlaces(), s.Captions) {
+		return invalid("captions", "Choose where captions go.")
+	}
+
+	if _, err := s.Style().Check(); err != nil {
+		return invalid("accent", "Enter a color such as #2563eb.")
+	}
+
+	if s.Music == OwnMusic && s.musicPath == "" {
+		return invalid("music", "Upload a music file first.")
+	}
+
+	if s.Music != "" && s.Music != OwnMusic {
+		if _, err := TrackSound(s.Music); err != nil {
+			return err
+		}
+	}
+
+	return s.checkWords()
+}
+
+/*
+checkWords tidies the pronunciations and refuses ones that say nothing.
+*/
+func (s *Settings) checkWords() error {
+	if len(s.Pronunciations) > maxPronunciations {
+		return invalid("pronunciations", fmt.Sprintf("Add %d words at most.", maxPronunciations))
+	}
+
+	out := make([]voice.Pronunciation, 0, len(s.Pronunciations))
+
+	for _, w := range s.Pronunciations {
+		w.Word, w.Say = strings.TrimSpace(w.Word), strings.TrimSpace(w.Say)
+		if w.Word == "" || w.Say == "" {
+			return invalid("pronunciations", "Fill in both the word and how to say it.")
+		}
+
+		if strings.ContainsAny(w.Word, " \t\n") {
+			return invalid("pronunciations", "Enter one word at a time.")
+		}
+
+		if utf8.RuneCountInString(w.Word) > maxWord || utf8.RuneCountInString(w.Say) > maxWord ||
+			strings.ContainsAny(w.Say, "<|>[]\n") {
+			return invalid("pronunciations", "Write the word and how to say it in plain letters.")
+		}
+
+		out = append(out, w)
+	}
+
+	s.Pronunciations = out
+
+	return nil
+}
+
+/*
+save stores the settings.
+*/
+func (p *Preferences) save(ctx context.Context, m authz.Membership, s Settings) (Settings, error) {
+	err := p.DB.Transaction(ctx, func(ctx context.Context, tx *database.Tx) error {
+		_, err := models.New(tx).SaveVideoSettings(ctx, models.SaveVideoSettingsParams{
+			WorkspaceID: m.Workspace.ID, Voice: s.Voice, Language: s.Language, Backdrop: s.Backdrop,
+			Captions: s.Captions, Accent: s.Accent, Music: s.Music, MusicPath: nilable(s.musicPath),
+			MusicName: nilable(s.MusicName), Pronunciations: encode(s.Pronunciations),
+			UpdatedByMemberID: &m.Member.ID, Now: p.Clock.Now(),
+		})
+
+		return err
+	})
+	if err != nil {
+		return s, fmt.Errorf("save video settings: %w", err)
+	}
+
+	return s, nil
+}
+
+/*
+Upload keeps a workspace's own music and plays it from now on.
+*/
+func (p *Preferences) Upload(ctx context.Context, m authz.Membership, name string, from io.Reader) (Settings, error) {
+	if err := products.RequireManage(m); err != nil {
+		return Settings{}, err
+	}
+
+	raw, err := io.ReadAll(io.LimitReader(from, MaxMusicBytes+1))
+	if err != nil {
+		return Settings{}, fmt.Errorf("read music: %w", err)
+	}
+
+	if len(raw) > MaxMusicBytes {
+		return Settings{}, invalid("music", "The file must be 15 MB or smaller.")
+	}
+
+	kind := musicKind(raw)
+	if kind == "" {
+		return Settings{}, invalid("music", "Choose an MP3, M4A, WAV or OGG file.")
+	}
+
+	next, err := p.Of(ctx, m.Workspace.ID)
+	if err != nil {
+		return next, err
+	}
+
+	path := musicDir + "/" + ids.New().String()
+	file := helpcenters.File{Path: path, ContentType: kind, Contents: raw}
+
+	if err := p.Images.KeepFile(ctx, m.Workspace.ID, file); err != nil {
+		return next, err
+	}
+
+	next.Music, next.musicPath, next.MusicName = OwnMusic, path, shortened(name)
+
+	return p.save(ctx, m, next)
+}
+
+/*
+ErrNoMusic refuses an upload without a file.
+*/
+var ErrNoMusic = invalid("music", "Choose a sound file.")
+
+/*
+SoundKind tells a sound file by its first bytes, empty for anything else.
+*/
+func SoundKind(raw []byte) string { return musicKind(raw) }
+
+/*
+musicKind tells a sound file by its first bytes, empty for anything else.
+*/
+func musicKind(raw []byte) string {
+	is := func(at int, mark string) bool { return len(raw) > at+len(mark) && string(raw[at:at+len(mark)]) == mark }
+
+	switch {
+	case is(0, "ID3"), len(raw) > 2 && raw[0] == 0xff && raw[1]&0xe6 == 0xe2:
+		return "audio/mpeg"
+	case is(4, "ftyp"):
+		return "audio/mp4"
+	case is(0, "RIFF") && is(8, "WAVE"):
+		return "audio/wav"
+	case is(0, "OggS"):
+		return "audio/ogg"
+	default:
+		return ""
+	}
+}
+
+/*
+shortened is a file's name as the settings page shows it.
+*/
+func shortened(name string) string {
+	name = strings.TrimSpace(name)
+	if r := []rune(name); len(r) > maxWord {
+		return string(r[:maxWord-1]) + "…"
+	}
+
+	return name
+}
+
+/*
+Music is the sound under the videos, nil for none.
+*/
+func (p *Preferences) Music(ctx context.Context, s Settings) ([]byte, error) {
+	if s.Music == "" {
+		return nil, nil
+	}
+
+	if s.Music != OwnMusic {
+		return TrackSound(s.Music)
+	}
+
+	disk, err := p.Images.Disks.Default()
+	if err != nil {
+		return nil, fmt.Errorf("music disk: %w", err)
+	}
+
+	raw, err := disk.Get(ctx, s.musicPath)
+	if err != nil {
+		return nil, fmt.Errorf("read music: %w", err)
+	}
+
+	return raw, nil
+}
+
+/*
+nilable is nil for an empty text.
+*/
+func nilable(text string) *string {
+	if text == "" {
+		return nil
+	}
+
+	return &text
+}
+
+/*
+invalid refuses a field, saying what to do.
+*/
+func invalid(field, message string) error {
+	return fault.New(fault.Invalid, "invalid_"+field, message).OnField(field)
+}

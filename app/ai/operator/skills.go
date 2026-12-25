@@ -58,6 +58,12 @@ func articleSkills() []skill {
 			chat: true,
 		},
 		{
+			name: "write_article_with_video",
+			when: "the routine or a teammate asks for a video, such as a guide, a launch video, a tour or " +
+				"an explainer, for a help article with a video, or says how they like their videos",
+			chat: true,
+		},
+		{
 			name: skillFactCheck,
 			when: "the routine or a teammate asks to fact-check help articles, or to check one against the " +
 				"product, the code or the sources",

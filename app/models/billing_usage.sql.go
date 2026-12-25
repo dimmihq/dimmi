@@ -122,6 +122,7 @@ JOIN ai_run_steps s ON s.run_id = r.id
 LEFT JOIN ai_provider_keys k ON k.id = s.provider_key_id
 WHERE r.workspace_id = $1 AND r.kind IN ('task', 'simulation', 'judge')
   AND (k.auth_type = 'managed' OR s.provider = 'cloudflare:browser-run') AND r.created_at >= $2 AND r.created_at < $3
+  AND r.config_snapshot->>'purpose' IS DISTINCT FROM 'video'
 `
 
 type BillingCreditUsageParams struct {
@@ -139,6 +140,7 @@ type BillingCreditUsageRow struct {
 // cost on dimmi's managed models in a period, and counts the runs. Runs
 // on the workspace's own key cost nothing and are left out, except for
 // the hosted browser they opened, which is dimmi's whoever's key it is.
+// Runs that make videos are billed apart, by BillingVideoUsage.
 func (q *Queries) BillingCreditUsage(ctx context.Context, arg BillingCreditUsageParams) (BillingCreditUsageRow, error) {
 	row := q.db.QueryRow(ctx, billingCreditUsage, arg.WorkspaceID, arg.Since, arg.Until)
 	var i BillingCreditUsageRow
@@ -167,4 +169,36 @@ func (q *Queries) BillingEmailUsage(ctx context.Context, arg BillingEmailUsagePa
 	var column_1 int64
 	err := row.Scan(&column_1)
 	return column_1, err
+}
+
+const billingVideoUsage = `-- name: BillingVideoUsage :one
+SELECT
+    count(DISTINCT r.id)::bigint AS runs,
+    coalesce(sum(s.cost_micros), 0)::bigint AS cost_micros
+FROM ai_runs r
+JOIN ai_run_steps s ON s.run_id = r.id
+LEFT JOIN ai_provider_keys k ON k.id = s.provider_key_id
+WHERE r.workspace_id = $1 AND r.kind = 'task' AND r.config_snapshot->>'purpose' = 'video'
+  AND (k.auth_type = 'managed' OR s.provider LIKE 'voice:%') AND r.created_at >= $2 AND r.created_at < $3
+`
+
+type BillingVideoUsageParams struct {
+	WorkspaceID ids.UUID  `json:"workspace_id"`
+	Since       time.Time `json:"since"`
+	Until       time.Time `json:"until"`
+}
+
+type BillingVideoUsageRow struct {
+	Runs       int64 `json:"runs"`
+	CostMicros int64 `json:"cost_micros"`
+}
+
+// BillingVideoUsage sums what making videos cost in a period: the model
+// calls on dimmi's managed models and the voice. The machines that browse,
+// record and render are not charged for.
+func (q *Queries) BillingVideoUsage(ctx context.Context, arg BillingVideoUsageParams) (BillingVideoUsageRow, error) {
+	row := q.db.QueryRow(ctx, billingVideoUsage, arg.WorkspaceID, arg.Since, arg.Until)
+	var i BillingVideoUsageRow
+	err := row.Scan(&i.Runs, &i.CostMicros)
+	return i, err
 }

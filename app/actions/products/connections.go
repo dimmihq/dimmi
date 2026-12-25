@@ -553,6 +553,13 @@ func (c *Connections) Delete(ctx context.Context, m authz.Membership, id ids.UUI
 			return fmt.Errorf("detach screenshots: %w", err)
 		}
 
+		err = q.DetachArticleVideos(ctx, models.DetachArticleVideosParams{
+			WorkspaceID: m.Workspace.ID, ConnectionID: &id, Now: now,
+		})
+		if err != nil {
+			return fmt.Errorf("detach videos: %w", err)
+		}
+
 		return nil
 	})
 }

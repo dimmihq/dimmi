@@ -29,6 +29,7 @@ import (
 	"github.com/dimmihq/dimmi/framework/view"
 
 	"github.com/dimmihq/dimmi/app/actions/helpcenters"
+	"github.com/dimmihq/dimmi/app/actions/videos"
 )
 
 /*
@@ -246,23 +247,24 @@ func bodyHere(r *fhttp.Request, html string) string {
 }
 
 /*
-htmlUnder moves the addresses of built files and pictures in HTML under
-the folder.
+htmlUnder moves the addresses of built files, pictures and videos in
+HTML under the folder.
 */
 func htmlUnder(folder, html string) string {
-	images := "/" + helpcenters.ImageDir + "/"
-	return strings.NewReplacer(`="/build/`, `="`+folder+`/build/`, `="`+images, `="`+folder+images).Replace(html)
+	images, films := "/"+helpcenters.ImageDir+"/", "/"+videos.Dir+"/"
+	return strings.NewReplacer(`="/build/`, `="`+folder+`/build/`, `="`+images, `="`+folder+images,
+		`="`+films, `="`+folder+films).Replace(html)
 }
 
 /*
-markdownHere moves the addresses of pictures in Markdown under the
-folder the request arrived in.
+markdownHere moves the addresses of pictures and videos in Markdown under
+the folder the request arrived in.
 */
 func markdownHere(r *fhttp.Request, source string) string {
 	at, ok := folderOf(r.Context())
 	if !ok {
 		return source
 	}
-	images := "(/" + helpcenters.ImageDir + "/"
-	return strings.ReplaceAll(source, images, "("+at.Origin+at.Path+images[1:])
+	images, films, here := "/"+helpcenters.ImageDir+"/", "/"+videos.Dir+"/", at.Origin+at.Path
+	return strings.NewReplacer("("+images, "("+here+images, `src="`+films, `src="`+here+films).Replace(source)
 }

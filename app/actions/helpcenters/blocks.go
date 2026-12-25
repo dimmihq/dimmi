@@ -102,16 +102,26 @@ func absolute(blocks []Block, base string) []Block {
 		}
 		link, err := url.Parse(b.URL)
 		switch {
-		case err != nil || !markdown.SafeLink(b.URL) || (b.Kind == "embed" && !link.IsAbs()):
+		case err != nil || !markdown.SafeLink(b.URL) || (b.Kind == "embed" && !link.IsAbs() && !ownVideo(link)):
 			b = Block{Kind: "p", Text: b.Text}
 		case !link.IsAbs() && root == nil:
 			b = Block{Kind: "p", Text: b.Text}
+		case !link.IsAbs() && ownVideo(link):
+			b.URL = root.JoinPath(link.Path).String()
 		case !link.IsAbs():
 			b.URL = root.ResolveReference(link).String()
 		}
 		blocks[i] = b
 	}
 	return blocks
+}
+
+/*
+ownVideo reports whether an embed is a video dimmi keeps, which every
+host of a help center serves.
+*/
+func ownVideo(link *url.URL) bool {
+	return link.Host == "" && strings.HasPrefix(link.Path, "/help-videos/")
 }
 
 func blocksOf(nodes []*markdown.Node) []Block {

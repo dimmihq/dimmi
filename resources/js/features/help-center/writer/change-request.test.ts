@@ -44,6 +44,17 @@ describe("change request", () => {
     expect(added[0].tagName).toBe("LI");
   });
 
+  it("plays a requested video of our own, and only names one from another site", () => {
+    const own = "/help-videos/0198f0a2-7c11-7a34-9d52-3f1c2b7a9e10.mp4";
+    const other = "https://youtu.be/dQw4w9WgXcQ";
+    const dom = review("Intro", `Intro\n\n::embed[Sort tasks]{src="${own}"}\n\n::embed[Tour]{src="${other}"}`);
+    const added = [...dom.querySelectorAll("[data-change=added]")];
+
+    expect(added[0].querySelector("video")?.getAttribute("src")).toBe(own);
+    expect(added[1].textContent).toBe(`Tour (${other})`);
+    expect(added[1].querySelector("iframe")).toBeNull();
+  });
+
   it("draws a requested line again when its wording changes past the first words", () => {
     const long = "Return labels are created on the carrier and service you choose, and shown at the counter.";
     const dom = review("Old line", long);

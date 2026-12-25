@@ -29,11 +29,12 @@ import { Button } from "@/components/base/buttons/button";
 import { AlertDialog } from "@/components/base/modal/modal";
 import { MessageBody } from "@/features/inbox/message-body";
 import { Unfold } from "@/features/shell/reveal";
+import { ArticlePlayer } from "@/features/videos/article-video";
 import type { ChangesetDecision, ChangesetStatus, OperatorChangeset } from "@/lib/api/operator";
 import { cx } from "@/utils/cx";
 
 import { emphasized } from "./emphasized";
-import { picturesIn } from "./pictures-in";
+import { picturesIn, videosIn } from "./pictures-in";
 import { Proofs } from "./proofs";
 import { reviewTarget } from "./review-target";
 import { failureText } from "./use-operator-chat";
@@ -168,7 +169,7 @@ export function ChangesetCard({
       </div>
       {changeset.reason ? <Reason text={changeset.reason} /> : null}
       <Proofs proof={changeset.operations.flatMap((o) => o.proof ?? [])} />
-      <Pictures changeset={changeset} />
+      <Media changeset={changeset} />
       {target === null ? <Details changeset={changeset} /> : null}
       {children}
       {changeset.error || failure ? (
@@ -230,28 +231,37 @@ function targetLine(changeset: OperatorChangeset): string {
 }
 
 /*
- * Pictures are the pictures of an article Operator suggests, small, so a
- * teammate sees what readers would before opening it.
+ * Media are the pictures and videos of an article Operator suggests, so a
+ * teammate sees what readers would before opening it. Pictures are small
+ * and a video plays right here.
  */
-function Pictures({ changeset }: { changeset: OperatorChangeset }) {
-  const pictures = picturesIn(changeset.operations.map((o) => (o.kind.startsWith("article.") ? (o.text ?? "") : "")));
-  if (pictures.length === 0) {
-    return null;
-  }
+function Media({ changeset }: { changeset: OperatorChangeset }) {
+  const texts = changeset.operations.map((o) => (o.kind.startsWith("article.") ? (o.text ?? "") : ""));
+  const pictures = picturesIn(texts);
+
   return (
-    <ul aria-label="Pictures in the article" className="flex gap-2 overflow-x-auto rounded-lg">
-      {pictures.map((picture) => (
-        <li key={picture.src} className="shrink-0">
-          <img
-            src={picture.src}
-            alt={picture.alt}
-            title={picture.alt}
-            loading="lazy"
-            className="h-20 max-w-40 rounded-lg border border-separator-border object-cover object-left-top"
-          />
-        </li>
+    <>
+      {videosIn(texts).map((video) => (
+        <div key={video.src} className="aspect-video overflow-hidden rounded-lg bg-black [&>video]:size-full">
+          <ArticlePlayer src={video.src} title={video.title} />
+        </div>
       ))}
-    </ul>
+      {pictures.length === 0 ? null : (
+        <ul aria-label="Pictures in the article" className="flex gap-2 overflow-x-auto rounded-lg">
+          {pictures.map((picture) => (
+            <li key={picture.src} className="shrink-0">
+              <img
+                src={picture.src}
+                alt={picture.alt}
+                title={picture.alt}
+                loading="lazy"
+                className="h-20 max-w-40 rounded-lg border border-separator-border object-cover object-left-top"
+              />
+            </li>
+          ))}
+        </ul>
+      )}
+    </>
   );
 }
 

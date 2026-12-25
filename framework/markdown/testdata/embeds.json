@@ -15,7 +15,8 @@
     "https://app.supademo.com/demo/clx1y2z3a0001": "https://app.supademo.com/embed/clx1y2z3a0001",
     "https://app.storylane.io/share/abcd1234efgh": "https://app.storylane.io/demo/abcd1234efgh",
     "https://www.tella.tv/video/my-walkthrough-abcd": "https://www.tella.tv/video/my-walkthrough-abcd/embed",
-    "https://capture.navattic.com/clabc123def": "https://capture.navattic.com/clabc123def"
+    "https://capture.navattic.com/clabc123def": "https://capture.navattic.com/clabc123def",
+    "/help-videos/0198f0a2-7c11-7a34-9d52-3f1c2b7a9e10.mp4": "/help-videos/0198f0a2-7c11-7a34-9d52-3f1c2b7a9e10.mp4"
   },
   "rejects": [
     "",
@@ -32,6 +33,10 @@
     "https://a.b.wistia.com/medias/e4a27b971d",
     "https://wistia.com/medias/e4a27b971d",
     "https://www.loom.com/share/not-a-loom-id",
-    "https://demo.arcade.software/x/y"
+    "https://demo.arcade.software/x/y",
+    "/help-videos/intro.mp4",
+    "/help-videos/../0198f0a2-7c11-7a34-9d52-3f1c2b7a9e10.mp4",
+    "//evil.example/0198f0a2-7c11-7a34-9d52-3f1c2b7a9e10.mp4",
+    "https://evil.example/help-videos/0198f0a2-7c11-7a34-9d52-3f1c2b7a9e10.mp4"
   ]
 }

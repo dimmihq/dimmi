@@ -22,7 +22,8 @@ import (
 )
 
 /*
-MaxEventSize caps one line, and the data of one event, in bytes.
+MaxEventSize caps one line, and the data of one event, in bytes, unless
+the reader is given another limit.
 */
 const MaxEventSize = 1 << 20
 
@@ -44,6 +45,7 @@ SSEReader reads events from a streamed response.
 type SSEReader struct {
 	scanner *bufio.Scanner
 	lastID  string
+	most    int
 }
 
 /*
@@ -51,10 +53,18 @@ SSE returns a reader over the response's events. Request the response
 with Stream and close it when done.
 */
 func SSE(resp *Response) *SSEReader {
-	scanner := bufio.NewScanner(resp.Reader())
-	scanner.Buffer(make([]byte, 0, 4096), MaxEventSize)
+	return SSEUpTo(resp, MaxEventSize)
+}
 
-	return &SSEReader{scanner: scanner}
+/*
+SSEUpTo is SSE for a service whose single events hold up to so many
+bytes, such as a whole recording.
+*/
+func SSEUpTo(resp *Response, most int) *SSEReader {
+	scanner := bufio.NewScanner(resp.Reader())
+	scanner.Buffer(make([]byte, 0, 4096), most)
+
+	return &SSEReader{scanner: scanner, most: most}
 }
 
 /*
@@ -88,7 +98,7 @@ func (s *SSEReader) Next() (Event, error) {
 			s.lastID = value
 		}
 
-		if data.Len() > MaxEventSize {
+		if data.Len() > s.most {
 			return Event{}, fmt.Errorf("read event: %w", ErrTooLarge)
 		}
 	}

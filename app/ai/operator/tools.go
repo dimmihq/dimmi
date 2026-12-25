@@ -98,13 +98,17 @@ type tool struct {
 registry returns every tool by name.
 */
 func (e *Engine) registry(s *session) map[string]tool {
+	if s.browse != nil && s.browse.video != nil {
+		return byName(e.rehearsalTools())
+	}
 	if s.browse != nil {
 		return byName(e.browserTools())
 	}
 	all := slices.Concat(e.conversationTools(), e.knowledgeTools(), e.insightTools(), e.procedureTools(),
 		e.writeTools(), e.actionTools(s), e.routineTools(), e.githubTools(), e.codeTools(),
 		e.workflowTools(), e.seriesTools(), e.automationTools(), e.simulationTools(),
-		[]tool{e.subagentsTool(), e.suggestionTool(), e.relatedTool()}, e.screenshotTools(), e.factCheckTools(),
+		[]tool{e.subagentsTool(), e.suggestionTool(), e.relatedTool()}, e.screenshotTools(),
+		e.videoTools(), e.factCheckTools(),
 		e.catalogTools(s))
 	return byName(all)
 }

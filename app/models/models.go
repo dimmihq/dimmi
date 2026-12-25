@@ -525,6 +525,29 @@ type ArticleVersion struct {
 	Seo             json.RawMessage         `json:"seo"`
 }
 
+type ArticleVideo struct {
+	ID                ids.UUID        `json:"id"`
+	WorkspaceID       ids.UUID        `json:"workspace_id"`
+	ConnectionID      *ids.UUID       `json:"connection_id"`
+	AiRunID           *ids.UUID       `json:"ai_run_id"`
+	CreatedByMemberID *ids.UUID       `json:"created_by_member_id"`
+	Status            string          `json:"status"`
+	Failure           *string         `json:"failure"`
+	Title             string          `json:"title"`
+	Request           string          `json:"request"`
+	Recipe            json.RawMessage `json:"recipe"`
+	Style             json.RawMessage `json:"style"`
+	Plan              json.RawMessage `json:"plan"`
+	Captions          json.RawMessage `json:"captions"`
+	Paths             []string        `json:"paths"`
+	Seconds           float32         `json:"seconds"`
+	MadeAt            *time.Time      `json:"made_at"`
+	CreatedAt         time.Time       `json:"created_at"`
+	UpdatedAt         time.Time       `json:"updated_at"`
+	Kind              string          `json:"kind"`
+	Brief             json.RawMessage `json:"brief"`
+}
+
 type ArticleView struct {
 	WorkspaceID  ids.UUID    `json:"workspace_id"`
 	HelpCenterID ids.UUID    `json:"help_center_id"`
@@ -3454,6 +3477,32 @@ type UserAuthFactor struct {
 	LastUsedAt      *time.Time        `json:"last_used_at"`
 	CreatedAt       time.Time         `json:"created_at"`
 	UpdatedAt       time.Time         `json:"updated_at"`
+}
+
+type VideoPreset struct {
+	WorkspaceID       ids.UUID        `json:"workspace_id"`
+	Kind              string          `json:"kind"`
+	Wishes            string          `json:"wishes"`
+	Look              json.RawMessage `json:"look"`
+	UpdatedByMemberID *ids.UUID       `json:"updated_by_member_id"`
+	CreatedAt         time.Time       `json:"created_at"`
+	UpdatedAt         time.Time       `json:"updated_at"`
+}
+
+type VideoSetting struct {
+	WorkspaceID       ids.UUID        `json:"workspace_id"`
+	Voice             string          `json:"voice"`
+	Language          string          `json:"language"`
+	Backdrop          string          `json:"backdrop"`
+	Captions          string          `json:"captions"`
+	Accent            string          `json:"accent"`
+	Music             string          `json:"music"`
+	MusicPath         *string         `json:"music_path"`
+	MusicName         *string         `json:"music_name"`
+	Pronunciations    json.RawMessage `json:"pronunciations"`
+	UpdatedByMemberID *ids.UUID       `json:"updated_by_member_id"`
+	CreatedAt         time.Time       `json:"created_at"`
+	UpdatedAt         time.Time       `json:"updated_at"`
 }
 
 type VoiceCall struct {

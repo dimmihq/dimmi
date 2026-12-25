@@ -86,6 +86,12 @@ func (w *window) Press(_ context.Context, key string) error {
 	return nil
 }
 
+func (w *window) Drag(context.Context, int, int) error { return nil }
+
+func (w *window) Scroll(context.Context, string) error { return nil }
+
+func (w *window) Choose(context.Context, int, string) error { return nil }
+
 func (w *window) Capture(_ context.Context, shot browser.Shot) (browser.Picture, error) {
 	var buf bytes.Buffer
 	_ = png.Encode(&buf, image.NewNRGBA(image.Rect(0, 0, 800+2*w.wider, 400)))

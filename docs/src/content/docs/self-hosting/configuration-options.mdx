@@ -15,7 +15,7 @@ Written to `/opt/dimmi/.env` during installation:
 | `ACME_EMAIL` | From `--email` | Email for Let's Encrypt certificate notices. |
 | `IMAGE` | Installed release | Container image tag (updated by `dimmictl update`). |
 | `DIMMI_APP__KEY` | Generated | Encryption key for database secrets. Never change it. |
-| `COMPOSE_PROFILES` | Empty | Set `clamav` to run malware scanning (enabled by `--clamav`). |
+| `COMPOSE_PROFILES` | Empty | Set `clamav` to run malware scanning (enabled by `--clamav`), or `recorder` to run the [video recorder](/self-hosting/ai-providers/#a-recorder-for-videos). Join them with a comma to run both. |
 | `NETWORK_SUBNET` | `172.29.0.0/24` | Private Docker network CIDR. |
 | `DIMMI_LOG__LEVEL` | `info` | Log level: `debug`, `info`, `warn`, or `error`. |
 | `DIMMI_GATE__ENABLED` | `false` | Locks the entire instance behind one shared password. |

@@ -127,7 +127,14 @@ func (e *Engine) openPage(ctx context.Context, s *session, args json.RawMessage)
 	if err := b.window.Goto(ctx, to.String()); err != nil {
 		return result{}, err
 	}
-	b.trail, b.pointing = []products.Step{{Do: "open", Address: to.String()}}, false
+	opened := products.Step{Do: "open", Address: to.String()}
+	if b.video != nil && b.video.recipe != nil {
+		/* The way back to how the product was may lead over several pages. */
+		b.trail = append(b.trail, opened)
+	} else {
+		b.trail, b.changed = []products.Step{opened}, b.changed && b.video == nil
+	}
+	b.pointing = false
 	return e.arrived(ctx, s, "Opened "+to.Path)
 }
 
@@ -173,6 +180,9 @@ func (e *Engine) clickElement(ctx context.Context, s *session, args json.RawMess
 		return result{}, err
 	}
 	if err := b.refuseClick(ctx, ref); err != nil {
+		return result{}, err
+	}
+	if err := b.refuseList(ctx, ref, target); err != nil {
 		return result{}, err
 	}
 	step, err := b.stepOn(ctx, "click", ref, target)
@@ -229,6 +239,7 @@ func (e *Engine) pressKey(ctx context.Context, s *session, args json.RawMessage)
 	if err := b.window.Press(ctx, in.Key); err != nil {
 		return result{}, err
 	}
+	b.changed = b.changed || (in.Key == "Enter" && b.conn.AllowChanges)
 	b.trail = append(b.trail, products.Step{Do: "press", Key: in.Key})
 	return e.arrived(ctx, s, "Pressed "+in.Key)
 }
@@ -246,9 +257,7 @@ typeText types into a field of the sign-in page, filling in what a
 placeholder stands for. The password goes into a password field alone.
 */
 func (e *Engine) typeText(ctx context.Context, s *session, args json.RawMessage) (result, error) {
-	var in struct {
-		Text string `json:"text"`
-	}
+	var in typing
 	b := s.browse
 	ref, target, err := b.element(args)
 	if err != nil {
@@ -258,7 +267,7 @@ func (e *Engine) typeText(ctx context.Context, s *session, args json.RawMessage)
 		return result{}, err
 	}
 	if !b.signing {
-		return e.writeText(ctx, s, ref, in.Text)
+		return e.writeText(ctx, s, ref, in)
 	}
 	text, err := e.fillIn(ctx, b, ref, in.Text)
 	if err != nil {
@@ -275,7 +284,7 @@ writeText types into a field of the signed-in product: words into a
 search box, which change nothing, and an example into any field where an
 admin allows changes.
 */
-func (e *Engine) writeText(ctx context.Context, s *session, ref int, text string) (result, error) {
+func (e *Engine) writeText(ctx context.Context, s *session, ref int, in typing) (result, error) {
 	b := s.browse
 	facts, err := b.window.Facts(ctx, ref)
 	if err != nil {
@@ -284,21 +293,26 @@ func (e *Engine) writeText(ctx context.Context, s *session, ref int, text string
 	if !b.conn.AllowChanges && !facts.Searches {
 		return result{}, fmt.Errorf("%w: you may only type into a search box now; you only look", errBadArguments)
 	}
-	if facts.Password || strings.Contains(text, "{{") {
+	if facts.Password || strings.Contains(in.Text, "{{") {
 		return result{}, fmt.Errorf("%w: type an example, never a password or a placeholder", errBadArguments)
 	}
 	target, _ := b.window.TargetOf(ref)
+	if !facts.Searches {
+		if err := b.video.askName(in); err != nil {
+			return result{}, err
+		}
+	}
 	step, err := b.stepOn(ctx, "type", ref, target)
 	if err != nil {
 		return result{}, err
 	}
-	if err := b.window.Type(ctx, ref, text); err != nil {
+	if err := b.window.Type(ctx, ref, in.Text); err != nil {
 		return result{}, err
 	}
-	step.Text = text
-	b.entered = b.entered || strings.ReplaceAll(text, " ", "") == "{{password}}"
+	step.Text = b.video.onFilm(in)
+	b.entered = b.entered || strings.ReplaceAll(in.Text, " ", "") == "{{password}}"
 	b.trail, b.changed = append(b.trail, step), b.changed || !facts.Searches
-	return e.arrived(ctx, s, "Typed "+truncate(text, 40)+" into "+named(target))
+	return e.arrived(ctx, s, "Typed "+truncate(in.Text, 40)+" into "+named(target))
 }
 
 /*
