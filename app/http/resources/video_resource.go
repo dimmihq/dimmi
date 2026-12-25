@@ -31,8 +31,8 @@ type VideoPronunciation struct {
 /*
 VideoSettings are the workspace's choices. Music is empty for none, a
 track's key, or own for the uploaded file MusicName names. Presenter is
-empty for nobody. CaptionBox is the color behind the words, or none for no
-box.
+empty for nobody. CaptionBox is the color behind the words, or none for
+no box.
 */
 type VideoSettings struct {
 	Object         string               `json:"object"`
@@ -50,6 +50,7 @@ type VideoSettings struct {
 	Pronunciations []VideoPronunciation `json:"pronunciations"`
 	Presenter      string               `json:"presenter"`
 	PresenterPlace string               `json:"presenter_place"`
+	PresenterStyle string               `json:"presenter_style"`
 }
 
 /*
@@ -75,6 +76,7 @@ type VideoOptions struct {
 	Tracks     []VideoChoice          `json:"tracks"`
 	Presenters []VideoPresenterChoice `json:"presenters"`
 	Places     []VideoChoice          `json:"presenter_places"`
+	Styles     []VideoChoice          `json:"presenter_styles"`
 
 	CaptionFonts []VideoChoice `json:"caption_fonts"`
 	CaptionSizes []string      `json:"caption_sizes"`
@@ -87,7 +89,7 @@ func NewVideoSettings(s videos.Settings) VideoSettings {
 	out := VideoSettings{
 		Object: "video_settings", Voice: s.Voice, Language: s.Language, Backdrop: s.Backdrop, Captions: s.Captions,
 		Accent: s.Accent, Music: s.Music, MusicName: s.MusicName, Pronunciations: []VideoPronunciation{},
-		Presenter: s.Presenter, PresenterPlace: s.PresenterPlace,
+		Presenter: s.Presenter, PresenterPlace: s.PresenterPlace, PresenterStyle: s.PresenterStyle,
 		CaptionFont: s.CaptionFont, CaptionSize: s.CaptionSize, CaptionColor: s.CaptionColor, CaptionBox: s.CaptionBox,
 	}
 	for _, p := range s.Pronunciations {
@@ -121,6 +123,9 @@ func NewVideoOptions() VideoOptions {
 	}
 	for _, p := range presenter.Places() {
 		out.Places = append(out.Places, VideoChoice{Key: p.Key, Name: p.Name})
+	}
+	for _, s := range videos.PresenterStyles() {
+		out.Styles = append(out.Styles, VideoChoice{Key: s.Key, Name: s.Name, About: s.About})
 	}
 	return out
 }

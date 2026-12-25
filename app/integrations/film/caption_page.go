@@ -159,9 +159,25 @@ func (s Style) captionSize() int {
 
 /*
 captionSpan is where captions are from left to right: over the middle of
-the video.
+the video, or of the product as far as the host leaves it free.
 */
-func (s Style) captionSpan() (left, width int) { return 0, Width }
+func (s Style) captionSpan(host string) (left, width int) {
+	switch host {
+	case HostBeside:
+		p := s.besidePanel()
+
+		return p.x, p.width
+	case HostFront:
+		return 0, 1400
+	case HostCorner:
+		at := s.hostAt(HostCorner)
+		left = at.x + at.width
+
+		return left, Width - left
+	default:
+		return 0, Width
+	}
+}
 
 /*
 boxed is the CSS of words over the product. Without a box behind them,
@@ -233,7 +249,7 @@ func (s Style) CaptionPage(c Caption) string {
 	}
 
 	css, family := faces(s.CaptionFont)
-	left, width := s.captionSpan()
+	left, width := s.captionSpan(c.host)
 
 	return strings.Join([]string{
 		`<!doctype html><html lang="` + html.EscapeString(s.Language) + `"><meta charset="utf-8">`,

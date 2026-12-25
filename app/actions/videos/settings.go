@@ -13,6 +13,7 @@
 package videos
 
 import (
+	"cmp"
 	"context"
 	"embed"
 	"encoding/json"
@@ -54,8 +55,8 @@ const (
 Settings are how a workspace's videos sound and look. Music is empty for
 none, a track's key, or "own" for the workspace's file. Presenter is
 empty for nobody, the key of one that comes with dimmi, or the public id
-of one of the workspace's own. CaptionBox is the
-color behind the words over the product, or "none".
+of one of the workspace's own. PresenterStyle is how they appear.
+CaptionBox is the color behind the words over the product, or "none".
 */
 type Settings struct { //nolint:recvcheck // The checks tidy what they read.
 	Voice          string                `json:"voice"`
@@ -68,6 +69,7 @@ type Settings struct { //nolint:recvcheck // The checks tidy what they read.
 	Pronunciations []voice.Pronunciation `json:"pronunciations"`
 	Presenter      string                `json:"presenter,omitempty"`
 	PresenterPlace string                `json:"presenter_place,omitempty"`
+	PresenterStyle string                `json:"presenter_style,omitempty"`
 
 	CaptionFont  string `json:"caption_font"`
 	CaptionSize  string `json:"caption_size"`
@@ -96,8 +98,8 @@ func Defaults() Settings {
 	return Settings{
 		Voice: voice.Voices()[0].Key, Language: voice.Languages()[0].Code, Backdrop: style.Backdrop,
 		Captions: style.Captions, Accent: style.Accent, Pronunciations: []voice.Pronunciation{},
-		PresenterPlace: presenter.Places()[0].Key,
-		CaptionFont:    style.CaptionFont, CaptionSize: style.CaptionSize, CaptionColor: style.CaptionColor,
+		PresenterPlace: presenter.Places()[0].Key, PresenterStyle: film.StagingDesk,
+		CaptionFont: style.CaptionFont, CaptionSize: style.CaptionSize, CaptionColor: style.CaptionColor,
 		CaptionBox: style.CaptionBox,
 	}
 }
@@ -158,20 +160,30 @@ func (p *Preferences) Show(ctx context.Context, m authz.Membership) (Settings, e
 }
 
 /*
-Of returns a workspace's settings, the defaults when it changed none.
+Of returns a workspace's settings, the defaults when it changed none. The
+color of its videos is then the one of its help center.
 */
 func (p *Preferences) Of(ctx context.Context, workspaceID ids.UUID) (Settings, error) {
-	var row models.VideoSetting
+	var (
+		row   models.VideoSetting
+		brand string
+	)
 
 	err := p.DB.Transaction(tenancy.With(ctx, workspaceID.String()), func(ctx context.Context, tx *database.Tx) error {
 		var err error
 
 		row, err = models.New(tx).FindVideoSettings(ctx, workspaceID)
+		if errors.Is(err, database.ErrNotFound) {
+			brand, err = brandColor(ctx, tx, workspaceID)
+		}
 
 		return err
 	})
-	if errors.Is(err, database.ErrNotFound) {
-		return Defaults(), nil
+	if err == nil && row.Voice == "" {
+		out := Defaults()
+		out.Accent = cmp.Or(brand, out.Accent)
+
+		return out, nil
 	}
 
 	if err != nil {
@@ -182,15 +194,67 @@ func (p *Preferences) Of(ctx context.Context, workspaceID ids.UUID) (Settings, e
 }
 
 /*
+brandColor is the main color of a workspace's oldest help center that has
+one, empty for none.
+*/
+func brandColor(ctx context.Context, tx *database.Tx, workspaceID ids.UUID) (string, error) {
+	color, err := models.New(tx).HelpCenterColor(ctx, workspaceID)
+	if errors.Is(err, database.ErrNotFound) {
+		return "", nil
+	}
+
+	if err != nil {
+		return "", fmt.Errorf("read a help center's color: %w", err)
+	}
+
+	return color, nil
+}
+
+/*
+Logo is the workspace's logo as a PNG file, nil when it has none. It goes
+on the presenter's laptop.
+*/
+func (p *Preferences) Logo(ctx context.Context, workspaceID ids.UUID) ([]byte, error) {
+	var path *string
+
+	err := p.DB.Transaction(tenancy.With(ctx, workspaceID.String()), func(ctx context.Context, tx *database.Tx) error {
+		var err error
+
+		path, err = models.New(tx).HelpCenterLogo(ctx, workspaceID)
+
+		return err
+	})
+	if err != nil {
+		return nil, fmt.Errorf("find the logo: %w", err)
+	}
+
+	if path == nil {
+		return nil, nil
+	}
+
+	disk, err := p.Images.Disks.Default()
+	if err != nil {
+		return nil, fmt.Errorf("logo disk: %w", err)
+	}
+
+	raw, err := disk.Get(ctx, *path)
+	if err != nil {
+		return nil, fmt.Errorf("read the logo: %w", err)
+	}
+
+	return raw, nil
+}
+
+/*
 settingsOf reads stored settings.
 */
 func settingsOf(row models.VideoSetting) Settings {
 	out := Settings{
 		Voice: row.Voice, Language: row.Language, Backdrop: row.Backdrop, Captions: row.Captions, Accent: row.Accent,
 		Music: row.Music, Pronunciations: []voice.Pronunciation{}, Presenter: row.Presenter,
-		PresenterPlace: row.PresenterPlace,
-		CaptionFont:    row.CaptionFont, CaptionSize: row.CaptionSize, CaptionColor: row.CaptionColor,
-		CaptionBox: row.CaptionBox,
+		PresenterPlace: row.PresenterPlace, PresenterStyle: row.PresenterStyle,
+		CaptionFont: row.CaptionFont,
+		CaptionSize: row.CaptionSize, CaptionColor: row.CaptionColor, CaptionBox: row.CaptionBox,
 	}
 	if row.MusicPath != nil {
 		out.musicPath = *row.MusicPath
@@ -218,6 +282,7 @@ type Change struct {
 	Pronunciations *[]voice.Pronunciation
 	Presenter      *string
 	PresenterPlace *string
+	PresenterStyle *string
 	CaptionFont    *string
 	CaptionSize    *string
 	CaptionColor   *string
@@ -246,6 +311,7 @@ func (p *Preferences) Update(ctx context.Context, m authz.Membership, in Change)
 		{&next.Music, in.Music},
 		{&next.Presenter, in.Presenter},
 		{&next.PresenterPlace, in.PresenterPlace},
+		{&next.PresenterStyle, in.PresenterStyle},
 		{&next.CaptionFont, in.CaptionFont},
 		{&next.CaptionSize, in.CaptionSize},
 		{&next.CaptionColor, in.CaptionColor},
@@ -303,6 +369,10 @@ func (s *Settings) check() error {
 
 	if !presenter.IsPlace(s.PresenterPlace) {
 		return invalid("presenter_place", "Choose where the presenter stands.")
+	}
+
+	if !slices.Contains(PresenterStyleKeys(), s.PresenterStyle) {
+		return invalid("presenter_style", "Choose how the presenter appears.")
 	}
 
 	if s.Music == OwnMusic && s.musicPath == "" {
@@ -384,7 +454,7 @@ func (p *Preferences) save(ctx context.Context, m authz.Membership, s Settings) 
 			WorkspaceID: m.Workspace.ID, Voice: s.Voice, Language: s.Language, Backdrop: s.Backdrop,
 			Captions: s.Captions, Accent: s.Accent, Music: s.Music, MusicPath: nilable(s.musicPath),
 			MusicName: nilable(s.MusicName), Pronunciations: encode(s.Pronunciations),
-			Presenter: s.Presenter, PresenterPlace: s.PresenterPlace,
+			Presenter: s.Presenter, PresenterPlace: s.PresenterPlace, PresenterStyle: s.PresenterStyle,
 			CaptionFont: s.CaptionFont, CaptionSize: s.CaptionSize, CaptionColor: s.CaptionColor,
 			CaptionBox: s.CaptionBox, UpdatedByMemberID: &m.Member.ID, Now: p.Clock.Now(),
 		})

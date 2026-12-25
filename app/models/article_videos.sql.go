@@ -241,7 +241,7 @@ func (q *Queries) FindArticleVideo(ctx context.Context, arg FindArticleVideoPara
 }
 
 const findVideoSettings = `-- name: FindVideoSettings :one
-SELECT workspace_id, voice, language, backdrop, captions, accent, music, music_path, music_name, pronunciations, updated_by_member_id, created_at, updated_at, presenter, presenter_place, caption_font, caption_size, caption_color, caption_box FROM video_settings WHERE workspace_id = $1
+SELECT workspace_id, voice, language, backdrop, captions, accent, music, music_path, music_name, pronunciations, updated_by_member_id, created_at, updated_at, presenter, presenter_place, presenter_style, caption_font, caption_size, caption_color, caption_box FROM video_settings WHERE workspace_id = $1
 `
 
 // FindVideoSettings returns how a workspace's videos sound and look.
@@ -264,6 +264,7 @@ func (q *Queries) FindVideoSettings(ctx context.Context, workspaceID ids.UUID) (
 		&i.UpdatedAt,
 		&i.Presenter,
 		&i.PresenterPlace,
+		&i.PresenterStyle,
 		&i.CaptionFont,
 		&i.CaptionSize,
 		&i.CaptionColor,
@@ -558,22 +559,23 @@ func (q *Queries) SaveVideoPreset(ctx context.Context, arg SaveVideoPresetParams
 const saveVideoSettings = `-- name: SaveVideoSettings :one
 INSERT INTO video_settings (
     workspace_id, voice, language, backdrop, captions, accent, music, music_path, music_name, pronunciations,
-    presenter, presenter_place, caption_font, caption_size, caption_color, caption_box, updated_by_member_id,
-    created_at, updated_at
+    presenter, presenter_place, presenter_style, caption_font, caption_size, caption_color, caption_box,
+    updated_by_member_id, created_at, updated_at
 ) VALUES (
     $1, $2, $3, $4, $5, $6, $7, $8, $9,
-    $10, $11, $12, $13, $14, $15, $16,
-    $17, $18::timestamptz, $18::timestamptz
+    $10, $11, $12, $13, $14, $15,
+    $16, $17, $18, $19::timestamptz, $19::timestamptz
 )
 ON CONFLICT (workspace_id) DO UPDATE SET
     voice = excluded.voice, language = excluded.language, backdrop = excluded.backdrop,
     captions = excluded.captions, accent = excluded.accent, music = excluded.music,
     music_path = excluded.music_path, music_name = excluded.music_name, pronunciations = excluded.pronunciations,
     presenter = excluded.presenter, presenter_place = excluded.presenter_place,
+    presenter_style = excluded.presenter_style,
     caption_font = excluded.caption_font, caption_size = excluded.caption_size,
     caption_color = excluded.caption_color, caption_box = excluded.caption_box,
     updated_by_member_id = excluded.updated_by_member_id, updated_at = excluded.updated_at
-RETURNING workspace_id, voice, language, backdrop, captions, accent, music, music_path, music_name, pronunciations, updated_by_member_id, created_at, updated_at, presenter, presenter_place, caption_font, caption_size, caption_color, caption_box
+RETURNING workspace_id, voice, language, backdrop, captions, accent, music, music_path, music_name, pronunciations, updated_by_member_id, created_at, updated_at, presenter, presenter_place, presenter_style, caption_font, caption_size, caption_color, caption_box
 `
 
 type SaveVideoSettingsParams struct {
@@ -589,6 +591,7 @@ type SaveVideoSettingsParams struct {
 	Pronunciations    json.RawMessage `json:"pronunciations"`
 	Presenter         string          `json:"presenter"`
 	PresenterPlace    string          `json:"presenter_place"`
+	PresenterStyle    string          `json:"presenter_style"`
 	CaptionFont       string          `json:"caption_font"`
 	CaptionSize       string          `json:"caption_size"`
 	CaptionColor      string          `json:"caption_color"`
@@ -612,6 +615,7 @@ func (q *Queries) SaveVideoSettings(ctx context.Context, arg SaveVideoSettingsPa
 		arg.Pronunciations,
 		arg.Presenter,
 		arg.PresenterPlace,
+		arg.PresenterStyle,
 		arg.CaptionFont,
 		arg.CaptionSize,
 		arg.CaptionColor,
@@ -636,6 +640,7 @@ func (q *Queries) SaveVideoSettings(ctx context.Context, arg SaveVideoSettingsPa
 		&i.UpdatedAt,
 		&i.Presenter,
 		&i.PresenterPlace,
+		&i.PresenterStyle,
 		&i.CaptionFont,
 		&i.CaptionSize,
 		&i.CaptionColor,

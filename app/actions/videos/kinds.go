@@ -17,6 +17,7 @@ import (
 	"encoding/json"
 	"slices"
 
+	"github.com/dimmihq/dimmi/app/integrations/film"
 	"github.com/dimmihq/dimmi/app/models"
 )
 
@@ -87,6 +88,7 @@ type Look struct {
 
 	Presenter      string `json:"presenter,omitempty"`
 	PresenterPlace string `json:"presenter_place,omitempty"`
+	PresenterStyle string `json:"presenter_style,omitempty"`
 	CaptionFont    string `json:"caption_font,omitempty"`
 	CaptionSize    string `json:"caption_size,omitempty"`
 	CaptionColor   string `json:"caption_color,omitempty"`
@@ -102,6 +104,49 @@ const NoMusic = "none"
 NoPresenter is what a look says to have a video with nobody on camera.
 */
 const NoPresenter = "none"
+
+/*
+PresenterOpens is the way to appear in which the presenter only opens and
+closes a video. In the others they are a host, as film.Stagings lists.
+*/
+const PresenterOpens = "opening"
+
+/*
+PresenterStyle is a way for the presenter to appear in a video.
+*/
+type PresenterStyle struct {
+	Key   string
+	Name  string
+	About string
+}
+
+/*
+PresenterStyles are all of them, the default first.
+*/
+func PresenterStyles() []PresenterStyle {
+	return []PresenterStyle{
+		{
+			film.StagingDesk, "At a desk",
+			"Filmed from two sides in your color. Beside your product at times, then your product fills the screen.",
+		},
+		{film.StagingBeside, "Beside the product", "In a card next to your product from start to end."},
+		{film.StagingFront, "In front of the product", "Cut out, with your product behind them."},
+		{film.StagingCorner, "In the corner", "Small, over a product that fills the screen."},
+		{PresenterOpens, "Start and end only", "Your product or slides have the rest of the video to themselves."},
+	}
+}
+
+/*
+PresenterStyleKeys are the names of the ways to appear.
+*/
+func PresenterStyleKeys() []string {
+	out := make([]string, 0, len(PresenterStyles()))
+	for _, s := range PresenterStyles() {
+		out = append(out, s.Key)
+	}
+
+	return out
+}
 
 /*
 On lays a look over settings, all but who presents, which only
@@ -122,6 +167,7 @@ func (l Look) On(s Settings) (Settings, error) {
 		{&next.Accent, l.Accent},
 		{&next.Music, l.Music},
 		{&next.PresenterPlace, l.PresenterPlace},
+		{&next.PresenterStyle, l.PresenterStyle},
 		{&next.CaptionFont, l.CaptionFont},
 		{&next.CaptionSize, l.CaptionSize},
 		{&next.CaptionColor, l.CaptionColor},

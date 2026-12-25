@@ -63,6 +63,11 @@ type Painter interface {
 		Dress changes what a person wears and where they stand.
 	*/
 	Dress(ctx context.Context, with presenter.Access, in presenter.Dressing) (presenter.Drawn, error)
+
+	/*
+		Turn is a picture of somebody at a desk as a second camera sees it.
+	*/
+	Turn(ctx context.Context, with presenter.Access, picture []byte) (presenter.Drawn, error)
 }
 
 /*
@@ -73,6 +78,11 @@ type Animator interface {
 		Say makes the clip of one line.
 	*/
 	Say(ctx context.Context, with presenter.Access, in presenter.Saying) (presenter.Clip, error)
+
+	/*
+		Host makes a take of them at work, saying several lines.
+	*/
+	Host(ctx context.Context, with presenter.Access, in presenter.Hosting) (presenter.Clip, error)
 }
 
 /*
@@ -154,6 +164,9 @@ type presenting struct {
 	animator Animator
 	with     presenter.Access
 	picture  []byte
+	/* How the second camera sees them, empty when there is none, and what pictures are drawn with. */
+	side    []byte
+	painted presenter.Access
 }
 
 /*
@@ -190,10 +203,15 @@ func (e *Engine) onCamera(ctx context.Context, s *session, as videos.Settings) *
 	if err != nil {
 		unsaved(ctx, "presenter_outfit_failed", err)
 	}
-	outfit, started := presenter.Outfit(count), e.Clock.Now()
-	drawn, err := v.Painter.Dress(ctx, on.pictures, presenter.Dressing{
-		Picture: picture, Outfit: outfit, Place: as.PresenterPlace,
-	})
+	in := presenter.Dressing{Picture: picture, Place: as.PresenterPlace, Color: as.Accent}
+	if as.PresenterStyle != videos.PresenterOpens {
+		in.Staging = as.PresenterStyle
+		in.Logo, err = v.Settings.Logo(ctx, s.m.Workspace.ID)
+		unsaved(ctx, "presenter_logo_missing", err)
+	}
+	in.Outfit = presenter.OutfitFor(count, in.Staging)
+	outfit, started := in.Outfit, e.Clock.Now()
+	drawn, err := v.Painter.Dress(ctx, on.pictures, in)
 	e.record(ctx, s, step{
 		kind: enums.AIRunStepKindToolCall, name: "presenter_outfit", started: started,
 		provider: paidTo(on.pictures, providerPicture),
@@ -202,7 +220,9 @@ func (e *Engine) onCamera(ctx context.Context, s *session, as videos.Settings) *
 	if err != nil {
 		return nil
 	}
-	return &presenting{clock: e.Clock, animator: v.Animator, with: on.clips, picture: drawn.Pictures[0]}
+	return &presenting{
+		clock: e.Clock, animator: v.Animator, with: on.clips, picture: drawn.Pictures[0], painted: on.pictures,
+	}
 }
 
 /*
@@ -210,12 +230,14 @@ clip has the presenter say a line that was spoken. It changes nothing of
 the session, so lines can be made side by side; the caller records the
 step, also of a clip that failed.
 */
-func (p *presenting) clip(ctx context.Context, text string, said voice.Spoken) presented {
+func (p *presenting) clip(ctx context.Context, scene film.Scene, said voice.Spoken) presented {
 	started := p.clock.Now()
-	made, err := p.animator.Say(ctx, p.with, presenter.Saying{Picture: p.picture, Text: text, Spoken: said})
+	made, err := p.animator.Say(ctx, p.with, presenter.Saying{
+		Picture: p.picture, Text: scene.Narration, Direction: scene.Direction, Spoken: said,
+	})
 	return presented{video: made.Video, line: made.Line, step: step{
 		kind: enums.AIRunStepKindToolCall, name: "presenter_clip", started: started,
-		provider: paidTo(p.with, providerClip), cost: made.CostMicros, request: text, err: err,
+		provider: paidTo(p.with, providerClip), cost: made.CostMicros, request: scene.Narration, err: err,
 	}}
 }
 
@@ -238,7 +260,7 @@ func (e *Engine) present(ctx context.Context, s *session, script *recorder.Scrip
 	for i, scene := range scenes {
 		if scene.OnCamera {
 			wg.Go(func() {
-				clips[i] = who.clip(ctx, scene.Narration, voice.Spoken{Sound: script.Voices[i], Line: script.Lines[i]})
+				clips[i] = who.clip(ctx, scene, voice.Spoken{Sound: script.Voices[i], Line: script.Lines[i]})
 			})
 		}
 	}
@@ -264,7 +286,15 @@ func (on filming) presenterRules() string {
 	if !on.presents {
 		return ""
 	}
-	return prompts.Task(taskPlanVideoPresenter, nil)
+	form := taskPlanVideoPresenter
+	switch {
+	case !on.hosted():
+	case on.settings.PresenterStyle == film.StagingDesk:
+		form = taskPlanVideoDesk
+	default:
+		form = taskPlanVideoHost
+	}
+	return prompts.Task(form, nil) + "\n\n" + prompts.Task(taskPlanVideoDirections, nil)
 }
 
 /*

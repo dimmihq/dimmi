@@ -14,6 +14,7 @@
 package presenter
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -64,13 +65,14 @@ type Animator struct {
 }
 
 /*
-Saying is a line for the person in a picture: its words and how they were
-spoken.
+Saying is a line for the person in a picture: its words, how they were
+spoken and, when the script says so, how they are acted.
 */
 type Saying struct {
-	Picture []byte
-	Text    string
-	Spoken  voice.Spoken
+	Picture   []byte
+	Text      string
+	Direction string
+	Spoken    voice.Spoken
 }
 
 /*
@@ -105,13 +107,45 @@ func (a *Animator) Say(ctx context.Context, with Access, in Saying) (Clip, error
 	ctx, cancel := context.WithTimeout(ctx, clipTimeout)
 	defer cancel()
 
+	out, err := a.make(ctx, with, ordered{
+		plays: plays, prompt: sayPrompt(in.Text, direction(in.Direction), in.Spoken.Line.Seconds),
+		picture: in.Picture, sound: sound,
+	})
+	if err != nil {
+		return out, err
+	}
+
+	for _, w := range in.Spoken.Line.Words {
+		w.Start, w.End = w.Start+breath, w.End+breath
+		out.Line.Words = append(out.Line.Words, w)
+	}
+
+	return out, nil
+}
+
+/*
+ordered is a clip that is wanted: how many seconds it plays, how many are
+bought when not just all of them, what happens in it, who and what is heard.
+*/
+type ordered struct {
+	plays          float64
+	buys           int
+	prompt         string
+	picture, sound []byte
+}
+
+/*
+make orders a clip, waits for it and brings it back.
+Its cost is known as soon as it is made, also when the file is lost.
+*/
+func (a *Animator) make(ctx context.Context, with Access, in ordered) (Clip, error) {
 	var asked work
 
-	lasts := max(int(math.Ceil(plays)), clipLeast)
+	lasts := max(cmp.Or(in.buys, int(math.Ceil(in.plays))), clipLeast)
 
-	err = a.read(with, &asked, func(r *httpclient.Request) (*httpclient.Response, error) {
-		return r.Post(ctx, with.URL+"/videos", order(with.Service, lasts, sayPrompt(in.Text, in.Spoken.Line.Seconds),
-			[2]string{dataURL(jpeg, in.Picture), dataURL(soundType, sound)}))
+	err := a.read(with, &asked, func(r *httpclient.Request) (*httpclient.Response, error) {
+		return r.Post(ctx, with.URL+"/videos", order(with.Service, lasts, in.prompt,
+			[2]string{dataURL(jpeg, in.picture), dataURL(soundType, in.sound)}))
 	})
 	if err != nil {
 		return Clip{}, err
@@ -122,14 +156,9 @@ func (a *Animator) Say(ctx context.Context, with Access, in Saying) (Clip, error
 		return Clip{}, err
 	}
 
-	out := Clip{CostMicros: int64(lasts) * clipMicros, Line: film.Line{Seconds: plays}}
+	out := Clip{CostMicros: int64(lasts) * clipMicros, Line: film.Line{Seconds: in.plays}}
 	if done.Usage.Cost > 0 {
 		out.CostMicros = micros(done.Usage.Cost)
-	}
-
-	for _, w := range in.Spoken.Line.Words {
-		w.Start, w.End = w.Start+breath, w.End+breath
-		out.Line.Words = append(out.Line.Words, w)
 	}
 
 	out.Video, err = a.download(ctx, with, done.ID)
@@ -164,14 +193,20 @@ func order(service string, lasts int, prompt string, files [2]string) map[string
 sayPrompt describes the take. Its last line is one the model was taught:
 it keeps the recording as the clip's sound instead of saying it again.
 */
-func sayPrompt(text string, seconds float64) string {
-	return "Candid single-take footage of a product explainer. The presenter is the person in @Image1: exactly the " +
-		"same face, age, hair, clothes, body, framing and background. Locked-off tripod camera, no cuts, no zoom, " +
-		"50mm lens. Clean matte skin with real texture, natural blinking, small head movements.\n" +
+func sayPrompt(text, wanted string, seconds float64) string {
+	acted := "with an easy smile and one or two open-hand gestures that fit the words, then bring their hands back " +
+		"together"
+	if wanted != "" {
+		acted = "like this: " + wanted
+	}
+
+	return "A take from a premium product film, with a presenter who is great on camera: warm, quick, a little " +
+		"playful, talking to one person they like. The presenter is the person in @Image1: exactly the same face, " +
+		"age, hair, clothes, body, framing and background. One take without a cut, the camera locked off, no zoom, " +
+		"50mm lens.\n" + performance +
 		"They speak straight to camera, with tight, accurate lip sync to @Audio1. No other voice, no music.\n" +
-		"0.0-0.5s: a small breath in, mouth closed.\n" +
-		fmt.Sprintf("0.5-%.1fs: they say \"%s\" with one relaxed open-palm gesture, then bring their hands back "+
-			"together.\n", breath+seconds, text) +
+		"0.0-0.5s: a small breath in, eyes already smiling, mouth closed.\n" +
+		fmt.Sprintf("0.5-%.1fs: they say \"", breath+seconds) + text + "\" " + acted + ".\n" +
 		"After the line: mouth closed, warm smile, holding eye contact until the end.\n" +
 		"Hands always have five natural fingers. No captions, no on-screen text, no logos.\n" +
 		"Copy the audio from @Audio1 as is."

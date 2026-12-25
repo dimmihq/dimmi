@@ -120,9 +120,17 @@ scaled draws the part of a picture a view shows at a new size.
 */
 func scaled(src *Picture, v view, width, height int) *Picture {
 	perX, perY := float64(src.Width)/WindowWidth, float64(src.Height)/FilmedHeight
-	across := tapsFor(width, v.x*perX, v.width*perX, src.Width)
-	down := tapsFor(height, v.y*perY, v.height()*perY, src.Height)
 
+	return resampled(src, tapsFor(width, v.x*perX, v.width*perX, src.Width),
+		tapsFor(height, v.y*perY, v.height()*perY, src.Height))
+}
+
+/*
+resampled makes a picture of the source pixels its columns and rows are
+made of.
+*/
+func resampled(src *Picture, across, down []taps) *Picture {
+	width, height := len(across), len(down)
 	top := down[0].from
 	bottom := down[height-1].from + len(down[height-1].weights)
 	half := NewPicture(width, bottom-top)
