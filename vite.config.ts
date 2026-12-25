@@ -78,6 +78,11 @@ function hot(): Plugin {
 export default defineConfig(({ command }) => ({
   base: command === "build" ? "/build/" : "/",
   publicDir: false,
+  // Stylesheets name their fonts next to themselves, so the help center's
+  // still load when a team's site serves it, files included, in a folder.
+  experimental: {
+    renderBuiltUrl: (_file, { hostType }) => (hostType === "css" ? { relative: true } : undefined),
+  },
   plugins: [
     tanstackRouter({
       target: "react",

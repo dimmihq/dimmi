@@ -92,7 +92,7 @@ func (r resolver) articleOp(ctx context.Context, in opInput) (Operation, error) 
 	if text, ok := r.s.suggested(a.ID); ok {
 		current = text
 	}
-	if err := editBody(&op, current, in.Edits); err != nil {
+	if err := editBody(&op, current, startText(&op, current, in.Edits)); err != nil {
 		return op, fmt.Errorf("article %q: %w", a.Title, err)
 	}
 	if op.Body != nil {
@@ -137,10 +137,11 @@ func editBody(op *Operation, current string, edits []passageEdit) error {
 		if op.Body != nil {
 			return fmt.Errorf("%w: give either a body or edits, not both", errBadArguments)
 		}
-		var err error
-		if op.Body, op.Note, err = edited(current, edits); err != nil {
+		body, notes, err := applyPassages(current, edits)
+		if err != nil {
 			return err
 		}
+		op.Body, op.Note = &body, strings.Join(notes, " ")
 	}
 	if op.Title == nil && op.Body == nil {
 		return fmt.Errorf("%w: \"edits\" is missing; send the passages to replace, each as {find, replace}",
@@ -160,18 +161,6 @@ func editBody(op *Operation, current string, edits []passageEdit) error {
 			errBadArguments, len([]rune(current)))
 	}
 	return nil
-}
-
-/*
-edited is an article with the edits made, and what they matched when that
-was not their quote exactly once.
-*/
-func edited(current string, edits []passageEdit) (*string, string, error) {
-	if strings.TrimSpace(current) == "" {
-		return new(written(edits)), "", nil
-	}
-	body, notes, err := applyPassages(current, edits)
-	return &body, strings.Join(notes, " "), err
 }
 
 /*

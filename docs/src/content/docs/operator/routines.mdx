@@ -34,7 +34,7 @@ Turn on **Run when code merges** under **What it reads**, once you have picked *
 - **10 minutes of waiting:** merges close together share one run.
 - **Default branch only:** a merge into any other branch starts nothing.
 - **Quick look first:** Operator checks the titles and file names of the new pull requests. When they hold only tests, tooling or other work customers never see, the run ends there with **Nothing to change**.
-- **Large pull requests:** Operator reads every changed file, however many there are. Tests, lockfiles and images are left out. When it can't read a file, its message names it.
+- **Large pull requests:** Operator reads every changed file, however many there are. It then holds each article that may be affected against everything that changed, up to 40 articles. Tests, lockfiles and images are left out. When it can't read a file, its message names it.
 - **Repositories out of reach:** when Operator can read none of the repositories, the run is marked **Failed**. The next run covers the same pull requests.
 - **Schedule as a safety net:** the routine still runs at its usual time, and reads any merge it missed.
 
@@ -52,9 +52,11 @@ It has to find a number before it can write one. An edit that adds a limit, a pr
 
 ## Fact-check your articles
 
-Articles go wrong without anyone touching them: a limit changes, a button gets a new name. **Fact-check articles** takes a few articles each morning and checks what they say.
+Articles go wrong without anyone touching them: a limit changes, a button gets a new name. **Fact-check articles** takes up to 10 articles each morning and checks what they say.
 
-It looks for each fact in this order, and stops at the first place that settles it:
+Every number, name on screen and rule in an article gets its own answer: it holds, it's wrong, or nothing shows it.
+
+Operator looks for that answer in this order, and stops at the first place that settles it:
 
 1. **Your code**, when the routine has repositories.
 2. **Your other articles and [knowledge sources](/ai/knowledge-sources/).**

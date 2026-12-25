@@ -18,17 +18,20 @@ import (
 	"encoding/json"
 	"fmt"
 	"math"
+	"slices"
 )
 
 /*
 The room left around the elements a picture is cut to, and the smallest
 such picture, in CSS pixels. A picture wider than widestCrop times its
-height would be a strip an article shows too small to read.
+height would be a strip an article shows too small to read. One of
+panelWidth that is tall is a panel, whole without the page beside it.
 */
 const (
 	cropRoom      = 32
 	minCropWidth  = 560
 	minCropHeight = 240
+	panelWidth    = 320
 	widestCrop    = 2.4
 )
 
@@ -92,8 +95,19 @@ const measure = `function (scroll) {
   if (!el || !el.isConnected) return null;
   if (scroll) {
     const r = el.getBoundingClientRect();
-    if (r.top < 0 || r.left < 0 || r.bottom > innerHeight || r.right > innerWidth)
-      el.scrollIntoView({ block: r.height > innerHeight ? "start" : "center", inline: "nearest", behavior: "instant" });
+    let [top, bottom] = [0, innerHeight];
+    for (let p = el.parentElement; p; p = p.parentElement) {
+      if (!/auto|scroll/.test(getComputedStyle(p).overflowY)) continue;
+      const c = p.getBoundingClientRect();
+      top = Math.max(top, c.top); bottom = Math.min(bottom, c.bottom);
+    }
+    const front = document.elementFromPoint(r.left + r.width / 2, r.top + 2);
+    const bar = front && !el.contains(front) && !front.contains(el) && front.getBoundingClientRect().height < 120 &&
+      r.height < 120 && r.top < innerHeight / 3;
+    if (bar || r.top < top - 1 || r.left < 0 || r.bottom > bottom + 1 || r.right > innerWidth)
+      el.scrollIntoView({
+        block: r.height > bottom - top ? "start" : "center", inline: "nearest", behavior: "instant",
+      });
   }
   let r = el.getBoundingClientRect();
   if (this.nodeType === 3) {
@@ -114,19 +128,19 @@ const measure = `function (scroll) {
 
 /*
 hidden reports whether a layer much larger than the element, such as an
-open dialog or what dims the page under one, covers all of it.
+open dialog or what dims the page under one, covers most of it.
 */
 const hidden = `function () {
   const el = this.nodeType === 1 ? this : this.parentElement;
   const root = el.getRootNode(), r = el.getBoundingClientRect();
-  return [[0.5, 0.5], [0.1, 0.5], [0.9, 0.5], [0.5, 0.2], [0.5, 0.8]].every(([fx, fy]) => {
+  return [[0.5, 0.5], [0.1, 0.5], [0.9, 0.5], [0.5, 0.2], [0.5, 0.8]].filter(([fx, fy]) => {
     const x = r.left + r.width * fx, y = r.top + r.height * fy;
     let front = (root.elementFromPoint ? root : document).elementFromPoint(x, y);
     if (!front || el.contains(front) || front.contains(el)) return false;
     while (front.parentElement && !front.parentElement.contains(el)) front = front.parentElement;
     const layer = front.getBoundingClientRect();
     return layer.width * layer.height > r.width * r.height * 4;
-  });
+  }).length > 2;
 }`
 
 /*
@@ -295,10 +309,8 @@ compose brings what matters into view and takes away what is only there
 by accident: the mouse's highlight and the blinking caret.
 */
 func (s *Session) compose(ctx context.Context, shot Shot) error {
-	bring := shot.Around
-	if len(bring) == 0 {
-		bring = shot.Marked
-	}
+	/* The last one brought into view stays there: what is marked, then what the picture is cut to. */
+	bring := slices.Concat(shot.Marked, shot.Around)
 
 	for i := range bring {
 		if _, err := s.areaOf(ctx, bring[len(bring)-1-i], true); err != nil {
@@ -329,7 +341,7 @@ func (s *Session) compose(ctx context.Context, shot Shot) error {
 /*
 backdrop reports whether an area lies on the layer that dims the page
 under a dialog: just outside each of its sides is a layer that covers the
-window, or something in one.
+window, with nothing of the page in front of it.
 */
 const backdrop = `((x, y, width, height) => {
   const sides = [[x - 6, y + height / 2], [x + width + 6, y + height / 2], [x + width / 2, y - 6],
@@ -342,8 +354,14 @@ const backdrop = `((x, y, width, height) => {
     const r = el.getBoundingClientRect();
     return r.width >= innerWidth * 0.95 && r.height >= innerHeight * 0.95;
   };
-  return sides.length > 1 && sides.every(([a, b]) =>
-    document.elementsFromPoint(a, b).some((el) => covers(el) && dims(el)));
+  const dimmed = ([a, b]) => {
+    for (const el of document.elementsFromPoint(a, b)) {
+      if (!covers(el)) return false;
+      if (dims(el)) return true;
+    }
+    return false;
+  };
+  return sides.length > 1 && sides.every(dimmed);
 })`
 
 /*
@@ -358,18 +376,56 @@ func (s *Session) overBackdrop(ctx context.Context, area Box) (bool, error) {
 }
 
 /*
-frame is the area of the window the picture shows, on whole pixels.
+holder is the box of the smallest element around the first that holds a
+whole area, when it is not much larger: a picture cut to a panel's tabs
+and buttons would slice through the words between them.
 */
-func (s *Session) frame(ctx context.Context, around []int) (Box, error) {
-	width, height := float64(s.opts.Width), float64(s.opts.Height)
-	window := Box{Width: width, Height: height}
+const holder = `function (x, y, width, height) {
+  let el = this.nodeType === 1 ? this : this.parentElement;
+  for (; el && el !== document.body; el = el.parentElement) {
+    const r = el.getBoundingClientRect();
+    if (r.left > x + 1 || r.top > y + 1 || r.right < x + width - 1 || r.bottom < y + height - 1) continue;
+    const left = Math.max(r.left, 0), top = Math.max(r.top, 0);
+    const box = { x: left, y: top, width: Math.min(r.right, innerWidth) - left,
+      height: Math.min(r.bottom, innerHeight) - top };
+    return box.width * box.height <= width * height * 2 ? box : null;
+  }
+  return null;
+}`
 
+/*
+surrounding is the panel an area made of several elements lies in, or
+the area itself when nothing close holds it.
+*/
+func (s *Session) surrounding(ctx context.Context, first int, area Box) (*Box, error) {
+	value, err := s.on(ctx, first, holder, area.X, area.Y, area.Width, area.Height)
+	if err != nil {
+		return nil, err
+	}
+
+	var box *Box
+	if err := json.Unmarshal(value, &box); err != nil {
+		return nil, fmt.Errorf("measure what holds [%d]: %w", first, err)
+	}
+
+	if box == nil {
+		return &area, nil
+	}
+
+	return box, nil
+}
+
+/*
+area is what the elements of a picture take up together, the panel they
+lie in when one holds them closely. It is nil for the whole window.
+*/
+func (s *Session) area(ctx context.Context, around []int) (*Box, error) {
 	var cut *Box
 
 	for _, ref := range around {
 		box, err := s.shownBox(ctx, ref)
 		if err != nil {
-			return window, err
+			return nil, err
 		}
 
 		/* One that is out of view cannot be shown; the others still can. */
@@ -384,12 +440,27 @@ func (s *Session) frame(ctx context.Context, around []int) (Box, error) {
 		cut = box
 	}
 
-	if cut == nil {
-		if len(around) > 0 {
-			return window, fmt.Errorf("%w: none of %v shows", ErrNoElement, around)
-		}
+	if cut == nil && len(around) > 0 {
+		return nil, fmt.Errorf("%w: none of %v shows", ErrNoElement, around)
+	}
 
-		return window, nil
+	if len(around) > 1 {
+		return s.surrounding(ctx, around[0], *cut)
+	}
+
+	return cut, nil
+}
+
+/*
+frame is the area of the window the picture shows, on whole pixels.
+*/
+func (s *Session) frame(ctx context.Context, around []int) (Box, error) {
+	width, height := float64(s.opts.Width), float64(s.opts.Height)
+	window := Box{Width: width, Height: height}
+
+	cut, err := s.area(ctx, around)
+	if err != nil || cut == nil {
+		return window, err
 	}
 
 	over, err := s.overBackdrop(ctx, *cut)
@@ -405,7 +476,13 @@ func (s *Session) frame(ctx context.Context, around []int) (Box, error) {
 		}, nil
 	}
 
-	x, w := spread(cut.X, cut.Width, minCropWidth, width)
+	/* A tall panel is a picture of its own: widening it would slice through the page beside it. */
+	narrowest := float64(minCropWidth)
+	if cut.Width >= panelWidth && cut.Height >= 2*minCropHeight {
+		narrowest = 0
+	}
+
+	x, w := spread(cut.X, cut.Width, narrowest, width)
 	y, h := spread(cut.Y, cut.Height, max(minCropHeight, w/widestCrop), height)
 
 	return Box{X: x, Y: y, Width: w, Height: h}, nil

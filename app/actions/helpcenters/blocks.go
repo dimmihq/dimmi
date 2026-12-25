@@ -106,6 +106,8 @@ func absolute(blocks []Block, base string) []Block {
 			b = Block{Kind: "p", Text: b.Text}
 		case !link.IsAbs() && root == nil:
 			b = Block{Kind: "p", Text: b.Text}
+		case !link.IsAbs() && ownVideo(link):
+			b.URL = root.JoinPath(link.Path).String()
 		case !link.IsAbs():
 			b.URL = root.ResolveReference(link).String()
 		}

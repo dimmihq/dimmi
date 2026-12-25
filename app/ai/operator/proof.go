@@ -153,11 +153,13 @@ func passageReadings(text string) []reading {
 }
 
 /*
-plainWords is a text as quotes are compared: without Markdown's marks,
-and with any run of spaces as one.
+plainWords is a text as quotes are compared: without Markdown's marks and
+those that open a line of a comment, and with any run of spaces as one,
+so a sentence that runs over two lines of a comment is found.
 */
 func plainWords(text string) string {
-	text = strings.NewReplacer("*", "", "`", "", "<untrusted>", "", "</untrusted>", "", "\u2019", "'").Replace(text)
+	marks := []string{"*", "", "`", "", "|", "", "//", "", "<untrusted>", "", "</untrusted>", "", "\u2019", "'"}
+	text = strings.NewReplacer(marks...).Replace(text)
 	return strings.ToLower(strings.Join(strings.Fields(text), " "))
 }
 

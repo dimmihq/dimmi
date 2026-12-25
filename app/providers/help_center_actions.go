@@ -74,14 +74,16 @@ func registerChangelogJobs(a *app.App) error {
 		registerKnowledgeJobs(a),
 		queue.Register(a.Queue, &jobs.CheckHelpCenterDomain{Domains: a.Actions.HelpDomains}),
 		queue.Register(a.Queue, &jobs.ScheduleHelpCenterDomainChecks{DB: a.DB, Queue: a.Queue, Clock: a.Clock}),
+		queue.Register(a.Queue, &jobs.CheckHelpCenterSubfolder{Subfolders: a.Actions.HelpSubfolders}),
+		queue.Register(a.Queue, &jobs.ScheduleHelpCenterSubfolderChecks{DB: a.DB, Queue: a.Queue, Clock: a.Clock}),
 		queue.Register(a.Queue, &jobs.PruneHelpAnalytics{Analytics: a.Actions.HelpAnalytics}),
 	)
 }
 
 /*
 registerHelpCenters serves help centers on their own subdomains of the
-help domain, when the install has one, and on workspaces' verified
-custom domains.
+help domain, when the install has one, on workspaces' verified custom
+domains, and in folders of their sites.
 */
 func registerHelpCenters(a *app.App, fa *foundation.Application) {
 	custom := func(ctx context.Context, host string) string {
@@ -92,5 +94,32 @@ func registerHelpCenters(a *app.App, fa *foundation.Application) {
 	}
 	fa.Kernel.Use(web.HostedHelpCenters(helpcenters.Addresses{
 		BaseDomain: a.Config.HelpCenters.BaseDomain, AppURL: fa.Config.App.URL,
-	}, custom))
+	}, custom, helpFolders{app: a}))
+}
+
+/*
+helpFolders finds the folders of teams' sites once the app's actions are
+built, which is after its middleware.
+*/
+type helpFolders struct{ app *app.App }
+
+/*
+Site returns the folder of the help center on the subdomain.
+*/
+func (h helpFolders) Site(ctx context.Context, subdomain string) (helpcenters.FolderSite, bool) {
+	if h.app.Actions == nil || h.app.Actions.HelpSubfolders == nil {
+		return helpcenters.FolderSite{}, false
+	}
+	return h.app.Actions.HelpSubfolders.Site(ctx, subdomain)
+}
+
+/*
+Answer returns what the help center on the subdomain answers a check of
+its folder with.
+*/
+func (h helpFolders) Answer(ctx context.Context, subdomain, path string) (string, bool) {
+	if h.app.Actions == nil || h.app.Actions.HelpSubfolders == nil {
+		return "", false
+	}
+	return h.app.Actions.HelpSubfolders.Answer(ctx, subdomain, path)
 }

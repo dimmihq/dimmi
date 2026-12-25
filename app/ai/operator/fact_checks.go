@@ -6,9 +6,11 @@
 | Checking every article in one run would cost a lot and rush each one,
 | so a run asks which are due and checks a few. An article is due when
 | it was never checked, when its last check is a month old, or a day
-| after its text changed. What came of each check is kept with the
-| article: every fact with the words that prove it, looked up here, and
-| what nobody could check, so a person knows where to look themselves.
+| after its text changed. Each statement of an article is answered on its
+| own: it holds, it is wrong, or nothing shows it. An answer counts only
+| with the words that prove it, looked up here, and the numbers in those
+| words must be the article's. What nobody could check is kept too, so a
+| person knows where to look themselves.
 |
 */
 
@@ -31,21 +33,20 @@ import (
 )
 
 /*
-When an article is due a check, and how many a run is given and may
-record.
+When an article is due a check, how many a run is given, and how much of
+a statement is kept.
 */
 const (
 	checkEvery        = 30 * 24 * time.Hour
 	checkChangedAfter = 24 * time.Hour
 	checksListed      = 10
 	checksMost        = 20
-	factsMost         = 40
 	factKept          = 300
 )
 
 /*
-What came of a check: every fact checked is right, at least one is
-wrong, or nothing the run read could tell.
+What came of a check: at least one statement is wrong, what could be
+checked is right and is at least half of it, or too little could be.
 */
 const (
 	CheckRight  = "right"
@@ -53,17 +54,26 @@ const (
 	CheckUnsure = "unsure"
 )
 
-const recordChecksSchema = `{"type":"object","required":["checks"],"properties":{"checks":{"type":"array",
-"minItems":1,"maxItems":20,"items":{"type":"object","required":["article_id","result"],"properties":{
+/*
+What a statement turned out to be.
+*/
+const (
+	statementHolds    = "holds"
+	statementWrong    = "wrong"
+	statementNotShown = "not_shown"
+)
+
+const recordChecksSchema = `{"type":"object","required":["article_id","answers"],"properties":{
 "article_id":{"type":"string","description":"The article's id (art_...)."},
-"result":{"type":"string","enum":["right","wrong","unsure"],"description":"right when every fact you could ` +
-	`check holds, wrong when at least one does not, unsure when you could check none."},
-"facts":{"type":"array","maxItems":40,"description":"The facts that hold.","items":{"type":"object",
-"required":["fact","quote"],"properties":{"fact":{"type":"string","description":"The fact in a few words, ` +
-	`like 'exports expire after 7 days'."},"quote":{"type":"string","description":"The line that shows it, copied ` +
-	`letter for letter from something you read in this run other than this article."}}}},
-"could_not_check":{"type":"array","maxItems":40,"items":{"type":"string"},"description":"Facts nothing you ` +
-	`read could show, each in a few words."}}}}}}`
+"answers":{"type":"array","minItems":1,"maxItems":40,"description":"One answer for every numbered statement.",
+"items":{"type":"object","required":["statement","answer"],"properties":{
+"statement":{"type":"integer","description":"The statement's number."},
+"answer":{"type":"string","enum":["holds","wrong","not_shown"]},
+"proof":{"type":"array","maxItems":5,"items":{"type":"string"},"description":"For holds and wrong: the lines ` +
+	`that show it, each copied letter for letter from something you read in this run other than this article. ` +
+	`They give every number of a statement that holds."},
+"should_say":{"type":"string","description":"For wrong: the statement as it should be, with the fewest words ` +
+	`changed."}}}}}}`
 
 /*
 checkedFact is a fact that holds, and the words that show it.
@@ -74,17 +84,19 @@ type checkedFact struct {
 }
 
 /*
-articleCheck is one check as the model sends it.
+answer is what the model found about one statement.
 */
-type articleCheck struct {
-	ArticleID string `json:"article_id"`
-	Result    string `json:"result"`
-	Facts     []struct {
-		Fact  string `json:"fact"`
-		Quote string `json:"quote"`
-	} `json:"facts"`
-	Unchecked []string `json:"could_not_check"`
+type answer struct {
+	Statement int    `json:"statement"`
+	Answer    string `json:"answer"`
+	Proof     quotes `json:"proof"`
+	ShouldSay string `json:"should_say"`
 }
+
+/*
+toolRecordChecks is the tool a checker closes its work with.
+*/
+const toolRecordChecks = "record_article_checks"
 
 /*
 factCheckTools are the tools that say which articles are due a check and
@@ -92,6 +104,16 @@ keep what came of one.
 */
 func (e *Engine) factCheckTools() []tool {
 	return []tool{
+		{
+			spec: contracts.ToolSpec{
+				Name: "check_articles",
+				Description: "Check every fact of up to 10 help articles. One checker works on each article " +
+					"at the same time, records what it found, and you get what is wrong, with its proof.",
+				Schema: schema(`{"type":"object","required":["article_ids"],"properties":{"article_ids":{` +
+					`"type":"array","minItems":1,"maxItems":10,"items":{"type":"string"},` +
+					`"description":"The articles' ids (art_...)."}}}`),
+			}, handle: e.checkArticles, mainOnly: true, alone: true, group: RoutineGroupKnowledge,
+		},
 		{
 			spec: contracts.ToolSpec{
 				Name: "list_articles_to_check",
@@ -104,12 +126,12 @@ func (e *Engine) factCheckTools() []tool {
 		},
 		{
 			spec: contracts.ToolSpec{
-				Name: "record_article_checks",
-				Description: "Record that you checked articles' facts, so they are not due again for a month. Call " +
-					"it once, with every article you checked, right or wrong. Each fact's quote is looked up in what " +
-					"you read; one that is not there counts as not checked.",
+				Name: toolRecordChecks,
+				Description: "Record what you found for one article: an answer for every statement check_articles " +
+					"numbered. The article is then not due again for a month. Each proof is looked up in what you " +
+					"read; one that is not there counts as not checked.",
 				Schema: schema(recordChecksSchema),
-			}, handle: e.recordArticleChecks, mainOnly: true, alone: true, group: RoutineGroupKnowledge,
+			}, handle: e.recordArticleChecks, alone: true, group: RoutineGroupKnowledge,
 		},
 	}
 }
@@ -182,96 +204,66 @@ func (e *Engine) dueChecks(
 }
 
 /*
-recordArticleChecks keeps what came of each check.
+recordArticleChecks keeps what came of one article's check. Answers that
+are missing or that their proof does not carry are sent back.
 */
 func (e *Engine) recordArticleChecks(ctx context.Context, s *session, args json.RawMessage) (result, error) {
 	var in struct {
-		Checks []articleCheck `json:"checks"`
+		ArticleID string   `json:"article_id"`
+		Answers   []answer `json:"answers"`
 	}
 	if err := decode(args, &in); err != nil {
 		return result{}, err
 	}
-	if len(in.Checks) == 0 || len(in.Checks) > checksMost {
-		return result{}, fmt.Errorf("%w: \"checks\" holds 1 to %d entries", errBadArguments, checksMost)
+	a, err := e.articleToCheck(ctx, s, in.ArticleID)
+	if err != nil {
+		return result{}, err
 	}
-	kept := make([]models.CreateArticleCheckParams, 0, len(in.Checks))
-	var notes []string
-	for _, c := range in.Checks {
-		row, note, err := e.checkRow(ctx, s, c)
-		if err != nil {
-			return result{}, err
-		}
-		kept = append(kept, row)
-		notes = append(notes, note...)
+	if _, done := s.evidence.verdictOf(a.ID); done {
+		return result{
+			text: "This article's check is recorded already. End with one sentence.",
+			step: Step{Tool: "record_article_checks", Summary: "Checked the article " + a.Title},
+		}, nil
 	}
-	step := Step{Tool: "record_article_checks", Summary: fmt.Sprintf("Recorded the check of %d articles", len(kept))}
+	v, problems := s.verdictOn(a, s.evidence.answered(a.ID, in.Answers))
+	if len(problems) > 0 && s.evidence.sendBack(a.ID) {
+		return result{}, fmt.Errorf("%w: not recorded yet. %s\nLook again where you can, then send the answers "+
+			"for these statements. The others are kept. What stays open counts as not checked", errBadArguments,
+			strings.Join(problems, "\n"))
+	}
+	v = e.lookAgain(ctx, s, a, v)
+	step := Step{Tool: "record_article_checks", Summary: "Checked the article " + a.Title}
 	text := "Recorded."
 	switch {
 	case s.routine != nil && s.routine.dryRun:
 		text, step.Summary = "Noted for this dry run only, which keeps nothing. Carry on as if it was recorded.",
-			fmt.Sprintf("Would record the check of %d articles (dry run)", len(kept))
+			step.Summary+" (dry run)"
 	case !s.m.Can("articles:write"):
 		text, step.Summary = "Not recorded: this teammate may read articles and not change them. Tell them what you "+
 			"found.", "Checked without recording"
 	default:
-		if err := e.keepChecks(ctx, kept); err != nil {
+		if err := e.keepCheck(ctx, s, a.ID, v); err != nil {
 			return result{}, err
 		}
 	}
-	return result{text: strings.Join(append([]string{text}, notes...), "\n"), step: step}, nil
+	s.evidence.checked(a.ID, v)
+	return result{text: text + "\n" + v.told(a), step: step}, nil
 }
 
 /*
-checkRow is a check as it is kept. A fact whose quote stands nowhere is
-moved to what could not be checked, and a check left with nothing proven
-is unsure, whatever the model called it.
+articleToCheck is the article an id names.
 */
-func (e *Engine) checkRow(
-	ctx context.Context, s *session, c articleCheck,
-) (models.CreateArticleCheckParams, []string, error) {
-	var row models.CreateArticleCheckParams
-	id, err := e.publicID(c.ArticleID, models.PrefixArticle)
+func (e *Engine) articleToCheck(ctx context.Context, s *session, public string) (models.Article, error) {
+	none := fmt.Errorf("%w: there is no article %q", errBadArguments, public)
+	id, err := e.publicID(public, models.PrefixArticle)
 	if err != nil {
-		return row, nil, fmt.Errorf("%w: there is no article %q", errBadArguments, c.ArticleID)
+		return models.Article{}, none
 	}
 	a, err := e.Services.Articles.Show(ctx, s.m, id)
 	if errors.Is(err, exceptions.ErrNotFound) {
-		return row, nil, fmt.Errorf("%w: there is no article %q", errBadArguments, c.ArticleID)
+		return a, none
 	}
-	if err != nil {
-		return row, nil, err
-	}
-	facts, unchecked, notes := []checkedFact{}, []string{}, []string(nil)
-	for _, u := range c.Unchecked[:min(len(c.Unchecked), factsMost)] {
-		unchecked = append(unchecked, truncate(strings.TrimSpace(u), factKept))
-	}
-	for _, f := range c.Facts[:min(len(c.Facts), factsMost)] {
-		fact := truncate(strings.TrimSpace(f.Fact), factKept)
-		proof, err := s.provenBy([]string{f.Quote}, id)
-		if err != nil {
-			unchecked = append(unchecked, fact)
-			notes = append(notes, fmt.Sprintf("“%s” in “%s” counts as not checked: its quote is not in anything "+
-				"you read.", fact, a.Title))
-			continue
-		}
-		facts = append(facts, checkedFact{Fact: fact, Proof: proof[0]})
-	}
-	if c.Result != CheckWrong && len(facts) == 0 {
-		c.Result = CheckUnsure
-	}
-	if c.Result != CheckRight && c.Result != CheckWrong && c.Result != CheckUnsure {
-		return row, nil, fmt.Errorf("%w: \"result\" is right, wrong or unsure", errBadArguments)
-	}
-	row = models.CreateArticleCheckParams{
-		WorkspaceID: s.m.Workspace.ID, ArticleID: id, AiRunID: runOf(s), Result: c.Result, Now: e.Clock.Now(),
-	}
-	if row.Facts, err = json.Marshal(facts); err != nil {
-		return row, nil, fmt.Errorf("encode facts: %w", err)
-	}
-	if row.Unchecked, err = json.Marshal(unchecked); err != nil {
-		return row, nil, fmt.Errorf("encode unchecked facts: %w", err)
-	}
-	return row, notes, nil
+	return a, err
 }
 
 /*
@@ -285,26 +277,33 @@ func runOf(s *session) *ids.UUID {
 }
 
 /*
-keepChecks stores the checks and notes each on its article.
+keepCheck stores a check and notes it on its article.
 */
-func (e *Engine) keepChecks(ctx context.Context, rows []models.CreateArticleCheckParams) error {
-	err := e.DB.Transaction(ctx, func(ctx context.Context, tx *database.Tx) error {
+func (e *Engine) keepCheck(ctx context.Context, s *session, article ids.UUID, v verdict) error {
+	facts, err := json.Marshal(v.holds)
+	if err != nil {
+		return fmt.Errorf("encode facts: %w", err)
+	}
+	unchecked, err := json.Marshal(v.notShown)
+	if err != nil {
+		return fmt.Errorf("encode unchecked facts: %w", err)
+	}
+	now := e.Clock.Now()
+	err = e.DB.Transaction(ctx, func(ctx context.Context, tx *database.Tx) error {
 		q := models.New(tx)
-		for _, r := range rows {
-			if err := q.CreateArticleCheck(ctx, r); err != nil {
-				return err
-			}
-			err := q.SetArticleFactCheck(ctx, models.SetArticleFactCheckParams{
-				WorkspaceID: r.WorkspaceID, ID: r.ArticleID, Now: r.Now, Result: r.Result,
-			})
-			if err != nil {
-				return err
-			}
+		err := q.CreateArticleCheck(ctx, models.CreateArticleCheckParams{
+			WorkspaceID: s.m.Workspace.ID, ArticleID: article, AiRunID: runOf(s), Result: v.result(),
+			Facts: facts, Unchecked: unchecked, Now: now,
+		})
+		if err != nil {
+			return err
 		}
-		return nil
+		return q.SetArticleFactCheck(ctx, models.SetArticleFactCheckParams{
+			WorkspaceID: s.m.Workspace.ID, ID: article, Now: now, Result: v.result(),
+		})
 	})
 	if err != nil {
-		return fmt.Errorf("keep article checks: %w", err)
+		return fmt.Errorf("keep article check: %w", err)
 	}
 	return nil
 }

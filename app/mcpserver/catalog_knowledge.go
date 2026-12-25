@@ -32,6 +32,7 @@ func knowledgeDocs() map[string]Doc {
 		helpCenterSiteDocs(),
 		translationDocs(),
 		helpCenterDomainDocs(),
+		helpCenterSubfolderDocs(),
 		helpCenterThemeDocs(),
 	} {
 		maps.Copy(out, part)

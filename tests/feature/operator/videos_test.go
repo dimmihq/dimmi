@@ -170,9 +170,9 @@ func scriptFor(last string) fake.Step {
 }
 
 /*
-notShown says that the last screen lacks what the video promises.
+noResult says that the last screen lacks what the video promises.
 */
-func notShown(int, string) fake.Step {
+func noResult(int, string) fake.Step {
 	return tools(call("write_video_script", map[string]any{
 		"last_screen": "The board, with no dialog.", "worked": false, "scenes": []map[string]any{},
 	}))
@@ -309,7 +309,7 @@ func TestOperatorMakesVideos(t *testing.T) {
 	t.Run("makes no video that promises what the recording does not show", func(t *testing.T) {
 		t.Parallel()
 		k := newDesk(t)
-		k.withProduct(k.filmCrew(onlyVideo, rehearsed, notShown))
+		k.withProduct(k.filmCrew(onlyVideo, rehearsed, noResult))
 		cam, voices := k.withVideos()
 
 		k.ask(k.thread(""), "Make a video of sharing a board").AssertOK()

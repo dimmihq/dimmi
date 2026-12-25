@@ -22,6 +22,9 @@ type window struct {
 	careful  bool
 	typed    map[int]string
 	closed   bool
+	pressed  []string
+	/* What an error message over the page says. */
+	trouble string
 	/* The product asks for the username alone first. */
 	emailFirst bool
 }
@@ -36,7 +39,10 @@ func (w *window) elements() map[int]browser.Target {
 			3: {Role: "button", Name: "Log in"},
 		}
 	}
-	out := map[int]browser.Target{4: {Role: "button", Name: "Share"}, 5: {Role: "link", Name: "Log out"}}
+	out := map[int]browser.Target{
+		4: {Role: "button", Name: "Share"}, 5: {Role: "link", Name: "Log out"},
+		9: {Role: "searchbox", Name: "Search boards"},
+	}
 	if w.dialog {
 		out[6] = browser.Target{Role: "dialog", Name: "Share this board"}
 		out[7] = browser.Target{Role: "button", Name: "Create link"}
@@ -73,7 +79,10 @@ func (w *window) Type(_ context.Context, ref int, text string) error {
 	return nil
 }
 
-func (w *window) Press(context.Context, string) error { return nil }
+func (w *window) Press(_ context.Context, key string) error {
+	w.pressed = append(w.pressed, key)
+	return nil
+}
 
 func (w *window) Drag(context.Context, int, int) error { return nil }
 
@@ -98,8 +107,12 @@ func (w *window) TargetOf(ref int) (browser.Target, bool) {
 
 func (w *window) Facts(_ context.Context, ref int) (browser.Facts, error) {
 	target, _ := w.TargetOf(ref)
-	return browser.Facts{Password: ref == 2, InDialog: ref == 7, Submits: ref == 3, Reads: target.Name}, nil
+	return browser.Facts{
+		Password: ref == 2, InDialog: ref == 7, Submits: ref == 3, Searches: ref == 9, Reads: target.Name,
+	}, nil
 }
+
+func (w *window) Trouble(context.Context) (string, error) { return w.trouble, nil }
 
 /*
 AsksPassword reports a password field, which some products show only

@@ -27,6 +27,9 @@ func TestTaskFiles(t *testing.T) {
 		{name: taskChatSkills, vars: []string{"list"}},
 		{name: taskRoutine, vars: []string{"workspace", "today", "name", "suggesting", "window", "skills"}},
 		{name: taskSubagent, vars: []string{"workspace", "today", "name", "window", "skills"}},
+		{name: taskChatSubagent, vars: []string{"workspace", "today"}},
+		{name: taskCheckArticle, vars: []string{"title", "id", "statements", "code", "body"}},
+		{name: taskMatchChanges},
 		{name: taskRoutineSuggesting},
 		{name: taskRoutineWindow, vars: []string{"start", "end", "start_date", "end_date", "last_run"}},
 		{name: taskRoutineFirstRun},
@@ -41,6 +44,7 @@ func TestTaskFiles(t *testing.T) {
 		{name: taskBrief},
 		{name: taskTriage},
 		{name: taskMergeLook},
+		{name: taskSecondLook},
 	}
 	for _, c := range cases {
 		require.NotEmpty(t, prompts.Task(c.name, nil), c.name)

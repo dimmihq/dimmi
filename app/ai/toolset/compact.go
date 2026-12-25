@@ -82,9 +82,8 @@ func (s *Set) compactText(text string) string {
 
 /*
 shortenIDs replaces every public id with its alias. An id inside an
-address, right after a slash or a colon, is left whole: an alias there
-would make a link that opens nothing, or name a picture or a video that
-is not found when the text is written.
+address, right after a slash or a colon as in "screenshot:acap_…", is
+left whole: an alias there would make a link that opens nothing.
 */
 func (s *Set) shortenIDs(text string) string {
 	s.mu.Lock()

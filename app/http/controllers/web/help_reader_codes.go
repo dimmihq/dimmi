@@ -81,7 +81,7 @@ func (c *HelpCenterController) SendCode(w fhttp.ResponseWriter, r *fhttp.Request
 	w.Header().Set("Cache-Control", "no-store")
 
 	sentTo, err := c.Readers.SendCode(r.Context(), helpcenters.CodeRequest{
-		Center: snap.HelpCenter, Email: f.Email, Network: network(r),
+		Center: snap.HelpCenter, Email: f.Email, Network: network(fhttp.ClientIP(r)), Proxy: proxyNetwork(r),
 	})
 	if err == nil {
 		f.Masked = sentTo
@@ -193,16 +193,29 @@ func readerProblem(err error) (int, string, bool) {
 }
 
 /*
-network is the part of the reader's address codes are throttled by,
-empty when unknown.
+network is the part of an address codes are throttled by, empty when
+unknown.
 */
-func network(r *fhttp.Request) string {
-	prefix := widget.IPPrefix(fhttp.ClientIP(r))
+func network(address string) string {
+	prefix := widget.IPPrefix(address)
 	if prefix == nil {
 		return ""
 	}
 
 	return prefix.String()
+}
+
+/*
+proxyNetwork is the network of the team's site that passed the request
+on, empty when none did.
+*/
+func proxyNetwork(r *fhttp.Request) string {
+	at, ok := folderOf(r.Context())
+	if !ok || at.proxy == "" {
+		return ""
+	}
+
+	return network(at.proxy)
 }
 
 /*

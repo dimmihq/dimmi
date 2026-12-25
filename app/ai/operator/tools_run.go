@@ -120,15 +120,15 @@ offer.
 func (e *Engine) execCall(ctx context.Context, s *session, p *pending) {
 	p.started = e.Clock.Now()
 	p.err = errors.New("unknown tool " + p.call.Name)
+	if s.closing && p.known && !closes(p.tool.spec.Name) {
+		p.err = errSpent
+		return
+	}
 	if p.layer {
 		p.out, p.err = e.layerCall(ctx, s, p)
 		return
 	}
 	if !p.known {
-		return
-	}
-	if s.closing && !closes(p.tool.spec.Name) {
-		p.err = errSpent
 		return
 	}
 	args := p.call.Arguments

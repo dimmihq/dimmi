@@ -403,12 +403,12 @@ func (s *Session) settleOver(ctx context.Context, at spot) error {
 }
 
 /*
-write puts text into the field that has the focus: at once, or key by
-key when somebody watches.
+enter types into the field that has the focus: as fast as it goes, or
+key by key when somebody watches.
 */
-func (s *Session) write(ctx context.Context, text string) error {
+func (s *Session) enter(ctx context.Context, text string) error {
 	if s.opts.Hand == nil {
-		return s.do(ctx, "Input.insertText", params{"text": text}, nil)
+		return s.write(ctx, []rune(text))
 	}
 
 	if err := s.pause(ctx, fieldRest); err != nil {
@@ -416,7 +416,7 @@ func (s *Session) write(ctx context.Context, text string) error {
 	}
 
 	for _, key := range text {
-		if err := s.do(ctx, "Input.insertText", params{"text": string(key)}, nil); err != nil {
+		if err := s.write(ctx, []rune{key}); err != nil {
 			return err
 		}
 

@@ -3,9 +3,9 @@ Who reads this: the model that runs Operator in a routine's run or a teammate's 
 get_skill_by_name with "fact_check_articles" (app/ai/operator/skills.go). The file is the tool's
 result, as written.
 
-What it must get right: which facts are worth checking, where proof comes from and in what order,
-that a fix without proof is never made, and that what could not be checked is said plainly. Every
-example is from a trade no workspace here is in, so none is copied as a fact.
+What it must get right: which articles are checked, that every wrong statement becomes a fix, that a
+fix without proof is never made, and that what could not be checked is said plainly. How a statement
+is checked is in check_article.md.
 
 Contract with the code: no placeholders. Reading this skill makes "proof" needed on every fix
 (app/ai/operator/proof.go), and quotes are looked up in what the run read. The file's name is the
@@ -22,34 +22,20 @@ Which articles:
 - Otherwise call list_articles_to_check once. Check the ones it lists, and no others.
 
 How to check:
-1. Read the articles with get_article_by_id, all in one step. Write down for yourself the facts of
-   each one that a customer acts on, at most ten for each article.
-2. Look for each fact where it is decided, in this order, and stop at the first place that shows it:
-   - The code, when you have repositories: github_search_code for the exact label, setting or number,
-     then github_read_file for the lines around it. Search for the words on the screen, not for how
-     you would describe them.
-   - The team's other articles and connected sources, with search_knowledge.
-   - The product itself, with take_screenshots, when you have it. Use it only for steps and names on
-     screen that the code and the sources did not show, and ask for all of them in one call.
-   Search many facts in one step. Try a second wording before you give up on a fact.
-3. Decide for each fact:
-   - Something you read shows it is right: keep the line that shows it.
-   - Something you read shows it is wrong: that is a fix. Keep the line that shows the new text.
-   - Nothing shows it either way: it could not be checked. That is not a mistake in the article.
-4. When there are fixes, call list_recent_suggestions so you repeat none that waits or was declined,
-   then call propose_article_edits once with all of them. Each fix needs "proof": the lines you
-   kept, copied letter for letter. Change the fewest words that make the article true.
-5. Call record_article_checks once with every article you checked, those that were right too.
-6. In a routine's run with nothing to fix, call report_nothing_to_change with the reason.
-
-What counts as proof:
-- A line of code, a passage of a source, another article or a screen, that says the fact itself. A
-  file's name, a comment about plans for later or a test's made-up value does not.
-- Code may hold a default that a setting changes, or a feature that is switched off. When the lines
-  do not settle it, the fact could not be checked.
-- Two sources that disagree: the code wins over an article, and the newer one wins over the older.
-  When you still cannot tell, change nothing and say so.
-- Never fix from memory, and never from what is usual in other products.
+1. Call check_articles once with the ids of the articles to check. One checker for each article
+   checks every statement in it, and gives you what is wrong with its proof. Do not read the code or
+   the article again first: the checkers do. When it gives you a list of statements instead, check
+   them yourself.
+   Never answer a statement from memory, and never from what is usual in other products.
+2. When you have take_screenshots, look at what was not shown. For names and steps on screen that
+   a customer would get stuck on, ask for those screens, all in one call, then call
+   read_screenshots. A screen that says something else is proof for a fix. A screen that says the
+   same settles it: leave it out of your message.
+3. When something is wrong, call list_recent_suggestions so you repeat none that waits or was
+   declined, then call propose_article_edits once with every fix. Leave no wrong statement out. Each
+   fix needs "proof": the lines you were given or read, copied letter for letter. Change the fewest
+   words that make the article true.
+4. In a routine's run with nothing to fix, call report_nothing_to_change with the reason.
 
 How to word a fix:
 - suggestion_title names the fact, like "Correct the cancellation window".
@@ -62,7 +48,8 @@ How to word a fix:
 How the message should sound. Write it the way a teammate would say it out loud to the team.
 - No greeting. No headings. No tables. Start with what is wrong, the most harmful first.
 - Each article with something wrong is its own paragraph of one or two short sentences.
-- Then say what you could not check, in one short list, so a person knows where to look.
+- Then say what you could not check, one line for each article and only what matters most in it, so a
+  person knows where to look.
 - Bold only the title of an article. Never name a file or a function unless the teammate asked.
 - End with one short line on how many articles you checked.
 

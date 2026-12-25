@@ -103,6 +103,7 @@ func schemaTextPartsFromConversationRating() []map[string]map[string]string {
 		schemaTextsFromGroupRole(),
 		schemaTextsFromHelpCenterDomain(),
 		schemaTextsFromHelpCenterSettings(),
+		schemaTextsFromHelpCenterSubfolder(),
 		schemaTextsFromHostGuide(),
 		schemaTextsFromIdentitySecret(),
 		schemaTextsFromIdentityValidation(),
@@ -176,6 +177,7 @@ func schemaTextPartsFromMessageAIConfirmation() []map[string]map[string]string {
 		schemaTextsFromSeries(),
 		schemaTextsFromSeriesEnrollment(),
 		schemaTextsProducts(),
+		schemaTextsVideos(),
 		schemaTextsFromSeriesStep(),
 	}
 }

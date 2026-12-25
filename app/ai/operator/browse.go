@@ -72,6 +72,8 @@ type browsing struct {
 	reading  string
 	trail    []products.Step
 	pointing bool
+	/* The last screenshot that was held back for an error message on the page. */
+	held int
 	/* The steps so far changed something in the product. */
 	changed bool
 	/* Why pictures were given up on, by number: in this pass, and in the one before. */
@@ -385,7 +387,7 @@ call is spent on saying so.
 func (s *session) finished() bool {
 	b := s.browse
 	if b == nil {
-		return false
+		return s.recorded()
 	}
 	if b.video != nil {
 		return b.video.over()

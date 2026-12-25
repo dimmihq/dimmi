@@ -60,6 +60,15 @@ over reports whether the helper is done with it.
 func (r *rehearsal) over() bool { return r.ready || r.missed != "" }
 
 /*
+typing is what goes into a field, and what the camera types there when
+that is something else.
+*/
+type typing struct {
+	Text   string `json:"text"`
+	OnFilm string `json:"on_film"`
+}
+
+/*
 onFilm notes that a text is another one on film, and returns what the
 film types. What a rehearsal adds stays in the product, for a helper
 never deletes, and the same name twice would confuse a viewer.

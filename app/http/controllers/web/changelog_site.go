@@ -78,10 +78,7 @@ func (c *HelpCenterController) live(w fhttp.ResponseWriter, r *fhttp.Request) (o
 		c.Errors.Render(w, r, err)
 		return out, true, false
 	}
-	base := "/hc/" + r.PathValue("center")
-	if hostedHere(r.Context()) {
-		base = ""
-	}
+	base := baseOf(r)
 	center, _, shown := c.publicSite(w, r, snap, base)
 	out = liveSite{center: center, help: snap.HelpCenter}
 	if contact, _, signed := c.readerOf(r, snap.HelpCenter); signed {

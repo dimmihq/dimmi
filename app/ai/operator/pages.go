@@ -113,16 +113,12 @@ func (e *Engine) articlePage(ctx context.Context, s *session, id ids.UUID) (stri
 	var b strings.Builder
 	fmt.Fprintf(&b, "The help article %q is open.\narticle_id: %s\nStatus: %s%s\n%s", a.Title, public,
 		a.Status, pendingMark(a), e.articleLinks(ctx, s, a))
-	_, suggested := s.suggested(a.ID)
-	if !suggested && strings.TrimSpace(a.BodyMarkdown) == "" {
-		fmt.Fprintf(&b, "It is a new, empty article. \"Write this article\" means an article about its title, %q. "+
-			"Earlier questions in this chat were about other articles: do not write about their topics again.\n"+
-			"Write it here and not as a new article: call propose_article_edits with article_id %s and one edit, "+
-			"with find empty and the whole article in replace.", a.Title, public)
-		return b.String(), nil
-	}
-	if !suggested {
-		fmt.Fprintf(&b, "The article as it reads now:\n%s\n", truncate(a.BodyMarkdown, 20000))
+	if _, suggested := s.suggested(a.ID); !suggested {
+		if strings.TrimSpace(a.BodyMarkdown) == "" {
+			fmt.Fprintf(&b, "\"Write this article\" means an article about its title, %q. Earlier questions in this "+
+				"chat were about other articles: do not write about their topics again.\n", a.Title)
+		}
+		fmt.Fprintf(&b, "The article as it reads now:\n%s\n", articleText(a.BodyMarkdown))
 	}
 	fmt.Fprintf(&b, "To change it, call propose_article_edits with article_id %s.", public)
 	return b.String(), nil

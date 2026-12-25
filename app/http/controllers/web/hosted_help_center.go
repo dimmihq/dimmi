@@ -9,8 +9,10 @@
 | page, with every link starting at the host's root, so the same pages
 | serve every address. The app's built files keep their own paths, and
 | the routing probe answers on every host so a domain's check can reach
-| it. A request on the app's own host is never looked up. Either way a
-| language prefix is then read off the path, as help_locales.go says.
+| it. A request on the app's own host is never looked up. Either way the
+| folder of a team's site is then read off the path, as
+| help_subfolders.go says, and a language prefix after it, as
+| help_locales.go says.
 |
 */
 
@@ -39,15 +41,16 @@ type CustomHosts func(ctx context.Context, host string) string
 
 /*
 HostedHelpCenters serves help centers on their subdomains of the help
-domain and on their custom domains.
+domain and on their custom domains, and in the folders of teams' sites
+on any address.
 */
-func HostedHelpCenters(addresses helpcenters.Addresses, custom CustomHosts) fhttp.Middleware {
+func HostedHelpCenters(addresses helpcenters.Addresses, custom CustomHosts, folders Subfolders) fhttp.Middleware {
 	appHost := ""
 	if u, err := url.Parse(addresses.AppURL); err == nil {
 		appHost = strings.ToLower(u.Hostname())
 	}
 	return func(next fhttp.Handler) fhttp.Handler {
-		next = stripLocale(next)
+		next = stripSubfolder(folders, stripLocale(next))
 		return fhttp.HandlerFunc(func(w fhttp.ResponseWriter, r *fhttp.Request) {
 			if keepsPath(r.URL.Path) {
 				next.ServeHTTP(w, r)

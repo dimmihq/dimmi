@@ -138,7 +138,7 @@ func (h *HelpCenters) Delete(ctx context.Context, m authz.Membership, id ids.UUI
 		}
 		now := h.Clock.Now()
 		forget := models.SetHelpCenterCustomDomainParams{Now: now, WorkspaceID: m.Workspace.ID, ID: id}
-		if err := forgetDomain(ctx, q, forget); err != nil {
+		if err := forgetAddresses(ctx, q, forget); err != nil {
 			return err
 		}
 		if err := q.RepointWidgetsHelpCenter(ctx, models.RepointWidgetsHelpCenterParams{
@@ -152,6 +152,19 @@ func (h *HelpCenters) Delete(ctx context.Context, m authz.Membership, id ids.UUI
 			return fmt.Errorf("delete help center: %w", err)
 		}
 		return h.trashArticles(ctx, tx, m.Workspace.ID, id)
+	})
+}
+
+/*
+forgetAddresses deletes the domain and the folder of the help center the
+parameters name, so another may use them.
+*/
+func forgetAddresses(ctx context.Context, q *models.Queries, h models.SetHelpCenterCustomDomainParams) error {
+	if err := forgetDomain(ctx, q, h); err != nil {
+		return err
+	}
+	return forgetSubfolder(ctx, q, models.SetHelpCenterSubfolderURLParams{
+		Now: h.Now, WorkspaceID: h.WorkspaceID, ID: h.ID,
 	})
 }
 
