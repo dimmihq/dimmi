@@ -46,7 +46,7 @@ folderPrefix starts the name of every tree's folder, and staleAfter is
 the age past which a folder is one a dead process left.
 */
 const (
-	folderPrefix = "dimmi-archive-"
+	folderPrefix = "source-archive-"
 	staleAfter   = 2 * time.Hour
 )
 
