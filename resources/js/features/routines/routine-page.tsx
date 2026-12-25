@@ -24,7 +24,7 @@ import { PushPane } from "@/features/shell/push-pane";
 import { useWide } from "@/features/shell/use-wide";
 import { deleteRoutine, type Routine, routineKeys, routineQuery, runRoutine, updateRoutine } from "@/lib/api/routines";
 
-import { draftFromRoutine, inputOf, problems, type RoutineDraft, sameDraft } from "./draft";
+import { changesOf, draftFromRoutine, problems, type RoutineDraft, sameDraft } from "./draft";
 import { lookOf } from "./looks";
 import { RoutineFields } from "./routine-fields";
 import { OutcomeChip } from "./routine-list";
@@ -103,7 +103,7 @@ function Loaded({
     void queryClient.invalidateQueries({ queryKey: routineKeys.all(workspace) });
   };
   const save = useMutation({
-    mutationFn: () => updateRoutine(workspace, routine.id, inputOf(draft)),
+    mutationFn: () => updateRoutine(workspace, routine.id, changesOf(draft)),
     onSuccess: (r) => {
       queryClient.setQueryData(routineKeys.one(workspace, r.id), r);
       refresh();

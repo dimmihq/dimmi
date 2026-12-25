@@ -295,7 +295,8 @@ func (e *Engine) window(s *session) (time.Time, time.Time, *time.Time) {
 
 /*
 runWindow tells the model what the run covers, so a routine's
-instructions can say "since the last run" and mean it.
+instructions can say "since the last run" and mean it, and the names
+of the repositories it may read.
 */
 func (e *Engine) runWindow(s *session) string {
 	start, end, last := e.window(s)
@@ -303,11 +304,15 @@ func (e *Engine) runWindow(s *session) string {
 	if last != nil {
 		ran = prompts.Task(taskRoutineLastRun, prompts.Vars{"at": last.UTC().Format(time.RFC3339)})
 	}
-	return prompts.Task(taskRoutineWindow, prompts.Vars{
+	window := prompts.Task(taskRoutineWindow, prompts.Vars{
 		"start": start.UTC().Format(time.RFC3339), "end": end.UTC().Format(time.RFC3339),
 		"start_date": start.UTC().Format(time.DateOnly),
 		"end_date":   end.UTC().AddDate(0, 0, 1).Format(time.DateOnly), "last_run": ran,
 	})
+	if g := s.routine.scope.GitHub; g != nil && len(g.Repositories) > 0 {
+		window += "\n" + prompts.Task(taskRoutineRepos, prompts.Vars{"names": strings.Join(g.Repositories, ", ")})
+	}
+	return window
 }
 
 /*
