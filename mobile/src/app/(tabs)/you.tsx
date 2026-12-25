@@ -56,13 +56,13 @@ export default function YouScreen() {
         <View style={{ gap: 8 }}>
           <Group>
             <Row
-              icon="user-3-line"
-              label="Available"
-              end={<Switch label="Available" on={online} disabled={!caller} onChange={(on) => available.mutate(on)} />}
+              icon="phone-line"
+              label="Take calls"
+              end={<Switch label="Take calls" on={online} disabled={!caller} onChange={(on) => available.mutate(on)} />}
             />
           </Group>
           <Text size={13} color="text2" style={{ marginHorizontal: 16 }}>
-            When this is off, you show as away.
+            When this is off, you show as away and calls don’t ring you.
           </Text>
         </View>
         <Group inset={49}>

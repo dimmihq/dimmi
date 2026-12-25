@@ -11,10 +11,13 @@ import { useEffect } from "react";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { KeyboardProvider } from "react-native-keyboard-controller";
 
+import { CallBar, Calls, UnderBar } from "@/features/calls/calls";
+import { desk } from "@/features/calls/desk";
 import { WorkspaceUpdates } from "@/features/workspace-updates";
 import { queryClient } from "@/lib/query";
 import { useConnection } from "@/lib/realtime";
 import { useSession } from "@/lib/session";
+import { useStore } from "@/lib/store";
 import { sheetOptions } from "@/ui/sheet";
 import { useColors, useScheme } from "@/ui/theme";
 import { ToastHost } from "@/ui/toast";
@@ -30,6 +33,7 @@ export default function RootLayout() {
   const colors = useColors();
   const scheme = useScheme();
   const { server, signedIn, workspace } = useSession();
+  const { current, ringing } = useStore(desk);
   const [ready, failed] = useFonts({ Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold });
   useConnection(server, signedIn);
 
@@ -44,7 +48,7 @@ export default function RootLayout() {
   }
   const working = signedIn && workspace !== null;
   // The clock and battery. An iPhone asks each screen, so the screens are told too.
-  const bar = scheme === "dark" ? "light" : "dark";
+  const bar = scheme === "dark" || current || ringing.length > 0 ? "light" : "dark";
 
   return (
     <GestureHandlerRootView style={{ flex: 1, backgroundColor: colors.ground }}>
@@ -52,35 +56,39 @@ export default function RootLayout() {
         <QueryClientProvider client={queryClient}>
           <StatusBar style={bar} />
           {working ? <WorkspaceUpdates key={workspace} workspace={workspace} /> : null}
-          <Stack
-            screenOptions={{
-              headerShown: false,
-              statusBarStyle: bar,
-              contentStyle: { backgroundColor: colors.ground },
-            }}
-          >
-            <Stack.Screen name="index" options={{ animation: "none" }} />
-            <Stack.Protected guard={!signedIn}>
-              <Stack.Screen name="login" options={{ animation: "fade" }} />
-              <Stack.Screen name="email" />
-              <Stack.Screen name="two-factor" />
-              <Stack.Screen name="server" options={sheetOptions(colors)} />
-            </Stack.Protected>
-            <Stack.Protected guard={signedIn && !working}>
-              <Stack.Screen name="choose-workspace" options={{ animation: "fade" }} />
-            </Stack.Protected>
-            <Stack.Protected guard={working}>
-              <Stack.Screen name="(tabs)" options={{ animation: "fade" }} />
-              <Stack.Screen name="conversation/[id]" />
-              <Stack.Screen name="ticket/[id]" />
-              <Stack.Screen name="details/[id]" options={sheetOptions(colors)} />
-              <Stack.Screen name="operator/[id]" options={sheetOptions(colors, [0.92])} />
-              <Stack.Screen name="saved-replies" options={sheetOptions(colors, [0.6, 0.92])} />
-              <Stack.Screen name="workspaces" options={sheetOptions(colors, [0.5, 0.92])} />
-              <Stack.Screen name="pick" options={sheetOptions(colors, [0.5, 0.92])} />
-            </Stack.Protected>
-          </Stack>
+          {working ? <CallBar /> : null}
+          <UnderBar>
+            <Stack
+              screenOptions={{
+                headerShown: false,
+                statusBarStyle: bar,
+                contentStyle: { backgroundColor: colors.ground },
+              }}
+            >
+              <Stack.Screen name="index" options={{ animation: "none" }} />
+              <Stack.Protected guard={!signedIn}>
+                <Stack.Screen name="login" options={{ animation: "fade" }} />
+                <Stack.Screen name="email" />
+                <Stack.Screen name="two-factor" />
+                <Stack.Screen name="server" options={sheetOptions(colors)} />
+              </Stack.Protected>
+              <Stack.Protected guard={signedIn && !working}>
+                <Stack.Screen name="choose-workspace" options={{ animation: "fade" }} />
+              </Stack.Protected>
+              <Stack.Protected guard={working}>
+                <Stack.Screen name="(tabs)" options={{ animation: "fade" }} />
+                <Stack.Screen name="conversation/[id]" />
+                <Stack.Screen name="ticket/[id]" />
+                <Stack.Screen name="details/[id]" options={sheetOptions(colors)} />
+                <Stack.Screen name="operator/[id]" options={sheetOptions(colors, [0.92])} />
+                <Stack.Screen name="saved-replies" options={sheetOptions(colors, [0.6, 0.92])} />
+                <Stack.Screen name="workspaces" options={sheetOptions(colors, [0.5, 0.92])} />
+                <Stack.Screen name="pick" options={sheetOptions(colors, [0.5, 0.92])} />
+              </Stack.Protected>
+            </Stack>
+          </UnderBar>
           <ToastHost />
+          {working ? <Calls workspace={workspace} /> : null}
         </QueryClientProvider>
       </KeyboardProvider>
     </GestureHandlerRootView>

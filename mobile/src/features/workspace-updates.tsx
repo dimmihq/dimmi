@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useEffect } from "react";
 
+import { hearCalls, leaveCalls } from "@/features/calls/desk";
 import { meQuery } from "@/lib/api/auth";
 import { callerQuery } from "@/lib/api/workspace";
 import { apply, catchUp, type Envelope, useChannel } from "@/lib/realtime";
@@ -19,7 +20,15 @@ export function WorkspaceUpdates({ workspace }: { workspace: string }) {
   const missed = () => catchUp(workspace);
 
   useChannel(`workspace:${workspace}`, on, missed);
-  useChannel(caller ? `member:${caller.id}` : null, on, missed);
+  useChannel(
+    caller ? `member:${caller.id}` : null,
+    (envelope) => {
+      hearCalls(envelope);
+      on(envelope);
+    },
+    missed,
+  );
+  useEffect(() => leaveCalls, []);
   useChannel(caller?.conversation_access === "all" ? `workspace_conversations:${workspace}` : null, on, missed);
 
   useEffect(() => {
