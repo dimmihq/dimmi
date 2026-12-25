@@ -91,10 +91,16 @@ func numbered(statements []string) string {
 }
 
 /*
+codeSpan finds words in code marks.
+*/
+var codeSpan = regexp.MustCompile("`[^`\n]*`")
+
+/*
 unbacked are the figures of a statement that no quote gives, in the same
 unit or another. A quote that spells a figure out in another way is rare,
 and then the statement counts as not checked, never as wrong. A one is
-left out: code writes a minute and not one minute.
+left out: code writes a minute and not one minute. So is an example in
+code marks, such as `1,250`, which no source holds.
 */
 func unbacked(statement string, quotes []string) []string {
 	v := &evidence{}
@@ -102,7 +108,8 @@ func unbacked(statement string, quotes []string) []string {
 		v.saw(q)
 	}
 	var out []string
-	for _, f := range figurePattern.FindAllString(notFigures.ReplaceAllString(statement, " "), -1) {
+	statement = codeSpan.ReplaceAllString(notFigures.ReplaceAllString(statement, " "), " ")
+	for _, f := range figurePattern.FindAllString(statement, -1) {
 		if f != "1" && !v.backs(strings.NewReplacer(",", "", "_", "").Replace(f)) {
 			out = append(out, f)
 		}

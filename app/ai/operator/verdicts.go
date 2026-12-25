@@ -13,6 +13,7 @@ package operator
 
 import (
 	"fmt"
+	"maps"
 	"strings"
 
 	"github.com/dimmihq/dimmi/framework/ids"
@@ -80,12 +81,8 @@ func (v verdict) told(a models.Article) string {
 verdictOn weighs the answers about an article's statements, and says
 what is missing from them.
 */
-func (s *session) verdictOn(a models.Article, answers []answer) (verdict, []string) {
+func (s *session) verdictOn(a models.Article, given map[int]answer) (verdict, []string) {
 	v := verdict{holds: []checkedFact{}, notShown: []string{}}
-	given := map[int]answer{}
-	for _, in := range answers {
-		given[in.Statement] = in
-	}
 	var problems []string
 	for i, statement := range statementsOf(a.BodyMarkdown) {
 		in, answered := given[i+1]
@@ -110,6 +107,9 @@ func (s *session) verdictOn(a models.Article, answers []answer) (verdict, []stri
 		if problem != "" {
 			problems = append(problems, fmt.Sprintf("Statement %d: %s.", i+1, problem))
 		}
+	}
+	if few := s.hasty(v); few != "" {
+		problems = append(problems, few)
 	}
 	return v, problems
 }
@@ -150,20 +150,88 @@ func (s *session) weigh(article ids.UUID, statement string, in answer) ([]Proof,
 }
 
 /*
-sendBack reports whether an article's answers may be sent back, which
-happens once.
+sentBackMost is how often the answers about one article are sent back.
+*/
+const sentBackMost = 2
+
+/*
+sendBack reports whether an article's answers may be sent back again.
 */
 func (v *evidence) sendBack(article ids.UUID) bool {
 	v.mu.Lock()
 	defer v.mu.Unlock()
-	if v.sentBack[article] {
+	if v.sentBack == nil {
+		v.sentBack = map[ids.UUID]int{}
+	}
+	v.sentBack[article]++
+	return v.sentBack[article] <= sentBackMost
+}
+
+/*
+settling reports whether an article has answers to record as they are,
+and sends them back no more.
+*/
+func (v *evidence) settling(article ids.UUID) bool {
+	v.mu.Lock()
+	defer v.mu.Unlock()
+	if len(v.answers[article]) == 0 || v.sentBack == nil {
 		return false
 	}
-	if v.sentBack == nil {
-		v.sentBack = map[ids.UUID]bool{}
-	}
-	v.sentBack[article] = true
+	v.sentBack[article] = sentBackMost
 	return true
+}
+
+/*
+answered adds answers to those given about an article before, and
+returns them all: a model asked to look again often sends only part of
+them.
+*/
+func (v *evidence) answered(article ids.UUID, answers []answer) map[int]answer {
+	v.mu.Lock()
+	defer v.mu.Unlock()
+	if v.answers == nil {
+		v.answers = map[ids.UUID]map[int]answer{}
+	}
+	if v.answers[article] == nil {
+		v.answers[article] = map[int]answer{}
+	}
+	all := v.answers[article]
+	for _, in := range answers {
+		all[in.Statement] = in.over(all[in.Statement])
+	}
+	return maps.Clone(all)
+}
+
+/*
+over is the answer with what it leaves out taken from the one before it.
+*/
+func (a answer) over(before answer) answer {
+	if a.Answer == "" {
+		return before
+	}
+	if a.Answer != before.Answer {
+		return a
+	}
+	if len(a.Proof) == 0 {
+		a.Proof = before.Proof
+	}
+	if strings.TrimSpace(a.ShouldSay) == "" {
+		a.ShouldSay = before.ShouldSay
+	}
+	return a
+}
+
+/*
+hasty says that too little of an article was looked for, when a checker
+that has code to read, and may still read, leaves most of it open.
+*/
+func (s *session) hasty(v verdict) string {
+	open, all := len(v.notShown), len(v.notShown)+len(v.holds)+len(v.wrong)
+	if s.closing || len(s.repoNames()) == 0 || 2*open <= all {
+		return ""
+	}
+	return fmt.Sprintf("%d of %d statements are not shown, so you looked at too little. Read the files your searches "+
+		"named from the top, and search for other words, before you call one not_shown.", open, all)
 }
 
 /*

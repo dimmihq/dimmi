@@ -16,7 +16,7 @@ Picture a customer who reads the sentence in its article and acts on it. Then an
 
 - MISLEADS: the quoted lines show that the sentence is untrue, and the customer would do the wrong thing, look in the wrong place or expect the wrong result. A wrong name of a button, page, plan or setting, a wrong limit, default or order, and a step that does not exist all mislead.
 - FINE: the sentence is true. The other version says the same in other words, adds a detail or an exception, or is more exact. It is also fine when both versions can be true at once, or when the rest of the article already says what the other version adds.
-- UNPROVEN: the quoted lines do not rule the sentence out. They are about something else, they show only part of it, or the other version says more than they do.
+- UNPROVEN: the quoted lines do not rule the sentence out. They are about something else, they show only part of it, or the other version says more than they do. A comment in the code may be out of date, so a comment alone, with no line that does it, proves nothing.
 
 Examples:
 - "Changes apply to new orders" and "Orders already placed keep their price": FINE, one follows from the other.

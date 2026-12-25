@@ -205,7 +205,7 @@ func (e *Engine) dueChecks(
 
 /*
 recordArticleChecks keeps what came of one article's check. Answers that
-are missing or that their proof does not carry are sent back once.
+are missing or that their proof does not carry are sent back.
 */
 func (e *Engine) recordArticleChecks(ctx context.Context, s *session, args json.RawMessage) (result, error) {
 	var in struct {
@@ -225,10 +225,11 @@ func (e *Engine) recordArticleChecks(ctx context.Context, s *session, args json.
 			step: Step{Tool: "record_article_checks", Summary: "Checked the article " + a.Title},
 		}, nil
 	}
-	v, problems := s.verdictOn(a, in.Answers)
+	v, problems := s.verdictOn(a, s.evidence.answered(a.ID, in.Answers))
 	if len(problems) > 0 && s.evidence.sendBack(a.ID) {
-		return result{}, fmt.Errorf("%w: not recorded yet. %s\nLook again where you can, then send every answer once "+
-			"more. What is still open then counts as not checked", errBadArguments, strings.Join(problems, "\n"))
+		return result{}, fmt.Errorf("%w: not recorded yet. %s\nLook again where you can, then send the answers "+
+			"for these statements. The others are kept. What stays open counts as not checked", errBadArguments,
+			strings.Join(problems, "\n"))
 	}
 	v = e.lookAgain(ctx, s, a, v)
 	step := Step{Tool: "record_article_checks", Summary: "Checked the article " + a.Title}

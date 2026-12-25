@@ -119,6 +119,7 @@ func (e *Engine) runCheckers(ctx context.Context, s *session, articles []models.
 			places <- struct{}{}
 			defer func() { <-places }()
 			e.workSubagent(ctx, sub)
+			e.settle(ctx, sub)
 		})
 	}
 	wg.Wait()
@@ -132,6 +133,23 @@ func (e *Engine) runCheckers(ctx context.Context, s *session, articles []models.
 	}
 	summary := fmt.Sprintf("Checked %d of %d articles", checked, len(articles))
 	return result{text: text, step: Step{Tool: "check_articles", Summary: summary}}, nil
+}
+
+/*
+settle records what a checker answered when it stopped before its
+answers were complete, so they are not lost.
+*/
+func (e *Engine) settle(ctx context.Context, sub *session) {
+	if sub.recorded() || !sub.evidence.settling(*sub.sub.checks) {
+		return
+	}
+	args, err := json.Marshal(map[string]any{
+		"article_id": models.PublicID(models.PrefixArticle, *sub.sub.checks), "answers": []answer{},
+	})
+	if err == nil {
+		_, err = e.recordArticleChecks(ctx, sub, args)
+	}
+	unsaved(ctx, "article_check_settle_failed", err)
 }
 
 /*

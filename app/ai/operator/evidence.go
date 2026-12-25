@@ -42,8 +42,9 @@ type evidence struct {
 	marked   []marked
 	recalls  int
 	readings []reading
-	/* While articles are checked: whose answers were sent back once, and what came of each. */
-	sentBack map[ids.UUID]bool
+	/* While articles are checked: the answers so far, how often they were sent back, and what came of each. */
+	answers  map[ids.UUID]map[int]answer
+	sentBack map[ids.UUID]int
 	verdicts map[ids.UUID]verdict
 	size     int
 }

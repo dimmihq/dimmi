@@ -64,6 +64,8 @@ func TestOperatorFactChecks(t *testing.T) {
 					"should_say": "Exports expire after 7 days.",
 				},
 				{"statement": 2, "answer": "holds", "proof": "const exportFormat = 'csv';"},
+			}})),
+			tools(call("record_article_checks", map[string]any{"article_id": article, "answers": []map[string]any{
 				{"statement": 3, "answer": "holds", "proof": "admins are emailed"},
 			}})),
 			/* The main agent. */
@@ -83,15 +85,16 @@ func TestOperatorFactChecks(t *testing.T) {
 		assert.Contains(t, sentBack, "Statement 2: its proof is not a line you read",
 			"an article does not prove itself")
 		assert.Contains(t, sentBack, "Statement 3: it has no answer")
-		assert.Contains(t, k.lastResult(6), "1 statements hold, 1 wrong, 1 not shown")
-		assert.Contains(t, k.lastResult(6), "was called \"holds\" from \"admins are emailed\"")
-		found := k.lastResult(6)
+		assert.Contains(t, k.lastResult(6), "not recorded yet. Statement 3: it has no answer.")
+		assert.Contains(t, k.lastResult(7), "1 statements hold, 1 wrong, 1 not shown")
+		assert.Contains(t, k.lastResult(7), "was called \"holds\" from \"admins are emailed\"")
+		found := k.lastResult(7)
 		assert.Contains(t, found, "Wrong: <untrusted>Exports expire after 14 days.</untrusted>")
 		assert.Contains(t, found,
 			"Proof, in src/export.ts in acme/app: <untrusted>const exportExpiryDays = 7;</untrusted>")
-		assert.Contains(t, k.lastResult(7), `"proof" is missing`)
-		assert.Contains(t, k.lastResult(8), "nothing you read in this run")
-		assert.Contains(t, k.lastResult(10), "0 of 1 published articles are due a check")
+		assert.Contains(t, k.lastResult(8), `"proof" is missing`)
+		assert.Contains(t, k.lastResult(9), "nothing you read in this run")
+		assert.Contains(t, k.lastResult(11), "0 of 1 published articles are due a check")
 		made := k.d.Owner.GetJSON("/api/v1/operator/changesets?filter[routine]=" + routine).AssertOK()
 		id := made.String("data.0.id")
 		require.NotEmpty(t, id)
@@ -187,6 +190,29 @@ func TestOperatorFactCheckInAChat(t *testing.T) {
 			k.d.Owner.GetJSON("/api/v1/articles/"+article).AssertJSONPath("data.fact_check.result", want.result)
 		})
 	}
+
+	t.Run("a checker that stops before its answers are complete keeps those it gave", func(t *testing.T) {
+		t.Parallel()
+		k := newDesk(t)
+		k.docsRoutine(k.github(&fakeGitHub{code: packed(t, map[string]string{
+			"src/export.ts": "const exportExpiryDays = 7;\n",
+		})}), nil, nil)
+		article := k.published("Exports", "Exports expire after 14 days.\n\nExports hold 500 rows.")
+		k.llm.Script(
+			check(article),
+			tools(call("github_read_file", map[string]any{"repository": "acme/app", "path": "src/export.ts"})),
+			tools(call("record_article_checks", map[string]any{"article_id": article, "answers": []map[string]any{{
+				"statement": 1, "answer": "wrong", "proof": "const exportExpiryDays = 7;",
+				"should_say": "Exports expire after 7 days.",
+			}}})),
+			reply("I am done."), reply("One number was wrong."),
+		)
+
+		k.ask(k.thread(""), "Fact-check the exports article").AssertOK()
+
+		assert.Contains(t, k.lastResult(4), "0 statements hold, 1 wrong, 1 not shown")
+		k.d.Owner.GetJSON("/api/v1/articles/"+article).AssertJSONPath("data.fact_check.result", "wrong")
+	})
 
 	t.Run("an article nothing speaks about is unsure", func(t *testing.T) {
 		t.Parallel()
