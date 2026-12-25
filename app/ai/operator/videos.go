@@ -46,6 +46,8 @@ const (
 	videoReference = "video:"
 	maxTitle       = 90
 	maxShows       = 800
+	maxFacts       = 6000
+	maxVideoWishes = 1000
 )
 
 /*
@@ -110,15 +112,24 @@ type Speaker interface {
 CanFilm reports whether this install can make videos.
 */
 func (e *Engine) CanFilm() bool {
-	p, v := e.Services.Products, e.Services.Videos
+	v := e.Services.Videos
 
-	return p != nil && p.Browser != nil && p.Browser.Configured() && v != nil && v.Recorder != nil &&
-		v.Recorder.Configured() && v.Voice != nil && v.Voice.Configured()
+	return v != nil && v.Recorder != nil && v.Recorder.Configured() && v.Voice != nil && v.Voice.Configured()
+}
+
+/*
+canRehearse reports whether a video can show the product: a helper finds
+the way through it in a browser first.
+*/
+func (e *Engine) canRehearse() bool {
+	p := e.Services.Products
+
+	return p != nil && p.Browser != nil && p.Browser.Configured()
 }
 
 /*
 reel is one video a run asked for. Done closes once it was rehearsed or
-given up on; row is read only after.
+given up on; row is read only after. A video of slides has no helper.
 */
 type reel struct {
 	id     string
@@ -128,18 +139,6 @@ type reel struct {
 }
 
 /*
-makeVideoSchema is the schema of make_video.
-*/
-const makeVideoSchema = `{"type":"object","required":["title","shows"],"properties":{
-"product":{"type":"string","description":"The name of the connected product, when there is more than one."},
-"title":{"type":"string","maxLength":90,"description":"What the viewer learns, as the video's name, such as 'Move a ` +
-	`task to another column'. Readers see it."},
-"shows":{"type":"string","maxLength":800,"description":"The one task to show, from start to end: where it starts, ` +
-	`what is done and how the viewer sees that it worked. Say how to do it when that matters, such as by dragging."},
-"guidance":{"type":"string","maxLength":1000,"description":"Anything that helps find the way, such as which project ` +
-	`to use as the example. Never a password."}}}`
-
-/*
 videoTools are the tools that have videos made of a customer's product.
 */
 func (e *Engine) videoTools() []tool {
@@ -147,15 +146,16 @@ func (e *Engine) videoTools() []tool {
 		return nil
 	}
 
-	return []tool{
+	return append([]tool{
 		{
 			spec: contracts.ToolSpec{
 				Name: toolMakeVideo,
-				Description: "Have a short narrated video made of a task in the customer's own product, for a help " +
-					"article: a real recording with a voice, zooms, highlights and captions, in the workspace's own " +
-					"style. A helper signs in with the workspace's test account and works in the background. It " +
-					"returns the Markdown to put in the article. Call read_videos before you write the steps.",
-				Schema: schema(makeVideoSchema),
+				Description: "Have a short narrated video made for a help article: a real recording of the " +
+					"customer's own product with a voice, zooms, highlights and captions, slides, or both, in the " +
+					"workspace's own style. For a recording, a helper signs in with the workspace's test account and " +
+					"works in the background. It returns the Markdown to put in the article. Call read_videos " +
+					"before you write.",
+				Schema: schema(makeVideoSchema()),
 			}, handle: e.askVideo, mainOnly: true, alone: true, group: RoutineGroupKnowledge,
 		},
 		{
@@ -167,53 +167,7 @@ func (e *Engine) videoTools() []tool {
 				Schema: schema(`{"type":"object","properties":{}}`),
 			}, handle: e.readVideos, mainOnly: true, alone: true, group: RoutineGroupKnowledge,
 		},
-	}
-}
-
-/*
-askVideo opens a video and starts the helper that rehearses it.
-*/
-func (e *Engine) askVideo(ctx context.Context, s *session, args json.RawMessage) (result, error) {
-	var in struct {
-		Product  string `json:"product"`
-		Title    string `json:"title"`
-		Shows    string `json:"shows"`
-		Guidance string `json:"guidance"`
-	}
-	if err := decode(args, &in); err != nil {
-		return result{}, err
-	}
-	in.Title, in.Shows = strings.TrimSpace(in.Title), strings.TrimSpace(in.Shows)
-	if in.Title == "" || in.Shows == "" {
-		return result{}, fmt.Errorf("%w: \"title\" and \"shows\" say what the video is about", errBadArguments)
-	}
-	if len(s.reels) >= maxVideos {
-		return result{}, fmt.Errorf("%w: this run already asked for %d videos; use the ones it has", errBadArguments,
-			maxVideos)
-	}
-	conn, err := e.product(ctx, s, in.Product)
-	if err != nil {
-		return result{}, err
-	}
-	title := strings.NewReplacer("[", "(", "]", ")", "\n", " ").Replace(truncate(in.Title, maxTitle))
-	row, err := e.Services.Videos.Store.Open(ctx, videos.Opening{
-		Membership: s.m, ConnectionID: conn.ID, RunID: &s.run.ID, Title: title, Request: truncate(in.Shows, maxShows),
-	})
-	if err != nil {
-		return result{}, err
-	}
-	b := &browsing{
-		conn: conn, guidance: truncate(strings.TrimSpace(in.Guidance), maxShotGuidance), video: &rehearsal{row: row},
-	}
-	r := &reel{id: models.PublicID(models.PrefixArticleVideo, row.ID), title: title, row: row}
-	r.helper = e.startRehearsal(ctx, s, b)
-	s.reels = append(s.reels, r)
-	text := fmt.Sprintf("A helper is finding the way through this in %s, and then the video is recorded, narrated and "+
-		"put together in the background. Put it in the article on a line of its own, exactly like this:\n"+
-		"::embed[%s]{src=\"%s%s\"}\nDo other reading now if you have any, then call read_videos before you write.",
-		conn.Name, r.title, videoReference, r.id)
-
-	return result{text: text, step: Step{Tool: toolMakeVideo, Summary: "Started a video of " + conn.Name}}, nil
+	}, e.wishTools()...)
 }
 
 /*
@@ -239,6 +193,20 @@ const withoutVideo = "Leave it out, and say nothing in the article about a video
 	"never knew of one. Tell the teammate why in your reply, with what they can do about it."
 
 /*
+insteadOf is what the writer does when a video was not made. A kind that
+can do without the product is worth another try.
+*/
+func insteadOf(row models.ArticleVideo) string {
+	kind, _ := videos.FindKind(row.Kind)
+	if kind.NeedsProduct || videos.BriefOf(row).Slides || row.Status != videos.StatusFailed {
+		return withoutVideo
+	}
+
+	return "This kind can be told on slides alone: call make_video once more without \"shows\", with all the " +
+		"\"facts\", and tell the teammate that the product is not in it and why. If that fails too: " + withoutVideo
+}
+
+/*
 readVideos waits for every video asked for so far and says what each
 shows.
 */
@@ -254,7 +222,7 @@ func (e *Engine) readVideos(ctx context.Context, s *session, _ json.RawMessage) 
 		}
 		fmt.Fprintf(&b, "::embed[%s]{src=\"%s%s\"}\n", r.title, videoReference, r.id)
 		if r.row.Status != videos.StatusReady {
-			fmt.Fprintf(&b, "NOT made: %s\n%s\n\n", videoFailure(r.row), withoutVideo)
+			fmt.Fprintf(&b, "NOT made: %s\n%s\n\n", videoFailure(r.row), insteadOf(r.row))
 
 			continue
 		}
@@ -288,10 +256,12 @@ awaitVideo waits until a video is made or given up on, or for as long as
 a run waits for one, and shows the teammate where it is.
 */
 func (e *Engine) awaitVideo(ctx context.Context, s *session, r *reel) error {
-	select {
-	case <-r.helper.done:
-	case <-ctx.Done():
-		return fmt.Errorf("wait for a video: %w", ctx.Err())
+	if r.helper != nil {
+		select {
+		case <-r.helper.done:
+		case <-ctx.Done():
+			return fmt.Errorf("wait for a video: %w", ctx.Err())
+		}
 	}
 	shown := ""
 	for until := e.Clock.Now().Add(videoWait); ; {
@@ -342,11 +312,12 @@ func toldVideo(row models.ArticleVideo) string {
 		out  strings.Builder
 		plan film.Plan
 	)
-	recipe, _ := videos.RecipeOf(row)
 	_ = json.Unmarshal(row.Plan, &plan)
-	fmt.Fprintf(&out, "Length: %.0f seconds\nStarts on: %s\nSteps in it: %s\nThe narrator says: %s",
-		row.Seconds, recipe.Start, stepsInWords(recipe.Steps),
-		untrusted(strings.Join(plan.Narration(), " ")))
+	fmt.Fprintf(&out, "Length: %.0f seconds\n", row.Seconds)
+	if recipe, err := videos.RecipeOf(row); err == nil {
+		fmt.Fprintf(&out, "Starts on: %s\nSteps in it: %s\n", recipe.Start, stepsInWords(recipe.Steps))
+	}
+	out.WriteString("The narrator says: " + untrusted(strings.Join(plan.Narration(), " ")))
 
 	return out.String()
 }
@@ -390,6 +361,9 @@ countReels adds what finished helpers cost to a routine's run, each once.
 */
 func (e *Engine) countReels(s *session) {
 	for _, r := range s.reels {
+		if r.helper == nil {
+			continue
+		}
 		select {
 		case <-r.helper.done:
 			if !r.helper.counted && s.routine != nil {
@@ -410,8 +384,10 @@ func (e *Engine) closeReels(s *session) {
 		return
 	}
 	for _, r := range s.reels {
-		r.helper.cancel()
-		<-r.helper.done
+		if r.helper != nil {
+			r.helper.cancel()
+			<-r.helper.done
+		}
 	}
 	e.countReels(s)
 }

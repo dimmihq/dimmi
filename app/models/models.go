@@ -543,6 +543,8 @@ type ArticleVideo struct {
 	MadeAt            *time.Time      `json:"made_at"`
 	CreatedAt         time.Time       `json:"created_at"`
 	UpdatedAt         time.Time       `json:"updated_at"`
+	Kind              string          `json:"kind"`
+	Brief             json.RawMessage `json:"brief"`
 }
 
 type ArticleView struct {
@@ -3474,6 +3476,16 @@ type UserAuthFactor struct {
 	LastUsedAt      *time.Time        `json:"last_used_at"`
 	CreatedAt       time.Time         `json:"created_at"`
 	UpdatedAt       time.Time         `json:"updated_at"`
+}
+
+type VideoPreset struct {
+	WorkspaceID       ids.UUID        `json:"workspace_id"`
+	Kind              string          `json:"kind"`
+	Wishes            string          `json:"wishes"`
+	Look              json.RawMessage `json:"look"`
+	UpdatedByMemberID *ids.UUID       `json:"updated_by_member_id"`
+	CreatedAt         time.Time       `json:"created_at"`
+	UpdatedAt         time.Time       `json:"updated_at"`
 }
 
 type VideoSetting struct {

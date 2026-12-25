@@ -93,6 +93,8 @@ type session struct {
 	browse  *browsing
 	/* The videos the run asked for. */
 	reels []*reel
+	/* Whether the run has seen how videos are wanted, so it may write over that. */
+	wishesRead bool
 	/* The session writes the script of a video. */
 	making bool
 	/* The repositories a chat may read the code of, by way of the routines that read them. */

@@ -182,7 +182,7 @@ func (b *browsing) rehearseQuestion(signIn, page string) string {
 		"product": b.conn.Name, "address": b.conn.Address, "sign_in": signIn,
 		"instructions": cmp.Or(strings.TrimSpace(b.conn.Instructions), "None."),
 		"guidance":     cmp.Or(b.guidance, "None."), "title": b.video.row.Title, "request": b.video.row.Request,
-		"before": "", "page": page,
+		"tour": tourOf(b.video.row.Kind), "before": "", "page": page,
 	})
 }
 

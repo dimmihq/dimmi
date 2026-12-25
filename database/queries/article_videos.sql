@@ -1,9 +1,9 @@
 -- name: CreateArticleVideo :one
 -- CreateArticleVideo opens a video that is about to be rehearsed.
 INSERT INTO article_videos (
-    workspace_id, connection_id, ai_run_id, created_by_member_id, title, request, created_at, updated_at
+    workspace_id, connection_id, ai_run_id, created_by_member_id, kind, title, request, brief, created_at, updated_at
 ) VALUES (
-    @workspace_id, @connection_id, @ai_run_id, @created_by_member_id, @title, @request, @now::timestamptz,
+    @workspace_id, @connection_id, @ai_run_id, @created_by_member_id, @kind, @title, @request, @brief, @now::timestamptz,
     @now::timestamptz
 )
 RETURNING *;
@@ -72,3 +72,23 @@ ON CONFLICT (workspace_id) DO UPDATE SET
     music_path = excluded.music_path, music_name = excluded.music_name, pronunciations = excluded.pronunciations,
     updated_by_member_id = excluded.updated_by_member_id, updated_at = excluded.updated_at
 RETURNING *;
+
+-- name: ListVideoPresets :many
+-- ListVideoPresets returns how a workspace wants its kinds of video.
+SELECT * FROM video_presets WHERE workspace_id = @workspace_id ORDER BY kind;
+
+-- name: SaveVideoPreset :one
+-- SaveVideoPreset stores how a workspace wants one kind of video.
+INSERT INTO video_presets (
+    workspace_id, kind, wishes, look, updated_by_member_id, created_at, updated_at
+) VALUES (
+    @workspace_id, @kind, @wishes, @look, @updated_by_member_id, @now::timestamptz, @now::timestamptz
+)
+ON CONFLICT (workspace_id, kind) DO UPDATE SET
+    wishes = excluded.wishes, look = excluded.look, updated_by_member_id = excluded.updated_by_member_id,
+    updated_at = excluded.updated_at
+RETURNING *;
+
+-- name: DeleteVideoPreset :exec
+-- DeleteVideoPreset forgets how a workspace wants one kind of video.
+DELETE FROM video_presets WHERE workspace_id = @workspace_id AND kind = @kind;

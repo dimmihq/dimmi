@@ -96,15 +96,18 @@ Push queues the making of a video inside a transaction.
 type Push func(ctx context.Context, tx *database.Tx, workspaceID, videoID ids.UUID) error
 
 /*
-Opening is a video about to be made: for whom, of which product, what it
-is called and what it must show.
+Opening is a video about to be made: for whom, of which kind and which
+product, nil for one that shows none, what it is called and what it must
+show.
 */
 type Opening struct {
 	Membership   authz.Membership
-	ConnectionID ids.UUID
+	ConnectionID *ids.UUID
 	RunID        *ids.UUID
+	Kind         string
 	Title        string
 	Request      string
+	Brief        Brief
 }
 
 /*
@@ -115,15 +118,16 @@ func (v *Videos) Open(ctx context.Context, in Opening) (models.ArticleVideo, err
 		models.ArticleVideo, error,
 	) {
 		return q.CreateArticleVideo(ctx, models.CreateArticleVideoParams{
-			WorkspaceID: in.Membership.Workspace.ID, ConnectionID: &in.ConnectionID, AiRunID: in.RunID,
-			CreatedByMemberID: &in.Membership.Member.ID, Title: in.Title, Request: in.Request, Now: v.Clock.Now(),
+			WorkspaceID: in.Membership.Workspace.ID, ConnectionID: in.ConnectionID, AiRunID: in.RunID,
+			CreatedByMemberID: &in.Membership.Member.ID, Kind: in.Kind, Title: in.Title, Request: in.Request,
+			Brief: encode(in.Brief), Now: v.Clock.Now(),
 		})
 	})
 }
 
 /*
 Rehearsed stores the steps a rehearsal found and queues the making of the
-video with them, both or neither.
+video with them, both or neither. A video of slides has no steps.
 */
 func (v *Videos) Rehearsed(
 	ctx context.Context, row models.ArticleVideo, r Recipe, push Push,
@@ -172,7 +176,7 @@ func (v *Videos) Again(
 	}
 
 	r, err := RecipeOf(row)
-	if err != nil {
+	if err != nil && !BriefOf(row).Slides {
 		return row, err
 	}
 

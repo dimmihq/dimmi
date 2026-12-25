@@ -1,0 +1,162 @@
+/*
+|--------------------------------------------------------------------------
+| Kinds Of Video
+|--------------------------------------------------------------------------
+|
+| Help centers use a handful of kinds of video, each with a form of its
+| own: a guide walks through one task, a launch opens with what is new and
+| ends with where to start. How each is told is written in the prompts
+| under tasks/operator/videos. What a workspace wants different is its
+| preset, which Operator keeps up to date from what teammates say.
+|
+*/
+
+package videos
+
+import (
+	"encoding/json"
+	"slices"
+
+	"github.com/dimmihq/dimmi/app/models"
+)
+
+/*
+The kinds of video, and the name of the preset that goes for all of them.
+*/
+const (
+	KindGuide       = "guide"
+	KindLaunch      = "launch"
+	KindWalkthrough = "walkthrough"
+	KindExplainer   = "explainer"
+	KindComparison  = "comparison"
+	KindOverview    = "overview"
+	KindTeaser      = "teaser"
+	KindEvery       = "every"
+)
+
+/*
+Kind is a kind of video: what it is for, and whether it makes no sense
+without the product on the screen.
+*/
+type Kind struct {
+	Key          string
+	Name         string
+	For          string
+	NeedsProduct bool
+}
+
+/*
+Kinds are all of them, the usual one first.
+*/
+func Kinds() []Kind {
+	return []Kind{
+		{KindGuide, "Guide", "how to do one task, step by step", true},
+		{KindLaunch, "Launch", "what is new, why it helps and how to start", false},
+		{KindWalkthrough, "Walkthrough", "a tour of a page or a dashboard: what each part says and is for", true},
+		{KindExplainer, "Explainer", "how something works or why it matters, on slides", false},
+		{KindComparison, "Comparison", "two things people mix up, and when to use which", false},
+		{KindOverview, "Overview", "what a whole feature or product can do, for somebody new to it", false},
+		{KindTeaser, "Teaser", "one problem and its answer in twenty seconds, at the top of an article", false},
+	}
+}
+
+/*
+FindKind finds a kind by its key.
+*/
+func FindKind(key string) (Kind, bool) {
+	i := slices.IndexFunc(Kinds(), func(k Kind) bool { return k.Key == key })
+	if i < 0 {
+		return Kind{}, false
+	}
+
+	return Kinds()[i], true
+}
+
+/*
+Look is what a video or a kind of video has different from the settings.
+Empty leaves the setting. Music may be "none".
+*/
+type Look struct {
+	Voice    string `json:"voice,omitempty"`
+	Language string `json:"language,omitempty"`
+	Backdrop string `json:"backdrop,omitempty"`
+	Captions string `json:"captions,omitempty"`
+	Accent   string `json:"accent,omitempty"`
+	Music    string `json:"music,omitempty"`
+}
+
+/*
+NoMusic is what a look says to have a video without music.
+*/
+const NoMusic = "none"
+
+/*
+On lays a look over settings. A look that names something that is no
+longer there, such as a music file, changes nothing and says so.
+*/
+func (l Look) On(s Settings) (Settings, error) {
+	next := s
+
+	for _, f := range []struct {
+		to   *string
+		from string
+	}{
+		{&next.Voice, l.Voice},
+		{&next.Language, l.Language},
+		{&next.Backdrop, l.Backdrop},
+		{&next.Captions, l.Captions},
+		{&next.Accent, l.Accent},
+		{&next.Music, l.Music},
+	} {
+		if f.from != "" {
+			*f.to = f.from
+		}
+	}
+
+	if next.Music == NoMusic {
+		next.Music = ""
+	}
+
+	if err := next.check(); err != nil {
+		return s, err
+	}
+
+	return next, nil
+}
+
+/*
+Brief is what a video is made from besides a recording: the facts it may
+tell, how this one is wanted, and how it looks. Slides is set for a video
+that shows no product, so there is nothing to record.
+*/
+type Brief struct {
+	Facts  string `json:"facts,omitempty"`
+	Wishes string `json:"wishes,omitempty"`
+	Look   Look   `json:"look"`
+	Slides bool   `json:"slides,omitempty"`
+}
+
+/*
+BriefOf reads a video's brief.
+*/
+func BriefOf(row models.ArticleVideo) Brief {
+	var out Brief
+
+	_ = json.Unmarshal(row.Brief, &out)
+
+	return out
+}
+
+/*
+CanRemake reports whether a video can be made again: from its slides, or
+from its steps in a product that is still connected.
+*/
+func CanRemake(row models.ArticleVideo) bool {
+	if BriefOf(row).Slides {
+		return true
+	}
+
+	_, err := RecipeOf(row)
+
+	return err == nil && row.ConnectionID != nil
+}
