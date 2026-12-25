@@ -35,10 +35,12 @@ The script's tool, how often it may be written, how much one answer may
 hold, and how many things of a screen are told.
 */
 const (
-	toolScript   = "write_video_script"
-	scriptTries  = 5
-	scriptTokens = 16000
-	maxPlaces    = 220
+	toolScript  = "write_video_script"
+	scriptTries = 5
+	/* After this many scripts, a highlight that points at nothing is dropped. */
+	triesBeforeMending = 1
+	scriptTokens       = 16000
+	maxPlaces          = 220
 )
 
 /*
@@ -96,7 +98,7 @@ func (e *Engine) script(ctx context.Context, s *session, row models.ArticleVideo
 		best  film.Plan
 		wrong error
 	)
-	for range scriptTries {
+	for try := range scriptTries {
 		out, err := e.generateWithRetry(ctx, s, p, tools)
 		if err != nil {
 			wrong = err
@@ -104,7 +106,10 @@ func (e *Engine) script(ctx context.Context, s *session, row models.ArticleVideo
 			break
 		}
 		began := e.Clock.Now()
-		plan, err := scriptOf(out, on.take)
+		plan, err := scriptOf(out)
+		if err == nil {
+			plan, err = fitting(plan, on.take, try)
+		}
 		if errors.Is(err, errNoResult) {
 			return plan, err
 		}
@@ -128,6 +133,19 @@ func (e *Engine) script(ctx context.Context, s *session, row models.ArticleVideo
 		return best, wrong
 	}
 	return best, nil
+}
+
+/*
+fitting is a script made ready for its recording, and what is still
+wrong with it. A model that was told once that a highlight points at
+nothing loses the highlight, not the video.
+*/
+func fitting(plan film.Plan, take film.Take, try int) (film.Plan, error) {
+	if try >= triesBeforeMending {
+		plan = plan.Mended(take)
+	}
+	plan = plan.Ordered()
+	return plan, plan.Check(take)
 }
 
 /*
@@ -161,10 +179,9 @@ func requestOf(row models.ArticleVideo, brief videos.Brief) string {
 }
 
 /*
-scriptOf reads the script a model handed in and checks it against the
-recording.
+scriptOf reads the script a model handed in.
 */
-func scriptOf(out streamed, take film.Take) (film.Plan, error) {
+func scriptOf(out streamed) (film.Plan, error) {
 	var in struct {
 		LastScreen string `json:"last_screen"`
 		Worked     *bool  `json:"worked"`
@@ -179,7 +196,7 @@ func scriptOf(out streamed, take film.Take) (film.Plan, error) {
 	if in.Worked != nil && !*in.Worked {
 		return in.Plan, fmt.Errorf("%w: %s", errNoResult, truncate(in.LastScreen, 200))
 	}
-	return in.Plan, in.Check(take)
+	return in.Plan, nil
 }
 
 /*
@@ -310,7 +327,7 @@ func acted(a film.Act, before film.Screen) string {
 	case film.DoChoose:
 		return "open the list " + on(a.Target) + " and choose " + untrusted(fmt.Sprintf("%q", a.Text))
 	case film.DoPoint:
-		return "hold the mouse over " + on(a.Target) + ", without clicking"
+		return "the mouse rests on " + on(a.Target) + "; the viewer has nothing to do here"
 	case film.DoPress, film.DoScroll:
 		return a.Do + " " + a.Key
 	default:

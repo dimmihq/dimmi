@@ -49,6 +49,10 @@ type rehearsal struct {
 	missed string
 	/* Whether the helper was asked if the steps work a second time. */
 	asked bool
+	/* Whether the helper of a tour looked over its route. */
+	looked bool
+	/* Whether the helper was sent back once instead of giving up. */
+	urged bool
 	/* What it typed, and what is typed in its place on film. Named is set once it was asked for that. */
 	renamed []string
 	named   bool
@@ -390,20 +394,18 @@ func (e *Engine) endVideo(_ context.Context, s *session, args json.RawMessage) (
 		return result{}, fmt.Errorf("%w: that is %d steps, and a video shows %d at most. Open the page it starts on "+
 			"with open_page and take the shortest way", errBadArguments, steps, maxFilmed)
 	}
+	if err := r.lookOver(b.trail[1:]); err != nil {
+		return result{}, err
+	}
 	r.recipe = &videos.Recipe{
-		Start: b.trail[0].Address, Steps: r.filmed(b.trail[1:]), Outcome: strings.TrimSpace(in.Outcome),
+		Start: b.trail[0].Address, Steps: r.filmed(straight(b.trail[1:])), Outcome: strings.TrimSpace(in.Outcome),
 		Changes: b.changed,
 	}
 	b.trail, b.changed = b.trail[:1], false
-	var out strings.Builder
-	fmt.Fprintf(&out, "The camera will start on %s and film these steps:\n", r.recipe.Start)
-	for i, st := range r.recipe.Steps {
-		fmt.Fprintf(&out, "%d. %s\n", i+1, stepInWords(st))
-	}
-	out.WriteString("Now put the product back if the same steps would not work a second time. Then call " +
-		"ready_to_record.")
+	text := fmt.Sprintf("The camera will start on %s and film these steps:\n%sNow put the product back if the same "+
+		"steps would not work a second time. Then call ready_to_record.", r.recipe.Start, routeOf(r.recipe.Steps))
 
-	return result{text: out.String(), step: Step{Tool: "browser", Summary: "Found the way"}}, nil
+	return result{text: text, step: Step{Tool: "browser", Summary: "Found the way"}}, nil
 }
 
 /*
@@ -482,6 +484,11 @@ func (e *Engine) giveUpVideo(ctx context.Context, s *session, args json.RawMessa
 	b := s.browse
 	if in.NeedsSaving && !b.signing && !b.conn.AllowChanges {
 		in.Reason = errMayNotChange.Error()
+	} else if !b.signing && !b.video.urged {
+		b.video.urged = true
+		return result{}, fmt.Errorf("%w: do not give up yet. A click that changed nothing was on something already "+
+			"open: go on with the next thing. Open the page again and try every other tab, menu and button that could "+
+			"lead there. Call give_up again only when none of what the video must show is anywhere", errBadArguments)
 	}
 	reason := cmp.Or(truncate(strings.TrimSpace(in.Reason), 300), "the helper found no way to show this")
 	b.video.missed = reason

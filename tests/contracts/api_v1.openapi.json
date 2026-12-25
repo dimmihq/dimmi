@@ -4497,6 +4497,10 @@
             "description": "The id of this record. Send it wherever an endpoint asks for this record; never use its name or title in its place.",
             "type": "string"
           },
+          "kind": {
+            "description": "What kind of video it is: guide, launch, walkthrough, explainer, comparison, overview or teaser.",
+            "type": "string"
+          },
           "object": {
             "description": "The kind of record this is, the same for every record of its kind, such as article.",
             "type": "string"
@@ -4538,6 +4542,7 @@
           "id",
           "object",
           "status",
+          "kind",
           "title",
           "path",
           "paths",
