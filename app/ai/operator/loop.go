@@ -90,6 +90,13 @@ func (e *Engine) converseLoop(ctx context.Context, s *session) (string, string) 
 			return strings.TrimSpace(out.text), statusOf(err)
 		}
 		if len(out.calls) == 0 {
+			if back := s.holdAnswer(out.text); back != "" {
+				e.note(ctx, s, out.text)
+				p.messages = append(p.messages,
+					contracts.ChatMessage{Role: contracts.ChatRoleAssistant, Parts: textParts(out.text)},
+					contracts.ChatMessage{Role: contracts.ChatRoleUser, Parts: textParts(back)})
+				continue
+			}
 			return e.answered(ctx, s, p, out)
 		}
 		e.note(ctx, s, out.text)
@@ -150,7 +157,8 @@ func (s *session) chatting() bool { return s.routine == nil && s.sub == nil }
 /*
 bounds reports where a run stands before a model call: spent when it
 may call no more tools, closing when a routine has used up its reading
-and may only close. The tools offered never change, so the provider's
+and may only close, with a few turns more while affected articles are
+open. The tools offered never change, so the provider's
 prompt cache holds to the end; a closing run is refused the others.
 */
 func (e *Engine) bounds(s *session, calls int) (spent, closing bool) {
@@ -158,7 +166,9 @@ func (e *Engine) bounds(s *session, calls int) (spent, closing bool) {
 	if calls < modelCalls && s.toolCalls < toolCalls {
 		return false, false
 	}
-	if s.chatting() || calls >= modelCalls+closingModelCalls || s.toolCalls >= toolCalls+closingToolCalls {
+	extra := min(len(s.openArticles()), openTurnsMost)
+	if s.chatting() || calls >= modelCalls+closingModelCalls+extra ||
+		s.toolCalls >= toolCalls+closingToolCalls+2*extra {
 		return true, false
 	}
 	return false, true
@@ -408,6 +418,7 @@ func (e *Engine) collect(ctx context.Context, s *session, c *collector, ev contr
 		if ev.ToolCall != nil {
 			c.out.calls = append(c.out.calls, *ev.ToolCall)
 		}
+	case contracts.StreamEventProgress:
 	case contracts.StreamEventUsage:
 		if ev.Usage != nil {
 			c.out.usage = *ev.Usage

@@ -27,6 +27,7 @@ import (
 	"github.com/dimmihq/dimmi/framework/clock"
 	"github.com/dimmihq/dimmi/framework/http"
 	"github.com/dimmihq/dimmi/framework/httpclient"
+	"github.com/dimmihq/dimmi/framework/ids"
 
 	"github.com/dimmihq/dimmi/app/integrations/film"
 )
@@ -41,7 +42,7 @@ ErrNotConfigured means the install has no key for a voice, and ErrSpeak
 that the voice could not be reached or did not answer with sound.
 */
 var (
-	ErrNotConfigured = errors.New("voice: no key for Fish Audio or OpenRouter is set up on this install")
+	ErrNotConfigured = errors.New("voice: the workspace has no key for Fish Audio or OpenRouter")
 	ErrSpeak         = errors.New("voice: the narration could not be spoken")
 )
 
@@ -60,28 +61,44 @@ const (
 )
 
 /*
-Client speaks. FishKey is used when both keys are set. The URLs are
-where the two answer, without a slash at the end.
+Access is how to reach the voices for a workspace: the address, without a
+slash at the end, and the key. OpenRouter says whose they are, Own that
+the key is the workspace's, which then pays for the voice itself.
 */
-type Client struct {
-	HTTP          *httpclient.Client
-	Clock         clock.Clock
-	FishKey       string
-	FishURL       string
-	OpenRouterKey string
-	OpenRouterURL string
+type Access struct {
+	URL, Key        string
+	OpenRouter, Own bool
 }
 
 /*
-Configured reports whether there is a voice to ask.
+Client speaks. Access finds the key for a workspace, ErrNotConfigured
+when there is none.
 */
-func (c *Client) Configured() bool { return c != nil && (c.FishKey != "" || c.OpenRouterKey != "") }
+type Client struct {
+	HTTP   *httpclient.Client
+	Clock  clock.Clock
+	Access func(ctx context.Context, workspaceID ids.UUID) (Access, error)
+}
 
 /*
-Speech is a line to speak: the text, the voice and language by their key
-and code, and how the workspace says its own words.
+Configured reports whether a workspace has a voice to ask.
+*/
+func (c *Client) Configured(ctx context.Context, workspaceID ids.UUID) bool {
+	if c == nil || c.Access == nil {
+		return false
+	}
+
+	_, err := c.Access(ctx, workspaceID)
+
+	return err == nil
+}
+
+/*
+Speech is a line to speak for a workspace: the text, the voice and
+language by their key and code, and how the workspace says its own words.
 */
 type Speech struct {
+	WorkspaceID    ids.UUID
 	Text           string
 	Voice          string
 	Language       string
@@ -90,7 +107,8 @@ type Speech struct {
 
 /*
 Spoken is a line that was spoken: the sound as a WAV file, when its words
-are said, and what it cost in millionths of a dollar.
+are said, and what it cost dimmi in millionths of a dollar: nothing with
+a key of the workspace.
 */
 type Spoken struct {
 	Sound      []byte
@@ -102,8 +120,13 @@ type Spoken struct {
 Speak speaks one line.
 */
 func (c *Client) Speak(ctx context.Context, in Speech) (Spoken, error) {
-	if !c.Configured() {
+	if c == nil || c.Access == nil {
 		return Spoken{}, ErrNotConfigured
+	}
+
+	by, err := c.Access(ctx, in.WorkspaceID)
+	if err != nil {
+		return Spoken{}, err
 	}
 
 	voice, err := Find(in.Voice)
@@ -114,7 +137,7 @@ func (c *Client) Speak(ctx context.Context, in Speech) (Spoken, error) {
 	words := tokens(in.Text, in.Language, in.Pronunciations)
 	sent := assembled(in.Text, words)
 
-	pcm, heard, err := c.ask(ctx, request{voice: voice.ID, language: in.Language, text: sent})
+	pcm, heard, err := c.ask(ctx, request{by: by, voice: voice.ID, language: in.Language, text: sent})
 	if err != nil {
 		return Spoken{}, err
 	}
@@ -126,10 +149,12 @@ func (c *Client) Speak(ctx context.Context, in Speech) (Spoken, error) {
 		heard = guessed(words, in.Text, pauses, lasts)
 	}
 
-	return Spoken{
-		Sound: wav(pcm), Line: film.Line{Seconds: lasts, Words: timed(words, heard, lasts)},
-		CostMicros: int64(len(sent)) * byteMicros,
-	}, nil
+	out := Spoken{Sound: wav(pcm), Line: film.Line{Seconds: lasts, Words: timed(words, heard, lasts)}}
+	if !by.Own {
+		out.CostMicros = int64(len(sent)) * byteMicros
+	}
+
+	return out, nil
 }
 
 /*
@@ -154,15 +179,18 @@ func assembled(text string, words []token) string {
 /*
 request is one line as it is sent.
 */
-type request struct{ voice, language, text string }
+type request struct {
+	by                    Access
+	voice, language, text string
+}
 
 /*
 ask sends a line, again when the voice was busy.
 */
 func (c *Client) ask(ctx context.Context, in request) ([]byte, []spoken, error) {
-	do := c.openRouter
-	if c.FishKey != "" {
-		do = c.fish
+	do := c.fish
+	if in.by.OpenRouter {
+		do = c.openRouter
 	}
 
 	for try := 1; ; try++ {
@@ -215,8 +243,8 @@ func checked(answer *httpclient.Response) error {
 openRouter asks for raw samples, which say nothing about their words.
 */
 func (c *Client) openRouter(ctx context.Context, in request) ([]byte, []spoken, error) {
-	answer, err := c.HTTP.New().WithToken(c.OpenRouterKey).Timeout(speakMost).MaxBody(soundMost).
-		Post(ctx, c.OpenRouterURL+openRouterPath, map[string]any{
+	answer, err := c.HTTP.New().WithToken(in.by.Key).Timeout(speakMost).MaxBody(soundMost).
+		Post(ctx, in.by.URL+openRouterPath, map[string]any{
 			"model": "fish-audio/" + fishModel, "voice": in.voice, "input": in.text, "response_format": "pcm",
 		})
 	if err != nil {
@@ -247,8 +275,8 @@ type fishEvent struct {
 fish asks Fish Audio itself, which tells when each word is said.
 */
 func (c *Client) fish(ctx context.Context, in request) ([]byte, []spoken, error) {
-	answer, err := c.HTTP.New().WithToken(c.FishKey).WithHeader("model", fishModel).Timeout(speakMost).
-		MaxBody(soundMost).Stream().Post(ctx, c.FishURL+fishPath, map[string]any{
+	answer, err := c.HTTP.New().WithToken(in.by.Key).WithHeader("model", fishModel).Timeout(speakMost).
+		MaxBody(soundMost).Stream().Post(ctx, in.by.URL+fishPath, map[string]any{
 		"text": in.text, "reference_id": in.voice, "language": in.language, "format": "pcm",
 		"sample_rate": sampleRate, "latency": "normal",
 	})

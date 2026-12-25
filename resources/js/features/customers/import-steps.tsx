@@ -94,7 +94,7 @@ export function MapStep({
                   inputDir="ltr"
                   value={field.slice("attribute.".length)}
                   onChange={(key) => set(column, `attribute.${key.trim()}`)}
-                  hint="Defined as text or a number from the first value."
+                  hint="Defined as text, or as a date when the first value is one."
                 />
               ) : null}
             </li>

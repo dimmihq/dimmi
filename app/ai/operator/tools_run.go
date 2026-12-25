@@ -120,7 +120,8 @@ offer.
 func (e *Engine) execCall(ctx context.Context, s *session, p *pending) {
 	p.started = e.Clock.Now()
 	p.err = errors.New("unknown tool " + p.call.Name)
-	if s.closing && p.known && !closes(p.tool.spec.Name) {
+	reopens := p.known && p.tool.spec.Name == "get_article_by_id" && len(s.openArticles()) > 0
+	if s.closing && p.known && !closes(p.tool.spec.Name) && !reopens {
 		p.err = errSpent
 		return
 	}

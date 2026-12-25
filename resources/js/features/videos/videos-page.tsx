@@ -331,8 +331,8 @@ function Sections({ held, view, settings }: { held: Held; view: VideoSettingsVie
     <>
       {view.videos_available ? null : (
         <Notice>
-          This install can't make videos yet. Set up a recorder and a voice in <code>ai.videos</code> first. You can
-          choose how videos will look and sound now.
+          Videos need two things first: a recorder on this server, and a Fish Audio or OpenRouter key under AI
+          providers. You can choose how videos will look and sound now.
         </Notice>
       )}
       <PresenterSection {...part} available={view.presenters_available} held={held} />

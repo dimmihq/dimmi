@@ -18,7 +18,7 @@ Go through the changes one by one and hold each against the article. A change af
 - the article lists choices, such as providers, plans, settings, commands or limits, and a new one is missing or one that is gone is still there
 - the article explains a feature, and the change adds something a reader of this very article would look for there
 
-It does not affect the article when it is about another feature, or a detail this article never goes into.
+It does not affect the article when it is about another feature, holds only in a place the sentence is not about, such as another channel, plan or role, or a detail this article never goes into.
 
 Write one line for each place in the article:
 

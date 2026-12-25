@@ -46,6 +46,23 @@ type place struct {
 }
 
 /*
+place gives every arrow and number without one a place of its own.
+*/
+func (p *pen) place() {
+	p.alignBadges()
+
+	for i, m := range p.taken {
+		if m.Kind != KindArrow || m.To != nil {
+			continue
+		}
+
+		at := p.bestArrow(m)
+		p.taken[i].To = &Spot{X: at.tip.X, Y: at.tip.Y}
+		p.taken[i].From = &Spot{X: at.tip.X + at.direction.X*at.length, Y: at.tip.Y + at.direction.Y*at.length}
+	}
+}
+
+/*
 arrowPlaces are the places an arrow can point at the area from, the usual
 one first: each side, from slightly below and slightly above, long and
 then short.
@@ -82,7 +99,7 @@ func (p *pen) bestArrow(m Mark) place {
 		cost := 0.0
 
 		for d := 0.0; d <= at.length; d += sampleStep {
-			for side := -arrowHead * 0.6; side <= arrowHead*0.6; side += sampleStep {
+			for side := -arrowWing; side <= arrowWing; side += sampleStep {
 				cost += p.cost(m, image.Point{
 					X: at.tip.X + at.direction.X*d - at.direction.Y*side,
 					Y: at.tip.Y + at.direction.Y*d + at.direction.X*side,
@@ -139,13 +156,12 @@ taken when it covers little more than each one's own best place would.
 Otherwise each takes its own, clear of the numbers before it.
 */
 func (p *pen) alignBadges() {
-	p.badges = map[Mark]image.Point{}
-
 	var numbers []Mark
+	var which []int
 
-	for _, m := range p.taken {
-		if m.Kind == KindNumber {
-			numbers = append(numbers, m)
+	for i, m := range p.taken {
+		if m.Kind == KindNumber && m.At == nil {
+			numbers, which = append(numbers, m), append(which, i)
 		}
 	}
 
@@ -167,8 +183,11 @@ func (p *pen) alignBadges() {
 		}
 	}
 
-	for i, m := range numbers {
-		p.badges[m] = best[i]
+	room := badgeRadius + haloWidth + 1
+	for i, at := range best {
+		p.taken[which[i]].At = &Spot{
+			X: min(max(at.X, room), p.crop.Width-room), Y: min(max(at.Y, room), p.crop.Height-room),
+		}
 	}
 }
 

@@ -1,6 +1,7 @@
 package voice
 
 import (
+	"context"
 	"encoding/base64"
 	"encoding/binary"
 	"encoding/json"
@@ -12,6 +13,7 @@ import (
 
 	"github.com/dimmihq/dimmi/framework/httpclient"
 	"github.com/dimmihq/dimmi/framework/httpclient/httpclienttest"
+	"github.com/dimmihq/dimmi/framework/ids"
 )
 
 /*
@@ -121,9 +123,15 @@ func TestALongLineIsSpoken(t *testing.T) {
 		Status: 200, Body: []byte(`data: {"audio_base64":"` + pcm + `"}` + "\n\n"),
 	})
 
-	said, err := (&Client{HTTP: client, FishKey: "key", FishURL: "https://voice.example.test"}).
-		Speak(t.Context(), Speech{Text: "One long sentence.", Voice: "jessica", Language: "en"})
+	for _, own := range []bool{false, true} {
+		access := func(context.Context, ids.UUID) (Access, error) {
+			return Access{URL: "https://voice.example.test", Key: "key", Own: own}, nil
+		}
+		said, err := (&Client{HTTP: client, Access: access}).
+			Speak(t.Context(), Speech{Text: "One long sentence.", Voice: "ethan", Language: "en"})
 
-	require.NoError(t, err)
-	assert.InDelta(t, 20, said.Line.Seconds, 0.2)
+		require.NoError(t, err)
+		assert.InDelta(t, 20, said.Line.Seconds, 0.2)
+		assert.Equal(t, own, said.CostMicros == 0, "a workspace's own key is billed by its provider")
+	}
 }

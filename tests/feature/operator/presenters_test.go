@@ -14,7 +14,6 @@ import (
 	"github.com/dimmihq/dimmi/framework/ids"
 	"github.com/dimmihq/dimmi/framework/testkit"
 
-	"github.com/dimmihq/dimmi/app/actions/videos"
 	"github.com/dimmihq/dimmi/app/drivers/llm/fake"
 	"github.com/dimmihq/dimmi/app/enums"
 	"github.com/dimmihq/dimmi/app/integrations/film"
@@ -68,6 +67,14 @@ func (s *studio) Say(_ context.Context, _ presenter.Access, in presenter.Saying)
 }
 
 /*
+ring is the one key presenters are made with, empty for none.
+*/
+type ring struct{ key presenter.Access }
+
+func (r ring) Pictures(context.Context, ids.UUID) (presenter.Access, error) { return r.key, nil }
+func (r ring) Clips(context.Context, ids.UUID) (presenter.Access, error)    { return r.key, nil }
+
+/*
 withPresenters lets the desk put people on camera.
 */
 func (k *desk) withPresenters() *studio {
@@ -75,7 +82,7 @@ func (k *desk) withPresenters() *studio {
 	s := &studio{}
 	key := presenter.Access{Service: presenter.OpenRouter, Key: "k"}
 	v := k.d.TC.App.Actions.OperatorAgent.Engine.Services.Videos
-	v.Painter, v.Animator, v.Keys = s, s, &videos.InstalledKeys{Picture: key, Clip: key}
+	v.Painter, v.Animator, v.Keys = s, s, ring{key}
 	/* Drawing is a job; the test runs it itself. */
 	v.Presenters.Push = func(context.Context, *database.Tx, ids.UUID, ids.UUID) error { return nil }
 	return s
@@ -155,7 +162,7 @@ func TestVideoPresenters(t *testing.T) {
 	t.Run("needs keys for pictures and clips, and somebody who may change settings", func(t *testing.T) {
 		t.Parallel()
 		k := newDesk(t)
-		k.d.TC.App.Actions.OperatorAgent.Engine.Services.Videos.Keys = &videos.InstalledKeys{}
+		k.d.TC.App.Actions.OperatorAgent.Engine.Services.Videos.Keys = ring{}
 		k.d.Owner.GetJSON("/api/v1/video-settings").AssertOK().AssertJSONPath("presenters_available", false)
 		k.d.Owner.PostJSON(presentersPath, testkit.JSON{"description": "A man with a red beard"}).AssertStatus(409)
 

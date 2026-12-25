@@ -120,11 +120,15 @@ type AgentWorking interface {
 EchoAuthor is who answered natively on a chat app. MemberID is the
 linked teammate, whose answer is stored as their reply. Helper marks a
 community helper without a link, whose answer stays theirs as a
-customer but still counts as an answer.
+customer but still counts as an answer. Business marks the business
+answering from the channel's own app, such as the WhatsApp Business
+app, with no teammate to name: its answer is stored as the team's
+reply, named by the message's FromMemberName.
 */
 type EchoAuthor struct {
 	MemberID *ids.UUID
 	Helper   bool
+	Business bool
 }
 
 /*

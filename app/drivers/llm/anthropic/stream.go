@@ -113,6 +113,9 @@ func (s *chatStream) handle(event anth.MessageStreamEventUnion) {
 				Kind: contracts.StreamEventTextDelta, Text: event.Delta.Text,
 			})
 		}
+		if event.Delta.Type == "input_json_delta" {
+			s.pend = append(s.pend, contracts.StreamEvent{Kind: contracts.StreamEventProgress})
+		}
 	case "content_block_stop":
 		s.blockDone(s.msg.Content[event.Index])
 	case "message_stop":

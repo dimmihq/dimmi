@@ -11,17 +11,22 @@
 package providers
 
 import (
-	"cmp"
+	"context"
 	"errors"
 	"net/url"
+	"strings"
+
+	"github.com/dimmihq/dimmi/framework/ids"
 
 	"github.com/dimmihq/dimmi/app"
 	"github.com/dimmihq/dimmi/app/actions/videos"
 	aijobs "github.com/dimmihq/dimmi/app/ai/jobs"
 	"github.com/dimmihq/dimmi/app/ai/operator"
+	"github.com/dimmihq/dimmi/app/enums"
 	"github.com/dimmihq/dimmi/app/integrations/presenter"
 	"github.com/dimmihq/dimmi/app/integrations/recorder"
 	"github.com/dimmihq/dimmi/app/integrations/voice"
+	"github.com/dimmihq/dimmi/app/managers"
 )
 
 /*
@@ -53,32 +58,32 @@ func bootVideos(a *app.App) error {
 		Videos:      &videos.Videos{DB: a.DB, Clock: a.Clock, Images: images},
 		Preferences: &videos.Preferences{DB: a.DB, Clock: a.Clock, Images: images, Presenters: people},
 		Recorder:    machine,
-		Voice: &voice.Client{
-			HTTP: a.HTTP, Clock: a.Clock, FishKey: cfg.FishAPIKey, FishURL: cfg.FishBaseURL,
-			OpenRouterKey: cfg.OpenRouterAPIKey, OpenRouterURL: cfg.OpenRouterBaseURL,
-		},
-		Presenters: people,
-		Painter:    &presenter.Painter{HTTP: a.HTTP},
-		Animator:   &presenter.Animator{HTTP: a.HTTP, Clock: a.Clock},
-		Keys:       installedKeys(a),
+		Voice:       &voice.Client{HTTP: a.HTTP, Clock: a.Clock, Access: voiceAccess(a)},
+		Presenters:  people,
+		Painter:     &presenter.Painter{HTTP: a.HTTP},
+		Animator:    &presenter.Animator{HTTP: a.HTTP, Clock: a.Clock},
+		Keys:        &videos.PresenterKeys{Keys: a.AIKeys},
+	}
+	if machine.Configured() {
+		a.AIKeys.Offer(enums.AIFeatureVoice, enums.AIFeatureImages, enums.AIFeatureVideo)
 	}
 	return nil
 }
 
 /*
-installedKeys are the keys of the install that presenters are made with:
-the maker of a model before OpenRouter.
+voiceAccess finds the key a workspace's narration is spoken with.
 */
-func installedKeys(a *app.App) *videos.InstalledKeys {
-	cfg, openAI := a.Config.AI.Videos, a.Config.AI.Managed.OpenAI
-	router := presenter.Access{Service: presenter.OpenRouter, URL: cfg.OpenRouterBaseURL, Key: cfg.OpenRouterAPIKey}
-	out := &videos.InstalledKeys{Picture: router, Clip: router}
-	if openAI.APIKey != "" {
-		out.Picture = presenter.Access{
-			Service: presenter.OpenAI, URL: cmp.Or(openAI.BaseURL, presenter.OpenAIURL), Key: openAI.APIKey,
+func voiceAccess(a *app.App) func(context.Context, ids.UUID) (voice.Access, error) {
+	return func(ctx context.Context, workspaceID ids.UUID) (voice.Access, error) {
+		key, err := a.AIKeys.For(ctx, workspaceID, enums.AIFeatureVoice)
+		if errors.Is(err, managers.ErrNoAIKey) {
+			return voice.Access{}, voice.ErrNotConfigured
 		}
+		return voice.Access{
+			URL: strings.TrimSuffix(key.BaseURL, "/"), Key: key.APIKey,
+			OpenRouter: key.Provider == enums.AIProviderOpenRouter, Own: key.Own(),
+		}, err
 	}
-	return out
 }
 
 /*

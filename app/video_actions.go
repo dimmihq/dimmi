@@ -20,5 +20,5 @@ type VideoActions struct {
 	Presenters  *videos.Presenters
 	Painter     *presenter.Painter
 	Animator    *presenter.Animator
-	Keys        *videos.InstalledKeys
+	Keys        *videos.PresenterKeys
 }

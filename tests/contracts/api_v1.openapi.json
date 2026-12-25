@@ -1995,6 +1995,16 @@
             "description": "The models that can be picked, as lists keyed by provider such as dimmi or chatgpt. Each entry has the model id, display name and prices.",
             "type": "object"
           },
+          "coverage": {
+            "description": "Which AI features work for the workspace, and on whose key.",
+            "items": {
+              "$ref": "#/components/schemas/AIFeatureCoverage"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
           "keys": {
             "description": "The workspace's provider connections, without their secrets.",
             "items": {
@@ -2057,6 +2067,7 @@
           "keys",
           "providers",
           "catalog",
+          "coverage",
           "ready",
           "readiness_errors",
           "managed",
@@ -2208,6 +2219,32 @@
             "type": "string"
           }
         },
+        "type": "object"
+      },
+      "AIFeatureCoverage": {
+        "additionalProperties": false,
+        "properties": {
+          "feature": {
+            "description": "The feature: answers, search, images, voice, music, video or calls.",
+            "type": "string"
+          },
+          "key_id": {
+            "description": "Id of the workspace's own connection that does it. Null when the built-in models do, or when nothing does.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "on": {
+            "description": "True when a key turns the feature on.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "feature",
+          "on",
+          "key_id"
+        ],
         "type": "object"
       },
       "AIImportAgentSimulationBody": {
@@ -4144,6 +4181,16 @@
             "description": "What the picture was taken to show, in plain words.",
             "type": "string"
           },
+          "elements": {
+            "description": "Where the page's buttons, fields and texts are in the picture, for placing marks on them.",
+            "items": {
+              "$ref": "#/components/schemas/Crop"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
           "height": {
             "description": "The clean picture's height in CSS pixels.",
             "format": "float",
@@ -4220,6 +4267,7 @@
           "height",
           "marks",
           "crop",
+          "elements",
           "can_retake",
           "taken_at",
           "created_at",
@@ -26474,19 +26522,40 @@
       "Mark": {
         "additionalProperties": false,
         "properties": {
+          "at": {
+            "$ref": "#/components/schemas/Spot"
+          },
+          "color": {
+            "description": "The mark's color: red, orange, green, blue or black. Red when left out.",
+            "type": "string"
+          },
+          "from": {
+            "$ref": "#/components/schemas/Spot"
+          },
           "height": {
             "description": "The height of what the mark is about, in CSS pixels.",
             "format": "double",
             "type": "number"
           },
           "kind": {
-            "description": "What is drawn: box, arrow, number or blur.",
+            "description": "What is drawn: box, arrow, number, blur or text.",
             "type": "string"
           },
           "number": {
             "description": "What a number mark shows, from 1 to 99. Left out for other kinds.",
             "format": "int64",
             "type": "integer"
+          },
+          "size": {
+            "description": "How large the mark is drawn: small, medium or large. Medium when left out.",
+            "type": "string"
+          },
+          "text": {
+            "description": "What a text label says, up to 60 characters. Left out for other kinds.",
+            "type": "string"
+          },
+          "to": {
+            "$ref": "#/components/schemas/Spot"
           },
           "width": {
             "description": "The width of what the mark is about, in CSS pixels.",
@@ -32490,6 +32559,16 @@
             "description": "Where to get a key for the provider. Empty when there is no such page.",
             "type": "string"
           },
+          "features": {
+            "description": "What a key of this provider turns on here: answers, search, images, voice, music, video or calls.",
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
           "id": {
             "description": "The id of this record. Send it wherever an endpoint asks for this record; never use its name or title in its place.",
             "type": "string"
@@ -32509,7 +32588,8 @@
           "auth_type",
           "key_required",
           "docs_url",
-          "available"
+          "available",
+          "features"
         ],
         "type": "object"
       },
@@ -40996,6 +41076,26 @@
           "app_id",
           "config_id",
           "graph_version"
+        ],
+        "type": "object"
+      },
+      "Spot": {
+        "additionalProperties": false,
+        "properties": {
+          "x": {
+            "description": "How far the point is from the picture's left edge, in CSS pixels.",
+            "format": "double",
+            "type": "number"
+          },
+          "y": {
+            "description": "How far the point is from the picture's top edge, in CSS pixels.",
+            "format": "double",
+            "type": "number"
+          }
+        },
+        "required": [
+          "x",
+          "y"
         ],
         "type": "object"
       },

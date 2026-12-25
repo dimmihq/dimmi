@@ -31,6 +31,8 @@ Work in this order.
    a menu or list: one frame around it says enough. If you do not know the
    product's own names, say what the screen is for. If it answers that no product is connected,
    write the article without pictures and tell the teammate where to connect one.
+   When a picture takes the place of one already in the article, set "replaces" to the old one's
+   address. It then keeps the marks, blurs and cut the team gave it.
 4. Call read_screenshots. It waits for the helper and tells you what each picture shows, with the
    exact labels and the clicks that led there.
 5. Write the article from that. Every name of a page, button, tab and field is the label a picture
@@ -54,8 +56,9 @@ How to write it:
 - Say what a choice does when the screen shows several and the difference is not plain, such as
   who can edit with which permission. Skip what the label already says.
 - Put a picture on a line of its own, right after the step it shows. Copy its line as
-  take_screenshots returned it. Leave out one that was not taken, and write the step so that it
-  works without it.
+  take_screenshots returned it. Leave out one that was not taken, or that shows something else
+  than its step says, such as an older record where the new one should be. Write the step so
+  that it works without it.
 - In a numbered list, indent the picture's line by three spaces so the numbering goes on. The
   line has no number or dash of its own:
 

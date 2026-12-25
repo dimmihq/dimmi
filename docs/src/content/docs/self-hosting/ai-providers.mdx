@@ -1,9 +1,21 @@
 ---
 title: "Add AI provider keys"
-description: "Configure server-wide Anthropic, OpenAI, and embedding keys so the dimmi agent and Operator work out of the box."
+description: "Run every AI feature on your server with one OpenRouter key, or add a key for each provider you choose."
 ---
 
 Setting AI keys at the server level gives every workspace a built-in **dimmi** AI provider. Without them, each workspace brings its own keys in **Settings → AI providers** ([AI providers](/ai/providers/)).
+
+The shortest setup is one [OpenRouter](https://openrouter.ai/settings/keys) key. It covers your agents' answers, Operator, and smart search:
+
+```bash
+dimmictl set <<'EOF'
+DIMMI_AI__MANAGED__OPENROUTER__API_KEY=<openrouter_api_key>
+EOF
+```
+
+## Use separate provider keys
+
+You can also buy from each company directly:
 
 ```bash
 dimmictl set <<'EOF'
@@ -13,8 +25,10 @@ DIMMI_AI__MANAGED__EMBEDDINGS__API_KEY=<embeddings_api_key>
 EOF
 ```
 
-- **Chat models:** add Anthropic, OpenAI, or both. Workspaces see only models for providers whose keys you set.
-- **Embeddings:** enables semantic search across knowledge sources. Without a server embedding key, semantic search only activates for workspaces with their own OpenAI key.
+- **Chat models:** add any of Anthropic, OpenAI, Google, and Meta. Workspaces see only models for providers whose keys you set.
+- **Embeddings:** your [Voyage](https://www.voyageai.com) key. It turns on smart search, which finds articles by meaning. Without it or an OpenRouter key, a workspace gets smart search once it adds its own OpenAI, Google, or OpenRouter key.
+
+You can set both. dimmi uses a company's own key when you have one and sends the rest to OpenRouter, so a server with an OpenAI key and an OpenRouter key buys GPT models from OpenAI and Claude models from OpenRouter.
 
 ## Optional settings
 
@@ -22,6 +36,9 @@ Prefix each variable below with `DIMMI_AI__`:
 
 | Variable | Default | Description |
 | --- | --- | --- |
+| `MANAGED__OPENROUTER__API_KEY` | None | One key for every model that has no key of its own. |
+| `MANAGED__GOOGLE__API_KEY` | None | Gemini models from Google. |
+| `MANAGED__META__API_KEY` | None | Muse models from Meta. |
 | `MANAGED__ANTHROPIC__BASE_URL` | Anthropic API | Custom endpoint or proxy URL for Anthropic calls. |
 | `MANAGED__OPENAI__BASE_URL` | OpenAI API | Custom endpoint or proxy URL for OpenAI calls. |
 | `MANAGED__EMBEDDINGS__BASE_URL` | `https://api.voyageai.com/v1` | Voyage API URL. |
@@ -62,7 +79,7 @@ dimmictl set <<EOF
 COMPOSE_PROFILES=recorder
 DIMMI_AI__VIDEOS__RECORDER_URL=http://recorder:8090
 DIMMI_AI__VIDEOS__RECORDER_TOKEN=$(openssl rand -hex 32)
-DIMMI_AI__VIDEOS__FISH_API_KEY=<fish_audio_api_key>
+DIMMI_AI__MANAGED__FISHAUDIO__API_KEY=<fish_audio_api_key>
 EOF
 ```
 
@@ -74,8 +91,9 @@ Recording needs 4 CPUs and 8 GB of memory for about 2 minutes per video. On a sm
 | --- | --- | --- |
 | `VIDEOS__RECORDER_URL` | Empty | Where the recorder answers. |
 | `VIDEOS__RECORDER_TOKEN` | Empty | The secret dimmi and the recorder share, at least 24 characters. |
-| `VIDEOS__FISH_API_KEY` | Empty | A [Fish Audio](https://fish.audio) key for the voices. |
-| `VIDEOS__OPENROUTER_API_KEY` | Empty | An [OpenRouter](https://openrouter.ai) key for the same voices, used when there is no Fish Audio key. Presenters need it too. |
+| `MANAGED__FISHAUDIO__API_KEY` | None | A [Fish Audio](https://fish.audio) key for the voices. |
+
+Already have an OpenRouter key on the server? It speaks with the same voices, so you can leave the Fish Audio key out. A workspace can also bring either key itself in **Settings → AI providers**, and then its provider bills the voice.
 
 Keep the recorder's port private. It opens the addresses it is given, with the test account signed in.
 
@@ -83,10 +101,13 @@ You can also run it on Cloudflare Containers, where each video gets a machine of
 
 ### Presenters
 
-A [presenter](/help-center/videos/#put-a-presenter-on-camera) opens and closes a video on camera. Set `VIDEOS__OPENROUTER_API_KEY` to turn them on. One key draws the presenters, changes their clothes and makes the clips.
+A [presenter](/help-center/videos/#put-a-presenter-on-camera) opens and closes a video on camera. That takes a key for pictures and one for video clips:
 
-If you also set `DIMMI_AI__MANAGED__OPENAI__API_KEY`, dimmi draws with OpenAI directly and uses OpenRouter for the clips only.
+- **One key for both:** `MANAGED__OPENROUTER__API_KEY`.
+- **Separate keys:** `MANAGED__OPENAI__API_KEY` for the pictures and `MANAGED__META__API_KEY` for the clips.
+
+With all three set, dimmi asks OpenAI and Meta first. A workspace can bring any of them itself in **Settings → AI providers**.
 
 ### Before the recorder is ready
 
-Until the recorder and a voice are set, **Settings → Videos** says that this server can't make videos yet.
+Until the recorder and a voice are set, **Settings → Videos** says what is missing.

@@ -168,6 +168,11 @@ func (e *Engine) propose(ctx context.Context, s *session, in proposal) (result, 
 	if err != nil {
 		return result{}, err
 	}
+	note, err := e.keepMarks(ctx, s, ops)
+	if err != nil {
+		return result{}, err
+	}
+	in.Reason = strings.TrimSpace(in.Reason + "\n\n" + note)
 	if out, ok, err := e.already(ctx, s, in, ops); err != nil || ok {
 		return out, err
 	}

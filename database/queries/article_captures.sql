@@ -30,7 +30,7 @@ ORDER BY created_at, id;
 UPDATE article_captures SET
     status = 'ready', failure = NULL, page_title = @page_title, page_address = @page_address,
     original_path = @original_path, paths = paths || @path::text, width = @width, height = @height, scale = @scale,
-    marks = @marks, crop = @crop, recipe = @recipe, taken_at = @now::timestamptz, updated_at = @now::timestamptz
+    marks = @marks, crop = @crop, elements = @elements, recipe = @recipe, taken_at = @now::timestamptz, updated_at = @now::timestamptz
 WHERE workspace_id = @workspace_id AND id = @id
 RETURNING *;
 
@@ -43,7 +43,8 @@ RETURNING *;
 -- name: MarkArticleCapture :one
 -- MarkArticleCapture stores new marks and crop, and the picture drawn
 -- with them.
-UPDATE article_captures SET marks = @marks, crop = @crop, recipe = recipe || '{"edited": true}', paths = paths || @path::text, updated_at = @now::timestamptz
+UPDATE article_captures SET
+    marks = @marks, crop = @crop, recipe = recipe || '{"edited": true}', paths = paths || @path::text, updated_at = @now::timestamptz
 WHERE workspace_id = @workspace_id AND id = @id
 RETURNING *;
 

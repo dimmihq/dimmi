@@ -8,9 +8,17 @@ import { queryOptions } from "@tanstack/react-query";
 
 import { request, requestFile } from "./client";
 
-export const MARK_KINDS = ["arrow", "box", "number", "blur"] as const;
+export const MARK_KINDS = ["arrow", "box", "number", "blur", "text"] as const;
 
 export type MarkKind = (typeof MARK_KINDS)[number];
+
+export type MarkColor = "red" | "orange" | "green" | "blue" | "black";
+export type MarkSize = "small" | "medium" | "large";
+
+export interface Spot {
+  x: number;
+  y: number;
+}
 
 export interface Area {
   x: number;
@@ -24,6 +32,15 @@ export interface CaptureMark extends Area {
   kind: MarkKind;
   /* What a number shows. */
   number?: number;
+  /* Red and medium when left out. */
+  color?: MarkColor;
+  size?: MarkSize;
+  /* What a text label says; its top left is x and y. */
+  text?: string;
+  /* The ends of an arrow and the middle of a number, which the server always sends. */
+  from?: Spot;
+  to?: Spot;
+  at?: Spot;
 }
 
 export interface ArticleCapture {
@@ -39,6 +56,8 @@ export interface ArticleCapture {
   height: number;
   marks: CaptureMark[];
   crop: Area | null;
+  /* Where the page's buttons, fields and texts are, to put a mark on with one click. */
+  elements: Area[];
   /* False once its product is no longer connected. */
   can_retake: boolean;
   taken_at: string | null;

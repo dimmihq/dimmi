@@ -294,8 +294,7 @@ func checkPatch(ctx context.Context, tx *database.Tx, agent models.AiAgent, p Ag
 	}
 	for _, role := range roles {
 		if err := checkKey(ctx, tx, agent.WorkspaceID, role.id); err != nil {
-			return fault.New(fault.Invalid, "provider_key_not_found", "the connection does not exist").
-				OnField(role.field)
+			return roleFault(role.field, err)
 		}
 	}
 
@@ -312,13 +311,32 @@ func checkPatch(ctx context.Context, tx *database.Tx, agent models.AiAgent, p Ag
 }
 
 /*
-checkKey finds the connection a role names, when the caller named one.
+roleFault words why a role cannot be written with the connection.
+*/
+func roleFault(field string, err error) error {
+	if errors.Is(err, errKeyCannotAnswer) {
+		return fault.New(fault.Invalid, "provider_key_cannot_answer", errKeyCannotAnswer.Error()).OnField(field)
+	}
+	return fault.New(fault.Invalid, "provider_key_not_found", "the connection does not exist").OnField(field)
+}
+
+/*
+errKeyCannotAnswer is a connection with no language models.
+*/
+var errKeyCannotAnswer = errors.New("this connection has no models that write answers")
+
+/*
+checkKey finds the connection a role names, when the caller named one. One
+with no language models, such as a voice provider, is refused.
 */
 func checkKey(ctx context.Context, tx *database.Tx, workspaceID ids.UUID, id Optional[ids.UUID]) error {
 	if !id.Set || id.Value == nil {
 		return nil
 	}
-	_, err := findKey(ctx, tx, workspaceID, *id.Value)
+	key, err := findKey(ctx, tx, workspaceID, *id.Value)
+	if err == nil && !answers(key) {
+		return errKeyCannotAnswer
+	}
 	return err
 }
 

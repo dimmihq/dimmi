@@ -131,6 +131,7 @@ type App struct {
 	Knowledge             contracts.Knowledge
 	LLM                   *managers.LLMManager
 	Embeddings            *managers.EmbeddingsManager
+	AIKeys                *managers.AIKeys
 	Vectors               *knowledge.Vectors
 	AI                    *pipeline.Runner
 	Decisions             aidecision.Service

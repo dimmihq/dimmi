@@ -257,6 +257,10 @@ type shot struct {
 	sees  string
 	done  chan struct{}
 	close sync.Once
+	/* The steps and marks of the picture this one takes the place of. */
+	replay *products.Recipe
+	/* The capture had a picture before, which it keeps when a new one fails. */
+	kept bool
 }
 
 /*
@@ -283,6 +287,8 @@ type shotAsk struct {
 	Shows string `json:"shows"`
 	Mark  string `json:"mark"`
 	Alt   string `json:"alt_text"`
+	/* The address of the picture in an article that this one takes the place of. */
+	Replaces string `json:"replaces"`
 }
 
 /*
@@ -298,7 +304,10 @@ const takeShotsSchema = `{"type":"object","required":["screenshots"],"properties
 "mark":{"type":"string","maxLength":300,"description":"What to point the reader at and how, such as 'an arrow to ` +
 	`the Filters button' or 'number the four view tabs 1 to 4'. Leave out when the picture speaks for itself."},
 "alt_text":{"type":"string","maxLength":200,"description":"What the picture shows, in one plain sentence, for ` +
-	`people who cannot see it."}}}},
+	`people who cannot see it."},
+"replaces":{"type":"string","maxLength":300,"description":"When this takes the place of a picture already in the ` +
+	`article: that picture's address, as the article shows it, like /help-images/....png. The same screen is then ` +
+	`taken again with the marks, blurs and cut the team gave it. Leave out for a picture of another screen."}}}},
 "guidance":{"type":"string","maxLength":1000,"description":"Anything that helps find the screens, such as which ` +
 	`project or customer to open. Never a password."}}}`
 
@@ -557,9 +566,13 @@ func (e *Engine) openHelper(ctx context.Context, s *session, conn models.Product
 			return nil, err
 		}
 		alt := strings.NewReplacer("[", "(", "]", ")", "\n", " ").Replace(strings.TrimSpace(a.Alt))
-		b.shots = append(b.shots, &shot{
+		one := &shot{
 			id: models.PublicID(models.PrefixArticleCapture, row.ID), alt: alt, row: row, done: make(chan struct{}),
-		})
+		}
+		if err := e.takeAfter(ctx, s, one, a.Replaces); err != nil {
+			return nil, err
+		}
+		b.shots = append(b.shots, one)
 	}
 	return b, nil
 }

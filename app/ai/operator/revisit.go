@@ -18,7 +18,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"strings"
+	"slices"
 
 	"github.com/dimmihq/dimmi/framework/database"
 	"github.com/dimmihq/dimmi/framework/fault"
@@ -136,16 +136,14 @@ func (e *Engine) Retake(ctx context.Context, m authz.Membership, id ids.UUID) (m
 	defer cancel()
 	one := &shot{
 		id: models.PublicID(models.PrefixArticleCapture, row.ID), alt: row.Description, row: row,
-		done: make(chan struct{}),
+		done: make(chan struct{}), kept: true,
 	}
 	recipe, err := products.RecipeOf(row)
 	if err != nil {
 		return row, err
 	}
-	e.browse(ctx, s, &browsing{
-		conn: conn, shots: []*shot{one}, asks: []shotAsk{{Shows: row.Description, Mark: markedAs(recipe)}},
-		replay: &recipe,
-	})
+	one.replay = &recipe
+	e.browse(ctx, s, &browsing{conn: conn, shots: []*shot{one}, asks: []shotAsk{{Shows: row.Description}}})
 	if one.row.Status != products.StatusReady {
 		return row, fault.New(fault.Conflict, "capture_not_retaken", "The screenshot could not be taken again: "+
 			deref(one.row.Failure))
@@ -154,31 +152,19 @@ func (e *Engine) Retake(ctx context.Context, m authz.Membership, id ids.UUID) (m
 }
 
 /*
-markedAs says what a picture's marks are on, for a helper that has to
-look for the screen again.
-*/
-func markedAs(r products.Recipe) string {
-	out := make([]string, 0, len(r.Marks))
-	for _, m := range r.Marks {
-		out = append(out, m.Kind+" on "+named(m.Target))
-	}
-	return strings.Join(out, ", ")
-}
-
-/*
 errMoved means a kept step names something the page no longer has.
 */
 var errMoved = errors.New("the product no longer has this screen where it was")
 
 /*
-again replays the steps kept with a picture and takes it, reporting
-whether that worked. Steps that changed the product are not taken twice.
-Nothing is lost when it did not: a helper then
-looks for the screen.
+again replays the steps kept with the pictures that take the place of
+earlier ones, reporting whether no picture is left to take. Steps that
+changed the product are not taken twice. Nothing is lost when a step no
+longer works: a helper then looks for the screen.
 */
 func (e *Engine) again(ctx context.Context, s *session) bool {
 	b := s.browse
-	if b.replay == nil || b.replay.Changes {
+	if !slices.ContainsFunc(b.shots, (*shot).replays) {
 		return false
 	}
 	asks, err := b.window.AsksPassword(ctx)
@@ -186,20 +172,41 @@ func (e *Engine) again(ctx context.Context, s *session) bool {
 		return false
 	}
 	b.restrict()
-	h := b.shots[0]
-	taken, err := b.replayed(ctx, *b.replay)
-	if err != nil {
-		b.signing = b.conn.Username != nil || b.secrets.Password != ""
-		return false
+	for _, h := range b.shots {
+		if h.replays() {
+			e.replay(ctx, s, h)
+		}
 	}
-	row, err := e.Services.Products.Captures.Finish(ctx, h.row, taken)
-	if err != nil {
-		return false
+	if len(b.left()) == 0 {
+		return true
 	}
-	h.row = row
-	h.settle()
-	return true
+	b.signing = b.conn.Username != nil || b.secrets.Password != ""
+	b.trail, b.pointing = []products.Step{{Do: "open", Address: b.conn.Address}}, false
+	unsaved(ctx, "product_reopen_failed", b.window.Goto(ctx, b.conn.Address))
+	return false
 }
+
+/*
+replay takes one picture by its kept steps, or leaves it for a helper.
+*/
+func (e *Engine) replay(ctx context.Context, s *session, h *shot) {
+	b := s.browse
+	taken, err := b.replayed(ctx, *h.replay)
+	if err != nil || e.keepShot(ctx, h, taken) != nil {
+		return
+	}
+	if _, err := e.page(ctx, s, 0); err == nil {
+		h.sees = b.told(capturing{Shows: "the same screen as the picture it replaces, taken again. It now reads: " +
+			truncate(b.reading, maxRetold)}, taken) + h.covered()
+	}
+	h.settle()
+}
+
+/*
+maxRetold is how much of a page is told of a picture taken by its kept
+steps, which no helper described.
+*/
+const maxRetold = 4000
 
 /*
 replayed follows a recipe to its picture.
@@ -221,6 +228,10 @@ func (b *browsing) replayed(ctx context.Context, r products.Recipe) (products.Ta
 	}
 	for _, m := range r.Marks {
 		ref, err := b.find(ctx, m.Target)
+		if r.Edited && (errors.Is(err, errMoved) || errors.Is(err, browser.ErrNoElement)) {
+			/* The team's own marks take its place. */
+			continue
+		}
 		if err != nil {
 			return products.Taken{}, err
 		}

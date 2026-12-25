@@ -129,6 +129,23 @@ func TestOperatorPassageEdits(t *testing.T) {
 		assert.Contains(t, result, "is not in the article")
 	})
 
+	t.Run("refuses an edit that tells the customer what could not be checked", func(t *testing.T) {
+		t.Parallel()
+		k := newDesk(t)
+		article := k.article("Label limit")
+		k.llm.Script(tools(call("propose_article_edits", map[string]any{"fixes": []map[string]any{{
+			"article_id": article, "suggestion_title": "Fix", "reason": "x",
+			"edits": []map[string]any{{
+				"find":    "The Free plan stops at 50 labels a month.",
+				"replace": "The Free plan stops at 50 labels a month. I could not confirm where labels appear.",
+			}},
+		}}})), reply("Could not."))
+
+		k.ask(k.thread(""), "Fix it").AssertOK().AssertJSONPath("data.changesets.#", float64(0))
+
+		assert.Contains(t, k.toolResult(), "A customer must not read what you could not check")
+	})
+
 	t.Run("refuses a kind of change switched off for the routine", func(t *testing.T) {
 		t.Parallel()
 		k := newDesk(t)

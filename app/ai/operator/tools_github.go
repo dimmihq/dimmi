@@ -253,6 +253,13 @@ func (e *Engine) readPull(ctx context.Context, s *session, args json.RawMessage)
 	if in.Number <= 0 {
 		return result{}, fmt.Errorf("%w: give the pull request's number", errBadArguments)
 	}
+	read := s.evidence.digestOf(repo, in.Number)
+	read.mu.Lock()
+	defer read.mu.Unlock()
+	if read.text != "" {
+		s.tainted = true
+		return pullResult(repo, in.Number, readBefore+read.text), nil
+	}
 	pull, err := e.Services.GitHub.PullDetail(ctx, scope.InstallationID, repo, in.Number)
 	if err != nil {
 		return result{}, err
@@ -264,14 +271,23 @@ func (e *Engine) readPull(ctx context.Context, s *session, args json.RawMessage)
 	if body := strings.TrimSpace(pull.Body); body != "" {
 		fmt.Fprintf(&b, "description: %s\n", untrusted(truncate(body, pullBodyInDetail)))
 	}
-	if isLarge(pull.Files) || pull.More {
-		b.WriteString("\n" + e.digest(ctx, s, pull))
-	} else {
+	if !isLarge(pull.Files) && !pull.More {
 		writeChanges(&b, pull.Files)
+		return pullResult(repo, in.Number, b.String()), nil
 	}
-	return result{text: b.String(), step: Step{
-		Tool: toolPullDiff, Summary: fmt.Sprintf("Read %s#%d", repo, pull.Number),
-	}}, nil
+	found, whole := e.digest(ctx, s, pull)
+	b.WriteString("\n" + found)
+	if whole {
+		read.text = b.String()
+	}
+	return pullResult(repo, in.Number, b.String()), nil
+}
+
+/*
+pullResult is what the run gets of a pull request it read.
+*/
+func pullResult(repo string, number int, text string) result {
+	return result{text: text, step: Step{Tool: toolPullDiff, Summary: fmt.Sprintf("Read %s#%d", repo, number)}}
 }
 
 /*

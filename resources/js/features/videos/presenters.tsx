@@ -180,8 +180,8 @@ export function PresenterSection({
     return (
       <Section title="Presenter" bare>
         <Notice>
-          A presenter can open and close your videos on camera. That needs a key for pictures and one for video clips on
-          this install. One OpenRouter key covers both.
+          A presenter can open and close your videos on camera. That needs a key for pictures and one for video clips,
+          which an admin adds under AI providers. One OpenRouter key covers both.
         </Notice>
       </Section>
     );

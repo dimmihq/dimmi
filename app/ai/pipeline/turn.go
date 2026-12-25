@@ -351,6 +351,7 @@ func (r *Runner) collect(out *streamed, b *strings.Builder, ev contracts.StreamE
 		if ev.ToolCall != nil {
 			out.calls = append(out.calls, *ev.ToolCall)
 		}
+	case contracts.StreamEventProgress:
 	case contracts.StreamEventUsage:
 		if ev.Usage != nil {
 			out.usage = *ev.Usage

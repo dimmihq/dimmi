@@ -26,6 +26,7 @@ func schemaTextsFromAIAgentAndAIAgentView() map[string]map[string]string {
 		"AIAgentView": {
 			"catalog": "The models that can be picked, as lists keyed by provider such as dimmi or " +
 				"chatgpt. Each entry has the model id, display name and prices.",
+			"coverage":       "Which AI features work for the workspace, and on whose key.",
 			"keys":           "The workspace's provider connections, without their secrets.",
 			"managed":        "True when the workspace has dimmi's built-in provider connection.",
 			"prompt_version": "The version of the prompts the agent's answers use.",
@@ -282,6 +283,12 @@ schemaTextsFromAiUsage returns the texts from AiUsage on.
 func schemaTextsFromAiUsage() map[string]map[string]string {
 	//nolint:gosec // words about secrets, never a secret
 	return map[string]map[string]string{
+		"AIFeatureCoverage": {
+			"feature": "The feature: answers, search, images, voice, music, video or calls.",
+			"key_id": "Id of the workspace's own connection that does it. Null when the built-in models " +
+				"do, or when nothing does.",
+			"on": "True when a key turns the feature on.",
+		},
 		"AiUsage": {
 			"daily":         "Runs for each day of the month, days in UTC.",
 			"handoff_count": "Runs this month that ended with a handoff to the team.",

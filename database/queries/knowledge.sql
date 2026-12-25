@@ -22,6 +22,22 @@ SET pending_model_key = @pending_model_key, pending_key_id = sqlc.narg(pending_k
 WHERE workspace_id = @workspace_id
 RETURNING *;
 
+-- name: ClearEmbeddingModel :exec
+-- ClearEmbeddingModel leaves the workspace searching by keywords alone.
+UPDATE knowledge_settings
+SET active_model_key = NULL, embedding_key_id = NULL, pending_model_key = NULL, pending_key_id = NULL,
+    embeddings_status = 'none', embeddings_error = NULL, updated_at = @now
+WHERE workspace_id = @workspace_id;
+
+-- name: ClearPendingEmbeddingModel :exec
+-- ClearPendingEmbeddingModel stops building a model; the active one, if
+-- any, keeps serving searches.
+UPDATE knowledge_settings
+SET pending_model_key = NULL, pending_key_id = NULL,
+    embeddings_status = CASE WHEN active_model_key IS NULL THEN 'none' ELSE embeddings_status END,
+    embeddings_error = NULL, updated_at = @now
+WHERE workspace_id = @workspace_id;
+
 -- name: UpdateReembedProgress :exec
 -- UpdateReembedProgress records how far the pending model has come.
 UPDATE knowledge_settings

@@ -93,6 +93,8 @@ func (s *chatStream) handle(event responses.ResponseStreamEventUnion) error {
 		if event.Delta != "" {
 			s.pend = append(s.pend, contracts.StreamEvent{Kind: contracts.StreamEventTextDelta, Text: event.Delta})
 		}
+	case "response.function_call_arguments.delta":
+		s.pend = append(s.pend, contracts.StreamEvent{Kind: contracts.StreamEventProgress})
 	case "response.output_item.done":
 		s.itemDone(event.AsResponseOutputItemDone().Item)
 	case "response.completed":

@@ -60,8 +60,8 @@ Show answers the settings.
 */
 func (c *VideoSettingsController) Show(ctx context.Context, _ *requests.VideoSettingsRequest,
 ) (*VideoSettingsOutput, error) {
-	s, err := c.Preferences.Show(ctx, membership(ctx))
-	return c.output(ctx, s, err)
+	set, err := c.Preferences.Show(ctx, membership(ctx))
+	return c.output(ctx, set, err)
 }
 
 /*
@@ -81,8 +81,8 @@ func (c *VideoSettingsController) Update(ctx context.Context, in *requests.Updat
 		}
 		change.Pronunciations = &words
 	}
-	s, err := c.Preferences.Update(ctx, membership(ctx), change)
-	return c.output(ctx, s, err)
+	set, err := c.Preferences.Update(ctx, membership(ctx), change)
+	return c.output(ctx, set, err)
 }
 
 /*
@@ -100,8 +100,8 @@ func (c *VideoSettingsController) StoreMusic(ctx context.Context, in *requests.S
 		return nil, fmt.Errorf("open uploaded music: %w", err)
 	}
 	defer func() { _ = file.Close() }()
-	s, err := c.Preferences.Upload(ctx, membership(ctx), uploads[0].Filename, file)
-	return c.output(ctx, s, err)
+	set, err := c.Preferences.Upload(ctx, membership(ctx), uploads[0].Filename, file)
+	return c.output(ctx, set, err)
 }
 
 /*
@@ -141,14 +141,15 @@ func (c *VideoSettingsController) Voice(ctx context.Context, in *requests.VideoV
 /*
 output answers the settings.
 */
-func (c *VideoSettingsController) output(ctx context.Context, s videos.Settings, err error,
+func (c *VideoSettingsController) output(
+	ctx context.Context, s videos.Settings, err error,
 ) (*VideoSettingsOutput, error) {
 	if err != nil {
 		return nil, err
 	}
 	out := &VideoSettingsOutput{}
 	out.Body.Data, out.Body.Options = resources.NewVideoSettings(s), resources.NewVideoOptions()
-	out.Body.Available = c.Operator.CanFilm()
+	out.Body.Available = c.Operator.CanFilm(ctx, membership(ctx).Workspace.ID)
 	out.Body.Presents = c.Operator.CanPresent(ctx, membership(ctx).Workspace.ID)
 	return out, nil
 }

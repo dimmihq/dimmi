@@ -7,18 +7,23 @@ import (
 )
 
 /*
-TestPassagesKeepTablesWhole refuses to leave a table's heading behind
-without its rows.
+TestPassagesKeepTablesWhole never leaves a table's heading behind without
+its rows.
 */
 func TestPassagesKeepTablesWhole(t *testing.T) {
 	const heading = "| Trigger | Opens |\n| --- | --- |\n"
 	const rows = "| **Never** | Nothing |\n| **Always** | Every message |"
 	body := "## Triggers\n\n" + heading + rows + "\n\nMore."
 
-	_, _, err := applyPassages(body, []passageEdit{{Find: rows, Replace: "The choices are gone."}})
+	out, notes, err := applyPassages(body, []passageEdit{{Find: rows, Replace: "The choices are gone."}})
+	require.NoError(t, err)
+	require.Equal(t, "## Triggers\n\nThe choices are gone.\n\nMore.", out)
+	require.Contains(t, notes[0], "taken out too")
+
+	_, _, err = applyPassages(heading+"\n"+body, []passageEdit{{Find: rows, Replace: "The choices are gone."}})
 	require.ErrorContains(t, err, "leave a table without rows")
 
-	out, _, err := applyPassages(body, []passageEdit{{Find: heading + rows, Replace: "The choices are gone."}})
+	out, _, err = applyPassages(body, []passageEdit{{Find: heading + rows, Replace: "The choices are gone."}})
 	require.NoError(t, err)
 	require.Equal(t, "## Triggers\n\nThe choices are gone.\n\nMore.", out)
 
