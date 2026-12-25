@@ -32,7 +32,8 @@ The shortest reel, the longest shot of a desk and the length one likes to
 have, how long the host stays still before they move aside, and the
 silence a reel starts with when it cuts into a sentence, in seconds. Footage
 is sold in whole seconds: the last picture is held this long rather than
-buy one more, and a second is worth moving a cut by so much.
+buy one more. A second saved only decides between cuts that are as good, so it
+counts as little as moving one by this much.
 */
 const (
 	reelLeast = 4.0
@@ -41,7 +42,7 @@ const (
 	stillLeft = 1.2
 	reelLead  = 0.5
 	reelHeld  = 0.1
-	secondFor = 1.5
+	secondFor = 0.2
 )
 
 /*
