@@ -20,6 +20,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"regexp"
+	"slices"
 	"strings"
 	"unicode"
 )
@@ -104,7 +105,19 @@ func applyPassages(body string, edits []passageEdit) (string, []string, error) {
 		}
 		body = strings.ReplaceAll(body, find, e.Replace)
 	}
-	return body, notes, keepsTables(body, bare)
+	return wholeTables(body, bare, notes)
+}
+
+/*
+wholeTables takes out the heading of a table the edits left without
+rows, and refuses an article where it cannot tell which one that is.
+*/
+func wholeTables(body string, had int, notes []string) (string, []string, error) {
+	if had == 0 && bareTables(body) > 0 {
+		body = dropBareTables(body)
+		notes = append(notes, "The heading of a table that lost all its rows was taken out too.")
+	}
+	return body, notes, keepsTables(body, had)
 }
 
 /*
@@ -166,14 +179,32 @@ var tableRule = regexp.MustCompile(`^\s*\|?\s*:?-{3,}:?\s*(?:\|\s*:?-{3,}:?\s*)*
 bareTables counts the tables that have a heading and no rows.
 */
 func bareTables(body string) int {
-	lines, n := strings.Split(body, "\n"), 0
+	return len(bareRules(strings.Split(body, "\n")))
+}
+
+/*
+bareRules are the lines under the headings of tables without rows.
+*/
+func bareRules(lines []string) []int {
+	var out []int
 	row := func(i int) bool { return i < len(lines) && strings.Contains(lines[i], "|") }
 	for i, line := range lines {
 		if i > 0 && strings.Contains(line, "|") && tableRule.MatchString(line) && row(i-1) && !row(i+1) {
-			n++
+			out = append(out, i)
 		}
 	}
-	return n
+	return out
+}
+
+/*
+dropBareTables takes out the headings of tables without rows.
+*/
+func dropBareTables(body string) string {
+	lines := strings.Split(body, "\n")
+	for _, i := range slices.Backward(bareRules(lines)) {
+		lines = slices.Delete(lines, i-1, i+1)
+	}
+	return strings.Join(lines, "\n")
 }
 
 /*
