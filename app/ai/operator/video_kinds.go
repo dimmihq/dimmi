@@ -226,8 +226,8 @@ func (e *Engine) saveWishes(ctx context.Context, s *session, args json.RawMessag
 	if in.Kind == videos.KindEvery && s.wishesKept == "" && !s.everyAsked {
 		s.everyAsked = true
 
-		return result{}, fmt.Errorf("%w: nothing was kept yet. every holds for all kinds of video. Read again what the "+
-			"teammate said: when they named a kind, such as our launch videos or all walkthroughs, send it with that "+
+		return result{}, fmt.Errorf("%w: nothing was kept yet. every holds for all kinds of video. Read again "+
+			"what the teammate said: when they named a kind, such as our launch videos or all walkthroughs, send it with that "+
 			"kind. When they meant all videos or named none, send it as it was", errBadArguments)
 	}
 	if _, err := settings.SavePreset(ctx, s.m, in); err != nil {
