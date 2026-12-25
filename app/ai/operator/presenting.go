@@ -16,6 +16,10 @@ package operator
 import (
 	"context"
 	"errors"
+	"fmt"
+	"slices"
+	"strings"
+	"sync"
 
 	"github.com/dimmihq/dimmi/framework/clock"
 	"github.com/dimmihq/dimmi/framework/database"
@@ -27,19 +31,23 @@ import (
 	"github.com/dimmihq/dimmi/app/exceptions"
 	"github.com/dimmihq/dimmi/app/integrations/film"
 	"github.com/dimmihq/dimmi/app/integrations/presenter"
+	"github.com/dimmihq/dimmi/app/integrations/recorder"
 	"github.com/dimmihq/dimmi/app/integrations/voice"
 	"github.com/dimmihq/dimmi/app/models"
+	"github.com/dimmihq/dimmi/app/support/prompts"
 )
 
 /*
-What the pictures and the clips are recorded under in a run's steps, and
-the most letters a line on camera has. A clip costs far more than a line
-of narration, and nobody wants to be talked at for long.
+What the pictures and the clips are recorded under in a run's steps, how
+often somebody is on camera in a video, and the most letters a line there
+has. A clip costs far more than a line of narration, and nobody wants to
+be talked at for long.
 */
 const (
 	providerPicture = "presenter:openai"
 	providerClip    = "presenter:muse"
-	maxOnCamera     = 200
+	maxOnCamera     = 3
+	maxCameraLine   = 220
 )
 
 /*
@@ -139,11 +147,6 @@ var ErrNoPresenters = fault.New(fault.Conflict, "presenters_not_configured",
 	"Presenters need a key for pictures and one for video clips, and one of them is missing.")
 
 /*
-errOffCamera means nobody is on camera in this video.
-*/
-var errOffCamera = errors.New("nobody presents this video")
-
-/*
 presenting is the person of one video, dressed for it.
 */
 type presenting struct {
@@ -207,16 +210,90 @@ clip has the presenter say a line that was spoken. It changes nothing of
 the session, so lines can be made side by side; the caller records the
 step, also of a clip that failed.
 */
-func (p *presenting) clip(ctx context.Context, text string, said voice.Spoken) (presented, error) {
-	if p == nil {
-		return presented{step: step{err: errOffCamera}}, errOffCamera
-	}
+func (p *presenting) clip(ctx context.Context, text string, said voice.Spoken) presented {
 	started := p.clock.Now()
 	made, err := p.animator.Say(ctx, p.with, presenter.Saying{Picture: p.picture, Text: text, Spoken: said})
 	return presented{video: made.Video, line: made.Line, step: step{
 		kind: enums.AIRunStepKindToolCall, name: "presenter_clip", started: started,
 		provider: paidTo(p.with, providerClip), cost: made.CostMicros, request: text, err: err,
-	}}, err
+	}}
+}
+
+/*
+present puts the presenter on camera in the scenes that ask for it, all
+at once since a clip takes most of a minute. A scene whose clip fails
+keeps its slide and its narration.
+*/
+func (e *Engine) present(ctx context.Context, s *session, script *recorder.Script, as videos.Settings) {
+	scenes := script.Plan.Scenes
+	if !slices.ContainsFunc(scenes, func(each film.Scene) bool { return each.OnCamera }) {
+		return
+	}
+	who := e.onCamera(ctx, s, as)
+	if who == nil {
+		return
+	}
+	clips := make([]presented, len(scenes))
+	var wg sync.WaitGroup
+	for i, scene := range scenes {
+		if scene.OnCamera {
+			wg.Go(func() {
+				clips[i] = who.clip(ctx, scene.Narration, voice.Spoken{Sound: script.Voices[i], Line: script.Lines[i]})
+			})
+		}
+	}
+	wg.Wait()
+	script.Plan.Scenes = slices.Clone(scenes)
+	for i, clip := range clips {
+		if !scenes[i].OnCamera {
+			continue
+		}
+		e.record(ctx, s, clip.step)
+		if clip.step.err == nil {
+			script.Plan.Scenes[i].Kind = film.SceneClip
+			script.Voices[i], script.Lines[i] = clip.video, clip.line
+		}
+	}
+}
+
+/*
+presenterRules is what the writer of a script is told about the
+presenter, nothing when nobody presents the video.
+*/
+func presenterRules(presents bool) string {
+	if !presents {
+		return ""
+	}
+	return prompts.Task(taskPlanVideoPresenter, nil)
+}
+
+/*
+checkOnCamera refuses a script that puts the presenter where they do not
+belong: over the product, too often or for too long.
+*/
+func checkOnCamera(p film.Plan) error {
+	var wrong []string
+	count := 0
+	for i, scene := range p.Scenes {
+		if !scene.OnCamera {
+			continue
+		}
+		count++
+		if scene.Kind != film.SceneSlide {
+			wrong = append(wrong, fmt.Sprintf("scene %d: only a slide can be on camera", i+1))
+		}
+		if n := len([]rune(scene.Narration)); n > maxCameraLine {
+			wrong = append(wrong, fmt.Sprintf("scene %d: a line on camera has %d letters at most, this has %d", i+1,
+				maxCameraLine, n))
+		}
+	}
+	if count > maxOnCamera {
+		wrong = append(wrong, fmt.Sprintf("%d scenes at most are on camera", maxOnCamera))
+	}
+	if len(wrong) == 0 {
+		return nil
+	}
+	return fmt.Errorf("%w: %s", film.ErrPlan, strings.Join(wrong, "; "))
 }
 
 /*

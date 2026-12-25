@@ -31,6 +31,7 @@ func Presenters() []Presenter {
 		{Key: "daniel", Name: "Daniel", Voice: "caleb"},
 		{Key: "ama", Name: "Ama", Voice: "sarah"},
 		{Key: "ruth", Name: "Ruth", Voice: "margaret"},
+		{Key: "elin", Name: "Elin", Voice: "jessica"},
 	}
 }
 

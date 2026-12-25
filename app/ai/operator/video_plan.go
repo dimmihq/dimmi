@@ -81,6 +81,27 @@ const scriptSchema = `{"type":"object","required":["last_screen","worked","scene
 "screen":{"type":"integer","description":"The number of a recorded screen to show beside the words."}}}}}}}}`
 
 /*
+onCameraSchema is the part of the schema that is only there when somebody
+presents the video.
+*/
+const onCameraSchema = `"on_camera":{"type":"boolean","description":"The presenter says this slide's narration on ` +
+	`camera, and the slide is not seen."},`
+
+/*
+scriptSpec is the tool a script is handed in with.
+*/
+func scriptSpec(presents bool) contracts.ToolSpec {
+	fields := scriptSchema
+	if presents {
+		fields = strings.Replace(fields, `"wide":`, onCameraSchema+`"wide":`, 1)
+	}
+
+	return contracts.ToolSpec{
+		Name: toolScript, Description: "Hand in the script of the video.", Schema: schema(fields),
+	}
+}
+
+/*
 script has the model write what a video says.
 */
 func (e *Engine) script(ctx context.Context, s *session, row models.ArticleVideo, on filming) (film.Plan, error) {
@@ -89,9 +110,7 @@ func (e *Engine) script(ctx context.Context, s *session, row models.ArticleVideo
 		return film.Plan{}, err
 	}
 	p := scriptPrompt(row, on, language)
-	tools := []contracts.ToolSpec{{
-		Name: toolScript, Description: "Hand in the script of the video.", Schema: schema(scriptSchema),
-	}}
+	tools := []contracts.ToolSpec{scriptSpec(on.presents)}
 	var (
 		best  film.Plan
 		wrong error
@@ -104,7 +123,7 @@ func (e *Engine) script(ctx context.Context, s *session, row models.ArticleVideo
 			break
 		}
 		began := e.Clock.Now()
-		plan, err := scriptOf(out, on.take)
+		plan, err := scriptOf(out, on)
 		if errors.Is(err, errNoResult) {
 			return plan, err
 		}
@@ -137,7 +156,8 @@ func scriptPrompt(row models.ArticleVideo, on filming, in voice.Language) prompt
 	return prompt{
 		system: prompts.Task(taskPlanVideo, prompts.Vars{
 			"icons": strings.Join(film.Icons(), ", "), "language": in.English, "form": formOf(row.Kind),
-			"wishes": cmp.Or(strings.Join(on.wishes, "\n"), "Nothing special."),
+			"presenter": presenterRules(on.presents),
+			"wishes":    cmp.Or(strings.Join(on.wishes, "\n"), "Nothing special."),
 		}),
 		messages: []contracts.ChatMessage{{Role: contracts.ChatRoleUser, Parts: textParts(
 			prompts.Task(taskPlanVideoQuestion, prompts.Vars{
@@ -164,7 +184,7 @@ func requestOf(row models.ArticleVideo, brief videos.Brief) string {
 scriptOf reads the script a model handed in and checks it against the
 recording.
 */
-func scriptOf(out streamed, take film.Take) (film.Plan, error) {
+func scriptOf(out streamed, on filming) (film.Plan, error) {
 	var in struct {
 		LastScreen string `json:"last_screen"`
 		Worked     *bool  `json:"worked"`
@@ -179,7 +199,10 @@ func scriptOf(out streamed, take film.Take) (film.Plan, error) {
 	if in.Worked != nil && !*in.Worked {
 		return in.Plan, fmt.Errorf("%w: %s", errNoResult, truncate(in.LastScreen, 200))
 	}
-	return in.Plan, in.Check(take)
+	for i := range in.Scenes {
+		in.Scenes[i].OnCamera = in.Scenes[i].OnCamera && on.presents
+	}
+	return in.Plan, errors.Join(in.Check(on.take), checkOnCamera(in.Plan))
 }
 
 /*

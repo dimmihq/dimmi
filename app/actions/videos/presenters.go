@@ -95,12 +95,19 @@ func (p *Presenters) List(ctx context.Context, m authz.Membership) ([]models.Vid
 		return nil, err
 	}
 
+	return p.all(ctx, m.Workspace.ID)
+}
+
+/*
+all are a workspace's own presenters, for a caller that checked who asks.
+*/
+func (p *Presenters) all(ctx context.Context, workspaceID ids.UUID) ([]models.VideoPresenter, error) {
 	var out []models.VideoPresenter
 
-	err := p.DB.Transaction(ctx, func(ctx context.Context, tx *database.Tx) error {
+	err := p.DB.Transaction(tenancy.With(ctx, workspaceID.String()), func(ctx context.Context, tx *database.Tx) error {
 		var err error
 
-		out, err = models.New(tx).ListVideoPresenters(ctx, m.Workspace.ID)
+		out, err = models.New(tx).ListVideoPresenters(ctx, workspaceID)
 
 		return err
 	})
@@ -345,6 +352,36 @@ func (p *Presenters) own(ctx context.Context, workspaceID ids.UUID, public strin
 	}
 
 	return row, err
+}
+
+/*
+named finds who a teammate means: a ready-made presenter or one of the
+workspace's own, by name or by what the settings hold.
+*/
+func (p *Presenters) named(ctx context.Context, workspaceID ids.UUID, who string) (string, error) {
+	if strings.EqualFold(who, NoPresenter) {
+		return "", nil
+	}
+
+	for _, ready := range presenter.Presenters() {
+		if strings.EqualFold(who, ready.Name) {
+			return ready.Key, nil
+		}
+	}
+
+	own, err := p.all(ctx, workspaceID)
+	if err != nil {
+		return "", err
+	}
+
+	for _, each := range own {
+		id := models.PublicID(models.PrefixVideoPresenter, each.ID)
+		if each.Status == PresenterReady && (who == id || strings.EqualFold(who, each.Name)) {
+			return id, nil
+		}
+	}
+
+	return "", invalid("presenter", "There is no presenter called "+who+".")
 }
 
 /*

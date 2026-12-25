@@ -22,6 +22,7 @@ import (
 	"github.com/dimmihq/dimmi/app/actions/videos"
 	"github.com/dimmihq/dimmi/app/contracts"
 	"github.com/dimmihq/dimmi/app/integrations/film"
+	"github.com/dimmihq/dimmi/app/integrations/presenter"
 	"github.com/dimmihq/dimmi/app/integrations/voice"
 	"github.com/dimmihq/dimmi/app/support/prompts"
 )
@@ -75,7 +76,7 @@ lookSchema is the schema of what a video has different from the
 workspace's settings, with everything there is to choose from.
 */
 func lookSchema() string {
-	var voices, languages, tracks []string
+	var voices, languages, tracks, people, places []string
 	for _, v := range voice.Voices() {
 		voices = append(voices, v.Key)
 	}
@@ -84,6 +85,12 @@ func lookSchema() string {
 	}
 	for _, t := range videos.Tracks() {
 		tracks = append(tracks, t.Key)
+	}
+	for _, p := range presenter.Presenters() {
+		people = append(people, p.Name)
+	}
+	for _, p := range presenter.Places() {
+		places = append(places, p.Key)
 	}
 	field := func(name string, choices ...string) string {
 		return fmt.Sprintf(`%q:{"type":"string","enum":%s}`, name, jsonList(choices...))
@@ -94,6 +101,10 @@ func lookSchema() string {
 		field("voice", voices...), field("language", languages...), field("backdrop", film.Backdrops()...),
 		field("captions", film.CaptionPlaces()...), field("music", append(tracks, videos.NoMusic, videos.OwnMusic)...),
 		`"accent":{"type":"string","description":"A color such as #2563eb."}`,
+		`"presenter":{"type":"string","description":"Who opens and closes the video on camera: ` +
+			strings.Join(people, ", ") + `, the name of a presenter the workspace made, or none for nobody. When the ` +
+			`teammate wants a presenter and names nobody, pick one."}`,
+		field("presenter_place", places...),
 	}, ",") + `}}`
 }
 

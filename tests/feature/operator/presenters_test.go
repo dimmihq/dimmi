@@ -3,6 +3,8 @@ package operator_test
 import (
 	"context"
 	"fmt"
+	"strings"
+	"sync"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -13,7 +15,9 @@ import (
 	"github.com/dimmihq/dimmi/framework/testkit"
 
 	"github.com/dimmihq/dimmi/app/actions/videos"
+	"github.com/dimmihq/dimmi/app/drivers/llm/fake"
 	"github.com/dimmihq/dimmi/app/enums"
+	"github.com/dimmihq/dimmi/app/integrations/film"
 	"github.com/dimmihq/dimmi/app/integrations/presenter"
 	"github.com/dimmihq/dimmi/app/models"
 )
@@ -25,10 +29,12 @@ const (
 
 /*
 studio draws, dresses and films presenters without a model. Fails is what
-drawing ends with.
+drawing ends with, and offline has every clip fail.
 */
 type studio struct {
+	mu      sync.Mutex
 	fails   error
+	offline bool
 	drew    []string
 	dressed []presenter.Dressing
 	said    []presenter.Saying
@@ -52,7 +58,12 @@ func (s *studio) Dress(_ context.Context, _ presenter.Access, in presenter.Dress
 }
 
 func (s *studio) Say(_ context.Context, _ presenter.Access, in presenter.Saying) (presenter.Clip, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
 	s.said = append(s.said, in)
+	if s.offline {
+		return presenter.Clip{}, presenter.ErrClip
+	}
 	return presenter.Clip{Video: []byte("clip"), Line: in.Spoken.Line, CostMicros: 480_000}, nil
 }
 
@@ -151,5 +162,97 @@ func TestVideoPresenters(t *testing.T) {
 		k.withPresenters()
 		member, _ := k.d.Join(t, enums.RoleMember)
 		member.PostJSON(presentersPath, testkit.JSON{"description": "A man with a red beard"}).AssertForbidden()
+	})
+}
+
+/*
+presented is a script whose first of two slides is said on camera. The
+first time its line is too long.
+*/
+func presented(turn int, _ string) fake.Step {
+	line := "Webhooks, explained."
+	if turn == 0 {
+		line = strings.Repeat("Webhooks, explained. ", 12)
+	}
+	slide := func(said string, camera bool) map[string]any {
+		return map[string]any{
+			"kind": "slide", "index": 0, "narration": said, "highlights": []map[string]any{}, "on_camera": camera,
+			"slide": map[string]any{"layout": "title", "title": "Webhooks"},
+		}
+	}
+	return tools(call("write_video_script", map[string]any{
+		"last_screen": "", "worked": true,
+		"scenes": []map[string]any{slide(line, true), slide("Nothing is missed.", false)},
+	}))
+}
+
+/*
+askedFor is Operator's order of an explainer with a presenter.
+*/
+func askedFor(who string) fake.Step {
+	return tools(call("make_video", map[string]any{
+		"kind": "explainer", "title": "How webhooks work", "facts": "A failed delivery is tried again.",
+		"look": map[string]any{"presenter": who, "presenter_place": "home"},
+	}))
+}
+
+func TestOperatorPutsAPresenterOnCamera(t *testing.T) {
+	t.Parallel()
+
+	read := tools(call("read_videos", map[string]any{}))
+
+	t.Run("opens with the presenter that was asked for, in new clothes and with their voice", func(t *testing.T) {
+		t.Parallel()
+		k := newDesk(t)
+		d := k.filmCrew(says(askedFor("Nobody Known"), askedFor("daniel"), read), nil, presented)
+		k.withProduct(d)
+		cam, voices := k.withVideos()
+		s := k.withPresenters()
+
+		k.ask(k.thread(""), "Make an explainer about webhooks with Daniel, at home").AssertOK()
+
+		assert.Contains(t, d.read.String(), "There is no presenter called Nobody Known")
+		assert.Contains(t, d.read.String(), "a line on camera has 220 letters at most")
+		assert.Contains(t, d.systems.String(), "A person presents this video.")
+		require.Len(t, cam.scripts, 1)
+		scenes := cam.scripts[0].Plan.Scenes
+		assert.Equal(t, []string{film.SceneClip, film.SceneSlide}, []string{scenes[0].Kind, scenes[1].Kind})
+		assert.Equal(t, [][]byte{[]byte("clip"), []byte("sound")}, cam.scripts[0].Voices)
+		assert.Equal(t, "caleb", voices.said[0].Voice)
+		require.Len(t, s.dressed, 1)
+		assert.Equal(t, "home", s.dressed[0].Place)
+		require.Len(t, s.said, 1)
+		assert.Equal(t, "dressed", string(s.said[0].Picture))
+		assert.Equal(t, 520_000, k.count("SELECT sum(cost_micros) FROM ai_run_steps WHERE provider LIKE 'presenter:%'"))
+	})
+
+	t.Run("shows the slide when the clip fails", func(t *testing.T) {
+		t.Parallel()
+		k := newDesk(t)
+		k.withProduct(k.filmCrew(says(askedFor("daniel"), read), nil, presented))
+		cam, _ := k.withVideos()
+		k.withPresenters().offline = true
+
+		k.ask(k.thread(""), "Make an explainer about webhooks").AssertOK()
+
+		require.Len(t, cam.scripts, 1)
+		assert.Equal(t, film.SceneSlide, cam.scripts[0].Plan.Scenes[0].Kind)
+		assert.Equal(t, "sound", string(cam.scripts[0].Voices[0]))
+		assert.Equal(t, 1, k.count("SELECT count(*) FROM article_videos WHERE status = 'ready'"))
+	})
+
+	t.Run("says nothing of a presenter when nobody is chosen", func(t *testing.T) {
+		t.Parallel()
+		k := newDesk(t)
+		d := k.filmCrew(says(askedFor("none"), read), nil, presented)
+		k.withProduct(d)
+		cam, _ := k.withVideos()
+		s := k.withPresenters()
+
+		k.ask(k.thread(""), "Make an explainer about webhooks").AssertOK()
+
+		assert.NotContains(t, d.systems.String(), "A person presents this video.")
+		assert.Empty(t, s.said)
+		assert.Equal(t, film.SceneSlide, cam.scripts[0].Plan.Scenes[0].Kind)
 	})
 }

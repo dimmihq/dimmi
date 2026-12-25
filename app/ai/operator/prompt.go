@@ -77,6 +77,7 @@ const (
 	taskPlanVideo          = "operator/plan_video"
 	taskPlanVideoQuestion  = "operator/plan_video_question"
 	taskPlanVideoCheck     = "operator/plan_video_check"
+	taskPlanVideoPresenter = "operator/plan_video_presenter"
 )
 
 /*
