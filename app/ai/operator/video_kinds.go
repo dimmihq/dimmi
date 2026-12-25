@@ -130,14 +130,14 @@ func (e *Engine) wishTools() []tool {
 					"when a teammate says how they like such videos, or gives feedback on one that would hold for " +
 					"the next too, and tell them you will keep to it. Not for a wish about one video only: that goes " +
 					"in make_video's wishes. It takes the place of what was kept for that kind, so send all of it.",
-				Schema: schema(`{"type":"object","required":["kind","wishes"],"properties":{
-"kind":{"type":"string","enum":` + jsonList(append(kindKeys(), videos.KindEvery)...) + `,"description":"The kind of ` +
+				Schema: schema(withKinds(`{"type":"object","required":["kind","wishes"],"properties":{
+"kind":{"type":"string","enum":KINDS,"description":"The kind of `+
 					`video they spoke of. every only when they said all videos, or named no kind."},
-"wishes":{"type":"string","maxLength":2000,"description":"Everything the workspace wants for this kind, as short ` +
-					`plain instructions, one a line: length, how it opens and ends, what to show or leave out, tone, ` +
-					`words to use. The presenter, background, voice, language, captions, music and color go in ` +
+"wishes":{"type":"string","maxLength":2000,"description":"Everything the workspace wants for this kind, as short `+
+					`plain instructions, one a line: length, how it opens and ends, what to show or leave out, tone, `+
+					`words to use. The presenter, background, voice, language, captions, music and color go in `+
 					`look and nowhere else: only from there do they work. Empty forgets it."},
-"look":` + lookSchema() + `}}`),
+"look":LOOK}}`, append(kindKeys(), videos.KindEvery))),
 			}, handle: e.saveWishes, mainOnly: true,
 		},
 	}

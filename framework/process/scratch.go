@@ -17,7 +17,7 @@ type Scratch struct{ dir string }
 NewScratch makes an empty directory only this user can read.
 */
 func NewScratch() (*Scratch, error) {
-	dir, err := os.MkdirTemp("", "dimmi-")
+	dir, err := os.MkdirTemp("", "scratch-")
 	if err != nil {
 		return nil, fmt.Errorf("make a scratch directory: %w", err)
 	}

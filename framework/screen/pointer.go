@@ -106,7 +106,7 @@ func openPointer(ctx context.Context, c clock.Clock, display string, scale float
 }
 
 /*
-greet opens the conversation and finds the extension that takes input.
+greet says hello to the display and finds the extension that takes input.
 */
 func (p *Pointer) greet() error {
 	hello := make([]byte, 12)
