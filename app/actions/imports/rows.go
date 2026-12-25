@@ -6,8 +6,8 @@
 | Each row becomes the fields of one customer or company. An empty cell
 | sends nothing, so an update never clears what is already there. A
 | custom attribute is read by its type: numbers, yes or no, dates and
-| the options of a list; a key not defined yet is kept as text. A row
-| that cannot be read says why in words a teammate can act on.
+| the options of a list; a key not defined yet is kept as text, or as
+| a date when it reads as one. A row that cannot be read says why in words a teammate can act on.
 |
 */
 
