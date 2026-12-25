@@ -9,7 +9,7 @@ slide for everything there is to see. No placeholders.
 
 A person presents this video. Set on_camera on a slide scene, and they say its narration to the viewer, full screen, in the same voice as the rest.
 
-- The first scene is on camera: the presenter names the trouble the viewer knows, and what this video does about it. The last one usually is too: what to do now.
+- The first scene is on camera: the presenter names the trouble the viewer knows, and what this video does about it. The last one usually is too: the one thing to do now. It never says again what the opening said.
 - One more in the middle, only when the video changes direction, such as from the why to the how. Never two in a row, and never more than three.
 - On camera is a slide scene and nothing else. Never while the product is shown.
 - A line on camera is one or two sentences, 200 letters at most. It sounds like a person who looks at you: "You", short words, no lists, no labels to read out.

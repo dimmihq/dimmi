@@ -90,9 +90,9 @@ const onCameraSchema = `"on_camera":{"type":"boolean","description":"The present
 /*
 scriptSpec is the tool a script is handed in with.
 */
-func scriptSpec(presents bool) contracts.ToolSpec {
+func (on filming) scriptSpec() contracts.ToolSpec {
 	fields := scriptSchema
-	if presents {
+	if on.presents {
 		fields = strings.Replace(fields, `"wide":`, onCameraSchema+`"wide":`, 1)
 	}
 
@@ -110,7 +110,7 @@ func (e *Engine) script(ctx context.Context, s *session, row models.ArticleVideo
 		return film.Plan{}, err
 	}
 	p := scriptPrompt(row, on, language)
-	tools := []contracts.ToolSpec{scriptSpec(on.presents)}
+	tools := []contracts.ToolSpec{on.scriptSpec()}
 	var (
 		best  film.Plan
 		wrong error
@@ -156,7 +156,7 @@ func scriptPrompt(row models.ArticleVideo, on filming, in voice.Language) prompt
 	return prompt{
 		system: prompts.Task(taskPlanVideo, prompts.Vars{
 			"icons": strings.Join(film.Icons(), ", "), "language": in.English, "form": formOf(row.Kind),
-			"presenter": presenterRules(on.presents),
+			"presenter": on.presenterRules(),
 			"wishes":    cmp.Or(strings.Join(on.wishes, "\n"), "Nothing special."),
 		}),
 		messages: []contracts.ChatMessage{{Role: contracts.ChatRoleUser, Parts: textParts(

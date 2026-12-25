@@ -260,8 +260,8 @@ func (e *Engine) present(ctx context.Context, s *session, script *recorder.Scrip
 presenterRules is what the writer of a script is told about the
 presenter, nothing when nobody presents the video.
 */
-func presenterRules(presents bool) string {
-	if !presents {
+func (on filming) presenterRules() string {
+	if !on.presents {
 		return ""
 	}
 	return prompts.Task(taskPlanVideoPresenter, nil)
