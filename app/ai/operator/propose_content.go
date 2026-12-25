@@ -108,6 +108,11 @@ func (r resolver) articleOp(ctx context.Context, in opInput) (Operation, error) 
 	if err := editBody(&op, current, in.Edits); err != nil {
 		return op, fmt.Errorf("article %q: %w", a.Title, err)
 	}
+	if op.Body != nil {
+		if err := r.s.unsupported(current, *op.Body); err != nil {
+			return op, fmt.Errorf("article %q: %w", a.Title, err)
+		}
+	}
 	op.Article, op.Current, op.Label = &id, current, fmt.Sprintf("Edit the draft of “%s”", a.Title)
 	return op, nil
 }

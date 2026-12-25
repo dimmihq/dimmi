@@ -85,6 +85,7 @@ type session struct {
 	toolCalls    int
 	layer        *layerState
 	routine      *routineRun
+	evidence     *evidence
 	sub          *subagent
 	/* What the teammate has open, the note that says so, and the suggestion shown on it. */
 	viewing Viewing
