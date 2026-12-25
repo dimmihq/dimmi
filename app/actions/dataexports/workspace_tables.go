@@ -61,7 +61,7 @@ order the archive lists them.
 */
 func ArchiveTables() []ArchiveTable {
 	return slices.Concat(
-		workspaceTables(), peopleTables(), conversationTables(), ticketTables(), helpCenterTables(),
+		workspaceTables(), peopleTables(), conversationTables(), ticketTables(), helpCenterTables(), videoTables(),
 		knowledgeTables(), feedbackTables(), outreachTables(), automationTables(), agentTables(), channelTables(),
 	)
 }
@@ -221,9 +221,6 @@ func helpCenterTables() []ArchiveTable {
 			Omit:  []string{"credentials_encrypted", "session_encrypted"},
 		},
 		{Name: "article_captures", About: "Screenshots taken for articles, with their marks.", Key: byID()},
-		{Name: "article_videos", About: "Videos made for articles, with what they say.", Key: byID()},
-		{Name: "video_settings", About: "How the workspace's videos sound and look.", Key: []string{"workspace_id"}},
-		{Name: "video_presets", About: "How the workspace wants each kind of video.", Key: []string{"workspace_id", "kind"}},
 		{Name: "collections", About: "Help center collections.", Key: byID()},
 		{
 			Name: "articles", About: "Help center articles as they are being edited.", Key: byID(),
@@ -248,6 +245,20 @@ func helpCenterTables() []ArchiveTable {
 		{
 			Name: "changelog_subscribers", About: "Subscribers to the changelog.", Key: byID(),
 			Omit: []string{"nonce"},
+		},
+	}
+}
+
+/*
+videoTables are the videos made for articles and how they are made.
+*/
+func videoTables() []ArchiveTable {
+	return []ArchiveTable{
+		{Name: "article_videos", About: "Videos made for articles, with what they say.", Key: byID()},
+		{Name: "video_settings", About: "How the workspace's videos sound and look.", Key: []string{"workspace_id"}},
+		{
+			Name: "video_presets", About: "How the workspace wants each kind of video.",
+			Key: []string{"workspace_id", "kind"},
 		},
 	}
 }
