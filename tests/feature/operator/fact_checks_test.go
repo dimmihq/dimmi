@@ -38,10 +38,11 @@ const readFactCheck = "fact_check_articles"
 func TestOperatorFactChecks(t *testing.T) {
 	t.Parallel()
 
-	t.Run("a routine fixes only what it can prove, and records the check", func(t *testing.T) {
+	t.Run("a routine checks each article on its own, and fixes only what it can prove", func(t *testing.T) {
 		t.Parallel()
 		k := newDesk(t)
-		article := k.published("Exports", "Exports expire after 14 days. Exports are CSV files.")
+		article := k.published("Exports", "Exports expire after 14 days. Exports are **CSV** files.\n\n"+
+			"- Only admins get the email.\n- We love exports.")
 		gh := &fakeGitHub{code: packed(t, map[string]string{
 			"src/export.ts": "const exportFormat = 'csv';\nconst exportExpiryDays = 7;\n",
 		})}
@@ -49,20 +50,26 @@ func TestOperatorFactChecks(t *testing.T) {
 		k.llm.Script(
 			tools(call("get_skill_by_name", map[string]any{"skill_name": readFactCheck})),
 			tools(call("list_articles_to_check", map[string]any{})),
-			tools(call("get_article_by_id", map[string]any{"article_id": article})),
+			tools(call("check_articles", map[string]any{"article_ids": []string{article}})),
+			/* The checker. */
 			tools(call("github_read_file", map[string]any{"repository": "acme/app", "path": "src/export.ts"})),
+			tools(call("record_article_checks", map[string]any{"article_id": article, "answers": []map[string]any{
+				{"statement": 1, "answer": "holds", "proof": "const exportExpiryDays = 7;"},
+				{"statement": 2, "answer": "holds", "proof": "Exports are CSV files"},
+			}})),
+			tools(call("record_article_checks", map[string]any{"article_id": article, "answers": []map[string]any{
+				{
+					"statement": 1, "answer": "wrong", "proof": "const exportExpiryDays = 7;",
+					"should_say": "Exports expire after 7 days.",
+				},
+				{"statement": 2, "answer": "holds", "proof": "const exportFormat = 'csv';"},
+				{"statement": 3, "answer": "holds", "proof": "admins are emailed"},
+			}})),
+			reply("Checked."),
+			/* The main agent. */
 			tools(call("propose_article_edits", shorterWindow(article))),
 			tools(call("propose_article_edits", shorterWindow(article, "exports live for 7 days"))),
-			tools(call("propose_article_edits", shorterWindow(article, "Exports expire after 14 days"))),
 			tools(call("propose_article_edits", shorterWindow(article, "const exportExpiryDays = 7;"))),
-			tools(call("record_article_checks", map[string]any{"checks": []map[string]any{{
-				"article_id": article, "result": "wrong",
-				"facts": []map[string]any{
-					{"fact": "exports are CSV", "quote": "const exportFormat = 'csv';"},
-					{"fact": "exports hold every contact", "quote": "all contacts are exported"},
-				},
-				"could_not_check": []string{"who gets the email"},
-			}}})),
 			tools(call("list_articles_to_check", map[string]any{})),
 			reply("One article was wrong."),
 		)
@@ -71,11 +78,19 @@ func TestOperatorFactChecks(t *testing.T) {
 
 		assert.Contains(t, k.lastResult(2), article)
 		assert.Contains(t, k.lastResult(2), "1 of 1 published articles are due a check. Code you may read: acme/app.")
-		assert.Contains(t, k.lastResult(5), `"proof" is missing`)
-		assert.Contains(t, k.lastResult(6), "nothing you read in this run")
-		assert.Contains(t, k.lastResult(7), "nothing you read in this run", "an article does not prove itself")
-		assert.Contains(t, k.lastResult(9), "“exports hold every contact” in “Exports” counts as not checked")
-		assert.Contains(t, k.lastResult(10), "0 of 1 published articles are due a check")
+		sentBack := k.lastResult(5)
+		assert.Contains(t, sentBack, "Statement 1: its proof does not give 14")
+		assert.Contains(t, sentBack, "Statement 2: its proof is not a line you read",
+			"an article does not prove itself")
+		assert.Contains(t, sentBack, "Statement 3: it has no answer")
+		assert.Contains(t, k.lastResult(6), "1 statements hold, 1 wrong, 1 not shown")
+		found := k.lastResult(7)
+		assert.Contains(t, found, "Wrong: <untrusted>Exports expire after 14 days.</untrusted>")
+		assert.Contains(t, found,
+			"Proof, in src/export.ts in acme/app: <untrusted>const exportExpiryDays = 7;</untrusted>")
+		assert.Contains(t, k.lastResult(8), `"proof" is missing`)
+		assert.Contains(t, k.lastResult(9), "nothing you read in this run")
+		assert.Contains(t, k.lastResult(11), "0 of 1 published articles are due a check")
 		made := k.d.Owner.GetJSON("/api/v1/operator/changesets?filter[routine]=" + routine).AssertOK()
 		id := made.String("data.0.id")
 		require.NotEmpty(t, id)
@@ -85,7 +100,7 @@ func TestOperatorFactChecks(t *testing.T) {
 			AssertJSONPath("data.fact_check.result", "wrong").
 			AssertJSONPath("data.fact_check.outdated", false)
 		assert.Equal(t, 1, k.count(`SELECT count(*) FROM article_checks
-			WHERE jsonb_array_length(facts) = 1 AND jsonb_array_length(unchecked) = 2 AND ai_run_id IS NOT NULL`))
+			WHERE jsonb_array_length(facts) = 1 AND jsonb_array_length(unchecked) = 1 AND ai_run_id IS NOT NULL`))
 
 		k.d.Owner.PostJSON("/api/v1/operator/changesets/"+id+"/applications", testkit.JSON{}).AssertOK()
 		k.d.Owner.GetJSON("/api/v1/articles/"+article).AssertJSONPath("data.fact_check.outdated", true)
@@ -94,14 +109,9 @@ func TestOperatorFactChecks(t *testing.T) {
 	t.Run("a dry run keeps nothing", func(t *testing.T) {
 		t.Parallel()
 		k := newDesk(t)
-		article := k.published("Exports", "Exports are CSV files.")
+		article := k.published("Exports", "Exports are **CSV** files.")
 		routine := k.routine(testkit.JSON{"template_key": operator.TemplateFactCheck})
-		k.llm.Script(
-			tools(call("record_article_checks", map[string]any{"checks": []map[string]any{{
-				"article_id": article, "result": "right",
-			}}})),
-			reply("All right."),
-		)
+		k.llm.Script(tools(call("record_article_checks", notShown(article))), reply("All right."))
 
 		k.runRoutine(routine, true)
 
@@ -110,23 +120,28 @@ func TestOperatorFactChecks(t *testing.T) {
 		k.d.Owner.GetJSON("/api/v1/articles/"+article).AssertJSONPath("data.fact_check", nil)
 	})
 
-	t.Run("a check that proves nothing is unsure, whatever it is called", func(t *testing.T) {
+	t.Run("a chat checks the statements itself, and one that shows nothing is unsure", func(t *testing.T) {
 		t.Parallel()
 		k := newDesk(t)
-		article := k.published("Exports", "Exports are CSV files.")
+		article := k.published("Exports", "Exports are **CSV** files.")
 		k.llm.Script(
-			tools(call("record_article_checks", map[string]any{"checks": []map[string]any{{
-				"article_id": article, "result": "right", "facts": []map[string]any{
-					{"fact": "exports are CSV", "quote": "Exports are CSV files."},
-				},
-			}}})),
+			tools(call("check_articles", map[string]any{"article_ids": []string{article}})),
+			tools(call("record_article_checks", notShown(article))),
 			reply("Could not tell."),
 		)
 
 		k.ask(k.thread(""), "Fact-check the exports article").AssertOK()
 
+		assert.Contains(t, k.lastResult(1), "1. Exports are **CSV** files.")
 		k.d.Owner.GetJSON("/api/v1/articles/"+article).AssertJSONPath("data.fact_check.result", "unsure")
 	})
+}
+
+/*
+notShown answers an article's one statement with nothing found.
+*/
+func notShown(article string) map[string]any {
+	return map[string]any{"article_id": article, "answers": []map[string]any{{"statement": 1, "answer": "not_shown"}}}
 }
 
 func TestOperatorCodeInAChat(t *testing.T) {

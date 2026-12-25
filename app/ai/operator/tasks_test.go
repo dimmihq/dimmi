@@ -27,6 +27,7 @@ func TestTaskFiles(t *testing.T) {
 		{name: taskChatSkills, vars: []string{"list"}},
 		{name: taskRoutine, vars: []string{"workspace", "today", "name", "suggesting", "window", "skills"}},
 		{name: taskSubagent, vars: []string{"workspace", "today", "name", "window", "skills"}},
+		{name: taskCheckArticle, vars: []string{"title", "id", "statements", "code", "body"}},
 		{name: taskRoutineSuggesting},
 		{name: taskRoutineWindow, vars: []string{"start", "end", "start_date", "end_date", "last_run"}},
 		{name: taskRoutineFirstRun},

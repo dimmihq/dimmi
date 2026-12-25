@@ -20,6 +20,8 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+
+	"github.com/dimmihq/dimmi/framework/ids"
 )
 
 /*
@@ -37,7 +39,10 @@ type evidence struct {
 	/* A large pull request was read, and the articles left as they are were asked about once. */
 	large, asked bool
 	readings     []reading
-	size         int
+	/* While articles are checked: whose answers were sent back once, and what came of each. */
+	sentBack map[ids.UUID]bool
+	verdicts map[ids.UUID]verdict
+	size     int
 }
 
 /*

@@ -38,7 +38,7 @@ The bounds of one run: model calls, tool calls, and the answer's length.
 const (
 	maxModelCalls   = 12
 	maxToolCalls    = 40
-	maxOutputTokens = 4096
+	maxOutputTokens = 8192
 )
 
 /*

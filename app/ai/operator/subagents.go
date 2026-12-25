@@ -148,7 +148,7 @@ func checkSubagents(s *session, tasks []subagentTask) error {
 	if len(tasks) == 0 || len(tasks) > maxSubagentsPerCall {
 		return fmt.Errorf("%w: \"subagents\" must hold 1 to %d entries", errBadArguments, maxSubagentsPerCall)
 	}
-	if left := maxSubagentsPerRun - s.routine.spawned; len(tasks) > left {
+	if left := max(0, maxSubagentsPerRun-s.routine.spawned); len(tasks) > left {
 		return fmt.Errorf("%w: this run may start %d more subagent(s); do the rest yourself or leave it to the "+
 			"next run", errBadArguments, left)
 	}
