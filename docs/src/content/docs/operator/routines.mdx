@@ -14,6 +14,7 @@ Open **Routines** in the sidebar and pick a template, or start from scratch.
 | **Knowledge gap finder** | Mondays at 09:00 | Articles and agent-only snippets for questions the AI agent could not answer |
 | **Pull requests to docs** | Every day at 08:30, and after a merge | Edits to help articles that merged pull requests made out of date |
 | **Help center audit** | Wednesdays at 09:00 | Fixes for articles that contradict each other, up to 100 articles a run |
+| **Fact-check articles** | Every day at 07:00 | A fix with proof for each fact in a help article that your code, sources or product shows is wrong |
 | **Weekly digest and procedure tune-up** | Fridays at 15:00 | A digest of the week, plus fixes and regression tests for procedures |
 
 A template only fills in a name, a sentence of instructions and a schedule. Change any of them, or write the same sentence from scratch: the routine runs the same either way.
@@ -48,6 +49,26 @@ It has to find a number before it can write one. An edit that adds a limit, a pr
 - **Only the repositories you picked**, at the branch the routine reads.
 - **Deleted after the run:** dimmi downloads a temporary copy, never runs it, and deletes it when the run ends.
 - **Left out:** tests, lockfiles, images, and files that tend to hold secrets, such as `.env` and private keys.
+
+## Fact-check your articles
+
+Articles go wrong without anyone touching them: a limit changes, a button gets a new name. **Fact-check articles** takes a few articles each morning and checks what they say.
+
+It looks for each fact in this order, and stops at the first place that settles it:
+
+1. **Your code**, when the routine has repositories.
+2. **Your other articles and [knowledge sources](/ai/knowledge-sources/).**
+3. **Your product itself**, when you [connected it for screenshots](/help-center/screenshots/).
+
+Each fix comes with its proof: the exact line Operator read, and where it stands. dimmi looks that line up in what the run read, and refuses the fix when it is not there. An article never counts as proof of itself.
+
+Say an article tells customers that exports last 14 days. You see the fix to 7 days, and below it `const exportExpiryDays = 7;` with the name of the file.
+
+- **Which articles:** published ones never checked, then those checked longest ago. An article comes up again after 30 days, or a day after its text changes.
+- **What it can't prove:** Operator leaves the text alone, and names the fact in its message so a person can look.
+- **Last check:** the article's page in dimmi shows when its facts were last checked and what came of it. Readers don't see it.
+
+To check one article now, open it, click **Operator** and pick **Fact-check this article**. In a chat, Operator reads code only from repositories an admin picked for a routine you may open.
 
 ## What a run does
 
