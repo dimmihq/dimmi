@@ -7,6 +7,7 @@
 import type { MediaStream } from "@livekit/react-native-webrtc";
 import { Platform } from "react-native";
 
+import { phoneSpeaker, rings } from "./phone";
 import { type Format, formatOf, framesOf, Resampler, samplesIn } from "./samples";
 
 type LiveKit = typeof import("@livekit/react-native");
@@ -33,6 +34,10 @@ export async function openMicrophone(): Promise<MediaStream> {
   const { AudioSession, AndroidAudioTypePresets } = await load();
   const { mediaDevices } = await import("@livekit/react-native-webrtc");
   const microphone = await mediaDevices.getUserMedia({ audio: true, video: false });
+  if (rings) {
+    // The phone's own call screen turns the sound on and says where it goes.
+    return microphone;
+  }
   await AudioSession.configureAudio({
     android: {
       preferredOutputList: ["bluetooth", "headset", "earpiece", "speaker"],
@@ -61,6 +66,10 @@ export type Connection = Awaited<ReturnType<typeof connectionTo>>;
  * loudspeaker.
  */
 export async function loudspeaker(on: boolean) {
+  if (rings) {
+    phoneSpeaker(on);
+    return;
+  }
   const { AudioSession } = await load();
   if (Platform.OS === "ios") {
     await AudioSession.selectAudioOutput(on ? "force_speaker" : "default");
@@ -132,6 +141,8 @@ export async function letGo(microphone: MediaStream | undefined) {
   for (const track of microphone?.getTracks() ?? []) {
     track.stop();
   }
-  const { AudioSession } = await load();
-  await AudioSession.stopAudioSession();
+  if (!rings) {
+    const { AudioSession } = await load();
+    await AudioSession.stopAudioSession();
+  }
 }

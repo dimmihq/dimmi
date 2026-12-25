@@ -5,3 +5,5 @@ packages:
 nodeLinker: hoisted
 allowBuilds:
   protobufjs: false
+patchedDependencies:
+  expo-callkit-telecom@1.0.1: patches/expo-callkit-telecom@1.0.1.patch

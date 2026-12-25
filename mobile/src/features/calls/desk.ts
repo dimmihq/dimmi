@@ -1,11 +1,23 @@
 /*
  * The calls ringing for the person and the one they are on. A call stops
  * ringing when somebody took it, the customer left or its time ran out.
+ * A phone rings on its own call screen; where there is none, the calls in
+ * ringing show in the app.
  */
 import { answerCall, declineCall, type RingingCall } from "@/lib/api/calls";
 import { Line, type LineUpdate } from "@/lib/call/line";
+import {
+  listenToPhone,
+  type PhoneEnding,
+  phoneConnected,
+  phoneMuted,
+  phoneOver,
+  ringPhone,
+  rings,
+} from "@/lib/call/phone";
 import { loudspeaker } from "@/lib/call/sound";
-import type { Envelope } from "@/lib/realtime";
+import { type Envelope, holdConnection } from "@/lib/realtime";
+import { chooseWorkspace, session } from "@/lib/session";
 import { Store } from "@/lib/store";
 import { showToast } from "@/lib/toast";
 
@@ -39,6 +51,12 @@ const troubles: Record<string, string> = {
   failed: "The call could not be connected.",
 };
 
+/*
+ * endings are what the phone's call screen hears of why a call ended.
+ * Anything else went wrong.
+ */
+const endings: Record<string, PhoneEnding> = { teammate: "here", visitor: "remoteEnded" };
+
 let line: Line | null = null;
 
 function change(changes: Partial<CurrentCall>) {
@@ -55,27 +73,46 @@ export function stopRinging(id: string) {
 /*
  * hearCalls takes in what the server tells the person about calls.
  */
-export function hearCalls({ event, data }: Envelope) {
+export function hearCalls(workspace: string, { event, data }: Envelope) {
   if (event === "call.ringing") {
     const call = data as RingingCall;
+    if (rings) {
+      ringPhone({ call, workspace });
+      return;
+    }
     stopRinging(call.call_id);
     desk.set({ ...desk.get(), ringing: [...desk.get().ringing, call] });
   } else if (event === "call.stopped") {
-    stopRinging((data as { call_id: string }).call_id);
+    const { call_id: id } = data as { call_id: string };
+    stopRinging(id);
+    if (desk.get().current?.call.call_id !== id) {
+      phoneOver(id, "answeredElsewhere");
+      holdConnection(false);
+    }
+  }
+}
+
+function finish(reason = "") {
+  const id = desk.get().current?.call.call_id;
+  line = null;
+  desk.set({ ...desk.get(), current: null });
+  if (id) {
+    phoneOver(id, endings[reason] ?? "failed");
+  }
+  holdConnection(false);
+  const trouble = troubles[reason];
+  if (trouble) {
+    showToast(trouble);
   }
 }
 
 function update({ state, reason }: LineUpdate) {
-  if (state === "talking") {
-    change({ since: desk.get().current?.since ?? Date.now() });
-  }
+  const { current } = desk.get();
   if (state === "ended") {
-    line = null;
-    desk.set({ ...desk.get(), current: null });
-    const trouble = troubles[reason ?? ""];
-    if (trouble) {
-      showToast(trouble);
-    }
+    finish(reason);
+  } else if (state === "talking" && current) {
+    phoneConnected(current.call.call_id);
+    change({ since: current.since ?? Date.now() });
   }
 }
 
@@ -98,8 +135,12 @@ export function decline(workspace: string, call: RingingCall) {
 }
 
 export function mute(muted: boolean) {
+  const { current } = desk.get();
   line?.mute(muted);
   change({ muted });
+  if (current) {
+    phoneMuted(current.call.call_id, muted);
+  }
 }
 
 export function speaker(on: boolean) {
@@ -118,7 +159,35 @@ export function hangUp() {
 /*
  * leaveCalls ends everything when the person leaves the workspace.
  */
-export function leaveCalls() {
-  hangUp();
+export function leaveCalls(workspace: string) {
+  if (desk.get().current?.workspace === workspace) {
+    hangUp();
+  }
   desk.set({ ...desk.get(), ringing: [] });
 }
+
+listenToPhone({
+  // The app may be asleep, and has to hear when somebody else picks up.
+  rang: () => holdConnection(true),
+  answered: ({ call, workspace }) => {
+    if (session.get().workspace !== workspace) {
+      chooseWorkspace(workspace);
+    }
+    pickUp(workspace, call);
+  },
+  ended: ({ call, workspace }) => {
+    holdConnection(false);
+    if (desk.get().current?.call.call_id === call.call_id) {
+      hangUp();
+    } else {
+      decline(workspace, call);
+    }
+  },
+  muted: (call, muted) => {
+    const { current } = desk.get();
+    if (current?.call.call_id === call && current.muted !== muted) {
+      line?.mute(muted);
+      change({ muted });
+    }
+  },
+});

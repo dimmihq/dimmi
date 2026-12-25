@@ -11,15 +11,18 @@
     "ios": {
       "bundleIdentifier": "com.trydimmi.app",
       "supportsTablet": false,
+      "entitlements": { "com.apple.security.application-groups": ["group.com.trydimmi.app"] },
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false,
         "UIDesignRequiresCompatibility": true,
-        "UIBackgroundModes": ["audio"],
+        "UIBackgroundModes": ["audio", "voip"],
         "NSAppTransportSecurity": { "NSAllowsLocalNetworking": true }
       }
     },
     "android": {
       "package": "com.trydimmi.app",
+      "allowBackup": false,
+      "blockedPermissions": ["android.permission.CAMERA"],
       "permissions": [
         "android.permission.ACCESS_NETWORK_STATE",
         "android.permission.MODIFY_AUDIO_SETTINGS",
@@ -44,6 +47,20 @@
           "enableBackgroundPlayback": false
         }
       ],
+      ["expo-notifications", { "icon": "./assets/notification-icon.png", "color": "#0a0a0a" }],
+      [
+        "expo-callkit-telecom",
+        {
+          "iconTemplateIos": "./assets/call-icon.png",
+          "notificationIconAndroid": "./assets/notification-icon.png",
+          "incomingCallTimeout": 30,
+          "includesCallsInRecents": false,
+          "supportsVideo": false,
+          "cameraPermission": false,
+          "microphonePermission": "dimmi uses the microphone for calls with customers and to turn what you dictate into text."
+        }
+      ],
+      "@bacons/apple-targets",
       "expo-font",
       "expo-image",
       "expo-status-bar",

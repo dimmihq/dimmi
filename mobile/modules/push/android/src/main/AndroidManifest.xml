@@ -1,0 +1,11 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">
+  <application>
+    <!-- Pushes come encrypted, so this service opens them before the others see them. -->
+    <service android:name="expo.modules.callkittelecom.services.ExpoCallKitTelecomMessagingService" tools:node="remove" />
+    <service android:name=".PushService" android:exported="false">
+      <intent-filter>
+        <action android:name="com.google.firebase.MESSAGING_EVENT" />
+      </intent-filter>
+    </service>
+  </application>
+</manifest>

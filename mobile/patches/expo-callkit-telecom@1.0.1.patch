@@ -1,0 +1,104 @@
+diff --git a/ios/Managers/AudioManager.swift b/ios/Managers/AudioManager.swift
+index 7775516d79d0d2a0af70b93b245a7bf0d16511cc..5291704410dbc2b5bb210a8f012dd87efaaaa9cb 100644
+--- a/ios/Managers/AudioManager.swift
++++ b/ios/Managers/AudioManager.swift
+@@ -185,7 +185,10 @@ final class AudioManager {
+     guard let rtcSession = rtcAudioSession() else { return }
+ 
+     // Enable manual audio management - must be set before any audio session activation
+-    rtcSession.useManualAudio = true
++    // (the simulator has no CallKit to turn the sound on)
++    #if !targetEnvironment(simulator)
++      rtcSession.useManualAudio = true
++    #endif
+ 
+     // Set the default WebRTC configuration
+     let config =
+diff --git a/ios/Managers/CallManager.swift b/ios/Managers/CallManager.swift
+index 279363689704079bef7d5efd82520a4623df04e4..07527de777219d5680337723e928b7102cef6fcc 100644
+--- a/ios/Managers/CallManager.swift
++++ b/ios/Managers/CallManager.swift
+@@ -310,7 +310,7 @@ class CallManager: NSObject {
+   /// - Parameter event: The incoming call event containing caller info.
+   /// - Throws: An error if CallKit rejects the incoming call report.
+   func reportIncomingCall(event: IncomingCallEvent) async throws {
+-    let id = UUID()
++    let id = event.callUUID
+     Log.call.debug("Reporting incoming call - id: \(id)")
+ 
+     // Prepare audio session before reporting to CallKit
+@@ -374,7 +374,9 @@ class CallManager: NSObject {
+       Log.call.error(
+         "Failed to report incoming call to CallKit - id: \(id), error: \(error.localizedDescription)"
+       )
+-      AudioManager.shared.restoreAudioSession()
++      if (error as? CXErrorCodeIncomingCallError)?.code != .callUUIDAlreadyExists {
++        AudioManager.shared.restoreAudioSession()
++      }
+       throw error
+     }
+   }
+@@ -388,7 +390,7 @@ class CallManager: NSObject {
+   ///   - event: The incoming call event containing caller info.
+   ///   - completion: Called when the CallKit report completes (success or failure).
+   func reportIncomingCall(event: IncomingCallEvent, completion: @escaping (Error?) -> Void) {
+-    let id = UUID()
++    let id = event.callUUID
+     Log.call.debug("Reporting incoming call (sync) - id: \(id)")
+ 
+     // Pre-heat audio session before reporting to CallKit
+@@ -432,7 +434,9 @@ class CallManager: NSObject {
+         Log.call.error(
+           "Failed to report incoming call to CallKit - id: \(id), error: \(error.localizedDescription)"
+         )
+-        AudioManager.shared.restoreAudioSession()
++        if (error as? CXErrorCodeIncomingCallError)?.code != .callUUIDAlreadyExists {
++          AudioManager.shared.restoreAudioSession()
++        }
+         completion(error)
+         return
+       }
+diff --git a/ios/Managers/VoIPPushManager+PKPushRegistryDelegate.swift b/ios/Managers/VoIPPushManager+PKPushRegistryDelegate.swift
+index d977df0842d86c69eb1f980c3f233ccf5d0f7ff5..20e4c751d2d11b296b06c7ea5a37611f771105cc 100644
+--- a/ios/Managers/VoIPPushManager+PKPushRegistryDelegate.swift
++++ b/ios/Managers/VoIPPushManager+PKPushRegistryDelegate.swift
+@@ -58,7 +58,7 @@ extension VoIPPushManager: PKPushRegistryDelegate {
+       return
+     }
+ 
+-    let dictionaryPayload = payload.dictionaryPayload
++    let dictionaryPayload = IncomingCallPayload.open(payload.dictionaryPayload)
+ 
+     Log.voipPush.debug("Received VoIP push - payload keys: \(dictionaryPayload.keys)")
+ 
+diff --git a/ios/Models/IncomingCallEvent.swift b/ios/Models/IncomingCallEvent.swift
+index 9ef44cb1daa92f74f27316adc45fb6d6b1eee18d..20393dbc42c6458d0d96f5afd0d61ef11125bfab 100644
+--- a/ios/Models/IncomingCallEvent.swift
++++ b/ios/Models/IncomingCallEvent.swift
+@@ -1,6 +1,12 @@
++import CryptoKit
+ import ExpoModulesCore
+ import Foundation
+ 
++/// Lets the app turn a push it encrypts into the payload this module reads.
++public enum IncomingCallPayload {
++  public static var open: ([AnyHashable: Any]) -> [AnyHashable: Any] = { $0 }
++}
++
+ /// A validated incoming call event, parsed from a push payload or supplied
+ /// directly by JS via `reportIncomingCall`.
+ ///
+@@ -28,6 +34,13 @@ struct IncomingCallEvent: Equatable {
+     let email: String?
+   }
+ 
++  /// The same for every report of a call, so a call that is told twice, by a
++  /// push and by the app, rings once.
++  var callUUID: UUID {
++    let hash = Array(SHA256.hash(data: Data(serverCallId.utf8)))
++    return hash.withUnsafeBytes { UUID(uuid: $0.loadUnaligned(as: uuid_t.self)) }
++  }
++
+   static func == (lhs: IncomingCallEvent, rhs: IncomingCallEvent) -> Bool {
+     lhs.eventId == rhs.eventId
+       && lhs.serverCallId == rhs.serverCallId

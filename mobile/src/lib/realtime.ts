@@ -147,6 +147,21 @@ class SignedSocket extends NativeSocket {
 
 const connection = new Store<Centrifuge | null>(null);
 
+let held = false;
+
+/*
+ * holdConnection keeps the connection while a call rings or goes on, also
+ * with the app in the background.
+ */
+export function holdConnection(on: boolean) {
+  held = on;
+  if (on) {
+    connection.get()?.connect();
+  } else if (AppState.currentState === "background") {
+    connection.get()?.disconnect();
+  }
+}
+
 /*
  * useConnection keeps the realtime connection open while the person is
  * signed in and the app is in front.
@@ -173,7 +188,7 @@ export function useConnection(server: string, signedIn: boolean) {
         if (workspace) {
           catchUp(workspace);
         }
-      } else if (state === "background") {
+      } else if (state === "background" && !held) {
         client.disconnect();
       }
     });

@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import { hearCalls, leaveCalls } from "@/features/calls/desk";
 import { meQuery } from "@/lib/api/auth";
 import { callerQuery } from "@/lib/api/workspace";
+import { usePush } from "@/lib/push/push";
 import { apply, catchUp, type Envelope, useChannel } from "@/lib/realtime";
 import { chooseWorkspace } from "@/lib/session";
 
@@ -23,12 +24,13 @@ export function WorkspaceUpdates({ workspace }: { workspace: string }) {
   useChannel(
     caller ? `member:${caller.id}` : null,
     (envelope) => {
-      hearCalls(envelope);
+      hearCalls(workspace, envelope);
       on(envelope);
     },
     missed,
   );
-  useEffect(() => leaveCalls, []);
+  useEffect(() => () => leaveCalls(workspace), [workspace]);
+  usePush();
   useChannel(caller?.conversation_access === "all" ? `workspace_conversations:${workspace}` : null, on, missed);
 
   useEffect(() => {

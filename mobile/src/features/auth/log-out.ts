@@ -1,4 +1,5 @@
 import { endSession } from "@/lib/api/auth";
+import { forgetPhone } from "@/lib/push/push";
 import { queryClient } from "@/lib/query";
 import { signedOut } from "@/lib/session";
 
@@ -9,5 +10,6 @@ import { signedOut } from "@/lib/session";
 export async function logOut() {
   await endSession().catch(() => undefined);
   signedOut();
+  await forgetPhone().catch(() => undefined);
   queryClient.clear();
 }
