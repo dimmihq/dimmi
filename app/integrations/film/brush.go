@@ -29,7 +29,7 @@ how far off it is, and the ring around a click, in the video's pixels
 and the window's.
 */
 const (
-	darkens    = 0.28
+	darkens    = 0.22
 	lightRoom  = 4
 	lightRound = 9
 	frameLine  = 4

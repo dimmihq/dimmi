@@ -115,9 +115,9 @@ func (e *Engine) articlePage(ctx context.Context, s *session, id ids.UUID) (stri
 		a.Status, pendingMark(a), e.articleLinks(ctx, s, a))
 	_, suggested := s.suggested(a.ID)
 	if !suggested && strings.TrimSpace(a.BodyMarkdown) == "" {
-		fmt.Fprintf(&b, "It has no text yet. When you are asked to write it, write it here and not as a new article: "+
-			"call propose_article_edits with article_id %s and one edit, with find empty and the whole article in "+
-			"replace.", public)
+		fmt.Fprintf(&b, "It has no text yet. When you are asked to write it, its title says what it is about, whatever "+
+			"you wrote before in this chat. Write it here and not as a new article: call propose_article_edits with "+
+			"article_id %s and one edit, with find empty and the whole article in replace.", public)
 		return b.String(), nil
 	}
 	if !suggested {

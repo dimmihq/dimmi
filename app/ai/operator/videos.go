@@ -411,7 +411,7 @@ func (e *Engine) closeReels(s *session) {
 /*
 videoPattern finds the videos an article names by their row.
 */
-var videoPattern = regexp.MustCompile(videoReference + `(avid_[0-9a-z]+)`)
+var videoPattern = regexp.MustCompile(videoReference + `([a-z]+[0-9a-z_]*)`)
 
 /*
 placeVideos puts the address of each video an article names in place of

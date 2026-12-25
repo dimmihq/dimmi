@@ -7,6 +7,7 @@
 import { mergeAttributes, Node, ReactNodeViewRenderer } from "@tiptap/react";
 
 import { formatDirective, leafAt } from "./directive-syntax";
+import { OWN_VIDEO, resolveEmbed } from "./embed-providers";
 import { EmbedView } from "./embed-view";
 
 declare module "@tiptap/react" {
@@ -38,8 +39,22 @@ export const Embed = Node.create({
     return [{ tag: "figure[data-embed]" }];
   },
 
+  /*
+   * Outside the writer's own view, such as in a change somebody suggests,
+   * a video dimmi keeps plays, and any other embed shows what it is
+   * without calling its site.
+   */
   renderHTML({ HTMLAttributes }) {
-    return ["figure", mergeAttributes(HTMLAttributes, { "data-embed": "" })];
+    const src = String(HTMLAttributes.src ?? "");
+    const title = String(HTMLAttributes.title ?? "");
+    const attributes = mergeAttributes(HTMLAttributes, { "data-embed": "" });
+    if (resolveEmbed(src)?.provider !== OWN_VIDEO) {
+      return ["figure", attributes, ["span", {}, title ? `${title} (${src})` : src]];
+    }
+    const poster = src.replace(/\.mp4$/, ".jpg");
+    const video = { src, poster, controls: "", playsinline: "", preload: "none", "aria-label": title };
+
+    return ["figure", mergeAttributes(attributes, { class: "embed embed-video" }), ["video", video]];
   },
 
   addNodeView() {
