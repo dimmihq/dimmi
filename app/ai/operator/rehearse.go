@@ -396,6 +396,7 @@ func (e *Engine) giveUpVideo(ctx context.Context, s *session, args json.RawMessa
 	reason := cmp.Or(truncate(strings.TrimSpace(in.Reason), 300), "the helper found no way to show this")
 	b.video.missed = reason
 	if b.signing {
+		b.video.missed = errSignedOut.Error()
 		unsaved(ctx, "product_sign_in_note_failed", e.Services.Products.Connections.SignInFailed(ctx, b.conn, reason))
 	}
 
