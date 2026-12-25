@@ -39,6 +39,7 @@ Steps:
 6. For each article now wrong or missing the change, call propose_article_edits (or
    propose_new_article for a major new feature) with a dedup_key like
    gh-pr:<owner/repo>#<number>:<article id>.
+   An article that lists choices, such as providers or settings, is missing the change when a new choice is not on its list.
    One article may need several changes, and one pull request may change several articles. Before you
    go on, read the list of changes once more: every new command, page, setting or limit on it ends
    as an edit, as a new article, or as a line in your message saying which one we have no article for.

@@ -288,6 +288,41 @@ func TestOperatorBrowsesWithinItsLimits(t *testing.T) {
 		assert.Contains(t, answers[11], "would save or change something")
 	})
 
+	t.Run("types into a search box, and holds a picture back once for an error message", func(t *testing.T) {
+		t.Parallel()
+		k := newDesk(t)
+		var answers []string
+		tried := []fake.Step{
+			tools(call("type_text", map[string]any{"element": 9, "text": "Roadmap"})),
+			tools(call("press_key", map[string]any{"key": "Enter"})),
+			unmarkedShot(),
+			unmarkedShot(),
+		}
+		w := k.withProduct(&director{
+			writer: func(turn int, _ string) fake.Step {
+				return []fake.Step{
+					askFor("The search"), tools(call("read_screenshots", map[string]any{})), reply("Done."),
+				}[turn]
+			},
+			helper: func(turn int, read string) fake.Step {
+				if step, ok := signIn(turn); ok {
+					return step
+				}
+				answers = append(answers, read)
+				return tried[turn-4]
+			},
+		})
+		w.trouble = "An error occurred."
+
+		k.ask(k.thread(""), "Take a picture of the search").AssertOK()
+
+		require.Len(t, answers, len(tried))
+		assert.True(t, w.readOnly)
+		assert.Equal(t, "Roadmap", w.typed[9])
+		assert.Equal(t, []string{"Enter"}, w.pressed)
+		assert.Contains(t, answers[3], "an error message is on the page")
+	})
+
 	t.Run("is not signed in while the page still asks who signs in", func(t *testing.T) {
 		t.Parallel()
 		k := newDesk(t)

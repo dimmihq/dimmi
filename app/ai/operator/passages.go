@@ -19,6 +19,7 @@ package operator
 import (
 	"encoding/json"
 	"fmt"
+	"regexp"
 	"strings"
 	"unicode"
 )
@@ -77,6 +78,7 @@ func applyPassages(body string, edits []passageEdit) (string, []string, error) {
 		return "", nil, fmt.Errorf("%w: at most %d edits", errBadArguments, maxPassageEdits)
 	}
 	var notes []string
+	bare := bareTables(body)
 	done := map[string]bool{}
 	for i, e := range edits {
 		if strings.TrimSpace(e.Find) == "" {
@@ -102,7 +104,38 @@ func applyPassages(body string, edits []passageEdit) (string, []string, error) {
 		}
 		body = strings.ReplaceAll(body, find, e.Replace)
 	}
-	return body, notes, nil
+	return body, notes, keepsTables(body, bare)
+}
+
+/*
+keepsTables refuses an article with more tables without rows than it had.
+*/
+func keepsTables(body string, had int) error {
+	if bareTables(body) > had {
+		return fmt.Errorf("%w: these edits leave a table without rows, which readers see as broken. When no "+
+			"row is left, take the table's two heading lines out too, together with the words that introduce it",
+			errBadArguments)
+	}
+	return nil
+}
+
+/*
+tableRule is the line under a table's heading.
+*/
+var tableRule = regexp.MustCompile(`^\s*\|?\s*:?-{3,}:?\s*(?:\|\s*:?-{3,}:?\s*)*\|?\s*$`)
+
+/*
+bareTables counts the tables that have a heading and no rows.
+*/
+func bareTables(body string) int {
+	lines, n := strings.Split(body, "\n"), 0
+	row := func(i int) bool { return i < len(lines) && strings.Contains(lines[i], "|") }
+	for i, line := range lines {
+		if i > 0 && strings.Contains(line, "|") && tableRule.MatchString(line) && row(i-1) && !row(i+1) {
+			n++
+		}
+	}
+	return n
 }
 
 /*

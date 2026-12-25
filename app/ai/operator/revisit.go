@@ -241,6 +241,9 @@ func (b *browsing) replayStep(ctx context.Context, st products.Step) error {
 	if st.Do == "point" {
 		return b.window.Hover(ctx, ref)
 	}
+	if st.Do == "type" {
+		return b.window.Type(ctx, ref, st.Text)
+	}
 	if err := b.refuseClick(ctx, ref); err != nil {
 		return err
 	}

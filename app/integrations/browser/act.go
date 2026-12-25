@@ -341,24 +341,25 @@ func (s *Session) Restore(ctx context.Context, in Storage) error {
 /*
 Facts are what an element is to the page, beyond its role and name:
 whether clicking it sends a form that asks for more than a search,
-whether it is inside a dialog, whether it is a password field, and the
-text people see on it, which can differ from the name it gives a screen
-reader. Reads is empty for an icon.
+whether it is inside a dialog, whether it is a password field or one
+that searches what is there, whether it is one of the choices stacked in
+a menu or a list, and the text people see on it, which can
+differ from the name it gives a screen reader. Reads is empty for an
+icon.
 */
 type Facts struct {
 	Submits  bool   `json:"submits"`
 	InDialog bool   `json:"in_dialog"`
 	Password bool   `json:"password"`
+	Searches bool   `json:"searches"`
+	Listed   bool   `json:"listed"`
 	Reads    string `json:"reads"`
 }
 
 /*
-Facts reads them.
+facts is the script that reads them.
 */
-func (s *Session) Facts(ctx context.Context, ref int) (Facts, error) {
-	var out Facts
-
-	value, err := s.on(ctx, ref, `function () {
+const facts = `function () {
   const el = this.nodeType === 1 ? this : this.parentElement;
   const button = el.closest("button, input[type=submit], input[type=image]");
   const form = button?.form;
@@ -375,14 +376,41 @@ func (s *Session) Facts(ctx context.Context, ref int) (Facts, error) {
   };
   const words = [], texts = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
   while (texts.nextNode()) if (!hidden(texts.currentNode.parentElement)) words.push(texts.currentNode.data);
+  const listed = () => {
+    const pressed = "a, button, li, [role]", self = el.closest(pressed), r = self?.getBoundingClientRect();
+    if (!r || r.width < r.height * 2 || r.height > 80) return false;
+    return [r.top - 8, r.bottom + 8].some((y) => {
+      const other = document.elementFromPoint(r.left + r.width / 2, y)?.closest(pressed);
+      if (!other || other.contains(self) || self.contains(other)) return false;
+      const o = other.getBoundingClientRect();
+      return Math.abs(o.width - r.width) < r.width * 0.1 && Math.abs(o.height - r.height) < r.height * 0.3;
+    });
+  };
+  const searches = () => {
+    if (!el.matches("input, [contenteditable=true], [role=searchbox], [role=combobox]")) return false;
+    if (el.matches("input[type=search], [role=searchbox]") || el.closest("[role=search], search")) return true;
+    const about = [el.placeholder, el.name, el.id, el.getAttribute("aria-label"), ...Array.from(el.labels || [], (l) =>
+      l.textContent)].join(" ");
+    return /\b(search|find|filter|look up)\b/i.test(about) && !/\b(create|add|new)\b/i.test(about);
+  };
   const reads = el.matches("select, textarea") ? "" : words.join(" ") || el.placeholder || "";
   return {
     reads: reads.replace(/\s+/g, " ").trim().slice(0, 80),
     submits: Boolean(sends && fields.length > 0),
     in_dialog: Boolean(el.closest("dialog, [role=dialog], [role=alertdialog], [aria-modal=true]")),
     password: el.matches("input[type=password]"),
+    searches: searches(),
+    listed: listed(),
   };
-}`)
+}`
+
+/*
+Facts reads them.
+*/
+func (s *Session) Facts(ctx context.Context, ref int) (Facts, error) {
+	var out Facts
+
+	value, err := s.on(ctx, ref, facts)
 	if err != nil {
 		return out, err
 	}
@@ -392,6 +420,29 @@ func (s *Session) Facts(ctx context.Context, ref int) (Facts, error) {
 	}
 
 	return out, nil
+}
+
+/*
+Trouble is an error message that lies over the page, as a product shows
+when something it tried did not work; empty without one.
+*/
+func (s *Session) Trouble(ctx context.Context) (string, error) {
+	var says string
+
+	err := s.evaluate(ctx, `(() => {
+  const wrong = /\b(error|failed|went wrong|could not|couldn't|unable to|not allowed|forbidden)\b/i;
+  for (const el of document.querySelectorAll("[role=alert], [role=status], [aria-live] > *")) {
+    const r = el.getBoundingClientRect(), text = el.innerText?.trim() || "";
+    let over = false;
+    for (let n = el; n && n !== document.body; n = n.parentElement)
+      over = over || getComputedStyle(n).position === "fixed";
+    if (over && r.width > 1 && r.height > 1 && r.bottom > 0 && r.top < innerHeight && text.length < 300 &&
+      wrong.test(text)) return text.replace(/\s+/g, " ");
+  }
+  return "";
+})()`, &says)
+
+	return says, err
 }
 
 /*

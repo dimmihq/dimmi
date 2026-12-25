@@ -344,6 +344,7 @@ func (s *session) untouched() string {
 		return ""
 	}
 	return "\nYou read these too and suggested nothing for them: " + strings.Join(left, ", ") +
-		". The list of changes is long, so go through it once more for each of them. Send one more call with every " +
-		"fix they need, or say in your message why they need none."
+		". The list of changes is long, so go through it once more for each of them. An article also needs " +
+		"a fix when it lists choices, such as providers, plans, settings or limits, and the list lacks a new one. " +
+		"Send one more call with every fix they need, or say in your message why they need none."
 }

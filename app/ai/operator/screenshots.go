@@ -128,6 +128,11 @@ Picturing is taking a picture in a window.
 */
 type Picturing interface {
 	/*
+		Trouble is an error message that lies over the page, empty without one.
+	*/
+	Trouble(ctx context.Context) (string, error)
+
+	/*
 		Capture takes a picture.
 	*/
 	Capture(ctx context.Context, shot browser.Shot) (browser.Picture, error)

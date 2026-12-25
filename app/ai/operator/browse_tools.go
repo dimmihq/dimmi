@@ -24,7 +24,6 @@ import (
 	"github.com/dimmihq/dimmi/app/actions/products"
 	"github.com/dimmihq/dimmi/app/contracts"
 	"github.com/dimmihq/dimmi/app/integrations/browser"
-	"github.com/dimmihq/dimmi/app/support/markup"
 )
 
 /*
@@ -78,7 +77,8 @@ func (e *Engine) browserTools() []tool {
 			elementSchema, e.pointAt),
 		step("press_key", "Press a key: Escape closes a menu or a dialog.", `{"type":"object","required":["key"],
 "properties":{"key":{"type":"string","enum":["Escape","ArrowDown","ArrowUp","Tab","Enter"]}}}`, e.pressKey),
-		step("type_text", "Type into a field while signing in, or an example into a form of a product you may change.",
+		step("type_text", "Type into a field while signing in, words into a search box, or an example into a form "+
+			"of a product you may change.",
 			`{"type":"object","required":["element","text"],"properties":{"element":{"type":"integer"},
 "text":{"type":"string","maxLength":200,"description":"{{username}}, {{password}} or {{code}}, which are filled in `+
 				`for you on the sign-in page, or plain words."}}}`, e.typeText),
@@ -223,7 +223,7 @@ func (e *Engine) pressKey(ctx context.Context, s *session, args json.RawMessage)
 		return result{}, err
 	}
 	b := s.browse
-	if in.Key == "Enter" && !b.signing && !b.conn.AllowChanges {
+	if in.Key == "Enter" && !b.signing && !b.conn.AllowChanges && !b.searching() {
 		return result{}, fmt.Errorf("%w: Enter would send something; you only look now", errBadArguments)
 	}
 	if err := b.window.Press(ctx, in.Key); err != nil {
@@ -231,6 +231,14 @@ func (e *Engine) pressKey(ctx context.Context, s *session, args json.RawMessage)
 	}
 	b.trail = append(b.trail, products.Step{Do: "press", Key: in.Key})
 	return e.arrived(ctx, s, "Pressed "+in.Key)
+}
+
+/*
+searching reports whether the last step typed into a search box, where
+Enter only searches.
+*/
+func (b *browsing) searching() bool {
+	return len(b.trail) > 0 && b.trail[len(b.trail)-1].Do == "type"
 }
 
 /*
@@ -263,17 +271,18 @@ func (e *Engine) typeText(ctx context.Context, s *session, args json.RawMessage)
 }
 
 /*
-writeText types an example into a field of the signed-in product, where
-an admin allows changes.
+writeText types into a field of the signed-in product: words into a
+search box, which change nothing, and an example into any field where an
+admin allows changes.
 */
 func (e *Engine) writeText(ctx context.Context, s *session, ref int, text string) (result, error) {
 	b := s.browse
-	if !b.conn.AllowChanges {
-		return result{}, fmt.Errorf("%w: you may only type while signing in; now you only look", errBadArguments)
-	}
 	facts, err := b.window.Facts(ctx, ref)
 	if err != nil {
 		return result{}, err
+	}
+	if !b.conn.AllowChanges && !facts.Searches {
+		return result{}, fmt.Errorf("%w: you may only type into a search box now; you only look", errBadArguments)
 	}
 	if facts.Password || strings.Contains(text, "{{") {
 		return result{}, fmt.Errorf("%w: type an example, never a password or a placeholder", errBadArguments)
@@ -288,7 +297,7 @@ func (e *Engine) writeText(ctx context.Context, s *session, ref int, text string
 	}
 	step.Text = text
 	b.entered = b.entered || strings.ReplaceAll(text, " ", "") == "{{password}}"
-	b.trail, b.changed = append(b.trail, step), true
+	b.trail, b.changed = append(b.trail, step), b.changed || !facts.Searches
 	return e.arrived(ctx, s, "Typed "+truncate(text, 40)+" into "+named(target))
 }
 
@@ -360,6 +369,9 @@ func (e *Engine) takeScreenshot(ctx context.Context, s *session, args json.RawMe
 		return result{}, fmt.Errorf("%w: mark the control the reader uses next, such as the field or button they "+
 			"start with. When there is nothing to press or fill in, say why in nothing_to_mark", errBadArguments)
 	}
+	if err := b.spoiled(ctx, in.Screenshot); err != nil {
+		return result{}, err
+	}
 	taken, err := b.capture(ctx, in)
 	if err != nil {
 		return result{}, err
@@ -374,6 +386,24 @@ func (e *Engine) takeScreenshot(ctx context.Context, s *session, args json.RawMe
 	return result{
 		text: said + fmt.Sprintf(". Still to take: %v.", b.left()), step: Step{Tool: toolTakeShots, Summary: said},
 	}, nil
+}
+
+/*
+spoiled holds a picture back, once, while an error message lies over the
+page: it is there by accident unless the article is about it.
+*/
+func (b *browsing) spoiled(ctx context.Context, screenshot int) error {
+	if b.held == screenshot {
+		return nil
+	}
+	says, err := b.window.Trouble(ctx)
+	if err != nil || says == "" {
+		return err
+	}
+	b.held = screenshot
+	return fmt.Errorf("%w: an error message is on the page: %s. Close it or read the page again until it is gone, "+
+		"then take the picture. If the picture is about that message, take it as it is",
+		errBadArguments, untrusted(says))
 }
 
 /*
@@ -396,13 +426,11 @@ func (b *browsing) capture(ctx context.Context, in capturing) (products.Taken, e
 		if !ok {
 			return out, fmt.Errorf("%w: there is no element [%d] to mark", errBadArguments, m.Element)
 		}
-		if m.Kind == markup.KindNumber && m.Number == 0 {
-			m.Number = i + 1
-		}
 		facts, err := b.window.Facts(ctx, m.Element)
 		if err != nil {
 			return out, err
 		}
+		m.suit(facts, i+1)
 		shot.Marked = append(shot.Marked, m.Element)
 		recipe.Marks = append(recipe.Marks, products.RecipeMark{
 			Kind: m.Kind, Number: m.Number, Target: target, Label: facts.Reads,

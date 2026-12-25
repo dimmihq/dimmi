@@ -35,6 +35,20 @@ type askedMark struct {
 }
 
 /*
+suit frames one of many choices an arrow was asked for: beside a list,
+an arrow seems to point at the next one. A number without one gets its
+place in the list.
+*/
+func (m *askedMark) suit(is browser.Facts, place int) {
+	if m.Kind == markup.KindNumber && m.Number == 0 {
+		m.Number = place
+	}
+	if m.Kind == markup.KindArrow && is.Listed {
+		m.Kind = markup.KindBox
+	}
+}
+
+/*
 tidied numbers several arrows in one picture: numbers say which is which
 and an article can explain each.
 */
@@ -106,7 +120,40 @@ func marksOn(in capturing, picture browser.Picture, recipe *products.Recipe) ([]
 	if err := markup.Check(out, markup.Crop{}); err != nil {
 		return nil, fmt.Errorf("%w: %w", errBadArguments, err)
 	}
-	return out, nil
+	return joined(out), nil
+}
+
+/*
+frameRoom is how far apart two frames may be and still read as one.
+*/
+const frameRoom = 6.0
+
+/*
+joined puts one frame around frames that touch, such as one on every
+choice of a list, which would lie on top of each other.
+*/
+func joined(marks []markup.Mark) []markup.Mark {
+	touch := func(a, b markup.Mark) bool {
+		return a.Kind == markup.KindBox && b.Kind == markup.KindBox &&
+			a.X <= b.X+b.Width+frameRoom && b.X <= a.X+a.Width+frameRoom &&
+			a.Y <= b.Y+b.Height+frameRoom && b.Y <= a.Y+a.Height+frameRoom
+	}
+	var out []markup.Mark
+	for _, m := range marks {
+		for {
+			i := slices.IndexFunc(out, func(o markup.Mark) bool { return touch(o, m) })
+			if i < 0 {
+				break
+			}
+			o := out[i]
+			x, y := min(o.X, m.X), min(o.Y, m.Y)
+			m.Width, m.Height = max(o.X+o.Width, m.X+m.Width)-x, max(o.Y+o.Height, m.Y+m.Height)-y
+			m.X, m.Y = x, y
+			out = slices.Delete(out, i, i+1)
+		}
+		out = append(out, m)
+	}
+	return out
 }
 
 /*

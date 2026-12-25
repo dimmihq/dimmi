@@ -36,3 +36,17 @@ func TestMarksOnClosesGaps(t *testing.T) {
 	require.Equal(t, []int{4, 0, 5}, []int{marks[0].Number, marks[1].Number, marks[2].Number})
 	require.Equal(t, 5, recipe.Marks[2].Number)
 }
+
+/*
+TestJoinedFrames puts one frame around the choices of a list, and leaves
+frames that lie apart and other marks alone.
+*/
+func TestJoinedFrames(t *testing.T) {
+	row := func(y float64) markup.Mark {
+		return markup.Mark{Kind: markup.KindBox, X: 10, Y: y, Width: 80, Height: 20}
+	}
+	arrow := markup.Mark{Kind: markup.KindArrow, X: 10, Y: 30, Width: 80, Height: 20}
+
+	require.Equal(t, []markup.Mark{arrow, row(200), {Kind: markup.KindBox, X: 10, Y: 10, Width: 80, Height: 65}},
+		joined([]markup.Mark{row(10), arrow, row(55), row(200), row(32)}))
+}
