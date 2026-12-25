@@ -38,7 +38,10 @@ type evidence struct {
 	strict, checking  bool
 	/* A large pull request was read, and the articles left as they are were asked about once. */
 	large, asked bool
-	readings     []reading
+	/* What a large pull request changed for each article, and how often that was brought up again. */
+	marked   []marked
+	recalls  int
+	readings []reading
 	/* While articles are checked: whose answers were sent back once, and what came of each. */
 	sentBack map[ids.UUID]bool
 	verdicts map[ids.UUID]verdict

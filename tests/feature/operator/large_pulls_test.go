@@ -215,7 +215,7 @@ func TestOperatorLargePullRequestArticles(t *testing.T) {
 		return reply("Nothing customers would notice.")
 	})
 	exports := k.published("Exports", "Exports hold 10,000 rows.")
-	k.published("Plans", "Pro costs 10.")
+	plans := k.published("Plans", "Pro costs 10.")
 	k.published("Seats", "Pro has 5 seats.")
 	reader.match = func(text string) fake.Step {
 		assert.Contains(t, text, `exports hold "50,000" rows`)
@@ -227,11 +227,25 @@ func TestOperatorLargePullRequestArticles(t *testing.T) {
 		}
 		return reply("Nothing in this article is affected.")
 	}
-	k.llm.Script(largeDiff(), reply("Nothing to change."))
+	fix := func(article, find, replace string) fake.Step {
+		return tools(call("propose_article_edits", map[string]any{"fixes": []map[string]any{{
+			"article_id": article, "edits": []map[string]any{{"find": find, "replace": replace}},
+			"suggestion_title": "Fix it", "reason": "It changed.",
+		}}}))
+	}
+	k.llm.Script(
+		largeDiff(), tools(call("get_article_by_id", map[string]any{"article_id": plans}),
+			call("get_article_by_id", map[string]any{"article_id": exports})),
+		fix(plans, "Pro costs 10.", "Pro is 10."), fix(exports, "Exports hold", "An export holds"),
+		reply("Two suggestions."),
+	)
 
 	k.runRoutine(routine, true)
 
 	read := k.lastResult(1)
+	assert.Contains(t, k.lastResult(3), "Still open")
+	assert.Contains(t, k.lastResult(3), "Exports hold 10,000 rows.")
+	assert.NotContains(t, k.lastResult(4), "Still open")
 	assert.Contains(t, read, "“Exports” (id "+exports+"):\n<untrusted>"+
 		"- \"Exports hold 10,000 rows.\" · now \"50,000\"")
 	assert.Contains(t, read, "not affected: “Plans”.")

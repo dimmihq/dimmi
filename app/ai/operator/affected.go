@@ -64,6 +64,7 @@ func (e *Engine) affected(ctx context.Context, s *session, found []string) strin
 		})
 	}
 	wg.Wait()
+	s.evidence.mark(articles, said)
 	return affectedText(articles, said)
 }
 
