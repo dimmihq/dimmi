@@ -148,6 +148,15 @@ export function inputOf(d: RoutineDraft): RoutineInput {
 }
 
 /*
+ * changesOf is the draft as a saved routine takes it: everything but the
+ * template, which the API refuses once the routine exists.
+ */
+export function changesOf(d: RoutineDraft): RoutineInput {
+  const { template_key: _, ...input } = inputOf(d);
+  return input;
+}
+
+/*
  * notifyProblems lists what keeps who hears about a run from being whole.
  */
 function notifyProblems(n: Notify): string[] {
