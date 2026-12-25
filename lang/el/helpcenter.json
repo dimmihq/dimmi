@@ -51,6 +51,8 @@
   "view_markdown_detail": "Απλό κείμενο για ανθρώπους και πράκτορες",
   "open_in": "Άνοιγμα στο {{.app}}",
   "ask_about_page": "Κάντε ερωτήσεις για αυτή τη σελίδα",
+  "connect_ai": "Σύνδεση με Claude, ChatGPT ή Cursor",
+  "connect_ai_detail": "Αντιγράψτε τη διεύθυνση MCP αυτού του κέντρου βοήθειας",
   "in_this_article": "Σε αυτό το άρθρο",
   "helpful_question": "Ήταν χρήσιμο αυτό το άρθρο;",
   "yes": "Ναι",

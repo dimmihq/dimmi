@@ -51,6 +51,8 @@
   "view_markdown_detail": "Text simplu pentru oameni și agenți",
   "open_in": "Deschide în {{.app}}",
   "ask_about_page": "Pune întrebări despre această pagină",
+  "connect_ai": "Conectează la Claude, ChatGPT sau Cursor",
+  "connect_ai_detail": "Copiază adresa MCP a acestui centru de ajutor",
   "in_this_article": "În acest articol",
   "helpful_question": "Ți-a fost util acest articol?",
   "yes": "Da",

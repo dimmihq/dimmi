@@ -51,6 +51,8 @@
   "view_markdown_detail": "Pelkkää tekstiä ihmisille ja agenteille",
   "open_in": "Avaa: {{.app}}",
   "ask_about_page": "Kysy tästä sivusta",
+  "connect_ai": "Yhdistä Claudeen, ChatGPT:hen tai Cursoriin",
+  "connect_ai_detail": "Kopioi tämän ohjekeskuksen MCP-osoite",
   "in_this_article": "Tässä artikkelissa",
   "helpful_question": "Oliko tästä artikkelista apua?",
   "yes": "Kyllä",

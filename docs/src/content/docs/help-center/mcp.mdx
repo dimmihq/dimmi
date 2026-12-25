@@ -1,0 +1,80 @@
+---
+title: "Connect your help center to AI apps"
+description: "Every help center has a public MCP address your customers can add to their AI app to search and read your articles."
+---
+
+Your customers already ask Claude and ChatGPT how your product works. Every help center has an MCP address they can add to their AI app, so its answers come from your articles.
+
+It is on for every help center, with nothing to set up. The address is your help center's own address plus `/mcp`:
+
+```text
+https://help.acme.example/mcp
+```
+
+Customers can copy it from any article: **Connect to Claude, ChatGPT, or Cursor** is in the menu beside **Copy page**.
+
+This is a different server from [your team's MCP server](/developers/mcp/), which signs in and works in your workspace.
+
+## Add it to an AI app
+
+Paste these steps into an article or a welcome email, with your own address.
+
+- **Claude:** open **Customize → Connectors**, select **Add custom connector**, and enter the address. On Team and Enterprise plans, an owner adds it in **Organization settings → Connectors**.
+- **ChatGPT:** open [Plugins](https://chatgpt.com/plugins) on the web, select the plus button, then **Add custom MCP server**. Enter the address and choose **No authentication**.
+- **Claude Code and Cursor:** use the snippets below.
+
+```bash title="Claude Code"
+claude mcp add --transport http acme-help https://help.acme.example/mcp
+```
+
+```json title=".cursor/mcp.json"
+{
+  "mcpServers": {
+    "acme-help": { "url": "https://help.acme.example/mcp" }
+  }
+}
+```
+
+Then ask a question your articles answer, such as "How do I reset my Acme password?"
+
+## What the AI app can do
+
+The server has 3 tools, and all of them only read:
+
+| Tool | What it returns |
+| --- | --- |
+| `search` | Up to 10 matching articles, each with its `id`, title, link, and the passage that matched. |
+| `fetch` | One article in full as Markdown, by its `id` or its link. |
+| `list_collections` | Your collections and how many articles each holds. Pass a `collection` to list what is inside it. |
+
+## What it never shows
+
+- **Drafts and restricted articles:** only published articles that anyone can read are shared. An article [limited to an audience](/help-center/limit-articles/) stays hidden, even from a customer who can read it on the site.
+- **Answers from the dimmi agent:** the server returns your articles and nothing else, so it never uses your AI budget.
+
+## Languages
+
+Add a language to the address to read the help center in it, such as `https://help.acme.example/fr/mcp`. The address customers copy from a French article is already the French one.
+
+## Limits
+
+| Limit | Value |
+| --- | --- |
+| Requests | 300 a minute from one IP address to one help center |
+| Request body | 64 KiB |
+| Transport | Streamable HTTP, `POST` only |
+| Sign-in | None |
+
+Searches and reads over MCP are not counted in your help center's reports.
+
+## Custom themes
+
+The menu item is part of the default theme. In your own [theme](/help-center/themes/), show the address with `help_center.mcp_url`:
+
+```liquid
+<button type="button" data-copy-text="{{ help_center.mcp_url }}">
+  <span data-copy-label>{{ 'connect_ai' | t }}</span>
+</button>
+```
+
+dimmi's script copies the address when a reader clicks the button. The script comes with `platform_assets`, so keep that in your layout.

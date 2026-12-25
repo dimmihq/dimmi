@@ -51,6 +51,8 @@
   "view_markdown_detail": "Văn bản thuần cho người và tác nhân",
   "open_in": "Mở trong {{.app}}",
   "ask_about_page": "Đặt câu hỏi về trang này",
+  "connect_ai": "Kết nối với Claude, ChatGPT hoặc Cursor",
+  "connect_ai_detail": "Sao chép địa chỉ MCP của trung tâm trợ giúp này",
   "in_this_article": "Trong bài viết này",
   "helpful_question": "Bài viết này có hữu ích không?",
   "yes": "Có",

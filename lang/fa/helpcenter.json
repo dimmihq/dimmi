@@ -51,6 +51,8 @@
   "view_markdown_detail": "متن ساده برای انسان‌ها و عامل‌ها",
   "open_in": "باز کردن در {{.app}}",
   "ask_about_page": "دربارهٔ این صفحه بپرسید",
+  "connect_ai": "اتصال به Claude، ChatGPT یا Cursor",
+  "connect_ai_detail": "نشانی MCP این مرکز راهنما را کپی کنید",
   "in_this_article": "در این مقاله",
   "helpful_question": "این مقاله مفید بود؟",
   "yes": "بله",

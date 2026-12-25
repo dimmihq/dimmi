@@ -131,6 +131,7 @@ export const sidebar: Group[] = [
       { label: "Custom domain", link: "/help-center/custom-domain/" },
       { label: "Article blocks", link: "/help-center/article-blocks/" },
       { label: "Languages", link: "/help-center/languages/" },
+      { label: "AI apps", link: "/help-center/mcp/" },
       { label: "Themes", link: "/help-center/themes/" },
       { label: "Theme reference", link: "/help-center/theme-reference/" },
       { label: "Theme variables", link: "/help-center/theme-variables/" },

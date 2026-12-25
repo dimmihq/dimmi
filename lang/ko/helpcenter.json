@@ -51,6 +51,8 @@
   "view_markdown_detail": "사람과 에이전트를 위한 일반 텍스트",
   "open_in": "{{.app}}에서 열기",
   "ask_about_page": "이 페이지에 대해 질문하기",
+  "connect_ai": "Claude, ChatGPT 또는 Cursor에 연결",
+  "connect_ai_detail": "이 도움말 센터의 MCP 주소 복사",
   "in_this_article": "이 문서의 내용",
   "helpful_question": "이 문서가 도움이 되었나요?",
   "yes": "예",

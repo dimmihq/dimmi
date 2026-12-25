@@ -51,6 +51,8 @@
   "view_markdown_detail": "Platte tekst voor mensen en agents",
   "open_in": "Openen in {{.app}}",
   "ask_about_page": "Stel vragen over deze pagina",
+  "connect_ai": "Verbinden met Claude, ChatGPT of Cursor",
+  "connect_ai_detail": "Kopieer het MCP-adres van dit helpcentrum",
   "in_this_article": "In dit artikel",
   "helpful_question": "Was dit artikel nuttig?",
   "yes": "Ja",
