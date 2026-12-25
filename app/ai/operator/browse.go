@@ -362,7 +362,7 @@ call is spent on saying so.
 func (s *session) finished() bool {
 	b := s.browse
 	if b == nil {
-		return false
+		return s.recorded()
 	}
 	if b.onlySignIn {
 		return !b.signing || b.refused != ""

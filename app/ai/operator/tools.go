@@ -159,6 +159,9 @@ func (e *Engine) offers(s *session, t tool) bool {
 	if s.browse != nil {
 		return true
 	}
+	if s.sub != nil && s.sub.checks != nil && !slices.Contains(checkerTools(), t.spec.Name) {
+		return false
+	}
 	if s.routine == nil && t.routine && (!t.chat || len(s.repos) == 0 || e.Services.GitHub == nil) {
 		return false
 	}

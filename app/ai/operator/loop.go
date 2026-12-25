@@ -213,12 +213,15 @@ func remind(messages []contracts.ChatMessage, note string) {
 conclude asks for the answer once the run may call no more tools. The
 tools stay in the request so the prompt cache holds; any call the model
 still makes is dropped, and a model that wrote nothing is asked once
-more without them. A screenshot helper owes no answer.
+more without them. A screenshot helper and a checker owe no answer.
+Everything is read by now, so the model need not think long: thinking
+before the first word can outlast the wait for it.
 */
 func (e *Engine) conclude(ctx context.Context, s *session, p prompt) (string, string) {
-	if s.browse != nil {
+	if s.browse != nil || s.sub != nil && s.sub.checks != nil {
 		return "", "done"
 	}
+	s.settings.Effort = contracts.EffortLow
 	last := contracts.ChatMessage{Role: contracts.ChatRoleUser, Parts: textParts(prompts.Task(taskLastCall, nil))}
 	p.messages = append(p.messages, last)
 	out, err := e.generateWithRetry(ctx, s, p, e.toolSpecs(s))

@@ -66,8 +66,6 @@ func TestOperatorFactChecks(t *testing.T) {
 				{"statement": 2, "answer": "holds", "proof": "const exportFormat = 'csv';"},
 				{"statement": 3, "answer": "holds", "proof": "admins are emailed"},
 			}})),
-			tools(call("record_article_checks", notShown(article))),
-			reply("Checked."),
 			/* The main agent. */
 			tools(call("propose_article_edits", shorterWindow(article))),
 			tools(call("propose_article_edits", shorterWindow(article, "exports live for 7 days"))),
@@ -87,14 +85,13 @@ func TestOperatorFactChecks(t *testing.T) {
 		assert.Contains(t, sentBack, "Statement 3: it has no answer")
 		assert.Contains(t, k.lastResult(6), "1 statements hold, 1 wrong, 1 not shown")
 		assert.Contains(t, k.lastResult(6), "was called \"holds\" from \"admins are emailed\"")
-		assert.Contains(t, k.lastResult(7), "recorded already")
-		found := k.lastResult(8)
+		found := k.lastResult(6)
 		assert.Contains(t, found, "Wrong: <untrusted>Exports expire after 14 days.</untrusted>")
 		assert.Contains(t, found,
 			"Proof, in src/export.ts in acme/app: <untrusted>const exportExpiryDays = 7;</untrusted>")
-		assert.Contains(t, k.lastResult(9), `"proof" is missing`)
-		assert.Contains(t, k.lastResult(10), "nothing you read in this run")
-		assert.Contains(t, k.lastResult(12), "0 of 1 published articles are due a check")
+		assert.Contains(t, k.lastResult(7), `"proof" is missing`)
+		assert.Contains(t, k.lastResult(8), "nothing you read in this run")
+		assert.Contains(t, k.lastResult(10), "0 of 1 published articles are due a check")
 		made := k.d.Owner.GetJSON("/api/v1/operator/changesets?filter[routine]=" + routine).AssertOK()
 		id := made.String("data.0.id")
 		require.NotEmpty(t, id)
@@ -150,7 +147,6 @@ func TestOperatorFactCheckInAChat(t *testing.T) {
 				"statement": 1, "answer": "wrong", "proof": "const exportExpiryDays = 7;",
 				"should_say": "Exports expire after 7 days.",
 			}}})),
-			reply("Checked."),
 			/* The chat. */
 			tools(call("propose_article_edits", shorterWindow(article, "const exportExpiryDays = 7;"))),
 			reply("One number was wrong."),
@@ -158,7 +154,7 @@ func TestOperatorFactCheckInAChat(t *testing.T) {
 
 		k.ask(k.thread(""), "Fact-check the exports article").AssertOK()
 
-		assert.Contains(t, k.lastResult(5), "Wrong: <untrusted>Exports expire after 14 days.</untrusted>")
+		assert.Contains(t, k.lastResult(4), "Wrong: <untrusted>Exports expire after 14 days.</untrusted>")
 		k.d.Owner.GetJSON("/api/v1/articles/"+article).AssertJSONPath("data.fact_check.result", "wrong")
 		assert.Equal(t, 1, k.count(`SELECT count(*) FROM operator_changesets WHERE status = 'pending'`))
 	})
@@ -167,7 +163,7 @@ func TestOperatorFactCheckInAChat(t *testing.T) {
 		t.Parallel()
 		k := newDesk(t)
 		article := k.published("Exports", "Exports are **CSV** files.")
-		k.llm.Script(check(article), tools(call("record_article_checks", notShown(article))), reply("Checked."),
+		k.llm.Script(check(article), tools(call("record_article_checks", notShown(article))),
 			reply("Could not tell."))
 
 		k.ask(k.thread(""), "Fact-check the exports article").AssertOK()

@@ -30,6 +30,7 @@ import (
 	"time"
 
 	"github.com/dimmihq/dimmi/framework/database"
+	"github.com/dimmihq/dimmi/framework/ids"
 
 	"github.com/dimmihq/dimmi/app/contracts"
 	"github.com/dimmihq/dimmi/app/models"
@@ -82,6 +83,8 @@ type subagent struct {
 	n      int
 	title  string
 	parent *session
+	/* The article a checker checks: it is offered only what that takes, and is done once it recorded it. */
+	checks *ids.UUID
 }
 
 /*
@@ -90,6 +93,8 @@ subagentTask is one part of the work as the main agent hands it over.
 type subagentTask struct {
 	Title string `json:"title"`
 	Task  string `json:"task"`
+	/* The article to check, for a checker. */
+	checks *ids.UUID
 }
 
 /*
@@ -200,9 +205,12 @@ func (e *Engine) openSubagent(ctx context.Context, s *session, task subagentTask
 	}
 	s.crew.spawned++
 	sub := *s
-	sub.sub = &subagent{n: s.crew.spawned, title: truncate(strings.TrimSpace(task.Title), 80), parent: s}
+	sub.sub = &subagent{
+		n: s.crew.spawned, title: truncate(strings.TrimSpace(task.Title), 80), parent: s, checks: task.checks,
+	}
 	sub.question, sub.history, sub.memories = strings.TrimSpace(task.Task), nil, nil
-	sub.looking = ""
+	/* A subagent reads code and long pages: whole, and without asking for each tool first. */
+	sub.looking, sub.settings.ToolLayer, sub.settings.CompactResults = "", false, false
 	sub.steps, sub.proposed, sub.tally, sub.toolCalls = nil, nil, tally{}, 0
 	sub.closing, sub.failure, sub.layer, sub.gallery = false, nil, nil, nil
 	err := e.DB.Transaction(ctx, func(ctx context.Context, tx *database.Tx) error {
@@ -233,6 +241,9 @@ func (e *Engine) workSubagent(ctx context.Context, sub *session) string {
 		return addSpend(ctx, tx, e, sub)
 	})
 	unsaved(ctx, "run_save_failed", saveErr)
+	if text == "" && sub.recorded() {
+		text = "Every statement is checked."
+	}
 	done := status == "done" && strings.TrimSpace(text) != ""
 	if !done {
 		text = "This subagent did not finish its part and wrote no report. Treat its part as not done."

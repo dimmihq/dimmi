@@ -66,6 +66,26 @@ func (e *Engine) checkArticles(ctx context.Context, s *session, args json.RawMes
 }
 
 /*
+checkerTools are what checking an article takes. Anything else on offer
+costs every call of the checker and leads it astray.
+*/
+func checkerTools() []string {
+	return []string{"github_search_code", "github_read_file", "search_knowledge", toolRecordChecks}
+}
+
+/*
+recorded reports whether the session is a checker that recorded its
+article, which is all it has to do.
+*/
+func (s *session) recorded() bool {
+	if s.sub == nil || s.sub.checks == nil {
+		return false
+	}
+	_, ok := s.evidence.verdictOf(*s.sub.checks)
+	return ok
+}
+
+/*
 checkTask is what a checker is asked about one article.
 */
 func checkTask(s *session, a models.Article) string {
@@ -85,7 +105,8 @@ runCheckers starts a checker for each article and waits for them all.
 func (e *Engine) runCheckers(ctx context.Context, s *session, articles []models.Article) (result, error) {
 	checkers := make([]*session, 0, len(articles))
 	for _, a := range articles {
-		sub, err := e.openSubagent(ctx, s, subagentTask{Title: "Check " + a.Title, Task: checkTask(s, a)})
+		task := subagentTask{Title: "Check " + a.Title, Task: checkTask(s, a), checks: &a.ID}
+		sub, err := e.openSubagent(ctx, s, task)
 		if err != nil {
 			return result{}, err
 		}
@@ -131,5 +152,9 @@ func (s *session) checkersFound(articles []models.Article) (string, int) {
 	}
 	b.WriteString("Everything is recorded. Now suggest a fix for every statement that is wrong, all in one call of " +
 		"propose_article_edits, with the proof above.")
+	if len(s.repoNames()) == 0 {
+		b.WriteString("\nThere was no code to check against. Tell the teammate that Operator can compare articles " +
+			"with their code once an admin picks the repository in a routine, such as “Fact-check articles”.")
+	}
 	return b.String(), checked
 }
