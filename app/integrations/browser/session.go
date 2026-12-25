@@ -351,12 +351,14 @@ func (s *Session) settle(ctx context.Context) error {
 /*
 still reports whether the page has loaded and has not changed for a
 moment. A page that ticks every second, like one with a clock, is waited
-on only until the longest wait.
+on only until the longest wait, and so is one with nothing on it yet: an
+app that is starting shows no words, fields or pictures.
 */
 func (s *Session) still(ctx context.Context) (bool, error) {
 	var ok bool
 
 	err := s.evaluate(ctx, fmt.Sprintf(`document.readyState === "complete" && document.fonts.status === "loaded" &&
+Boolean(document.body?.innerText.trim() || document.querySelector("input, button, img, canvas, iframe")) &&
 performance.now() - (window.__settledAt || 0) > %d`, quietFor.Milliseconds()), &ok)
 
 	return ok, err

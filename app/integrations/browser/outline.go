@@ -146,10 +146,8 @@ and how many elements with each role and name came before.
 type outline struct {
 	nodes map[string]axNode
 	refs  *references
-	lines []string
-	size  int
+	lines []line
 	seen  map[Target]int
-	cut   bool
 }
 
 /*
@@ -174,10 +172,7 @@ func (s *Session) Read(ctx context.Context, under int) (View, error) {
 		o.write(tree.Nodes[0], place{shown: under == 0, under: under})
 	}
 
-	view := View{Outline: strings.Join(o.lines, "\n")}
-	if o.cut {
-		view.Notes = append(view.Notes, "The page is longer than this. Read one part of it by its number.")
-	}
+	view := fitted(o.lines)
 
 	var where struct {
 		Title string `json:"title"`
@@ -255,7 +250,7 @@ func (o *outline) write(n axNode, at place) {
 
 		at.shown = at.shown || ref == at.under
 		if at.shown {
-			o.line(n, role, at.depth, ref)
+			o.add(n, role, at.depth, ref)
 			at.depth++
 		}
 
@@ -305,19 +300,12 @@ func (o *outline) number(ref int, role, name string) {
 }
 
 /*
-line writes one element: what it is, its name, its number and the state
+add writes one element: what it is, its name, its number and the state
 that matters.
 */
-func (o *outline) line(n axNode, role string, depth, ref int) {
-	if o.size > maxOutline {
-		o.cut = true
-
-		return
-	}
-
+func (o *outline) add(n axNode, role string, depth, ref int) {
 	var b strings.Builder
 
-	b.WriteString(strings.Repeat("  ", min(depth, 12)))
 	b.WriteString("[" + strconv.Itoa(ref) + "] " + role)
 
 	if name := n.Name.text(); name != "" {
@@ -338,8 +326,7 @@ func (o *outline) line(n axNode, role string, depth, ref int) {
 		}
 	}
 
-	o.lines = append(o.lines, b.String())
-	o.size += b.Len() + 1
+	o.lines = append(o.lines, line{depth: depth, role: role, text: b.String()})
 }
 
 /*
