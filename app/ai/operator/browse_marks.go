@@ -10,9 +10,14 @@ import (
 )
 
 /*
-mostMarked is the largest part of a picture a mark may be about.
+mostMarked is the largest part of a picture a mark may be about, and
+wide the part of its width from which something gets a frame: an arrow at
+the edge of a wide field seems to point past it.
 */
-const mostMarked = 0.3
+const (
+	mostMarked = 0.6
+	wide       = 0.3
+)
 
 /*
 capturing is one picture as the helper asks for it.
@@ -81,8 +86,7 @@ func points(marks []askedMark) bool {
 
 /*
 drawable are the marks a picture can carry: their element shows in it
-and is not most of it, since an arrow at half a picture points at
-nothing.
+and is not most of it, since a frame around a whole picture says nothing.
 */
 func drawable(marks []askedMark, picture browser.Picture) []askedMark {
 	return slices.DeleteFunc(slices.Clone(marks), func(m askedMark) bool {
@@ -98,6 +102,7 @@ keeps only those in its recipe. A picture none of whose marks can be
 drawn is refused: it does not show what it is about.
 */
 func marksOn(in capturing, picture browser.Picture, recipe *products.Recipe) ([]markup.Mark, error) {
+	in.Marks = framed(in.Marks, picture)
 	kept := drawable(in.Marks, picture)
 	if len(kept) == 0 && len(in.Marks) > 0 {
 		return nil, fmt.Errorf("%w: nothing you want marked shows in that picture, or it is most of the picture; "+
@@ -113,6 +118,7 @@ func marksOn(in capturing, picture browser.Picture, recipe *products.Recipe) ([]
 		out = append(out, markup.Mark{
 			Kind: m.Kind, X: box.X, Y: box.Y, Width: box.Width, Height: box.Height, Number: m.Number,
 		})
+		recipe.Marks[i].Kind = m.Kind
 		marks = append(marks, recipe.Marks[i])
 	}
 	recipe.Marks = marks
@@ -121,6 +127,19 @@ func marksOn(in capturing, picture browser.Picture, recipe *products.Recipe) ([]
 		return nil, fmt.Errorf("%w: %w", errBadArguments, err)
 	}
 	return joined(out), nil
+}
+
+/*
+framed turns arrows at wide things into frames.
+*/
+func framed(marks []askedMark, picture browser.Picture) []askedMark {
+	out := slices.Clone(marks)
+	for i, m := range out {
+		if m.Kind == markup.KindArrow && picture.Boxes[m.Element].Width > picture.Width*wide {
+			out[i].Kind = markup.KindBox
+		}
+	}
+	return out
 }
 
 /*

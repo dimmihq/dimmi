@@ -41,6 +41,8 @@ Work in this order.
    show and tell the teammate. Leave out a step you have no picture or article for, and tell the
    teammate. Everything you could not see, check or take goes in your answer to them. The article
    itself never mentions you, a screenshot that is missing, or what could not be confirmed.
+   When you saw no way to do the task at all, propose no article: a page without steps, or one that
+   sends the reader to an admin, helps nobody. Tell the teammate where you looked and what is missing.
 6. Call propose_new_article or propose_article_edits with the pictures in the text.
 
 How to write it:
