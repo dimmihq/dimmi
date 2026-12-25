@@ -142,6 +142,7 @@ type Actions struct {
 	NotificationDestinations   *notifications.ManageDestinations
 	NotificationUnsubscribes   *notifications.Unsubscribes
 	PushDevices                *notifications.Devices
+	Phones                     *notifications.Phones
 	IdentityVerifier           *identity.Verifier
 	IdentityKeySets            *identity.KeySets
 	IdentitySetup              *identity.Setup

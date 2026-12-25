@@ -193,6 +193,12 @@ func schemaTextsFromConversation() map[string]map[string]string {
 			"waiting_since": "Since when the customer has waited for an answer: their latest message " +
 				"is newer than the latest reply. Null when nobody waits or it is closed.",
 		},
+		"ConversationTicket": {
+			"reference": "The ticket's number as people write it, such as T-482.",
+			"state_group": "Where the ticket stands: submitted, in_progress, waiting_customer, " +
+				"waiting_team or resolved.",
+			"title": "The ticket's title.",
+		},
 		"ConversationBulkResult": {
 			"changed": "The fields that changed, such as status, assignee_id, team_id, spam, add_tags, " +
 				"remove_tags or unread, or deleted when it was trashed. Empty when nothing changed.",

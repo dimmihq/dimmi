@@ -3907,6 +3907,7 @@
             "type": "string"
           },
           "redirect_to": {
+            "description": "The address that takes the person back to the mobile app, with a code the app trades for its sign-in.",
             "type": "string"
           }
         },
@@ -19144,12 +19145,15 @@
             "type": "string"
           },
           "reference": {
+            "description": "The ticket's number as people write it, such as T-482.",
             "type": "string"
           },
           "state_group": {
+            "description": "Where the ticket stands: submitted, in_progress, waiting_customer, waiting_team or resolved.",
             "type": "string"
           },
           "title": {
+            "description": "The ticket's title.",
             "type": "string"
           }
         },
@@ -32679,6 +32683,10 @@
             "description": "Id naming the server's push key now in use, the one new subscriptions are made with.",
             "type": "string"
           },
+          "phone_relay_url": {
+            "description": "Where dimmi's mobile app registers its phone for push. The relay passes on what this server encrypts for the phone.",
+            "type": "string"
+          },
           "vapid_public_key": {
             "description": "The server's public VAPID key a browser subscribes to push with.",
             "type": "string"
@@ -32686,7 +32694,8 @@
         },
         "required": [
           "vapid_public_key",
-          "key_id"
+          "key_id",
+          "phone_relay_url"
         ],
         "type": "object"
       },
@@ -32746,7 +32755,7 @@
             "type": "string"
           },
           "platform": {
-            "description": "Which push service the device uses: apple, google, mozilla, microsoft or other.",
+            "description": "Which push service the device uses: apple, google, mozilla, microsoft, dimmi for a phone with the mobile app, or other.",
             "type": "string"
           }
         },
@@ -41222,13 +41231,13 @@
         "additionalProperties": false,
         "properties": {
           "challenge": {
-            "description": "Challenge: text of at most 43 characters.",
+            "description": "The SHA-256 of a secret only the app knows, in base64url, 43 characters.",
             "maxLength": 43,
             "minLength": 43,
             "type": "string"
           },
           "state": {
-            "description": "State: text of at most 128 characters.",
+            "description": "A value the app made and checks when the browser returns, up to 128 characters.",
             "maxLength": 128,
             "type": "string"
           }
@@ -42613,6 +42622,14 @@
           },
           "keys": {
             "$ref": "#/components/schemas/PushKeysBody"
+          },
+          "purpose": {
+            "description": "What the subscription is for: notifications, the default, or calls for a phone with the mobile app that rings when a visitor calls.",
+            "enum": [
+              "notifications",
+              "calls"
+            ],
+            "type": "string"
           }
         },
         "required": [
@@ -55205,6 +55222,7 @@
     },
     "/app-sign-ins": {
       "post": {
+        "description": "Gives the mobile app the sign-in of the browser it opened, for companies that sign in with their own identity provider. Only a signed-in person's browser can call it. Returns the address that takes the person back to the app.",
         "operationId": "app-sign-ins.store",
         "requestBody": {
           "content": {
@@ -55238,6 +55256,7 @@
             "description": "Error"
           }
         },
+        "summary": "Hand a sign-in to the mobile app",
         "x-internal": true
       }
     },

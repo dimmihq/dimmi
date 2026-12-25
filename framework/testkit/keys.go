@@ -167,3 +167,23 @@ func BrowserPushKeys(tb testing.TB) PushKeys {
 
 	return PushKeys{P256dh: encode(key.PublicKey().Bytes()), Auth: encode(secret)}
 }
+
+/*
+SigningKeyPEM returns a fresh P-256 private key as the PEM text services
+such as Apple hand out, failing the test when it cannot be made.
+*/
+func SigningKeyPEM(tb testing.TB) string {
+	tb.Helper()
+
+	key, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+	if err != nil {
+		tb.Fatalf("generate signing key: %v", err)
+	}
+
+	der, err := x509.MarshalPKCS8PrivateKey(key)
+	if err != nil {
+		tb.Fatalf("encode signing key: %v", err)
+	}
+
+	return string(pem.EncodeToMemory(&pem.Block{Type: "PRIVATE KEY", Bytes: der}))
+}

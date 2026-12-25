@@ -28,6 +28,7 @@ import (
 	"github.com/dimmihq/dimmi/framework/tenancy"
 
 	appbroadcasting "github.com/dimmihq/dimmi/app/broadcasting"
+	"github.com/dimmihq/dimmi/app/integrations/phonepush"
 	"github.com/dimmihq/dimmi/app/models"
 )
 
@@ -169,7 +170,7 @@ func (r *Recipients) Load(ctx context.Context, q *models.Queries, ws ids.UUID, m
 	}
 	out := make([]Recipient, 0, len(rows))
 	for _, row := range rows {
-		subs, err := r.subscriptions(ctx, q, row.UserID)
+		subs, err := r.subscriptions(ctx, q, row.UserID, PurposeNotifications)
 		if err != nil {
 			return nil, err
 		}
@@ -187,12 +188,15 @@ func (r *Recipients) Load(ctx context.Context, q *models.Queries, ws ids.UUID, m
 }
 
 /*
-subscriptions returns the user's browsers, their auth secrets opened.
+subscriptions returns the user's browsers and phones for the purpose, their auth secrets opened.
 One that no longer opens is skipped; the browser subscribes again.
 */
 func (r *Recipients) subscriptions(ctx context.Context, q *models.Queries, userID ids.UUID,
+	purpose string,
 ) ([]webpush.Subscription, error) {
-	rows, err := q.ListUserPushSubscriptions(ctx, userID)
+	rows, err := q.ListUserPushSubscriptions(ctx, models.ListUserPushSubscriptionsParams{
+		UserID: userID, Purpose: purpose,
+	})
 	if err != nil {
 		return nil, fmt.Errorf("load push subscriptions: %w", err)
 	}
@@ -205,9 +209,11 @@ func (r *Recipients) subscriptions(ctx context.Context, q *models.Queries, userI
 		if err != nil {
 			continue
 		}
-		out = append(out, webpush.Subscription{
-			Endpoint: row.Endpoint, Keys: webpush.Keys{Auth: auth, P256dh: row.P256dh},
-		})
+		sub := webpush.Subscription{Endpoint: row.Endpoint, Keys: webpush.Keys{Auth: auth, P256dh: row.P256dh}}
+		if row.Platform == platformDimmi {
+			sub.RecordSize = phonepush.MaxBody
+		}
+		out = append(out, sub)
 	}
 	return out, nil
 }

@@ -1184,3 +1184,19 @@ billing:
     secret_key: ""  # DIMMI_BILLING__PAYSTACK__SECRET_KEY (secret; or DIMMI_BILLING__PAYSTACK__SECRET_KEY_FILE naming a file)
     webhook_secret: ""  # DIMMI_BILLING__PAYSTACK__WEBHOOK_SECRET (secret; or DIMMI_BILLING__PAYSTACK__WEBHOOK_SECRET_FILE naming a file)
     url: https://api.paystack.co  # DIMMI_BILLING__PAYSTACK__URL
+
+# PhonePushConfig is the relay phones are reached through, and the keys of
+# the install that runs it.
+phone_push:
+  relay_url: https://trydimmi.com  # DIMMI_PHONE_PUSH__RELAY_URL
+  # ApplePushConfig signs in to Apple's push service: the .p8 key's text, its
+  # id, the team it belongs to and the app it speaks for.
+  apple:
+    key: ""  # DIMMI_PHONE_PUSH__APPLE__KEY (secret; or DIMMI_PHONE_PUSH__APPLE__KEY_FILE naming a file)
+    key_id: ""  # DIMMI_PHONE_PUSH__APPLE__KEY_ID
+    team_id: ""  # DIMMI_PHONE_PUSH__APPLE__TEAM_ID
+    app_id: com.trydimmi.app  # DIMMI_PHONE_PUSH__APPLE__APP_ID
+  # GoogleCloudPushConfig signs in to Firebase Cloud Messaging with a service
+  # account's JSON key.
+  google:
+    service_account: ""  # DIMMI_PHONE_PUSH__GOOGLE__SERVICE_ACCOUNT (secret; or DIMMI_PHONE_PUSH__GOOGLE__SERVICE_ACCOUNT_FILE naming a file)

@@ -2917,6 +2917,7 @@ type PushSubscription struct {
 	ConsecutiveFailures int32             `json:"consecutive_failures"`
 	CreatedAt           time.Time         `json:"created_at"`
 	UpdatedAt           time.Time         `json:"updated_at"`
+	Purpose             string            `json:"purpose"`
 }
 
 type RedactionRule struct {

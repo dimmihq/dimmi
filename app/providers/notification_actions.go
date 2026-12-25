@@ -27,6 +27,7 @@ import (
 	"github.com/dimmihq/dimmi/app/actions/notifications"
 	appbroadcasting "github.com/dimmihq/dimmi/app/broadcasting"
 	appevents "github.com/dimmihq/dimmi/app/events"
+	"github.com/dimmihq/dimmi/app/integrations/phonepush"
 	"github.com/dimmihq/dimmi/app/jobs"
 	"github.com/dimmihq/dimmi/app/models"
 )
@@ -59,7 +60,17 @@ func bootNotifications(a *app.App) error {
 	if err != nil {
 		return err
 	}
-	a.Actions.PushDevices = &notifications.Devices{DB: a.DB, Clock: a.Clock, Keys: a.Keys, PublicKey: public}
+	a.Actions.PushDevices = &notifications.Devices{
+		DB: a.DB, Clock: a.Clock, Keys: a.Keys, PublicKey: public,
+		RelayURL: a.Config.PhonePush.RelayURL,
+	}
+	a.Actions.Phones = &notifications.Phones{
+		Recipients: recipients, Clock: a.Clock, Notify: a.Notify, Devices: a.Actions.PushDevices,
+	}
+	a.PhonePush, err = phonepush.New(a.Config.PhonePush, a.Encrypter, a.HTTP, a.Clock)
+	if err != nil {
+		return fmt.Errorf("phone push relay: %w", err)
+	}
 
 	dispatcher := &notifications.Dispatcher{
 		DB: a.DB, Clock: a.Clock, Notify: a.Notify, Recipients: recipients, Checker: checker, Fanout: fanout,

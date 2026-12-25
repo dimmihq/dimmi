@@ -27,11 +27,14 @@ import (
 
 /*
 Subscription is one browser's push subscription: the endpoint messages
-are posted to and the keys they are encrypted for.
+are posted to and the keys they are encrypted for. RecordSize caps an
+encrypted message in bytes for a service that takes less than the 4 KB
+of others; zero leaves the usual size.
 */
 type Subscription struct {
-	Endpoint string `json:"endpoint"`
-	Keys     Keys   `json:"keys"`
+	Endpoint   string `json:"endpoint"`
+	Keys       Keys   `json:"keys"`
+	RecordSize uint32 `json:"-"`
 }
 
 /*

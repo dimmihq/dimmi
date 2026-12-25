@@ -232,7 +232,7 @@ func (c *Channel) Push(ctx context.Context, sub Subscription, msg Message) error
 	resp, err := webpush.SendNotificationWithContext(ctx, msg.Payload, &webpush.Subscription{
 		Endpoint: sub.Endpoint,
 		Keys:     webpush.Keys{Auth: sub.Keys.Auth, P256dh: sub.Keys.P256dh},
-	}, c.options(msg))
+	}, c.options(sub, msg))
 	if errors.Is(err, safedial.ErrBlocked) {
 		return fmt.Errorf("webpush: %w: %w: %w", notifications.ErrPermanent, httpclient.ErrBlockedHost, err)
 	}
@@ -261,7 +261,7 @@ func (c *Channel) Push(ctx context.Context, sub Subscription, msg Message) error
 options translates a message for webpush-go. The subscriber is passed
 without its "mailto:" scheme, which the library adds itself.
 */
-func (c *Channel) options(msg Message) *webpush.Options {
+func (c *Channel) options(sub Subscription, msg Message) *webpush.Options {
 	ttl := msg.TTL
 	if ttl == 0 {
 		ttl = c.cfg.TTL
@@ -273,6 +273,7 @@ func (c *Channel) options(msg Message) *webpush.Options {
 		TTL:             int(ttl / time.Second),
 		Urgency:         webpush.Urgency(msg.Urgency),
 		Topic:           msg.Topic,
+		RecordSize:      sub.RecordSize,
 		VAPIDPublicKey:  c.cfg.VAPIDPublicKey,
 		VAPIDPrivateKey: c.cfg.VAPIDPrivateKey,
 		VapidExpiration: c.clock.Now().Add(vapidLifetime),

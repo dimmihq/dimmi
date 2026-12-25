@@ -48,6 +48,7 @@ import (
 	"github.com/dimmihq/dimmi/app/channels"
 	"github.com/dimmihq/dimmi/app/contracts"
 	"github.com/dimmihq/dimmi/app/integrations/email"
+	"github.com/dimmihq/dimmi/app/integrations/phonepush"
 	"github.com/dimmihq/dimmi/app/jobs"
 	"github.com/dimmihq/dimmi/app/managers"
 	"github.com/dimmihq/dimmi/app/support/helpsample"
@@ -137,6 +138,7 @@ type App struct {
 	AI                    *pipeline.Runner
 	CallLines             voicecalls.Lines
 	CallRelay             contracts.CallRelay
+	PhonePush             *phonepush.Relay
 	Decisions             aidecision.Service
 	EmailChannel          *email.Channel
 	EmailDomains          *emailactions.Domains

@@ -53,6 +53,7 @@ type StorePushSubscriptionRequest struct {
 		Endpoint    string       `json:"endpoint"               maxLength:"2048"`
 		Keys        PushKeysBody `json:"keys"`
 		DeviceLabel string       `json:"device_label,omitempty" maxLength:"80"`
+		Purpose     string       `json:"purpose,omitempty" enum:"notifications,calls"`
 	}
 }
 

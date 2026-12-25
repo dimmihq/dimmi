@@ -33,6 +33,7 @@ import (
 	"github.com/dimmihq/dimmi/framework/pubsub"
 	"github.com/dimmihq/dimmi/framework/tenancy"
 
+	"github.com/dimmihq/dimmi/app/actions/notifications"
 	"github.com/dimmihq/dimmi/app/actions/widget"
 	"github.com/dimmihq/dimmi/app/ai/agents"
 	"github.com/dimmihq/dimmi/app/ai/pipeline"
@@ -100,6 +101,21 @@ type Realtime interface {
 }
 
 /*
+Phones rings members who have dimmi's app, open or not.
+*/
+type Phones interface {
+	/*
+		Of returns the phones that may ring now, by member.
+	*/
+	Of(ctx context.Context, q *models.Queries, ws ids.UUID, members []ids.UUID) (notifications.CallPhones, error)
+
+	/*
+		Ring rings the phones for the call.
+	*/
+	Ring(ctx context.Context, phones notifications.CallPhones, call notifications.PhoneCall)
+}
+
+/*
 Calls runs voice calls. Lines finds who hears and speaks for a
 workspace. Without a Relay a call never rings the team. Key signs the
 tokens that open a call's sockets.
@@ -118,6 +134,7 @@ type Calls struct {
 	Config    config.AICallsConfig
 	Lines     Lines
 	Relay     contracts.CallRelay
+	Phones    Phones
 }
 
 /*
