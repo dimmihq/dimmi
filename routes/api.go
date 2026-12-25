@@ -336,7 +336,7 @@ func newControllers(a *app.App) controllers {
 			AttemptLogin: acts.AttemptLogin, ConsumeMagicLink: acts.ConsumeMagicLink,
 			TwoFactor: acts.CompleteTwoFactorChallenge, AppSignIn: acts.CompleteAppSignIn,
 			ListSessions: acts.ListSessions,
-			EndSession: acts.EndSession, EndOtherSessions: acts.EndOtherSessions, IDs: a.IDs, Cookies: a.Cookies,
+			EndSession:   acts.EndSession, EndOtherSessions: acts.EndOtherSessions, IDs: a.IDs, Cookies: a.Cookies,
 			Server: server,
 		},
 		magicLinks: &v1.MagicLinkController{SendMagicLink: acts.SendMagicLink, Cookies: a.Cookies},
