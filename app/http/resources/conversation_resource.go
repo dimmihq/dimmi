@@ -17,7 +17,6 @@ import (
 	"time"
 
 	"github.com/dimmihq/dimmi/app/actions/conversations"
-	"github.com/dimmihq/dimmi/app/actions/tickets"
 	appbroadcasting "github.com/dimmihq/dimmi/app/broadcasting"
 	"github.com/dimmihq/dimmi/app/enums"
 	"github.com/dimmihq/dimmi/app/models"
@@ -28,10 +27,10 @@ Conversation is one conversation with what is shown beside it. Viewers
 are the teammates viewing it, present only when the list asked for them
 and they arrived in time. Ticket is the conversation's customer ticket and
 SLAClock the service level clock to count down to, both present only when
-the list asked for them and there is one. AiPendingApprovals counts the agent's calls in
-it waiting for a teammate's approval. Company is the company the
-conversation is about: the contact's default company when it began, or
-another of their companies a teammate switched it to.
+the list asked for them and there is one. AiPendingApprovals counts the
+agent's calls in it waiting for a teammate's approval. Company is the
+company the conversation is about: the contact's default company when it
+began, or another of their companies a teammate switched it to.
 */
 type Conversation struct {
 	ID                     string                           `json:"id"`
@@ -77,28 +76,6 @@ when: no_available_member or all_at_capacity.
 type AssignmentWait struct {
 	Reason string    `json:"reason"`
 	Since  time.Time `json:"since"`
-}
-
-/*
-ConversationTicket is the customer ticket of a conversation: its
-reference, such as T-482, its title and where it stands.
-*/
-type ConversationTicket struct {
-	ID         string `json:"id"`
-	Object     string `json:"object"`
-	Reference  string `json:"reference"`
-	Title      string `json:"title"`
-	StateGroup string `json:"state_group"`
-}
-
-/*
-NewConversationTicket shapes the ticket as its conversation names it.
-*/
-func NewConversationTicket(t models.Ticket) ConversationTicket {
-	return ConversationTicket{
-		ID: models.PublicID(models.PrefixTicket, t.ID), Object: "ticket", Reference: tickets.Reference(t.Number),
-		Title: t.Title, StateGroup: t.StateGroup,
-	}
 }
 
 /*

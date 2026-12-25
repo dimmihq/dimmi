@@ -110,8 +110,8 @@ func (a *Settings) Update(ctx context.Context, in SettingsInput) (operator.Setti
 		policies, _ := json.Marshal(out.Policies)
 		_, err = q.SaveOperatorSettings(ctx, models.SaveOperatorSettingsParams{
 			WorkspaceID: in.Membership.Workspace.ID, Enabled: out.Enabled, BriefOnOpen: out.BriefOnOpen,
-			TriageOnArrival: out.TriageOnArrival, DraftOnOpen: out.DraftOnOpen, Instructions: out.Instructions, Policies: policies,
-			Model: optional(out.Model), Now: a.Clock.Now(),
+			TriageOnArrival: out.TriageOnArrival, DraftOnOpen: out.DraftOnOpen, Instructions: out.Instructions,
+			Policies: policies, Model: optional(out.Model), Now: a.Clock.Now(),
 		})
 		if err != nil {
 			return fmt.Errorf("save operator settings: %w", err)

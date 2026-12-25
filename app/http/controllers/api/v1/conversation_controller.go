@@ -128,11 +128,7 @@ func (c *ConversationController) Index(ctx context.Context, _ *requests.NoInput)
 	out := pagination.Page[resources.Conversation]{
 		Items: resources.NewConversations(page.Conversations), Limit: in.Limit,
 	}
-	if slices.Contains(query.Includes, "viewers") {
-		c.includeViewers(ctx, out.Items, page.Conversations)
-	}
-
-	if err := c.includeWork(ctx, query.Includes, out.Items, page.Conversations); err != nil {
+	if err := c.include(ctx, query.Includes, out.Items, page.Conversations); err != nil {
 		return nil, err
 	}
 
@@ -378,6 +374,19 @@ func mutationID(ctx context.Context) string {
 	}
 
 	return appmiddleware.ClientMutationID(r)
+}
+
+/*
+include adds what the list asked to see beside each conversation.
+*/
+func (c *ConversationController) include(
+	ctx context.Context, includes []string, items []resources.Conversation, page []conversations.Loaded,
+) error {
+	if slices.Contains(includes, "viewers") {
+		c.includeViewers(ctx, items, page)
+	}
+
+	return c.includeWork(ctx, includes, items, page)
 }
 
 /*

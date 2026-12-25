@@ -151,7 +151,8 @@ func notificationSettingDocs() map[string]Doc {
 			Params: map[string]string{
 				"preferences": "Up to 50 of {trigger, channel, enabled}. Triggers: new_conversation, " +
 					"conversation_assigned, customer_replied, mentioned, ai_handoff_requested, " +
-					"ai_action_approval_requested, snooze_expired, sla_due_soon, team_joined. Channels: in_app, email, push.",
+					"ai_action_approval_requested, snooze_expired, sla_due_soon, team_joined. " +
+					"Channels: in_app, email, push.",
 			},
 			Hint: "Locked cells cannot be turned off; read them with dimmi_list_notification_preferences.",
 		},

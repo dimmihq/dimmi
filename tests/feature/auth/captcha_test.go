@@ -1,7 +1,6 @@
 package auth_test
 
 import (
-	appmail "github.com/dimmihq/dimmi/app/mail"
 	"strings"
 	"testing"
 
@@ -12,6 +11,7 @@ import (
 	"github.com/dimmihq/dimmi/framework/httpclient/httpclienttest"
 	"github.com/dimmihq/dimmi/framework/testkit"
 
+	appmail "github.com/dimmihq/dimmi/app/mail"
 	"github.com/dimmihq/dimmi/tests"
 )
 

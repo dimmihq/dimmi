@@ -84,6 +84,13 @@ type Trigger struct {
 Triggers returns every trigger in the order the settings show them.
 */
 func Triggers() []Trigger {
+	return append(customerTriggers(), workTriggers()...)
+}
+
+/*
+customerTriggers are about what customers and the agent do.
+*/
+func customerTriggers() []Trigger {
 	return []Trigger{
 		{
 			Key: TriggerNewConversation, Label: "New conversations",
@@ -116,6 +123,14 @@ func Triggers() []Trigger {
 			Description: "The agent asks to run an action that needs a teammate's yes.",
 			Defaults:    on(ChannelInApp, ChannelEmail, ChannelPush), Requires: "ai_action_calls:approve",
 		},
+	}
+}
+
+/*
+workTriggers are about time running out, teams and routines.
+*/
+func workTriggers() []Trigger {
+	return []Trigger{
 		{
 			Key: TriggerSnoozeExpired, Label: "Snoozes ending",
 			Description: "A conversation you hold wakes up from a snooze.",
@@ -123,8 +138,9 @@ func Triggers() []Trigger {
 		},
 		{
 			Key: TriggerSLADueSoon, Label: "SLAs about to be missed",
-			Description: "A conversation you hold, or that nobody holds yet, is close to missing its service level target.",
-			Defaults:    on(ChannelInApp, ChannelPush, ChannelSlack),
+			Description: "A conversation you hold, or that nobody holds yet, " +
+				"is close to missing its service level target.",
+			Defaults: on(ChannelInApp, ChannelPush, ChannelSlack),
 		},
 		{
 			Key: TriggerTeamJoined, Label: "Added to a team",

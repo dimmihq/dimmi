@@ -1,7 +1,6 @@
 package auth_test
 
 import (
-	"crypto/sha256"
 	"encoding/base64"
 	"net/url"
 	"strings"
@@ -11,6 +10,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/dimmihq/dimmi/framework/hashing"
 	fhttp "github.com/dimmihq/dimmi/framework/http"
 	"github.com/dimmihq/dimmi/framework/testkit"
 
@@ -21,18 +21,17 @@ import (
 /*
 appSecret is the secret a mobile app keeps while its browser is open.
 */
-var appSecret = strings.Repeat("s", 43)
+const appSecret = "sssssssssssssssssssssssssssssssssssssssssss"
 
 /*
 handOver has the browser hand its sign-in to the app with the secret and
 returns the address that opens the app.
 */
-func handOver(t *testing.T, browser *testkit.Client, secret string) *url.URL {
+func handOver(t *testing.T, browser *testkit.Client) *url.URL {
 	t.Helper()
 
-	sum := sha256.Sum256([]byte(secret))
 	res := browser.PostJSON("/api/v1/app-sign-ins", testkit.JSON{
-		"challenge": base64.RawURLEncoding.EncodeToString(sum[:]), "state": "from-the-app",
+		"challenge": base64.RawURLEncoding.EncodeToString(hashing.SHA256([]byte(appSecret))), "state": "from-the-app",
 	}).AssertCreated()
 
 	to, err := url.Parse(res.String("data.redirect_to"))
@@ -59,7 +58,7 @@ func TestAppSignIn(t *testing.T) {
 		tc := tests.New(t)
 		browser := tc.Browser(tc.Client().PostJSON("/api/v1/sessions", login(tc.Owner.Email, factories.Password)))
 
-		to := handOver(t, browser, appSecret)
+		to := handOver(t, browser)
 		assert.Equal(t, "dimmi://sign-in", to.Scheme+"://"+to.Host)
 		assert.Equal(t, "from-the-app", to.Query().Get("state"))
 
@@ -75,7 +74,7 @@ func TestAppSignIn(t *testing.T) {
 	t.Run("uses the code up when the secret is wrong", func(t *testing.T) {
 		t.Parallel()
 		tc := tests.New(t)
-		to := handOver(t, tc.ActingAsOwner(), appSecret)
+		to := handOver(t, tc.ActingAsOwner())
 
 		withAppCode(tc, to, strings.Repeat("x", 43)).AssertStatus(fhttp.StatusUnprocessableEntity)
 		withAppCode(tc, to, appSecret).AssertStatus(fhttp.StatusUnprocessableEntity)
@@ -84,7 +83,7 @@ func TestAppSignIn(t *testing.T) {
 	t.Run("refuses a code after two minutes", func(t *testing.T) {
 		t.Parallel()
 		tc := tests.New(t)
-		to := handOver(t, tc.ActingAsOwner(), appSecret)
+		to := handOver(t, tc.ActingAsOwner())
 
 		tc.Clock.Advance(2 * time.Minute)
 
@@ -98,7 +97,7 @@ func TestAppSignIn(t *testing.T) {
 		first := browser.GetJSON("/api/v1/sessions").AssertOK()
 
 		tc.Clock.Advance(24 * time.Hour)
-		phone := tc.Browser(withAppCode(tc, handOver(t, browser, appSecret), appSecret).AssertCreated())
+		phone := tc.Browser(withAppCode(tc, handOver(t, browser), appSecret).AssertCreated())
 
 		list := phone.GetJSON("/api/v1/sessions").AssertOK()
 		for _, field := range []string{"authenticated_at", "expires_at", "auth_method"} {

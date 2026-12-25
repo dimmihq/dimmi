@@ -159,7 +159,8 @@ func (d *Devices) Gone(ctx context.Context, endpoint string) error {
 
 /*
 checkSubscription accepts only an https endpoint on a known push
-service or dimmi's relay for phones, with keys of the right sizes, and names the platform.
+service or dimmi's relay for phones, with keys of the right sizes, and
+names the platform.
 */
 func (d *Devices) checkSubscription(in NewDevice) (string, error) {
 	u, err := url.Parse(in.Endpoint)

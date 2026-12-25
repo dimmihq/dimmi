@@ -334,7 +334,8 @@ func newControllers(a *app.App) controllers {
 		me: &v1.MeController{LoadMe: acts.LoadMe, IDs: a.IDs, Server: server},
 		sessions: &v1.SessionController{
 			AttemptLogin: acts.AttemptLogin, ConsumeMagicLink: acts.ConsumeMagicLink,
-			TwoFactor: acts.CompleteTwoFactorChallenge, AppSignIn: acts.CompleteAppSignIn, ListSessions: acts.ListSessions,
+			TwoFactor: acts.CompleteTwoFactorChallenge, AppSignIn: acts.CompleteAppSignIn,
+			ListSessions: acts.ListSessions,
 			EndSession: acts.EndSession, EndOtherSessions: acts.EndOtherSessions, IDs: a.IDs, Cookies: a.Cookies,
 			Server: server,
 		},

@@ -42,7 +42,7 @@ secret behind the challenge the app started its sign-in with.
 */
 type StoreSessionRequest struct {
 	Body struct {
-		Grant    string `json:"grant,omitempty"    validate:"required,oneof=password two_factor magic_link email_code app_code"`
+		Grant    string `json:"grant,omitempty"    validate:"required,oneof=password two_factor magic_link email_code app_code"` //nolint:lll // One tag.
 		Email    string `json:"email,omitempty"    validate:"omitempty,max=254"`
 		Password string `json:"password,omitempty" validate:"omitempty,max=256"`
 		Token    string `json:"token,omitempty"    validate:"omitempty,max=256"`

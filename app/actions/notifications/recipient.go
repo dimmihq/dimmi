@@ -188,8 +188,9 @@ func (r *Recipients) Load(ctx context.Context, q *models.Queries, ws ids.UUID, m
 }
 
 /*
-subscriptions returns the user's browsers and phones for the purpose, their auth secrets opened.
-One that no longer opens is skipped; the browser subscribes again.
+subscriptions returns the user's browsers and phones for the purpose,
+their auth secrets opened. One that no longer opens is
+skipped; the browser subscribes again.
 */
 func (r *Recipients) subscriptions(ctx context.Context, q *models.Queries, userID ids.UUID,
 	purpose string,

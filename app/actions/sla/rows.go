@@ -55,39 +55,57 @@ func (s *SLA) Rows(ctx context.Context, in RowsInput) (Rows, error) {
 		return out, nil
 	}
 
-	workspace := in.Membership.Workspace.ID
-
 	err := s.DB.Transaction(ctx, func(ctx context.Context, tx *database.Tx) error {
 		q := models.New(tx)
 
 		if in.Tickets {
-			list, err := q.ListConversationTickets(ctx, models.ListConversationTicketsParams{
-				WorkspaceID: workspace, ConversationIds: in.Conversations,
-			})
-			if err != nil {
-				return fmt.Errorf("list tickets of rows: %w", err)
-			}
-
-			for _, t := range list {
-				out.Tickets[*t.ConversationID] = t
+			if err := rowTickets(ctx, q, in, out.Tickets); err != nil {
+				return err
 			}
 		}
 
 		if in.Clocks {
-			list, err := q.ListConversationNextClocks(ctx, models.ListConversationNextClocksParams{
-				WorkspaceID: workspace, ConversationIds: in.Conversations,
-			})
-			if err != nil {
-				return fmt.Errorf("list sla clocks of rows: %w", err)
-			}
-
-			for _, k := range list {
-				out.Clocks[k.RowID] = k.SlaClock
-			}
+			return rowClocks(ctx, q, in, out.Clocks)
 		}
 
 		return nil
 	})
 
 	return out, err
+}
+
+/*
+rowTickets reads the tickets of the page into the map.
+*/
+func rowTickets(ctx context.Context, q *models.Queries, in RowsInput, into map[ids.UUID]models.Ticket) error {
+	list, err := q.ListConversationTickets(ctx, models.ListConversationTicketsParams{
+		WorkspaceID: in.Membership.Workspace.ID, ConversationIds: in.Conversations,
+	})
+	if err != nil {
+		return fmt.Errorf("list tickets of rows: %w", err)
+	}
+
+	for _, t := range list {
+		into[*t.ConversationID] = t
+	}
+
+	return nil
+}
+
+/*
+rowClocks reads the clocks of the page into the map.
+*/
+func rowClocks(ctx context.Context, q *models.Queries, in RowsInput, into map[ids.UUID]models.SlaClock) error {
+	list, err := q.ListConversationNextClocks(ctx, models.ListConversationNextClocksParams{
+		WorkspaceID: in.Membership.Workspace.ID, ConversationIds: in.Conversations,
+	})
+	if err != nil {
+		return fmt.Errorf("list sla clocks of rows: %w", err)
+	}
+
+	for _, k := range list {
+		into[k.RowID] = k.SlaClock
+	}
+
+	return nil
 }
