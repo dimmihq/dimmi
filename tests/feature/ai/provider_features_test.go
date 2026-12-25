@@ -225,7 +225,7 @@ func TestInstallOnOneKey(t *testing.T) {
 		d := tests.NewDesk(t, tests.WithEnv(routerKeyEnv))
 
 		got := coverageOf(t, d)
-		assert.Equal(t, map[string]string{"answers": "built in", "search": "built in"}, got)
+		assert.Equal(t, map[string]string{"answers": "built in", "search": "built in", "calls": "off"}, got)
 		assert.Equal(t, "dimmi:voyage-4-lite@1024", d.TC.App.Embeddings.BuiltinModelKey())
 
 		text, hosts, err := askBuiltInModel(t, "gpt-6-luna", func(f *httpclienttest.Fake) {
