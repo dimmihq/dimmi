@@ -43,8 +43,8 @@ const (
 /*
 record is what one row says: a customer with the company they belong
 to and any further companies, or a company, and the tags to add. The
-first company a customer's row names becomes their default when they
-have none; the others are added beside it.
+first company a customer's row names becomes their default; the others
+are added beside it.
 */
 type record struct {
 	line    int
