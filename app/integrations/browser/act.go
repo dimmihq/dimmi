@@ -18,6 +18,7 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"unicode"
 )
 
 /*
@@ -198,7 +199,14 @@ func (s *Session) Hover(ctx context.Context, ref int) error {
 }
 
 /*
-Type clicks a field and replaces what it holds.
+keyed is how many characters at the end of a text are typed key by key.
+The rest is put in at once, so a long text does not take a minute.
+*/
+const keyed = 40
+
+/*
+Type clicks a field and replaces what it holds, with real keystrokes:
+many search boxes only look anything up when a key goes up.
 */
 func (s *Session) Type(ctx context.Context, ref int, text string) error {
 	if err := s.Click(ctx, ref); err != nil {
@@ -215,11 +223,48 @@ func (s *Session) Type(ctx context.Context, ref int, text string) error {
 		return err
 	}
 
-	if err := s.do(ctx, "Input.insertText", params{"text": text}, nil); err != nil {
+	if err := s.write(ctx, []rune(text)); err != nil {
 		return err
 	}
 
 	return s.settle(ctx)
+}
+
+/*
+write puts a text into the focused field. A line break is never a
+keystroke, because Enter sends many forms.
+*/
+func (s *Session) write(ctx context.Context, text []rune) error {
+	at := max(len(text)-keyed, 0)
+	if err := s.insert(ctx, string(text[:at])); err != nil {
+		return err
+	}
+
+	for _, r := range text[at:] {
+		step := s.stroke
+		if unicode.IsControl(r) {
+			step = s.insert
+		}
+
+		if err := step(ctx, string(r)); err != nil {
+			return err
+		}
+	}
+
+	return nil
+}
+
+func (s *Session) insert(ctx context.Context, text string) error {
+	return s.do(ctx, "Input.insertText", params{"text": text}, nil)
+}
+
+func (s *Session) stroke(ctx context.Context, letter string) error {
+	down := params{"type": "keyDown", "key": letter, "text": letter}
+	if err := s.do(ctx, "Input.dispatchKeyEvent", down, nil); err != nil {
+		return err
+	}
+
+	return s.do(ctx, "Input.dispatchKeyEvent", params{"type": "keyUp", "key": letter}, nil)
 }
 
 /*
