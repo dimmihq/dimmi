@@ -78,7 +78,24 @@ func (p Probe) Run(ctx context.Context, client *httpclient.Client, host, token s
 		return false
 	}
 
-	return hmac.Equal([]byte(strings.TrimSpace(string(resp.Body))), []byte(p.sign(token)))
+	return p.Answered(token, resp.Body)
+}
+
+/*
+Answer is what a probe for the token must be answered with, for an
+application that serves or sends its probes itself, such as one checking
+a folder of a customer's site rather than a hostname.
+*/
+func (p Probe) Answer(token string) string {
+	return p.sign(token)
+}
+
+/*
+Answered reports whether the body is this application's answer to a
+probe for the token.
+*/
+func (p Probe) Answered(token string, body []byte) bool {
+	return hmac.Equal([]byte(strings.TrimSpace(string(body))), []byte(p.sign(token)))
 }
 
 func (p Probe) sign(token string) string {

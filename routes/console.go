@@ -145,10 +145,10 @@ func scheduleNotifications(a *app.App) {
 
 /*
 scheduleKnowledge declares the knowledge and help center jobs: the
-vector sweep, the source syncs that are due, the custom domain checks
-that are due, and the prune of old view and search counts; and the
-Operator routines that came due, every minute, and the stale suggestions
-they left, each night.
+vector sweep, the source syncs that are due, the custom domain and
+site folder checks that are due, and the prune of old view and search
+counts; and the Operator routines that came due, every minute, and the
+stale suggestions they left, each night.
 */
 func scheduleKnowledge(a *app.App) {
 	a.Schedule.Job(aijobs.QueueOperatorRoutinesArgs{}).EveryMinute()
@@ -156,6 +156,7 @@ func scheduleKnowledge(a *app.App) {
 	a.Schedule.Job(jobs.SweepKnowledgeEmbeddingsArgs{}).DailyAt("04:10")
 	a.Schedule.Job(jobs.ScheduleKnowledgeSyncsArgs{}).Cron("*/5 * * * *")
 	a.Schedule.Job(jobs.ScheduleHelpCenterDomainChecksArgs{}).EveryMinute()
+	a.Schedule.Job(jobs.ScheduleHelpCenterSubfolderChecksArgs{}).EveryMinute()
 	a.Schedule.Job(jobs.PruneHelpAnalyticsArgs{}).DailyAt("04:20")
 }
 

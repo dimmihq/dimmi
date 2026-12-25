@@ -5,7 +5,7 @@
 |
 | The custom domains help centers answer on, checked through DNS and the
 | routing probe and given certificates by the install's TLS setup once
-| verified, and the counts of what readers read and search for.
+| verified, the folders of teams' sites they answer in, and the counts of what readers read and search for.
 |
 */
 
@@ -41,6 +41,12 @@ func bootHelpCenterDomains(a *app.App) {
 	if a.Domains != nil {
 		acts.HelpDomains.TLS = a.Domains
 	}
+	acts.HelpSubfolders = helpcenters.NewSubfolders(helpcenters.Subfolders{
+		DB: a.DB, Clock: a.Clock, Client: a.HTTP, Addresses: acts.HelpCenterAddresses,
+		Probe:    customdomain.Probe{Path: helpcenters.SubfolderProbePath, Key: a.DerivedKey("help.subfolder-probe")},
+		Reserved: acts.HelpDomains.Reserved, ReservedZones: acts.HelpDomains.ReservedZones,
+		Schedule: customdomain.DefaultSchedule(),
+	})
 	acts.HelpDomainHosts = helpcenters.NewDomainHosts(a.DB)
 	acts.HelpAnalytics = &helpcenters.Analytics{DB: a.DB, Clock: a.Clock}
 }

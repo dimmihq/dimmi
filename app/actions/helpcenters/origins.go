@@ -19,6 +19,7 @@ import (
 
 	"github.com/dimmihq/dimmi/framework/database"
 	"github.com/dimmihq/dimmi/framework/ids"
+	"github.com/dimmihq/dimmi/framework/tenancy"
 
 	"github.com/dimmihq/dimmi/app/models"
 )
@@ -33,7 +34,8 @@ type HelpOrigins struct {
 
 /*
 Owns reports whether the origin is the host of one of the workspace's
-help centers on the help domain or on its verified custom domain.
+help centers on the help domain, on its verified custom domain, or the
+site whose folder one verified in.
 */
 func (o HelpOrigins) Owns(ctx context.Context, workspaceID ids.UUID, origin string) bool {
 	parsed, err := url.Parse(origin)
@@ -42,9 +44,29 @@ func (o HelpOrigins) Owns(ctx context.Context, workspaceID ids.UUID, origin stri
 	}
 	sub := o.Addresses.Subdomain(parsed.Host)
 	if sub == "" {
-		row, err := models.New(o.DB).ResolveHelpCenterDomain(ctx, strings.ToLower(parsed.Hostname()))
-		return err == nil && row.WorkspaceID == workspaceID && parsed.Port() == ""
+		return parsed.Port() == "" && o.ownsSite(ctx, workspaceID, strings.ToLower(parsed.Hostname()))
 	}
 	row, err := models.New(o.DB).ResolveHelpCenter(ctx, sub)
 	return err == nil && row.WorkspaceID == workspaceID
+}
+
+/*
+ownsSite reports whether one of the workspace's help centers answers on
+the host, as its custom domain or in a folder of it.
+*/
+func (o HelpOrigins) ownsSite(ctx context.Context, workspaceID ids.UUID, host string) bool {
+	row, err := models.New(o.DB).ResolveHelpCenterDomain(ctx, host)
+	if err == nil && row.WorkspaceID == workspaceID {
+		return true
+	}
+	owns := false
+	scoped := tenancy.With(ctx, workspaceID.String())
+	err = o.DB.Transaction(scoped, func(ctx context.Context, tx *database.Tx) error {
+		var err error
+		owns, err = models.New(tx).OwnsHelpCenterSubfolderHost(ctx, models.OwnsHelpCenterSubfolderHostParams{
+			WorkspaceID: workspaceID, Hostname: host,
+		})
+		return err
+	})
+	return err == nil && owns
 }

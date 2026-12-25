@@ -305,7 +305,7 @@ or the fallback.
 */
 func returnPath(r *fhttp.Request, s liveSite, fallback string) string {
 	ref, err := url.Parse(r.Header.Get("Referer"))
-	if err != nil || ref.Host != r.Host || !strings.HasPrefix(ref.Path, s.center.Base+"/feedback") {
+	if err != nil || ref.Host != hostHere(r) || !strings.HasPrefix(ref.Path, s.center.Base+"/feedback") {
 		return fallback
 	}
 	out := strings.TrimPrefix(ref.Path, s.center.Base)

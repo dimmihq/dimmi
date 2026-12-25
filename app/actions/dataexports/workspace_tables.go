@@ -203,6 +203,10 @@ func helpCenterTables() []ArchiveTable {
 			Name: "help_center_domains", About: "Custom domains of help centers.", Key: byID(),
 			Omit: []string{"verification_token"},
 		},
+		{
+			Name: "help_center_subfolders", About: "Folders of your site help centers answer in.", Key: byID(),
+			Omit: []string{"verification_token"},
+		},
 		{Name: "help_center_redirects", About: "Redirects of help centers.", Key: byID()},
 		{
 			Name: "help_center_themes", About: "Theme versions of help centers and their settings.", Key: byID(),

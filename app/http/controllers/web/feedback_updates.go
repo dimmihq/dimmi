@@ -32,7 +32,7 @@ func (c PortalController) FeedbackUpdates(w fhttp.ResponseWriter, r *fhttp.Reque
 		return
 	}
 	email, err := c.Board.CheckUpdatesLink(r.Context(), link)
-	page := views.Subscription{Email: email, Action: r.URL.Path}
+	page := views.Subscription{Email: email, Action: pathHere(r)}
 	if page.Invalid, err = linkInvalid(err); err != nil {
 		c.Errors.Render(w, r, err)
 		return
@@ -55,7 +55,7 @@ func (c PortalController) StopFeedbackUpdates(w fhttp.ResponseWriter, r *fhttp.R
 		source = "one_click"
 	}
 	email, err := c.Board.StopUpdates(r.Context(), link, source)
-	page := views.Subscription{Email: email, Action: r.URL.Path, Done: true}
+	page := views.Subscription{Email: email, Action: pathHere(r), Done: true}
 	if page.Invalid, err = linkInvalid(err); err != nil {
 		c.Errors.Render(w, r, err)
 		return
