@@ -33,6 +33,7 @@ Turn on **Run when code merges** under **What it reads**, once you have picked *
 - **10 minutes of waiting:** merges close together share one run.
 - **Default branch only:** a merge into any other branch starts nothing.
 - **Quick look first:** Operator checks the titles and file names of the new pull requests. When they hold only tests, tooling or other work customers never see, the run ends there with **Nothing to change**.
+- **Repositories out of reach:** when Operator can read none of the repositories, the run is marked **Failed**. The next run covers the same pull requests.
 - **Schedule as a safety net:** the routine still runs at its usual time, and reads any merge it missed.
 
 The connected GitHub account must be an **admin** of each repository, because GitHub lets only admins add the webhook that reports merges. The routine's page names any repository where that failed. Make the account an admin there, and dimmi tries again on the next scheduled run.
