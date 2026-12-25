@@ -265,7 +265,8 @@ func (c *Client) fish(ctx context.Context, in request) ([]byte, []spoken, error)
 	var pcm []byte
 
 	chunks := map[int]fishEvent{}
-	events := httpclient.SSE(answer)
+	/* A line comes as one event, a megabyte for each nine seconds of it. */
+	events := httpclient.SSEUpTo(answer, soundMost)
 
 	for {
 		raw, err := events.Next()

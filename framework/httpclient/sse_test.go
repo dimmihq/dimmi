@@ -70,6 +70,22 @@ func TestSSE(t *testing.T) {
 		require.ErrorIs(t, err, httpclient.ErrTooLarge)
 	})
 
+	t.Run("reads a bigger event for a service that sends one", func(t *testing.T) {
+		t.Parallel()
+		data := strings.Repeat("x", 2*httpclient.MaxEventSize)
+		client := newClient(t, httpclient.Config{})
+		httpclienttest.New(client).
+			Stub("https://stream.example.test/", httpclient.Response{Body: []byte("data: " + data + "\n\n")})
+		resp, err := client.New().Stream().Get(t.Context(), "https://stream.example.test/")
+		require.NoError(t, err)
+		t.Cleanup(func() { _ = resp.Close() })
+
+		event, err := httpclient.SSEUpTo(resp, 3*httpclient.MaxEventSize).Next()
+
+		require.NoError(t, err)
+		assert.Len(t, event.Data, len(data))
+	})
+
 	t.Run("reports a broken stream", func(t *testing.T) {
 		t.Parallel()
 		events := httpclient.SSE(&httpclient.Response{})

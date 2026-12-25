@@ -9,6 +9,9 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/dimmihq/dimmi/framework/httpclient"
+	"github.com/dimmihq/dimmi/framework/httpclient/httpclienttest"
 )
 
 /*
@@ -102,4 +105,25 @@ func TestToldPutsChunksOnOneClock(t *testing.T) {
 		&second))
 
 	assert.Equal(t, []spoken{{"Hello", 0, 0.4}, {"world", 2.6, 2.9}}, told(map[int]fishEvent{1: second, 0: first}))
+}
+
+/*
+A long line comes as one event of several megabytes.
+*/
+func TestALongLineIsSpoken(t *testing.T) {
+	t.Parallel()
+
+	client, err := httpclient.New(httpclient.Config{AllowFakes: true})
+	require.NoError(t, err)
+
+	pcm := base64.StdEncoding.EncodeToString(sound(20))
+	httpclienttest.New(client).Stub("https://voice.example.test/*", httpclient.Response{
+		Status: 200, Body: []byte(`data: {"audio_base64":"` + pcm + `"}` + "\n\n"),
+	})
+
+	said, err := (&Client{HTTP: client, FishKey: "key", FishURL: "https://voice.example.test"}).
+		Speak(t.Context(), Speech{Text: "One long sentence.", Voice: "jessica", Language: "en"})
+
+	require.NoError(t, err)
+	assert.InDelta(t, 20, said.Line.Seconds, 0.2)
 }
