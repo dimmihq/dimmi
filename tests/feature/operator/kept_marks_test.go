@@ -59,7 +59,7 @@ func TestOperatorKeepsWhatTheTeamHid(t *testing.T) {
 				return tools(call("read_screenshots", map[string]any{}))
 			case 2:
 				assert.Contains(t, read, "It now reads")
-				assert.Contains(t, read, "check that it still covers")
+				assert.Contains(t, read, "check that it still covers the right part")
 				return swap(article, path, read)
 			}
 			return reply("Suggested.")

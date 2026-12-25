@@ -134,7 +134,8 @@ func (h *shot) covered() string {
 	if h.replay == nil || !blurred(h.row) {
 		return ""
 	}
-	return "\nThe blur of the picture before is on it. Tell the teammate to check that it still covers what it should."
+	return "\nThe blur of the picture before is on it. Once you have said what you changed, ask the " +
+		"teammate to check that it still covers the right part."
 }
 
 /*
@@ -158,8 +159,8 @@ func edited(row models.ArticleCapture) bool {
 blurNote is what the reviewer reads when a picture with a blur made way
 for one without.
 */
-const blurNote = "The old picture had a blurred part and a new one has none. Check it for private details " +
-	"before you accept."
+const blurNote = "The old picture had a blurred part and the new one has none. Check it for private " +
+	"details before you accept."
 
 /*
 keepMarks refuses edits that put a plain picture of a screen in the
@@ -192,15 +193,16 @@ func (e *Engine) keepMarks(ctx context.Context, s *session, ops []Operation) (st
 }
 
 /*
-lostBlur compares the pictures of an article before and after an edit.
+lostBlur compares the pictures of an article before and after an edit,
+and reports whether more blurred pictures went than came.
 */
 func lostBlur(op Operation, before, after []models.ArticleCapture) (bool, error) {
+	gone := slices.DeleteFunc(slices.Clone(before), func(r models.ArticleCapture) bool { return shownIn(*op.Body, r) })
 	fresh := slices.DeleteFunc(slices.Clone(after), func(r models.ArticleCapture) bool {
 		return shownIn(op.Current, r)
 	})
-	lost := false
-	for _, old := range before {
-		if shownIn(*op.Body, old) || !blurred(old) && !edited(old) {
+	for _, old := range gone {
+		if !blurred(old) && !edited(old) {
 			continue
 		}
 		keeps := func(r models.ArticleCapture) bool {
@@ -213,10 +215,21 @@ func lostBlur(op Operation, before, after []models.ArticleCapture) (bool, error)
 				"picture you get. If it cannot be taken, leave the old picture in and tell the teammate",
 				errBadArguments, shownAs(op.Current, old))
 		}
-		plain := slices.ContainsFunc(fresh, func(r models.ArticleCapture) bool { return !blurred(r) })
-		lost = lost || blurred(old) && plain
 	}
-	return lost, nil
+	return len(fresh) > 0 && hidden(fresh) < hidden(gone), nil
+}
+
+/*
+hidden counts the pictures with a blurred part.
+*/
+func hidden(rows []models.ArticleCapture) int {
+	n := 0
+	for _, r := range rows {
+		if blurred(r) {
+			n++
+		}
+	}
+	return n
 }
 
 /*
