@@ -71,6 +71,13 @@ func videoRoutes(r *routing.Router, a *app.App) {
 	routing.Get(r, "/video-settings/voices/{voice}", "video-settings.voices.show", s.Voice).Internal().
 		Ability("ai:read")
 
+	w := &v1.VideoPreferencesController{Preferences: acts.Videos.Preferences}
+	routing.Get(r, "/video-preferences", "video-preferences.index", w.Index).Internal().Ability("ai:read")
+	routing.Patch(r, "/video-preferences/{kind}", "video-preferences.update", w.Update).Internal().
+		Ability("articles:write")
+	routing.Delete(r, "/video-preferences/{kind}", "video-preferences.destroy", w.Destroy).Internal().
+		Ability("articles:write").Status(fhttp.StatusNoContent)
+
 	v := &v1.ArticleVideoController{Videos: acts.Videos.Videos, Operator: acts.OperatorAgent.Engine, IDs: a.IDs}
 	routing.Get(r, "/article-videos", "article-videos.index", v.Index).Internal().Ability("articles:read")
 	routing.Get(r, "/article-videos/{video}", "article-videos.show", v.Show).Internal().Ability("articles:read")

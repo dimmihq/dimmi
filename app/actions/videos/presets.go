@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"slices"
 	"strings"
 	"unicode/utf8"
 
@@ -115,6 +116,26 @@ func (p *Preferences) SavePreset(ctx context.Context, m authz.Membership, in Pre
 	}
 
 	return in, nil
+}
+
+/*
+Reword changes what is kept in words for a kind of video, and leaves its
+look. A kind nothing is kept for is not found.
+*/
+func (p *Preferences) Reword(ctx context.Context, m authz.Membership, kind, wishes string) (Preset, error) {
+	saved, err := p.Presets(ctx, m)
+	if err != nil {
+		return Preset{}, err
+	}
+
+	i := slices.IndexFunc(saved, func(s Preset) bool { return s.Kind == kind })
+	if i < 0 {
+		return Preset{}, exceptions.ErrNotFound
+	}
+
+	saved[i].Wishes = wishes
+
+	return p.SavePreset(ctx, m, saved[i])
 }
 
 /*

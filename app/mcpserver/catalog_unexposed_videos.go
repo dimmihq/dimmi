@@ -19,6 +19,7 @@ unexposedVideoDocs returns the entries of videos and their settings.
 func unexposedVideoDocs() map[string]Doc {
 	out := unexposedDocsFromVideoSettingsShow()
 	maps.Copy(out, unexposedDocsFromArticleVideosIndex())
+	maps.Copy(out, unexposedDocsFromVideoPreferencesIndex())
 
 	return out
 }
@@ -66,6 +67,34 @@ func unexposedDocsFromVideoSettingsShow() map[string]Doc {
 			Params: map[string]string{
 				"voice": "The voice's key, such as ethan.", "language": "The code of the language it speaks.",
 			},
+		},
+	}
+}
+
+/*
+unexposedDocsFromVideoPreferencesIndex returns the entries of what
+Operator keeps to for each kind of video.
+*/
+func unexposedDocsFromVideoPreferencesIndex() map[string]Doc {
+	kind := "The kind of video, such as launch, or every for all kinds."
+
+	return map[string]Doc{
+		"video-preferences.index": {
+			Title:   "Show how videos are wanted",
+			Use:     "Shows what Operator keeps to for each kind of video, as teammates told it.",
+			Returns: "the preferences, one for each kind something was said about.",
+		},
+		"video-preferences.update": {
+			Title:   "Reword how videos are wanted",
+			Use:     "Changes what is kept in words for a kind of video, and leaves how it looks and sounds.",
+			Returns: "the preference.",
+			Params:  map[string]string{"kind": kind, "wishes": "Everything the workspace wants, in plain words."},
+		},
+		"video-preferences.destroy": {
+			Title:   "Forget how videos are wanted",
+			Use:     "Forgets what is kept for a kind of video. The next one follows the usual form and the settings.",
+			Returns: "nothing.",
+			Params:  map[string]string{"kind": kind},
 		},
 	}
 }

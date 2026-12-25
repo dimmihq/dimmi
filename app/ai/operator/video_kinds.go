@@ -123,8 +123,8 @@ func (e *Engine) wishTools() []tool {
 					`video they spoke of. every only when they said all videos, or named no kind."},
 "wishes":{"type":"string","maxLength":2000,"description":"Everything the workspace wants for this kind, as short ` +
 					`plain instructions, one a line: length, how it opens and ends, what to show or leave out, tone, ` +
-					`words to use. The background, voice, language, captions, music and color go in look and nowhere else: only ` +
-					`from there do they work. Empty forgets it."},
+					`words to use. The background, voice, language, captions, music and color go in look and nowhere ` +
+					`else: only from there do they work. Empty forgets it."},
 "look":` + lookSchema() + `}}`),
 			}, handle: e.saveWishes, mainOnly: true,
 		},
