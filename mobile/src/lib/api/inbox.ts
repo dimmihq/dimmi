@@ -7,7 +7,7 @@ import { randomUUID } from "expo-crypto";
 
 import { queryClient } from "../query";
 import { session } from "../session";
-import { authConfigQuery } from "./auth";
+import { authConfigQuery, knowsApp } from "./auth";
 import { request, requestBody } from "./client";
 
 export type ConversationStatus = "open" | "snoozed" | "closed";
@@ -161,7 +161,7 @@ const pageSize = 30;
 async function serverKnowsApp(): Promise<boolean> {
   const config = await queryClient.ensureQueryData(authConfigQuery(session.get().server));
 
-  return config.capabilities?.includes("app_sign_in") ?? false;
+  return knowsApp(config);
 }
 
 export function conversationsQuery(workspace: string, filter: ListFilter) {

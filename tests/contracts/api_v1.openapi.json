@@ -5532,7 +5532,7 @@
             "type": "string"
           },
           "capabilities": {
-            "description": "Optional sign-in features this server serves: magic_link and email_code while mailed sign-in is on, otherwise empty.",
+            "description": "Optional sign-in features this server serves: app_sign_in when dimmi's mobile app can sign in, and magic_link and email_code while mailed sign-in is on.",
             "items": {
               "type": "string"
             },
@@ -42223,6 +42223,10 @@
             "description": "The person's name, up to 80 characters, used for the new account when the address has none yet.",
             "maxLength": 80,
             "type": "string"
+          },
+          "sign_in_only": {
+            "description": "True mails only an address that already has an account, and needs no captcha. For apps that can't show a captcha.",
+            "type": "boolean"
           }
         },
         "required": [

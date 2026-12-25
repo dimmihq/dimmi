@@ -1,6 +1,7 @@
 package auth_test
 
 import (
+	appmail "github.com/dimmihq/dimmi/app/mail"
 	"strings"
 	"testing"
 
@@ -110,6 +111,21 @@ func TestCaptcha(t *testing.T) {
 		answering(fake, fhttp.StatusOK, `{"success":true}`)
 		tc.Client().PostJSON("/api/v1/magic-links", testkit.JSON{"email": tc.Owner.Email, "captcha_token": "answer"}).
 			AssertStatus(fhttp.StatusAccepted)
+	})
+
+	t.Run("mails a code to sign in with, and nothing else, without an answer", func(t *testing.T) {
+		t.Parallel()
+		tc, _ := withTurnstile(t)
+		fake := tc.Mail()
+
+		for _, email := range []string{"stranger@example.com", tc.Owner.Email} {
+			tc.Client().PostJSON("/api/v1/magic-links", testkit.JSON{"email": email, "sign_in_only": true}).
+				AssertStatus(fhttp.StatusAccepted)
+		}
+
+		_, sent := tests.Sent[appmail.MagicLinkMail](tc, fake)
+		require.Len(t, sent, 1)
+		require.Equal(t, []string{tc.Owner.Email}, tests.SentTo(sent[0]))
 	})
 
 	t.Run("asks nothing on a server without a captcha", func(t *testing.T) {

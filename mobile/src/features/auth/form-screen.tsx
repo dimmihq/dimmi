@@ -49,22 +49,6 @@ export function Problem({ children }: { children?: string | null }) {
   ) : null;
 }
 
-export function Or() {
-  const { line } = useColors();
-  const rule = { flex: 1, height: StyleSheet.hairlineWidth, backgroundColor: line };
-
-  return (
-    <View style={styles.or}>
-      <View style={rule} />
-      <Text size={14} color="text2">
-        or
-      </Text>
-      <View style={rule} />
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
   page: { paddingHorizontal: 24, paddingTop: 20, paddingBottom: 40, gap: 20 },
-  or: { flexDirection: "row", alignItems: "center", gap: 12 },
 });

@@ -4,12 +4,11 @@
  */
 import { queryOptions } from "@tanstack/react-query";
 
-import { request } from "./client";
+import { ApiError, request } from "./client";
 
 export interface AuthConfig {
   magic_link: boolean;
   mail_configured: boolean;
-  providers: { key: string; name: string; redirect_url: string }[];
   captcha?: { provider: string } | null;
   sso_available?: boolean;
   capabilities?: string[];
@@ -60,10 +59,6 @@ export const meQuery = queryOptions({
   staleTime: 60_000,
 });
 
-export function signInWithPassword(email: string, password: string) {
-  return request<SignInResult>("POST", "/sessions", { grant: "password", email, password });
-}
-
 export function signInWithEmailCode(email: string, code: string) {
   return request<SignInResult>("POST", "/sessions", { grant: "email_code", email, code });
 }
@@ -80,8 +75,40 @@ export function signInWithAppCode(code: string, verifier: string) {
   return request<Me>("POST", "/sessions", { grant: "app_code", token: code, code_verifier: verifier });
 }
 
-export function mailSignInCode(email: string) {
-  return request<{ message: string }>("POST", "/magic-links", { email });
+/*
+ * knowsApp reports whether the server is recent enough to have been built
+ * with the app in mind.
+ */
+export function knowsApp(config: AuthConfig): boolean {
+  return config.capabilities?.includes("app_sign_in") ?? false;
+}
+
+/*
+ * needsWebsite reports whether only the server's website can ask for a
+ * code: an older server wants a captcha first, which the app can't show.
+ */
+export function needsWebsite(config: AuthConfig): boolean {
+  return Boolean(config.captcha) && !knowsApp(config);
+}
+
+/*
+ * mailSignInCode mails a code to an address with an account. Where only
+ * the website can ask for one, it leaves that to the person.
+ */
+export async function mailSignInCode(config: AuthConfig, email: string) {
+  if (!config.magic_link || !config.mail_configured) {
+    throw new ApiError(
+      0,
+      "no_codes",
+      "This server can’t mail sign-in codes. Ask the person who runs it to turn them on.",
+    );
+  }
+  if (!needsWebsite(config)) {
+    await request<{ message: string }>("POST", "/magic-links", {
+      email,
+      ...(knowsApp(config) ? { sign_in_only: true } : {}),
+    });
+  }
 }
 
 export function lookupSSO(email: string) {

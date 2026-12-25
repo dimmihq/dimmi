@@ -1,37 +1,49 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useLocalSearchParams } from "expo-router";
 import { useState } from "react";
-import { View } from "react-native";
 
-import { afterFirstStep, enter } from "@/features/auth/finish";
-import { FormScreen, Or, Problem } from "@/features/auth/form-screen";
-import { authConfigQuery, mailSignInCode, signInWithEmailCode, signInWithPassword } from "@/lib/api/auth";
+import { afterFirstStep } from "@/features/auth/finish";
+import { FormScreen, Problem } from "@/features/auth/form-screen";
+import { authConfigQuery, mailSignInCode, needsWebsite, signInWithEmailCode } from "@/lib/api/auth";
 import { ApiError, messageOf } from "@/lib/api/client";
-import { signInInBrowser } from "@/lib/browser-sign-in";
+import { serverName } from "@/lib/server-address";
 import { useSession } from "@/lib/session";
+import { showToast } from "@/lib/toast";
 import { LargeButton } from "@/ui/button";
 import { Field } from "@/ui/field";
 
 /*
- * CodeForm takes the code that was mailed.
+ * EmailScreen takes the code that was mailed.
  */
-function CodeForm({ email }: { email: string }) {
+export default function EmailScreen() {
+  const { email } = useLocalSearchParams<{ email: string }>();
+  const { server } = useSession();
   const [code, setCode] = useState("");
+  const { data: config } = useQuery(authConfigQuery(server));
+  const website = config !== undefined && needsWebsite(config);
   const withCode = useMutation({
     mutationFn: () => signInWithEmailCode(email, code.trim()),
     onSuccess: afterFirstStep,
   });
-  const mail = useMutation({ mutationFn: () => mailSignInCode(email) });
+  const mail = useMutation({
+    mutationFn: async () => config && mailSignInCode(config, email),
+    onSuccess: () => showToast("We sent a new code."),
+  });
   const failed = withCode.error ?? mail.error;
   const wrong = failed instanceof ApiError ? failed.fields.code : undefined;
+  const detail = website
+    ? `Open ${serverName(server)}/login in a browser and ask for a sign-in email to ${email}. Enter the code from it here.`
+    : `If ${email} has an account, we sent it a sign-in code.`;
 
   return (
-    <FormScreen title="Check your email" detail={`We sent a sign-in code to ${email}.`}>
+    <FormScreen title="Check your email" detail={detail}>
       <Field
         label="Code"
         value={code}
         onChangeText={setCode}
         autoFocus
+        autoCapitalize="none"
+        autoCorrect={false}
         keyboardType="number-pad"
         autoComplete="one-time-code"
         textContentType="oneTimeCode"
@@ -45,82 +57,7 @@ function CodeForm({ email }: { email: string }) {
         onPress={() => withCode.mutate()}
       />
       <Problem>{failed && !wrong ? messageOf(failed) : null}</Problem>
-      <LargeButton label="Send a new code" busy={mail.isPending} onPress={() => mail.mutate()} />
-    </FormScreen>
-  );
-}
-
-/*
- * EmailScreen finishes signing in with an address: by password, by a code
- * sent to it, or through the company's single sign-on. A server that asks
- * for a captcha before it mails anyone sends the mail from the browser.
- */
-export default function EmailScreen() {
-  const { email, sso, ssoName } = useLocalSearchParams<{ email: string; sso?: string; ssoName?: string }>();
-  const { server } = useSession();
-  const [password, setPassword] = useState("");
-  const [mailed, setMailed] = useState(false);
-  const { data: config } = useQuery(authConfigQuery(server));
-  const captcha = Boolean(config?.captcha);
-  const inBrowser = config?.capabilities?.includes("app_sign_in") ?? false;
-  const canMail = Boolean(config?.magic_link && config.mail_configured && (!captcha || inBrowser));
-
-  const withPassword = useMutation({
-    mutationFn: () => signInWithPassword(email, password),
-    onSuccess: afterFirstStep,
-  });
-  const browser = useMutation({ mutationFn: signInInBrowser, onSuccess: (me) => me && enter(me) });
-  const mail = useMutation({ mutationFn: () => mailSignInCode(email), onSuccess: () => setMailed(true) });
-  const failed = withPassword.error ?? browser.error ?? mail.error;
-  const fields = failed instanceof ApiError ? failed.fields : {};
-
-  if (mailed) {
-    return <CodeForm email={email} />;
-  }
-
-  return (
-    <FormScreen title="Welcome back" detail={email}>
-      <View style={{ gap: 12 }}>
-        <Field
-          label="Password"
-          value={password}
-          onChangeText={setPassword}
-          autoFocus
-          secureTextEntry
-          autoComplete="current-password"
-          textContentType="password"
-          returnKeyType="go"
-          onSubmitEditing={() => password !== "" && withPassword.mutate()}
-          error={fields.password}
-        />
-        <LargeButton
-          look="primary"
-          label="Log in"
-          busy={withPassword.isPending}
-          disabled={password === ""}
-          onPress={() => withPassword.mutate()}
-        />
-        <Problem>{failed && !fields.password ? messageOf(failed) : null}</Problem>
-      </View>
-      {canMail || sso ? <Or /> : null}
-      <View style={{ gap: 10 }}>
-        {canMail ? (
-          <LargeButton
-            icon="mail-line"
-            label={captcha ? "Email me a sign-in link" : "Email me a sign-in code"}
-            busy={mail.isPending}
-            onPress={() => (captcha ? browser.mutate("/login") : mail.mutate())}
-          />
-        ) : null}
-        {sso ? (
-          <LargeButton
-            icon="key-2-line"
-            label={`Continue with ${ssoName || "single sign-on"}`}
-            busy={browser.isPending}
-            onPress={() => browser.mutate(sso)}
-          />
-        ) : null}
-      </View>
+      {website ? null : <LargeButton label="Send a new code" busy={mail.isPending} onPress={() => mail.mutate()} />}
     </FormScreen>
   );
 }
