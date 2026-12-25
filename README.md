@@ -10,8 +10,13 @@
 <h3 align="center">The open customer support platform</h3>
 
 <p align="center">
-  Shared inbox, AI support agents, tickets, workflows, help center, and broadcasts.<br>
-  Open source under MIT with no per-seat pricing, on dimmi Cloud or your own server.
+  dimmi is an open-source helpdesk with a shared inbox, AI support agents, tickets, and a help center.<br>
+  It is for founders, engineers, and support teams who answer customers together and don't want to pay per seat.
+</p>
+
+<p align="center">
+  <a href="https://trydimmi.com/signup?utm_source=github&utm_medium=readme&utm_content=hero_cta"><b>Start free on dimmi Cloud</b></a> ·
+  <a href="https://trydimmi.com/docs/self-hosting/?utm_source=github&utm_medium=readme&utm_content=hero_cta"><b>Self-host for $0</b></a>
 </p>
 
 <p align="center">
@@ -39,6 +44,10 @@
       <img alt="The dimmi inbox: a conversation list, an open email thread with an internal note, and the customer's details" src=".github/assets/hero-light.webp" width="100%">
     </picture>
   </a>
+</p>
+
+<p align="center">
+  If dimmi looks useful to you, <a href="https://github.com/dimmihq/dimmi">give it a star</a>. It helps other teams find the project.
 </p>
 
 ## Why dimmi
@@ -87,7 +96,7 @@ Most helpdesks charge per seat, bill $0.99 per AI resolution, and gate SAML SSO 
 
 ### dimmi Cloud
 
-[Sign up](https://trydimmi.com/?utm_source=github&utm_medium=readme&utm_content=get_started) with no card needed: **100 free conversations a month**, unlimited seats, and all features included. Follow the [quickstart](https://trydimmi.com/docs/quickstart/?utm_source=github&utm_medium=readme&utm_content=get_started) to launch.
+[Sign up](https://trydimmi.com/signup?utm_source=github&utm_medium=readme&utm_content=get_started) with no card needed: **100 free conversations a month**, unlimited seats, and all features included. Follow the [quickstart](https://trydimmi.com/docs/quickstart/?utm_source=github&utm_medium=readme&utm_content=get_started) to launch.
 
 ### Self-host
 
@@ -139,7 +148,7 @@ Pull requests and bug reports are welcome. Start with [CONTRIBUTING.md](CONTRIBU
 </div>
 
 <p align="center">
-  <a href="https://trydimmi.com/?utm_source=github&utm_medium=readme&utm_content=footer"><b>Start free</b></a> ·
+  <a href="https://trydimmi.com/signup?utm_source=github&utm_medium=readme&utm_content=footer"><b>Start free</b></a> ·
   <a href="https://trydimmi.com/docs/self-hosting/?utm_source=github&utm_medium=readme&utm_content=footer"><b>Self-host it</b></a> ·
   <a href="https://trydimmi.com/docs/?utm_source=github&utm_medium=readme&utm_content=footer">Docs</a> ·
   <a href="CONTRIBUTING.md">Contributing</a> ·
