@@ -53,7 +53,7 @@ VALUES (
     (SELECT id FROM help_centers WHERE workspace_id = $1 AND is_default AND deleted_at IS NULL),
     $4, $4
 )
-RETURNING id, workspace_id, channel_connection_id, name, enabled, appearance, texts, locale, reply_time, show_team_avatars, show_availability, allowed_origins, allow_anonymous, collect_email, require_email_when_offline, attachments_enabled, max_attachment_mb, help_center_id, help_tab_enabled, show_branding, config_version, last_boot_at, last_boot_origin, deleted_at, created_at, updated_at, changelog_tab_enabled, intercom_shim, native_apps_enabled, home_links, audiences, texts_by_locale
+RETURNING id, workspace_id, channel_connection_id, name, enabled, appearance, texts, locale, reply_time, show_team_avatars, show_availability, allowed_origins, allow_anonymous, collect_email, require_email_when_offline, attachments_enabled, max_attachment_mb, help_center_id, help_tab_enabled, show_branding, config_version, last_boot_at, last_boot_origin, deleted_at, created_at, updated_at, changelog_tab_enabled, intercom_shim, native_apps_enabled, home_links, audiences, texts_by_locale, calls_enabled, calls_voice
 `
 
 type CreateWidgetSettingsParams struct {
@@ -106,6 +106,8 @@ func (q *Queries) CreateWidgetSettings(ctx context.Context, arg CreateWidgetSett
 		&i.HomeLinks,
 		&i.Audiences,
 		&i.TextsByLocale,
+		&i.CallsEnabled,
+		&i.CallsVoice,
 	)
 	return i, err
 }
@@ -131,7 +133,7 @@ func (q *Queries) DeleteWidgetSettings(ctx context.Context, arg DeleteWidgetSett
 }
 
 const findWidgetSettings = `-- name: FindWidgetSettings :one
-SELECT id, workspace_id, channel_connection_id, name, enabled, appearance, texts, locale, reply_time, show_team_avatars, show_availability, allowed_origins, allow_anonymous, collect_email, require_email_when_offline, attachments_enabled, max_attachment_mb, help_center_id, help_tab_enabled, show_branding, config_version, last_boot_at, last_boot_origin, deleted_at, created_at, updated_at, changelog_tab_enabled, intercom_shim, native_apps_enabled, home_links, audiences, texts_by_locale FROM widget_settings WHERE workspace_id = $1 AND id = $2 AND deleted_at IS NULL
+SELECT id, workspace_id, channel_connection_id, name, enabled, appearance, texts, locale, reply_time, show_team_avatars, show_availability, allowed_origins, allow_anonymous, collect_email, require_email_when_offline, attachments_enabled, max_attachment_mb, help_center_id, help_tab_enabled, show_branding, config_version, last_boot_at, last_boot_origin, deleted_at, created_at, updated_at, changelog_tab_enabled, intercom_shim, native_apps_enabled, home_links, audiences, texts_by_locale, calls_enabled, calls_voice FROM widget_settings WHERE workspace_id = $1 AND id = $2 AND deleted_at IS NULL
 `
 
 type FindWidgetSettingsParams struct {
@@ -176,12 +178,14 @@ func (q *Queries) FindWidgetSettings(ctx context.Context, arg FindWidgetSettings
 		&i.HomeLinks,
 		&i.Audiences,
 		&i.TextsByLocale,
+		&i.CallsEnabled,
+		&i.CallsVoice,
 	)
 	return i, err
 }
 
 const findWidgetSettingsByConnection = `-- name: FindWidgetSettingsByConnection :one
-SELECT id, workspace_id, channel_connection_id, name, enabled, appearance, texts, locale, reply_time, show_team_avatars, show_availability, allowed_origins, allow_anonymous, collect_email, require_email_when_offline, attachments_enabled, max_attachment_mb, help_center_id, help_tab_enabled, show_branding, config_version, last_boot_at, last_boot_origin, deleted_at, created_at, updated_at, changelog_tab_enabled, intercom_shim, native_apps_enabled, home_links, audiences, texts_by_locale FROM widget_settings WHERE workspace_id = $1 AND channel_connection_id = $2
+SELECT id, workspace_id, channel_connection_id, name, enabled, appearance, texts, locale, reply_time, show_team_avatars, show_availability, allowed_origins, allow_anonymous, collect_email, require_email_when_offline, attachments_enabled, max_attachment_mb, help_center_id, help_tab_enabled, show_branding, config_version, last_boot_at, last_boot_origin, deleted_at, created_at, updated_at, changelog_tab_enabled, intercom_shim, native_apps_enabled, home_links, audiences, texts_by_locale, calls_enabled, calls_voice FROM widget_settings WHERE workspace_id = $1 AND channel_connection_id = $2
 `
 
 type FindWidgetSettingsByConnectionParams struct {
@@ -227,12 +231,14 @@ func (q *Queries) FindWidgetSettingsByConnection(ctx context.Context, arg FindWi
 		&i.HomeLinks,
 		&i.Audiences,
 		&i.TextsByLocale,
+		&i.CallsEnabled,
+		&i.CallsVoice,
 	)
 	return i, err
 }
 
 const listWidgetSettings = `-- name: ListWidgetSettings :many
-SELECT id, workspace_id, channel_connection_id, name, enabled, appearance, texts, locale, reply_time, show_team_avatars, show_availability, allowed_origins, allow_anonymous, collect_email, require_email_when_offline, attachments_enabled, max_attachment_mb, help_center_id, help_tab_enabled, show_branding, config_version, last_boot_at, last_boot_origin, deleted_at, created_at, updated_at, changelog_tab_enabled, intercom_shim, native_apps_enabled, home_links, audiences, texts_by_locale FROM widget_settings WHERE workspace_id = $1 AND deleted_at IS NULL ORDER BY created_at, id
+SELECT id, workspace_id, channel_connection_id, name, enabled, appearance, texts, locale, reply_time, show_team_avatars, show_availability, allowed_origins, allow_anonymous, collect_email, require_email_when_offline, attachments_enabled, max_attachment_mb, help_center_id, help_tab_enabled, show_branding, config_version, last_boot_at, last_boot_origin, deleted_at, created_at, updated_at, changelog_tab_enabled, intercom_shim, native_apps_enabled, home_links, audiences, texts_by_locale, calls_enabled, calls_voice FROM widget_settings WHERE workspace_id = $1 AND deleted_at IS NULL ORDER BY created_at, id
 `
 
 // ListWidgetSettings returns the workspace's live widgets, oldest first.
@@ -278,6 +284,8 @@ func (q *Queries) ListWidgetSettings(ctx context.Context, workspaceID ids.UUID) 
 			&i.HomeLinks,
 			&i.Audiences,
 			&i.TextsByLocale,
+			&i.CallsEnabled,
+			&i.CallsVoice,
 		); err != nil {
 			return nil, err
 		}
@@ -393,7 +401,7 @@ func (q *Queries) ResolveWidgetApp(ctx context.Context, app ids.UUID) (ResolveWi
 const saveWidgetAudiences = `-- name: SaveWidgetAudiences :one
 UPDATE widget_settings SET audiences = $1, config_version = config_version + 1, updated_at = $2
 WHERE workspace_id = $3 AND id = $4 AND deleted_at IS NULL
-RETURNING id, workspace_id, channel_connection_id, name, enabled, appearance, texts, locale, reply_time, show_team_avatars, show_availability, allowed_origins, allow_anonymous, collect_email, require_email_when_offline, attachments_enabled, max_attachment_mb, help_center_id, help_tab_enabled, show_branding, config_version, last_boot_at, last_boot_origin, deleted_at, created_at, updated_at, changelog_tab_enabled, intercom_shim, native_apps_enabled, home_links, audiences, texts_by_locale
+RETURNING id, workspace_id, channel_connection_id, name, enabled, appearance, texts, locale, reply_time, show_team_avatars, show_availability, allowed_origins, allow_anonymous, collect_email, require_email_when_offline, attachments_enabled, max_attachment_mb, help_center_id, help_tab_enabled, show_branding, config_version, last_boot_at, last_boot_origin, deleted_at, created_at, updated_at, changelog_tab_enabled, intercom_shim, native_apps_enabled, home_links, audiences, texts_by_locale, calls_enabled, calls_voice
 `
 
 type SaveWidgetAudiencesParams struct {
@@ -446,6 +454,8 @@ func (q *Queries) SaveWidgetAudiences(ctx context.Context, arg SaveWidgetAudienc
 		&i.HomeLinks,
 		&i.Audiences,
 		&i.TextsByLocale,
+		&i.CallsEnabled,
+		&i.CallsVoice,
 	)
 	return i, err
 }
@@ -460,9 +470,10 @@ UPDATE widget_settings SET
     max_attachment_mb = $15, help_center_id = $16, help_tab_enabled = $17,
     changelog_tab_enabled = $18, intercom_shim = $19,
     native_apps_enabled = $20, show_branding = $21, home_links = $22,
-    config_version = config_version + 1, updated_at = $23
-WHERE workspace_id = $24 AND id = $25 AND deleted_at IS NULL
-RETURNING id, workspace_id, channel_connection_id, name, enabled, appearance, texts, locale, reply_time, show_team_avatars, show_availability, allowed_origins, allow_anonymous, collect_email, require_email_when_offline, attachments_enabled, max_attachment_mb, help_center_id, help_tab_enabled, show_branding, config_version, last_boot_at, last_boot_origin, deleted_at, created_at, updated_at, changelog_tab_enabled, intercom_shim, native_apps_enabled, home_links, audiences, texts_by_locale
+    calls_enabled = $23, calls_voice = $24,
+    config_version = config_version + 1, updated_at = $25
+WHERE workspace_id = $26 AND id = $27 AND deleted_at IS NULL
+RETURNING id, workspace_id, channel_connection_id, name, enabled, appearance, texts, locale, reply_time, show_team_avatars, show_availability, allowed_origins, allow_anonymous, collect_email, require_email_when_offline, attachments_enabled, max_attachment_mb, help_center_id, help_tab_enabled, show_branding, config_version, last_boot_at, last_boot_origin, deleted_at, created_at, updated_at, changelog_tab_enabled, intercom_shim, native_apps_enabled, home_links, audiences, texts_by_locale, calls_enabled, calls_voice
 `
 
 type SaveWidgetSettingsParams struct {
@@ -488,6 +499,8 @@ type SaveWidgetSettingsParams struct {
 	NativeAppsEnabled       bool            `json:"native_apps_enabled"`
 	ShowBranding            *bool           `json:"show_branding"`
 	HomeLinks               json.RawMessage `json:"home_links"`
+	CallsEnabled            bool            `json:"calls_enabled"`
+	CallsVoice              *string         `json:"calls_voice"`
 	Now                     time.Time       `json:"now"`
 	WorkspaceID             ids.UUID        `json:"workspace_id"`
 	ID                      ids.UUID        `json:"id"`
@@ -519,6 +532,8 @@ func (q *Queries) SaveWidgetSettings(ctx context.Context, arg SaveWidgetSettings
 		arg.NativeAppsEnabled,
 		arg.ShowBranding,
 		arg.HomeLinks,
+		arg.CallsEnabled,
+		arg.CallsVoice,
 		arg.Now,
 		arg.WorkspaceID,
 		arg.ID,
@@ -557,6 +572,8 @@ func (q *Queries) SaveWidgetSettings(ctx context.Context, arg SaveWidgetSettings
 		&i.HomeLinks,
 		&i.Audiences,
 		&i.TextsByLocale,
+		&i.CallsEnabled,
+		&i.CallsVoice,
 	)
 	return i, err
 }

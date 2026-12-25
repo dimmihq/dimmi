@@ -116,6 +116,7 @@ member reaches, in the workspace's group.
 */
 func featureRoutes(workspace *routing.Router, a *app.App) {
 	realtimeRoutes(workspace, a)
+	voiceCallRoutes(workspace, a)
 	emailSenderRoutes(workspace, a)
 	emailSetupRoutes(workspace, a)
 	helpCenterRoutes(workspace, a)

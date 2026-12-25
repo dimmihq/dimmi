@@ -57,6 +57,7 @@ export const sidebar: Group[] = [
     items: [
       { label: "Messenger", link: "/channels/install-the-messenger/" },
       { label: "Messenger settings", link: "/channels/customize-the-messenger/" },
+      { label: "Voice calls", link: "/channels/voice-calls/" },
       { label: "Email", link: "/channels/support-email/" },
       { label: "Sending domain", link: "/channels/sending-domain/" },
       { label: "Signatures", link: "/channels/email-signatures/" },

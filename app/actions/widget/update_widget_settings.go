@@ -66,6 +66,8 @@ type SettingsChange struct {
 	ChangelogTabEnabled     *bool
 	IntercomShim            *bool
 	NativeAppsEnabled       *bool
+	CallsEnabled            *bool
+	CallsVoice              *string
 	ShowBranding            *bool
 	ShowBrandingSent        bool
 	HomeLinks               []ConfigHomeLink
@@ -262,11 +264,16 @@ func changedParams(w models.WidgetSetting, c SettingsChange) (models.SaveWidgetS
 		MaxAttachmentMb: w.MaxAttachmentMb, HelpCenterID: w.HelpCenterID, HelpTabEnabled: w.HelpTabEnabled,
 		ChangelogTabEnabled: w.ChangelogTabEnabled, IntercomShim: w.IntercomShim,
 		NativeAppsEnabled: w.NativeAppsEnabled, ShowBranding: w.ShowBranding, HomeLinks: w.HomeLinks,
+		CallsEnabled: w.CallsEnabled, CallsVoice: w.CallsVoice,
 	}
 
 	applySwitches(&p, c)
 
 	if err := applyChecked(&p, c); err != nil {
+		return p, err
+	}
+
+	if err := applyCalls(&p, c); err != nil {
 		return p, err
 	}
 
@@ -439,7 +446,7 @@ func checkTabs(p models.SaveWidgetSettingsParams) error {
 sensitiveFields are the fields that decide who may use a widget.
 */
 func sensitiveFields() []string {
-	return []string{"allowed_origins", "allow_anonymous", "native_apps_enabled"}
+	return []string{"allowed_origins", "allow_anonymous", "native_apps_enabled", "calls_enabled"}
 }
 
 /*
@@ -450,7 +457,7 @@ func sensitive(before, after models.WidgetSetting, changes []string) map[string]
 	values := func(w models.WidgetSetting) map[string]any {
 		return map[string]any{
 			"allowed_origins": w.AllowedOrigins, "allow_anonymous": w.AllowAnonymous,
-			"native_apps_enabled": w.NativeAppsEnabled,
+			"native_apps_enabled": w.NativeAppsEnabled, "calls_enabled": w.CallsEnabled,
 		}
 	}
 	from, to, out := values(before), values(after), map[string]any{}
@@ -480,6 +487,7 @@ func changedFields(before models.WidgetSetting, p models.SaveWidgetSettingsParam
 	after.ChangelogTabEnabled, after.IntercomShim = p.ChangelogTabEnabled, p.IntercomShim
 	after.NativeAppsEnabled, after.ShowBranding = p.NativeAppsEnabled, p.ShowBranding
 	after.HomeLinks, after.TextsByLocale = p.HomeLinks, p.TextsByLocale
+	after.CallsEnabled, after.CallsVoice = p.CallsEnabled, p.CallsVoice
 
 	left, right := asFields(before), asFields(after)
 	changes := []string{}

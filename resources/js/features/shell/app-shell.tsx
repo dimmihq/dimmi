@@ -41,6 +41,7 @@ import { useThemeMode } from "@/components/application/theme/theme-toggle";
 import { IconButton } from "@/components/base/buttons/icon-button";
 import { Drawer } from "@/components/base/drawer/drawer";
 import { Toaster } from "@/components/base/toast/toast";
+import { CallDesk } from "@/features/calls/call-desk";
 import { ActionProvider } from "@/features/inbox/actions/action-provider";
 import { OpenNotificationsContext } from "@/features/notifications/notification-center-context";
 import { NotificationsPanel } from "@/features/notifications/notifications-panel";
@@ -341,6 +342,7 @@ function SignedInShell({
           </OpenNotificationsContext.Provider>
         </main>
       </div>
+      {workspace ? <CallDesk workspace={workspace.id} /> : null}
       <ConnectionIndicator className="fixed end-4 bottom-4 z-50" />
       <Toaster className="[html[data-save-bar]_&]:bottom-24" />
     </RealtimeProvider>

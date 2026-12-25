@@ -98,5 +98,22 @@
   "verify_sent": "Enter the 6-digit code we sent to {email}",
   "verify_submit": "Verify",
   "welcome_message": "",
-  "more_sources": "{count} more"
+  "more_sources": "{count} more",
+  "call_title": "Talk to us",
+  "call_body": "Free, right here in your browser",
+  "call_start": "Start a call",
+  "call_connecting": "Connecting…",
+  "call_listening": "Listening",
+  "call_ringing": "Finding a teammate…",
+  "call_on_line": "On the line",
+  "call_notice_ai": "An AI agent answers. The call is written down in this chat.",
+  "call_notice": "The call is written down in this chat.",
+  "call_mute": "Mute",
+  "call_unmute": "Unmute",
+  "call_end": "End call",
+  "call_ended": "Call ended",
+  "call_unanswered": "Nobody could pick up just now. Carry on here in the chat.",
+  "call_blocked": "Allow the microphone in your browser, then try again.",
+  "call_busy": "All lines are busy. Try again in a few minutes.",
+  "call_lost": "The call dropped. Carry on here in the chat."
 }

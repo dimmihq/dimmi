@@ -37,7 +37,7 @@ export function CoverageSection({ view }: { view: AgentView }) {
   }
 
   return (
-    <Section title="What your keys turn on" description="One OpenRouter key turns on everything listed here.">
+    <Section title="What your keys turn on" description="One OpenRouter key turns on everything here but voice calls.">
       {rows.map((row) => (
         <Item
           key={row.feature}

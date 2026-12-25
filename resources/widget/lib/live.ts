@@ -35,6 +35,7 @@ interface HelpIndex {
 
 import type { Options, OptionsUpdate, Tab, Texts } from "../options";
 import type { ActionTexts, AiTexts } from "../text";
+import { ongoing } from "./calls";
 import { type Availability, type Config, content, fromConfig } from "./map";
 import { patch } from "./patch";
 import { report } from "./report";
@@ -643,12 +644,12 @@ export class Live {
    * is away. A workflow still answering is not the team being away, nor
    * is the AI agent holding the conversation or anyone typing a reply,
    * and a menu that only takes taps has nothing to wait for, so none of
-   * them says it.
+   * them says it. Neither does a call, where somebody is answering.
    */
   private awayNotice(last: Message | undefined, answering: boolean, texts: Texts): string {
     const agent = this.store.conversations.find((c) => c.id === this.open)?.ai_state === "active";
     const away = !answering && !agent && !this.locked && this.availability?.online === false;
-    if (last?.from !== "visitor" || this.config.delay_notice === false || !away) {
+    if (last?.from !== "visitor" || this.config.delay_notice === false || !away || ongoing()) {
       return "";
     }
 
@@ -739,7 +740,7 @@ export class Live {
    * starts the usual way.
    */
   private async greet(): Promise<string | undefined> {
-    if (!this.config.features?.opener || this.greeting) {
+    if (!this.config.features?.opener || this.greeting || ongoing()) {
       return undefined;
     }
     this.greeting = true;
@@ -907,6 +908,33 @@ export class Live {
   }
 
   /*
+   * texts are the messenger's words as they stand.
+   */
+  get texts(): Texts {
+    return this.host.options().texts;
+  }
+
+  /*
+   * openId is the id of the conversation on screen, or nothing for a new
+   * one the server does not know yet.
+   */
+  get openId(): string | undefined {
+    return this.open === draftId ? undefined : this.open;
+  }
+
+  /*
+   * called shows the conversation a call writes itself down in, once the
+   * first words made it, unless the visitor went on to read another.
+   */
+  async called(conversation: string) {
+    this.streaming();
+    if (this.open === draftId || this.open === conversation) {
+      this.open = conversation;
+    }
+    await this.reload();
+  }
+
+  /*
    * reloadConversations reads the visitor's conversations again.
    */
   reloadConversations() {
@@ -1068,6 +1096,10 @@ export class Live {
     }
     const message = data.message as ApiMessage | undefined;
     if (event !== "message.created" || !message || message.author.type === "contact") {
+      return;
+    }
+    if (ongoing()?.conversation === message.conversation_id) {
+      void this.markRead(message.conversation_id);
       return;
     }
     if (this.host.showing(message.conversation_id)) {

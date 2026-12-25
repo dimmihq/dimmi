@@ -4,8 +4,9 @@
 |--------------------------------------------------------------------------
 |
 | One table: each provider, the features it has models for, and the
-| model that does each. An OpenRouter key turns on every feature; a key
-| of one company turns on only what that company sells. When several keys
+| model that does each. An OpenRouter key turns on every feature but
+| live calls, whose words it does not write down yet; a key of one
+| company turns on only what that company sells. When several keys
 | can do the same work, the company that makes the model is asked before
 | OpenRouter, which only passes the call on.
 |
@@ -73,7 +74,6 @@ func table() []row {
 				{enums.AIFeatureVoice, "fish-audio/s3-pro"},
 				{enums.AIFeatureMusic, "google/lyria-4"},
 				{enums.AIFeatureVideo, "meta/muse-video-2"},
-				{enums.AIFeatureCalls, "openai/gpt-realtime-2.1-mini"},
 			},
 		},
 	})

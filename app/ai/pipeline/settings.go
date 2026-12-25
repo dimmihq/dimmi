@@ -47,7 +47,7 @@ the tags whose presence makes a handoff mandatory; HandoffTeamID and
 RaisePriority route a handoff; ConfirmResolution asks the customer
 whether the answer solved it; MaxReplies caps the agent's replies in
 the conversation; Workflow says whether a workflow controls the
-conversation's AI.
+conversation's AI; Spoken says the customer hears the reply on a call.
 */
 type TurnSettings struct {
 	Mode              string
@@ -58,6 +58,7 @@ type TurnSettings struct {
 	ConfirmResolution bool
 	MaxReplies        int32
 	Workflow          WorkflowControl
+	Spoken            bool
 }
 
 /*
@@ -95,6 +96,28 @@ func settingsFor(e *env) *TurnSettings {
 }
 
 /*
+speaking fits the settings to a voice call when the arguments ask for a
+spoken turn. A call has a time limit of its own, and its short turns
+would use up a chat's reply limit in a minute.
+*/
+func (s *TurnSettings) speaking(args Args) *TurnSettings {
+	if args.Spoken {
+		s.Spoken, s.MaxReplies = true, 0
+	}
+	return s
+}
+
+/*
+spokenRule is how to write for someone who hears the reply.
+*/
+const spokenRule = "The customer is on a voice call and hears your reply read out. Answer in one to three short, " +
+	"plain sentences, the answer first, as a person would say it. No lists, headings, tables, links, emoji or " +
+	"other formatting. When a page or link would help, say it is in the chat's help section instead of reading " +
+	"an address. Ask one question at a time. Their words were written down by a machine: a spoken \"oh\" in a " +
+	"code is usually a zero, and when a lookup of a code fails, try the likely mishearings before you ask again. " +
+	"When you hand off, say only that you will see if a teammate can pick up, never when the team replies."
+
+/*
 ToolActions is the entry of TurnSettings.Tools that allows every action
 the workspace published; an action's own name allows that one alone.
 */
@@ -115,6 +138,9 @@ rulesText is the {{rules}} block of the answer prompt.
 */
 func rulesText(e *env, s *TurnSettings) string {
 	var lines []string
+	if s.Spoken {
+		lines = append(lines, spokenRule)
+	}
 	if s.Mode == ModeTriageOnly {
 		lines = append(lines, "Mode: triage only. Triage the conversation and hand it to a teammate; "+
 			"do not answer product questions.")

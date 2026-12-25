@@ -115,6 +115,30 @@ func TestMonthlyInvoices(t *testing.T) {
 		assert.Equal(t, 0, again, "a month already invoiced is left as it is")
 	})
 
+	t.Run("bills narrated videos at cost on a line of their own", func(t *testing.T) {
+		t.Parallel()
+		tc, _ := newBillingCase(t)
+		owner := tc.ActingAsOwner()
+		owner.GetJSON("/api/v1/billing").AssertOK()
+		_, err := tc.Operator().Exec(t.Context(), `
+			WITH run AS (
+				INSERT INTO ai_runs (workspace_id, agent_id, kind, status, config_snapshot, created_at)
+				SELECT workspace_id, id, 'task', 'completed', '{"purpose": "video"}', '2026-10-05T10:00:00Z'
+				FROM ai_agents LIMIT 1 RETURNING id, workspace_id
+			)
+			INSERT INTO ai_run_steps (workspace_id, run_id, seq, kind, provider, status, cost_micros)
+			SELECT workspace_id, id, 1, 'tool_call', 'voice:fish-audio', 'ok', 12000000 FROM run;
+			UPDATE billing_accounts SET created_at = '2026-09-01T00:00:00Z';`)
+		require.NoError(t, err)
+
+		_, err = tc.App.Billing.CloseMonth(t.Context(), time.Date(2026, 11, 1, 2, 0, 0, 0, time.UTC))
+		require.NoError(t, err)
+
+		id := owner.GetJSON("/api/v1/billing/invoices").AssertOK().
+			AssertJSONPath("data.0.total_minor", 1200).String("data.0.id")
+		owner.GetJSON("/api/v1/billing/invoices/"+id).AssertOK().AssertJSONPath("data.lines.0.kind", "videos")
+	})
+
 	t.Run("carries a small month into the next one", func(t *testing.T) {
 		t.Parallel()
 		tc, _ := newBillingCase(t)

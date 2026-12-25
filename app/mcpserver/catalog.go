@@ -82,6 +82,7 @@ func catalog() map[string]Doc {
 		ticketDocs(),
 		trackerDocs(),
 		slaDocs(), ticketIssueDocs(), ticketReportDocs(), channelDocs(), noteDocs(), unexposedDocs(),
+		catalogVoiceCalls(),
 		unexposedProductDocs(),
 		unexposedVideoDocs(),
 	} {
