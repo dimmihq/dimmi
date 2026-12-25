@@ -346,7 +346,7 @@ func TestOperatorRoutineOnMerge(t *testing.T) {
 		files []operator.PullFile
 		says  decisions
 		asks  int
-		runs  bool
+		why   string
 	}{
 		{
 			name:  "tests and tooling end it without a model",
@@ -358,7 +358,7 @@ func TestOperatorRoutineOnMerge(t *testing.T) {
 		},
 		{
 			name: "a doubt lets it run", files: visible,
-			says: decisions{option: "internal", confidence: "medium"}, asks: 1, runs: true,
+			says: decisions{option: "internal", confidence: "medium"}, asks: 1,
 		},
 	}
 	for _, c := range looks {
@@ -371,16 +371,16 @@ func TestOperatorRoutineOnMerge(t *testing.T) {
 			k.llm.Script(reply("Read it all."))
 
 			k.merge(installation, nil)
-			run := k.sweep(routine, 11*time.Minute).AssertJSONPath("data.0.status", "completed").
+			k.sweep(routine, 11*time.Minute).AssertJSONPath("data.0.status", "completed").
 				AssertJSONPath("data.0.outcome", "noop")
 
 			assert.Len(t, c.says.asked, c.asks)
-			if c.runs {
+			if c.why == "" {
 				assert.Len(t, k.llm.Sent(), 1)
 				return
 			}
 			assert.Empty(t, k.llm.Sent(), "the agent model was never called")
-			assert.Contains(t, run.String("data.0.noop_reason"), "The merged pull requests")
+			k.d.Owner.GetJSON("/api/v1/operator/routines/"+routine+"/runs").AssertJSONPath("data.0.noop_reason", c.why)
 		})
 	}
 }

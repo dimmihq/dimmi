@@ -172,7 +172,7 @@ func (e *Engine) nothingToSee(ctx context.Context, s *session) string {
 	case !ok:
 		return ""
 	case len(pulls) == 0:
-		return "The merged pull requests changed only tests, tooling or what an earlier run already read."
+		return "Nothing new but tests and tooling."
 	}
 	listed := strings.Join(pulls, "\n")
 	if e.Services.Decisions == nil || len(listed) > lookLength {
@@ -192,7 +192,7 @@ func (e *Engine) nothingToSee(ctx context.Context, s *session) string {
 		!aidecision.SureEnough(chosen.Confidence, aidecision.ConfidenceHigh) {
 		return ""
 	}
-	return "The merged pull requests change nothing customers would notice."
+	return "Customers would not notice what merged."
 }
 
 /*
