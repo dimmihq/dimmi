@@ -29,11 +29,17 @@ import (
 
 /*
 SearchIndex is the workspace's search by meaning, which a connection can
-turn on: Begin starts it for a workspace that has none, and Leave moves
-it off a deleted connection.
+turn on.
 */
 type SearchIndex interface {
+	/*
+		Begin starts it for a workspace that has none.
+	*/
 	Begin(ctx context.Context, tx *database.Tx, workspaceID ids.UUID) error
+
+	/*
+		Leave moves it off a deleted connection.
+	*/
 	Leave(ctx context.Context, tx *database.Tx, workspaceID, keyID ids.UUID) error
 }
 
@@ -49,6 +55,14 @@ type FeatureCoverage struct {
 }
 
 /*
+connections are the workspace's AI settings and its own keys.
+*/
+type connections struct {
+	settings models.WorkspaceAiSetting
+	keys     []models.AiProviderKey
+}
+
+/*
 coverage reports each feature the install does, in display order.
 */
 func (a *Agents) coverage(ctx context.Context, q *models.Queries, settings models.WorkspaceAiSetting,
@@ -56,26 +70,37 @@ func (a *Agents) coverage(ctx context.Context, q *models.Queries, settings model
 ) ([]FeatureCoverage, error) {
 	var out []FeatureCoverage
 	for _, feature := range a.features() {
-		c := FeatureCoverage{Feature: feature}
-		switch feature {
-		case enums.AIFeatureAnswers:
-			c.On, c.KeyID = answersOn(settings, keys)
-		case enums.AIFeatureSearch:
-			var err error
-			if c.On, c.KeyID, err = searchOn(ctx, q, settings.WorkspaceID); err != nil {
-				return nil, err
-			}
-		default:
-			own := connected(managers.KeysFor(keys, feature))
-			if len(own) > 0 {
-				c.On, c.KeyID = true, &own[0].ID
-			} else {
-				c.On = a.AIKeys != nil && len(a.AIKeys.Installed(feature)) > 0
-			}
+		c, err := a.covered(ctx, q, FeatureCoverage{Feature: feature}, connections{settings, keys})
+		if err != nil {
+			return nil, err
 		}
 		out = append(out, c)
 	}
 	return out, nil
+}
+
+/*
+covered reports one feature. Answers and search run on what the
+workspace chose; any other runs on its own first connection that does
+it, else on the install's key.
+*/
+func (a *Agents) covered(ctx context.Context, q *models.Queries, c FeatureCoverage, has connections,
+) (FeatureCoverage, error) {
+	if c.Feature == enums.AIFeatureAnswers {
+		c.On, c.KeyID = answersOn(has.settings, has.keys)
+		return c, nil
+	}
+	if c.Feature == enums.AIFeatureSearch {
+		var err error
+		c.On, c.KeyID, err = searchOn(ctx, q, has.settings.WorkspaceID)
+		return c, err
+	}
+	if own := connected(managers.KeysFor(has.keys, c.Feature)); len(own) > 0 {
+		c.On, c.KeyID = true, &own[0].ID
+		return c, nil
+	}
+	c.On = a.AIKeys != nil && len(a.AIKeys.Installed(c.Feature)) > 0
+	return c, nil
 }
 
 /*

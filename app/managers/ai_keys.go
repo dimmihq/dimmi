@@ -173,14 +173,9 @@ Installed lists the install's own keys that do the feature, in the order
 to try them.
 */
 func (k *AIKeys) Installed(feature enums.AIFeature) []AIAccess {
-	held := map[enums.AIProvider]config.AIManagedUpstream{
-		enums.AIProviderOpenAI: k.Config.OpenAI, enums.AIProviderGoogle: k.Config.Google,
-		enums.AIProviderMeta: k.Config.Meta, enums.AIProviderFishAudio: k.Config.FishAudio,
-		enums.AIProviderOpenRouter: k.Config.OpenRouter,
-	}
 	var out []AIAccess
 	for _, provider := range aikeys.Order(feature) {
-		up := held[provider]
+		up := k.upstream(provider)
 		if up.APIKey == "" {
 			continue
 		}
@@ -190,6 +185,28 @@ func (k *AIKeys) Installed(feature enums.AIFeature) []AIAccess {
 		})
 	}
 	return out
+}
+
+/*
+upstream is the install's own key for a provider, empty when the install
+has no setting for it.
+*/
+func (k *AIKeys) upstream(provider enums.AIProvider) config.AIManagedUpstream {
+	for _, held := range []struct {
+		provider enums.AIProvider
+		upstream config.AIManagedUpstream
+	}{
+		{enums.AIProviderOpenAI, k.Config.OpenAI},
+		{enums.AIProviderGoogle, k.Config.Google},
+		{enums.AIProviderMeta, k.Config.Meta},
+		{enums.AIProviderFishAudio, k.Config.FishAudio},
+		{enums.AIProviderOpenRouter, k.Config.OpenRouter},
+	} {
+		if held.provider == provider {
+			return held.upstream
+		}
+	}
+	return config.AIManagedUpstream{}
 }
 
 /*

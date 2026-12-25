@@ -15,6 +15,7 @@ package google
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"strings"
 
@@ -114,8 +115,9 @@ func (d *Driver) ListModels(ctx context.Context) ([]contracts.LLMModel, error) {
 refusedKey files Google's 400 for a wrong key as the refused key it is.
 */
 func refusedKey(err error) error {
-	llmErr, ok := err.(*contracts.LLMError)
-	if !ok || llmErr.HTTPStatus != 400 || !strings.Contains(strings.ToLower(llmErr.Message), "api key") {
+	var llmErr *contracts.LLMError
+	if !errors.As(err, &llmErr) || llmErr.HTTPStatus != 400 ||
+		!strings.Contains(strings.ToLower(llmErr.Message), "api key") {
 		return err
 	}
 	out := *llmErr
@@ -144,9 +146,6 @@ func requestParams(req contracts.ChatRequest) []option.RequestOption {
 		opts = append(opts, option.WithJSONSet("reasoning_effort", string(req.Effort)))
 	}
 	for i, msg := range req.Messages {
-		if msg.Role != contracts.ChatRoleAssistant {
-			continue
-		}
 		for j := range msg.ToolCalls {
 			path := fmt.Sprintf("messages.%d.tool_calls.%d.extra_content.google.thought_signature",
 				len(req.System)+i, j)

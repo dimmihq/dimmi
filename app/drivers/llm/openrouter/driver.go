@@ -16,7 +16,6 @@ package openrouter
 
 import (
 	"context"
-	"net/http"
 	"strings"
 
 	oai "github.com/openai/openai-go/v3"
@@ -128,7 +127,7 @@ ListModels checks the key and returns the models it can call, under
 dimmi's names where dimmi has one.
 */
 func (d *Driver) ListModels(ctx context.Context) ([]contracts.LLMModel, error) {
-	if err := d.client.Execute(ctx, http.MethodGet, "key", nil, nil); err != nil {
+	if err := d.client.Execute(ctx, "GET", "key", nil, nil); err != nil {
 		return nil, openai.MapError(err, d.clock.Now())
 	}
 

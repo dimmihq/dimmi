@@ -228,12 +228,17 @@ func catalog(cfg config.AIConfig) map[string][]CatalogEntry {
 	for _, e := range aimodels.ChatGPT() {
 		out[chatgpt] = append(out[chatgpt], catalogEntry(prices, enums.AIProviderChatGPT, e))
 	}
-	for provider, entries := range map[enums.AIProvider][]aimodels.Entry{
-		enums.AIProviderOpenRouter: aimodels.OpenRouter(), enums.AIProviderGoogle: aimodels.Google(),
-		enums.AIProviderMeta: aimodels.Meta(),
+	for _, own := range []struct {
+		provider enums.AIProvider
+		entries  []aimodels.Entry
+	}{
+		{enums.AIProviderOpenRouter, aimodels.OpenRouter()},
+		{enums.AIProviderGoogle, aimodels.Google()},
+		{enums.AIProviderMeta, aimodels.Meta()},
 	} {
-		for _, e := range entries {
-			out[string(provider)] = append(out[string(provider)], catalogEntry(prices, provider, e))
+		name := string(own.provider)
+		for _, e := range own.entries {
+			out[name] = append(out[name], catalogEntry(prices, own.provider, e))
 		}
 	}
 	return out

@@ -25,7 +25,7 @@ const (
 
 	routerCompletions = "POST https://openrouter.ai/api/v1/chat/completions"
 	openAICompletions = "POST https://api.openai.com/v1/chat/completions"
-	fishCredit        = "GET https://api.fish.audio/wallet/self/api-credit"
+	fishBalance       = "GET https://api.fish.audio/wallet/self/api-credit"
 )
 
 /*
@@ -39,7 +39,7 @@ func stubProviders(d tests.Desk) {
 		`{"data":[{"id":"openai/gpt-6-luna"},{"id":"google/gemini-3.8-flash"}]}`))
 	f.Stub("GET https://api.meta.ai/v1/models*", jsonReply(fhttp.StatusOK,
 		`{"object":"list","data":[{"id":"muse-ember-1.1","object":"model"},{"id":"muse-video-2.0","object":"model"}]}`))
-	f.Stub(fishCredit, jsonReply(fhttp.StatusOK, `{"credit":"10"}`))
+	f.Stub(fishBalance, jsonReply(fhttp.StatusOK, `{"credit":"10"}`))
 }
 
 /*
@@ -183,7 +183,7 @@ func TestProviderFeatures(t *testing.T) {
 		t.Parallel()
 		d := tests.NewDesk(t)
 		httpclienttest.New(d.TC.App.HTTP).PreventStrayRequests().
-			Stub(fishCredit, jsonReply(fhttp.StatusUnauthorized, `{"message":"Unauthorized"}`))
+			Stub(fishBalance, jsonReply(fhttp.StatusUnauthorized, `{"message":"Unauthorized"}`))
 
 		d.Owner.PostJSON("/api/v1/ai/keys", testkit.JSON{
 			"name": "Fish", "provider": "fishaudio", "api_key": "wrong",

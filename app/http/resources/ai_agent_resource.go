@@ -139,7 +139,8 @@ func NewAIAgentView(v ai.AgentView) AIAgentView {
 			Agent: v.Agent, Working: v.Working, Placement: v.Placement, Unpublished: v.Unpublished,
 		}, v.LiveVersion),
 		Settings: NewAISettings(v.Settings), Keys: NewAIProviderKeys(v.Keys), Providers: v.Providers,
-		Catalog: v.Catalog, Coverage: featureCoverage(v.Coverage), Ready: v.Ready, ReadinessErrors: orEmpty(v.ReadinessErrs), Managed: v.Managed,
+		Catalog: v.Catalog, Coverage: featureCoverage(v.Coverage), Ready: v.Ready,
+		ReadinessErrors: orEmpty(v.ReadinessErrs), Managed: v.Managed,
 		PromptVersion: v.PromptVersion, Ties: agentTies(v.Ties),
 	}
 }

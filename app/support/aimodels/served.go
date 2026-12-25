@@ -47,9 +47,8 @@ hostKeyed reports whether the install holds a key for a model's own
 host; a host it has no setting for serves nothing.
 */
 func hostKeyed(cfg config.AIManagedConfig, host enums.AIProvider) bool {
-	held := map[enums.AIProvider]config.AIManagedUpstream{
-		enums.AIProviderSubQ: cfg.SubQ, enums.AIProviderThinkingMachines: cfg.ThinkingMachines,
-		enums.AIProviderGoogle: cfg.Google, enums.AIProviderMeta: cfg.Meta,
-	}
-	return held[host].APIKey != ""
+	return (host == enums.AIProviderSubQ && cfg.SubQ.APIKey != "") ||
+		(host == enums.AIProviderThinkingMachines && cfg.ThinkingMachines.APIKey != "") ||
+		(host == enums.AIProviderGoogle && cfg.Google.APIKey != "") ||
+		(host == enums.AIProviderMeta && cfg.Meta.APIKey != "")
 }
