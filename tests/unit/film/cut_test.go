@@ -116,9 +116,31 @@ func TestCutShowsThePageScrolledUpBeforeItsLine(t *testing.T) {
 	require.NoError(t, p.Check(low))
 	still, scrolled := cut(take(0), p), cut(low, p)
 
-	assert.InDelta(t, still.Said[0]+0.5, scrolled.Said[0], 0.02, "the line waits until the page rests")
-	assert.Equal(t, 24, scrolled.Moment(0).Picture, "the video starts where the page starts to move")
-	assert.Equal(t, 54, scrolled.Moment(45).Picture, "the line is said over the page as it is now")
+	assert.InDelta(t, still.Said[0]+1.3, scrolled.Said[0], 0.02, "the line waits until the page rests")
+	assert.Equal(t, 54, scrolled.Moment(0).Picture, "the video starts on the page as it was")
+	assert.Equal(t, 24, scrolled.Moment(48).Picture, "then it moves")
+	assert.Equal(t, 54, scrolled.Moment(90).Picture, "the line is said over the page as it is now")
+}
+
+func TestWhatWasOutOfSightCanBePointedAt(t *testing.T) {
+	t.Parallel()
+
+	save := browser.Target{Role: "button", Name: "Save"}
+	far := take(0)
+	far.Acts[0].Target, far.Acts[0].Raising = &save, far.Acts[0].From.Add(-600*time.Millisecond)
+	raised := far.Screens[0]
+	raised.At = far.Acts[0].From.Add(-100 * time.Millisecond)
+	raised.Places = []browser.Place{{Ref: 31, Target: save, Box: film.Box{X: 100, Y: 340, Width: 90, Height: 30}}}
+	far.Acts[0].Raised = &raised
+
+	on := far.Before(1).Places
+	require.Len(t, on, 1)
+	assert.Equal(t, 5, on[0].Ref, "it has a number nothing else on the screen has")
+
+	p := plan("Click Share.", "The dialog opens.")
+	require.ErrorContains(t, p.Check(far), "no element [4]")
+	p.Scenes[0].Highlights[0].Element = 5
+	require.NoError(t, p.Check(far))
 }
 
 func TestCaptionsAreOnTheVideoInTheWorkspacesColors(t *testing.T) {

@@ -245,7 +245,7 @@ func recorded(t film.Take, r videos.Recipe) string {
 	var out strings.Builder
 	for i, seen := range t.Screens {
 		if i > 0 && i <= len(t.Acts) {
-			fmt.Fprintf(&out, "\nAction %d: %s\n", i, acted(t.Acts[i-1], t.Screens[i-1]))
+			fmt.Fprintf(&out, "\nAction %d: %s\n", i, acted(t.Acts[i-1], t.Before(i)))
 		}
 		fmt.Fprintf(&out, "\nScreen %d: %s, %s\n", i, untrusted(seen.View.Title), seen.View.URL)
 		if i > 0 && sameScreen(seen, t.Screens[i-1]) {

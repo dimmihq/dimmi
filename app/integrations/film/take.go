@@ -122,7 +122,8 @@ const (
 
 /*
 seen is the screen an action starts from, given the one before it. What
-is on both keeps the number it had, for a plan was written with those.
+is on both keeps the number it had. What the action is done to is always
+on it: when it was out of sight before, it has a number of its own.
 */
 func (a Act) seen(before Screen) Screen {
 	if a.Raised == nil {
@@ -130,15 +131,29 @@ func (a Act) seen(before Screen) Screen {
 	}
 
 	out := Screen{At: a.Raised.At}
+	out.View = before.View
+	last, there := 0, false
 
 	for _, p := range before.Places {
+		last = max(last, p.Ref)
+
 		for _, now := range a.Raised.Places {
 			if now.Target == p.Target {
 				p.Box = now.Box
 				out.Places = append(out.Places, p)
+				there = there || a.Target != nil && p.Target == *a.Target
 
 				break
 			}
+		}
+	}
+
+	for _, now := range a.Raised.Places {
+		if !there && a.Target != nil && now.Target == *a.Target {
+			now.Ref = last + 1
+			out.Places = append(out.Places, now)
+
+			break
 		}
 	}
 
@@ -157,4 +172,20 @@ type Take struct {
 	Ended   time.Time      `json:"ended"`
 	/* Why the product could not be put back as it was, empty when it was. */
 	Unrestored string `json:"unrestored,omitempty"`
+}
+
+/*
+Before is the screen an action starts from, counted from one.
+*/
+func (t Take) Before(action int) Screen { return t.Acts[action-1].seen(t.Screens[action-1]) }
+
+/*
+under is the screen a scene is said over.
+*/
+func (t Take) under(s Scene) Screen {
+	if s.Kind == SceneAct && s.Index >= 1 && s.Index <= len(t.Acts) {
+		return t.Before(s.Index)
+	}
+
+	return t.Screens[s.screen()]
 }

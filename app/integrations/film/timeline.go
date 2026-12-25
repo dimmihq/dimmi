@@ -34,13 +34,15 @@ type Line struct {
 }
 
 /*
-The silence before the first line and between two, after the last one,
+The silence before the first line and between two, after the last one, how
+long a page is seen before it scrolls at the start of a video,
 and the time a highlight is shown before a step may cover it.
 */
 const (
 	firstPause  = 0.6
 	pause       = 0.3
 	lastPause   = 1.6
+	opens       = 0.8
 	pointsFirst = 0.9
 	early       = 0.15
 	/* A page that takes longer than this to answer is cut to its answer. */
@@ -190,11 +192,10 @@ scene adds a scene of the product, with the silence before its line and
 after it.
 */
 func (c *cutter) scene(s Scene, l Line, lead, tail float64) {
-	on := c.take.Screens[s.screen()]
-	started := c.now
+	started, on := c.now, c.take.under(s)
 
 	if s.Kind == SceneAct {
-		on = c.raise(c.take.Acts[s.Index-1], on)
+		c.raise(c.take.Acts[s.Index-1], c.take.Screens[s.screen()])
 	}
 
 	said := c.now + lead
@@ -220,17 +221,20 @@ func (c *cutter) scene(s Scene, l Line, lead, tail float64) {
 }
 
 /*
-raise plays how the page was scrolled before an action, when it was, and
-returns the screen the action starts from.
+raise plays how the page was scrolled before an action, when it was. A
+video that begins with it shows the page as it was for a moment.
 */
-func (c *cutter) raise(a Act, before Screen) Screen {
-	on := a.seen(before)
-	if a.Raised != nil {
-		from, until := c.seconds(a.Raising), c.seconds(on.At)
-		c.add(false, until-from, from, until)
+func (c *cutter) raise(a Act, before Screen) {
+	if a.Raised == nil {
+		return
 	}
 
-	return on
+	if c.now == 0 {
+		c.add(true, opens, c.seconds(before.At), 0)
+	}
+
+	from, until := c.seconds(a.Raising), c.seconds(a.Raised.At)
+	c.add(false, until-from, from, until)
 }
 
 /*

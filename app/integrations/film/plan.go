@@ -201,7 +201,7 @@ func (s Scene) wrong(t Take) []string {
 		return []string{"nothing was recorded, so every scene is a slide"}
 	}
 
-	return s.check(t.Screens[s.screen()])
+	return s.check(t.under(s))
 }
 
 /*

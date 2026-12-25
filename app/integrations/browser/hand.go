@@ -257,10 +257,12 @@ const raise = `async function (low) {
   if (box && (box === page || moves(box))) {
     const more = end - low + 16 - (box.scrollHeight - box.clientHeight - box.scrollTop);
     if (more > 0) {
+      const tall = box.scrollHeight * 0.8;
       box.style.paddingBottom = parseFloat(getComputedStyle(box).paddingBottom) + more + "px";
       let under = el;
       const clear = (n) =>
-        /^rgba\(.*, 0\)$/.test(getComputedStyle(n).backgroundColor) || n.clientWidth < innerWidth * 0.6;
+        /^rgba\(.*, 0\)$/.test(getComputedStyle(n).backgroundColor) || n.clientWidth < innerWidth * 0.6 ||
+        n.offsetHeight < tall;
       while (under && clear(under)) under = under.parentElement;
       if (under && box === page) box.style.backgroundColor = getComputedStyle(under).backgroundColor;
     }
