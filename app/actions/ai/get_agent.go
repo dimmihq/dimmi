@@ -160,57 +160,34 @@ func providers(cfg config.AIConfig) []ProviderDescriptor {
 			ID: enums.AIProviderDimmi, Name: managedKeyName,
 			AuthType: "managed", Available: managedConfigured(cfg),
 		},
-		{
-			ID: enums.AIProviderAnthropic, Name: "Anthropic",
-			AuthType: "api_key", KeyRequired: true, Available: true,
-			DocsURL: "https://console.anthropic.com/settings/keys",
-		},
-		{
-			ID: enums.AIProviderOpenAI, Name: "OpenAI",
-			AuthType: "api_key", KeyRequired: true, Available: true,
-			DocsURL: "https://platform.openai.com/api-keys",
-		},
-		{
-			ID: enums.AIProviderOpenRouter, Name: "OpenRouter",
-			AuthType: "api_key", KeyRequired: true, Available: true, DocsURL: "https://openrouter.ai/settings/keys",
-		},
-		{
-			ID: enums.AIProviderGoogle, Name: "Google Gemini",
-			AuthType: "api_key", KeyRequired: true, Available: true, DocsURL: "https://aistudio.google.com/apikey",
-		},
-		{
-			ID: enums.AIProviderMeta, Name: "Meta Muse",
-			AuthType: "api_key", KeyRequired: true, Available: true, DocsURL: "https://dev.meta.ai/docs",
-		},
-		{
-			ID: enums.AIProviderFishAudio, Name: "Fish Audio",
-			AuthType: "api_key", KeyRequired: true, Available: true, DocsURL: "https://fish.audio/app/api-keys",
-		},
+		byKey(enums.AIProviderAnthropic, "Anthropic", "https://console.anthropic.com/settings/keys"),
+		byKey(enums.AIProviderOpenAI, "OpenAI", "https://platform.openai.com/api-keys"),
+		byKey(enums.AIProviderOpenRouter, "OpenRouter", "https://openrouter.ai/settings/keys"),
+		byKey(enums.AIProviderGoogle, "Google Gemini", "https://aistudio.google.com/apikey"),
+		byKey(enums.AIProviderMeta, "Meta Muse", "https://dev.meta.ai/docs"),
+		byKey(enums.AIProviderFishAudio, "Fish Audio", "https://fish.audio/app/api-keys"),
 		{
 			ID: enums.AIProviderChatGPT, Name: "ChatGPT subscription",
 			AuthType: "oauth", Available: cfg.ChatGPT.Enabled,
 		},
-		{
-			ID: enums.AIProviderEngy, Name: "Engy (open weight)",
-			AuthType: "api_key", KeyRequired: true, Available: true, DocsURL: "https://engy.ai",
-		},
-		{
-			ID: enums.AIProviderBaseten, Name: "Baseten (open weight)",
-			AuthType: "api_key", KeyRequired: true, Available: true, DocsURL: "https://www.baseten.co",
-		},
-		{
-			ID: enums.AIProviderSubQ, Name: "SubQ",
-			AuthType: "api_key", KeyRequired: true, Available: true, DocsURL: "https://console.subq.ai/api-keys",
-		},
-		{
-			ID: enums.AIProviderThinkingMachines, Name: "Thinking Machines",
-			AuthType: "api_key", KeyRequired: true, Available: true,
-			DocsURL: "https://tinker.thinkingmachines.ai",
-		},
+		byKey(enums.AIProviderEngy, "Engy (open weight)", "https://engy.ai"),
+		byKey(enums.AIProviderBaseten, "Baseten (open weight)", "https://www.baseten.co"),
+		byKey(enums.AIProviderSubQ, "SubQ", "https://console.subq.ai/api-keys"),
+		byKey(enums.AIProviderThinkingMachines, "Thinking Machines", "https://tinker.thinkingmachines.ai"),
 		{
 			ID: enums.AIProviderOpenAICompatible, Name: "OpenAI-compatible",
 			AuthType: "api_key", Available: true,
 		},
+	}
+}
+
+/*
+byKey is a provider connected with its own API key, which every install
+can serve.
+*/
+func byKey(id enums.AIProvider, name, docs string) ProviderDescriptor {
+	return ProviderDescriptor{
+		ID: id, Name: name, AuthType: "api_key", KeyRequired: true, Available: true, DocsURL: docs,
 	}
 }
 

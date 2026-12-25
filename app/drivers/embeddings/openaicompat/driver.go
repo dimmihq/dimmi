@@ -45,8 +45,8 @@ the driver shorten longer vectors itself. QueryPrefix is put before
 every query input, for models that embed questions with an
 instruction, and DocumentPrefix before every stored passage.
 SendInputType tells the provider which of the two an input is, and
-NameOf turns dimmi's name for a model into the provider's. Models is the static table Models returns; Clock reads
-a provider's Retry-After.
+NameOf turns dimmi's name for a model into the provider's. Models is the
+static table Models returns; Clock reads a provider's Retry-After.
 */
 type Options struct {
 	Provider       string

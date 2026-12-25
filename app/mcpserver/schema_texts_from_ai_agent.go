@@ -45,12 +45,6 @@ func schemaTextsFromAIAgentAndAIAgentView() map[string]map[string]string {
 			"kind": "What relies on the agent: workflow, series, connection, room, inbox or agent.",
 			"name": "Its name.",
 		},
-		"AIFeatureCoverage": {
-			"feature": "The feature: answers, search, images, voice, music, video or calls.",
-			"key_id": "Id of the workspace's own connection that does it. Null when the built-in models " +
-				"do, or when nothing does.",
-			"on": "True when a key turns the feature on.",
-		},
 		"AIChatGPTConnection": {
 			"account_id": "The ChatGPT plan account that signed in. Left out while the sign-in is " +
 				"pending.",
@@ -289,6 +283,12 @@ schemaTextsFromAiUsage returns the texts from AiUsage on.
 func schemaTextsFromAiUsage() map[string]map[string]string {
 	//nolint:gosec // words about secrets, never a secret
 	return map[string]map[string]string{
+		"AIFeatureCoverage": {
+			"feature": "The feature: answers, search, images, voice, music, video or calls.",
+			"key_id": "Id of the workspace's own connection that does it. Null when the built-in models " +
+				"do, or when nothing does.",
+			"on": "True when a key turns the feature on.",
+		},
 		"AiUsage": {
 			"daily":         "Runs for each day of the month, days in UTC.",
 			"handoff_count": "Runs this month that ended with a handoff to the team.",

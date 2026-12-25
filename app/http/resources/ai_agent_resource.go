@@ -75,8 +75,9 @@ func NewAIAgentSummary(s ai.AgentSummary) AIAgent {
 /*
 AIAgentView is everything Agent Studio reads in one call: the agent,
 the workspace's shared AI settings, the connections and providers, the
-model catalog, which AI features work and on whose key, whether the working copy could go live and why not, and
-the prompt version its answers use.
+model catalog, which AI features work and on whose key, whether the
+working copy could go live and why not, and the prompt version its
+answers use.
 */
 type AIAgentView struct {
 	Agent           AIAgent                      `json:"agent"`
