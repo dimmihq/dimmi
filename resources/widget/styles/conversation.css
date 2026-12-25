@@ -44,11 +44,8 @@
   text-overflow: ellipsis;
 }
 
-.whoami .online {
-  flex: none;
-}
-
 .online {
+  flex: none;
   inline-size: 7px;
   block-size: 7px;
   border-radius: 50%;
