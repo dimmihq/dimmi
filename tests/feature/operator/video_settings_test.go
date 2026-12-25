@@ -76,3 +76,31 @@ func TestVideoSettings(t *testing.T) {
 		member.PatchJSON(videoSettings, map[string]any{"backdrop": "night"}).AssertForbidden()
 	})
 }
+
+func TestVideoPreferences(t *testing.T) {
+	t.Parallel()
+	const preferences = "/api/v1/video-preferences"
+	k := newDesk(t)
+	owner := k.d.Owner
+	owner.GetJSON(preferences).AssertOK().AssertJSONPath("data", []any{})
+
+	d := k.filmCrew(says(tools(call("save_video_preference", map[string]any{
+		"kind": "launch", "wishes": "End with Try it today.", "look": map[string]any{"backdrop": "sunset"},
+	}))), nil, slides)
+	k.withProduct(d)
+	k.withVideos()
+	k.ask(k.thread(""), "Launch videos end with Try it today, on the sunset background").AssertOK()
+
+	kept := owner.GetJSON(preferences).AssertOK()
+	kept.AssertJSONPath("data.0.kind", "launch")
+	kept.AssertJSONPath("data.0.wishes", "End with Try it today.")
+	kept.AssertJSONPath("data.0.backdrop", "sunset")
+
+	/* Rewording leaves the look, and only what is kept can be reworded. */
+	owner.PatchJSON(preferences+"/launch", map[string]any{"wishes": "End with Start free."}).AssertOK().
+		AssertJSONPath("data.wishes", "End with Start free.").AssertJSONPath("data.backdrop", "sunset")
+	owner.PatchJSON(preferences+"/teaser", map[string]any{"wishes": "Short."}).AssertNotFound()
+
+	owner.Delete(preferences + "/launch").AssertNoContent()
+	owner.GetJSON(preferences).AssertOK().AssertJSONPath("data", []any{})
+}

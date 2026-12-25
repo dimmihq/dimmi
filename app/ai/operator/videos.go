@@ -393,10 +393,26 @@ videoPattern finds the videos an article names by their row.
 var videoPattern = regexp.MustCompile(videoReference + `([a-z]+[0-9a-z_]*)`)
 
 /*
+videoLine is an article's line of a video, however its end was written.
+*/
+var videoLine = regexp.MustCompile(`(?m)^[ \t]*::embed\[((?:\\.|[^\]\\\n])*)\][^\n]*?` + videoReference +
+	`([a-z]+[0-9a-z_]*)[^\n]*$`)
+
+/*
+wholeVideoLines writes each line of a video as it has to be. A model
+copies it by hand, and one quote it forgets would show readers the code
+instead of the video.
+*/
+func wholeVideoLines(body string) string {
+	return videoLine.ReplaceAllString(body, `::embed[$1]{src="`+videoReference+`$2"}`)
+}
+
+/*
 placeVideos puts the address of each video an article names in place of
 its name. An article that names one that is not there is refused.
 */
 func (e *Engine) placeVideos(ctx context.Context, s *session, body string) (string, error) {
+	body = wholeVideoLines(body)
 	for _, m := range videoPattern.FindAllStringSubmatch(body, -1) {
 		row, err := e.videoRow(ctx, s, m[1])
 		if err != nil {

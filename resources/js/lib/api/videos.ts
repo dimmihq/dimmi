@@ -169,6 +169,43 @@ export function presenterPictureQuery(workspace: string, presenter: string, pict
   });
 }
 
+export type VideoKind = "guide" | "launch" | "walkthrough" | "explainer" | "comparison" | "overview" | "teaser";
+
+/*
+ * What Operator keeps to for a kind of video. The fields after wishes are
+ * empty where the settings hold.
+ */
+export interface VideoPreference {
+  object: "video_preference";
+  kind: VideoKind | "every";
+  wishes: string;
+  voice: string;
+  language: string;
+  backdrop: VideoBackdrop | "";
+  captions: VideoCaptions | "";
+  accent: string;
+  music: string;
+  /* Who presents this kind, by key or by name, or none. */
+  presenter: string;
+  presenter_place: string;
+}
+
+export function videoPreferencesQuery(workspace: string) {
+  return queryOptions({
+    queryKey: ["video-preferences", workspace],
+    queryFn: async () =>
+      (await requestBody<{ data: VideoPreference[] }>("GET", "/video-preferences", undefined, { workspace })).data,
+  });
+}
+
+export function rewordVideoPreference(workspace: string, kind: string, wishes: string) {
+  return requestBody<unknown>("PATCH", `/video-preferences/${kind}`, { wishes }, { workspace });
+}
+
+export function forgetVideoPreference(workspace: string, kind: string) {
+  return request<void>("DELETE", `/video-preferences/${kind}`, undefined, { workspace });
+}
+
 export type ArticleVideoStatus =
   | "rehearsing"
   | "waiting"
@@ -183,6 +220,7 @@ export interface ArticleVideo {
   id: string;
   object: "article_video";
   status: ArticleVideoStatus;
+  kind: VideoKind;
   title: string;
   /* Where readers load the newest version from, empty before there is one. */
   path: string;

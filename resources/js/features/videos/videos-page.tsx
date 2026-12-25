@@ -35,6 +35,7 @@ import { backdropNames, captionNames, lookOf } from "./look";
 import { Notice, type Part } from "./parts";
 import { PresenterSection } from "./presenters";
 import { Pronunciations } from "./pronunciations";
+import { Remembered } from "./remembered";
 import { useSound } from "./use-sound";
 import { type Held, useVideoSettings } from "./use-video-settings";
 import { VideoPreview } from "./video-preview";
@@ -344,6 +345,7 @@ function Sections({ held, view, settings }: { held: Held; view: VideoSettingsVie
         disabled={!held.manage}
         onChange={(pronunciations) => held.change({ pronunciations })}
       />
+      <Remembered options={view.options} workspace={held.workspace} />
     </>
   );
 }

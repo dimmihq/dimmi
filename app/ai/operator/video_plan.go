@@ -163,7 +163,7 @@ func fitting(plan film.Plan, take film.Take, try int) (film.Plan, error) {
 	if try >= triesBeforeMending {
 		plan = plan.Mended(take)
 	}
-	plan = plan.Ordered()
+	plan = plan.Ordered().Aimed(take)
 	return plan, errors.Join(plan.Check(take), checkOnCamera(plan))
 }
 

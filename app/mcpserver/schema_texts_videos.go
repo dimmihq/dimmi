@@ -15,6 +15,7 @@ sound and look.
 */
 func schemaTextsVideos() map[string]map[string]string {
 	return map[string]map[string]string{
+		"VideoPreference": videoPreferenceTexts(),
 		"ArticleVideo": {
 			"can_remake": "Whether the video can be recorded again; false once its product is disconnected.",
 			"kind": "What kind of video it is: guide, launch, walkthrough, explainer, comparison, overview " +
@@ -89,5 +90,20 @@ func schemaTextsPresenters() map[string]map[string]string {
 			"pictures":    "How many pictures there are to choose from.",
 			"status":      "Where they are: drawing, choosing, ready or failed.",
 		},
+	}
+}
+
+func videoPreferenceTexts() map[string]string {
+	return map[string]string{
+		"accent":          "The color of highlights for this kind; empty follows the settings.",
+		"backdrop":        "What is behind the product for this kind; empty follows the settings.",
+		"captions":        "Where captions go for this kind; empty follows the settings.",
+		"kind":            "The kind of video it is for, or every for all of them.",
+		"language":        "The language this kind is spoken in; empty follows the settings.",
+		"music":           "The track for this kind, or none; empty follows the settings.",
+		"presenter":       "Who presents this kind on camera, or none; empty follows the settings.",
+		"presenter_place": "Where the presenter stands for this kind; empty follows the settings.",
+		"voice":           "The voice for this kind; empty follows the settings.",
+		"wishes":          "What the workspace wants, in the words Operator keeps to.",
 	}
 }

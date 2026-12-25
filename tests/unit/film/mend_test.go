@@ -5,6 +5,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/dimmihq/dimmi/app/integrations/browser"
 	"github.com/dimmihq/dimmi/app/integrations/film"
 )
 
@@ -67,4 +68,30 @@ func TestALeftOutActionIsNamed(t *testing.T) {
 	require.Contains(t, says(first, second, scene(film.SceneLook, 2)), "goes on after the last scene: action 3")
 	require.Contains(t, says(first, first, second, third, scene(film.SceneLook, 3)), "action 1 was already played")
 	require.Contains(t, says(first, second, third, scene(film.SceneLook, 9)), "there is no index 9")
+}
+
+/*
+TestAHighlightIsOnWhatIsClicked moves the highlight of a click from a
+button of the same name to the one that is clicked, and no other.
+*/
+func TestAHighlightIsOnWhatIsClicked(t *testing.T) {
+	t.Parallel()
+
+	add := func(index int) browser.Target { return browser.Target{Role: "button", Name: "Add task", Index: index} }
+	clicked := add(0)
+	recorded := take(0)
+	recorded.Screens[0].Places = []browser.Place{
+		{Ref: 7, Target: add(0)}, {Ref: 8, Target: add(1)},
+		{Ref: 9, Target: browser.Target{Role: "heading", Name: "To-Do"}},
+	}
+	recorded.Acts[0].Target = &clicked
+	plan := film.Plan{Scenes: []film.Scene{{
+		Kind: film.SceneAct, Index: 1, Narration: "Under To-Do, choose Add task.",
+		Highlights: []film.Highlight{{Phrase: "To-Do", Element: 9}, {Phrase: "Add task", Element: 8}},
+	}}}
+
+	got := plan.Aimed(recorded).Scenes[0].Highlights
+
+	require.Equal(t, 9, got[0].Element)
+	require.Equal(t, 7, got[1].Element)
 }

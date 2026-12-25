@@ -17,6 +17,7 @@ import (
 	"cmp"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"slices"
 	"strings"
@@ -142,6 +143,9 @@ func (e *Engine) rehearse(ctx context.Context, parent *session, b *browsing) int
 	}
 	s.settings.ToolLayer, s.settings.Effort = false, contracts.EffortLow
 	why := e.look(ctx, s)
+	if errors.Is(ctx.Err(), context.Canceled) {
+		why = "Operator was stopped, or its page was closed, before it knew the way. Keep it open until it answers"
+	}
 	saved := context.WithoutCancel(ctx)
 	if b.video.ready && why == "" {
 		v := e.Services.Videos
