@@ -9,7 +9,8 @@ import { RiCursorFill } from "@remixicon/react";
 import type { VideoBackdrop, VideoCaptions } from "@/lib/api/videos";
 import { cx } from "@/utils/cx";
 
-import { lookOf } from "./look";
+import "./fonts.css";
+import { type CaptionLook, captionStyle, lookOf } from "./look";
 
 function Bar({ className }: { className: string }) {
   return <span className={cx("rounded-full bg-[#e2e8f0]", className)} />;
@@ -63,12 +64,14 @@ export function VideoPreview({
   captions,
   accent,
   caption,
+  letters,
   language,
 }: {
   backdrop: VideoBackdrop;
   captions: VideoCaptions;
   accent: string;
   caption: string;
+  letters: CaptionLook;
   language: string;
 }) {
   const look = lookOf(backdrop, captions, accent);
@@ -91,20 +94,11 @@ export function VideoPreview({
       {look.captions === "off" ? null : (
         <div
           className={cx(
-            "absolute inset-x-0 flex justify-center text-[1.95cqw] leading-tight",
-            look.captions === "below" ? "bottom-0 h-[10.4%] items-center" : "bottom-[8%] items-end",
+            "absolute inset-x-0 flex justify-center leading-tight",
+            look.captions === "below" ? "bottom-0 h-[10.4%] items-center" : "bottom-[14.4%] items-end",
           )}
         >
-          <span
-            dir="auto"
-            lang={language}
-            className={cx("font-medium", look.captions === "box" && "rounded-[0.75cqw] px-[1.5cqw] py-[0.7cqw]")}
-            style={
-              look.captions === "box"
-                ? { color: "#fff", background: "rgba(10,14,24,.82)" }
-                : { color: look.light ? "#fff" : "#0f172a" }
-            }
-          >
+          <span dir="auto" lang={language} style={captionStyle(look, letters)}>
             {caption}
           </span>
         </div>

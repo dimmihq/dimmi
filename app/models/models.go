@@ -3503,6 +3503,10 @@ type VideoSetting struct {
 	UpdatedByMemberID *ids.UUID       `json:"updated_by_member_id"`
 	CreatedAt         time.Time       `json:"created_at"`
 	UpdatedAt         time.Time       `json:"updated_at"`
+	CaptionFont       string          `json:"caption_font"`
+	CaptionSize       string          `json:"caption_size"`
+	CaptionColor      string          `json:"caption_color"`
+	CaptionBox        string          `json:"caption_box"`
 }
 
 type VoiceCall struct {

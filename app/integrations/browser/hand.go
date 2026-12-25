@@ -236,6 +236,57 @@ func (s *Session) Scroll(ctx context.Context, way string) error {
 }
 
 /*
+raise scrolls gently until an element is around the middle of the window,
+when it is lower than it may be or out of sight, and waits until the page
+rests. What is at the end of a page that scrolls gets some empty room
+below it in the page's own color, or it could not come up. A menu stays
+where it is: many close when the page moves.
+*/
+const raise = `async function (low) {
+  const el = this.nodeType === 1 ? this : this.parentElement;
+  if (!el || !el.isConnected || el.closest("[role=menu], [role=listbox], [role=tooltip], [popover]")) return false;
+  const first = el.getBoundingClientRect();
+  if (first.width === 0 || first.height === 0) return false;
+  const end = Math.min(first.bottom, first.top + first.height / 2 + 60);
+  if (first.top >= 0 && end <= low) return false;
+  let box = el.parentElement;
+  const moves = (n) => n.scrollHeight > n.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(n).overflowY);
+  while (box && !moves(box) && getComputedStyle(box).position !== "fixed") box = box.parentElement;
+  const page = document.scrollingElement;
+  if (!box) box = page.scrollHeight > page.clientHeight + 1 ? page : null;
+  if (box && (box === page || moves(box))) {
+    const more = end - low + 16 - (box.scrollHeight - box.clientHeight - box.scrollTop);
+    if (more > 0) {
+      box.style.paddingBottom = parseFloat(getComputedStyle(box).paddingBottom) + more + "px";
+      let under = el;
+      const clear = (n) =>
+        /^rgba\(.*, 0\)$/.test(getComputedStyle(n).backgroundColor) || n.clientWidth < innerWidth * 0.6;
+      while (under && clear(under)) under = under.parentElement;
+      if (under && box === page) box.style.backgroundColor = getComputedStyle(under).backgroundColor;
+    }
+  }
+  el.scrollIntoView({ block: "center", inline: "nearest", behavior: "smooth" });
+  let last = first.top, rested = 0;
+  for (let i = 0; i < 90 && rested < 8; i++) {
+    await new Promise((done) => requestAnimationFrame(done));
+    const top = el.getBoundingClientRect().top;
+    rested = Math.abs(top - last) < 0.5 ? rested + 1 : 0;
+    last = top;
+  }
+  return Math.abs(last - first.top) > 2;
+}`
+
+/*
+Raise scrolls an element up that is further down than low, in CSS pixels,
+or out of sight, and reports whether the page moved.
+*/
+func (s *Session) Raise(ctx context.Context, ref int, low float64) (bool, error) {
+	value, err := s.on(ctx, ref, raise, low)
+
+	return string(value) == "true", err
+}
+
+/*
 where is an element's middle as it is now, without scrolling to it.
 */
 const where = `function () {

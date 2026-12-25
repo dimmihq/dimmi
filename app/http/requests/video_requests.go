@@ -23,7 +23,8 @@ type VideoPronunciationInput struct {
 
 /*
 UpdateVideoSettingsRequest is the input of PATCH /video-settings. Fields
-left out stay as they are; an empty music plays none.
+left out stay as they are; an empty music plays none. The caption box
+is a color, or none for words without a box.
 */
 type UpdateVideoSettingsRequest struct {
 	Body struct {
@@ -33,6 +34,10 @@ type UpdateVideoSettingsRequest struct {
 		Captions       *string                    `json:"captions,omitempty"       validate:"omitempty,max=40"`
 		Accent         *string                    `json:"accent,omitempty"         validate:"omitempty,max=7"`
 		Music          *string                    `json:"music,omitempty"          validate:"omitempty,max=40"`
+		CaptionFont    *string                    `json:"caption_font,omitempty"   validate:"omitempty,max=40"`
+		CaptionSize    *string                    `json:"caption_size,omitempty"   validate:"omitempty,max=40"`
+		CaptionColor   *string                    `json:"caption_color,omitempty"  validate:"omitempty,max=7"`
+		CaptionBox     *string                    `json:"caption_box,omitempty"    validate:"omitempty,max=7"`
 		Pronunciations *[]VideoPronunciationInput `json:"pronunciations,omitempty" validate:"omitempty,max=100,dive"`
 	}
 }
