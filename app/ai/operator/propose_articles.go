@@ -17,6 +17,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"regexp"
 	"strings"
 
 	"github.com/dimmihq/dimmi/app/contracts"
@@ -43,9 +44,13 @@ const articleEditsSchema = `{"type":"object","required":["fixes"],"properties":{
 "edits":{"type":"array","minItems":1,"maxItems":20,"description":"The passages of that article to replace.",
 "items":{"type":"object","required":["find","replace"],"properties":{
 "find":{"type":"string","description":"The passage as that article has it now, copied word for word from ` +
-	`get_article_by_id: one whole sentence or list item is best. It is replaced everywhere it appears."},
+	`get_article_by_id: one whole sentence or list item is best. It is replaced everywhere it appears. ` +
+	`Empty only for an article that has no text yet."},
 "replace":{"type":"string","description":"What the passage should say instead, in Markdown. Empty to ` +
 	`remove the passage. Must differ from find."}}}},
+"proof":{"type":"array","maxItems":5,"items":{"type":"string"},"description":"The lines that show the new text is ` +
+	`right, each copied letter for letter from something you read in this run other than this article: code, ` +
+	`another article, a source or a screen. Needed while you check facts."},
 "suggestion_title":{"type":"string","maxLength":200,"description":"What the fix does in a few everyday words, like ` +
 	`'Fix the refund window in the returns guide'. Not the article's title."},
 "reason":{"type":"string","maxLength":2000,"description":"` + reasonHelp + `"},
@@ -108,6 +113,7 @@ type articleFix struct {
 	ArticleID string       `json:"article_id"`
 	Article   string       `json:"article"`
 	Edits     passageEdits `json:"edits"`
+	Proof     quotes       `json:"proof"`
 	Title     string       `json:"suggestion_title"`
 	Reason    string       `json:"reason"`
 	DedupKey  string       `json:"dedup_key"`
@@ -122,7 +128,7 @@ func (f articleFix) proposal() proposal {
 	return proposal{
 		Title: f.Title, Reason: f.Reason, DedupKey: f.DedupKey,
 		Operations: []opInput{{
-			Kind: KindArticleEdit, Article: either(f.ArticleID, f.Article), Edits: f.Edits,
+			Kind: KindArticleEdit, Article: either(f.ArticleID, f.Article), Edits: f.Edits, Proof: f.Proof,
 			Title: f.NewTitle, Body: f.Body,
 		}},
 	}
@@ -154,12 +160,24 @@ func (f *articleFixes) UnmarshalJSON(raw []byte) error {
 }
 
 /*
-proposeArticleEdits suggests fixes to articles, each as a suggestion of
+proposeArticleEdits suggests fixes to articles, and after a large pull
+request asks once about the articles that got none.
+*/
+func (e *Engine) proposeArticleEdits(ctx context.Context, s *session, args json.RawMessage) (result, error) {
+	out, err := e.suggestFixes(ctx, s, args)
+	if err == nil {
+		out.text += s.untouched()
+	}
+	return out, err
+}
+
+/*
+suggestFixes suggests fixes to articles, each as a suggestion of
 its own. A call with one fix answers as that fix does; with several,
 every fix is tried, the ones that hold are suggested, and the model is
 told which were not and why, so it sends only those again.
 */
-func (e *Engine) proposeArticleEdits(ctx context.Context, s *session, args json.RawMessage) (result, error) {
+func (e *Engine) suggestFixes(ctx context.Context, s *session, args json.RawMessage) (result, error) {
 	var in struct {
 		Fixes articleFixes `json:"fixes"`
 		articleFix
@@ -195,6 +213,29 @@ func (e *Engine) proposeArticleEdits(ctx context.Context, s *session, args json.
 		b.WriteString("Send again only the fixes that were not suggested, corrected, all in one call.")
 	}
 	return result{text: strings.TrimSpace(b.String()), quiet: true}, nil
+}
+
+/*
+doubts are the writer's own words about its work, which belong in its
+message to the teammate and never in front of a customer.
+*/
+var doubts = regexp.MustCompile(`(?i)\b(?:(?:I|we) (?:could not|couldn['’]t) (?:confirm|verify|check)|` +
+	`(?:was|were|could) not (?:be )?confirmed|not available to confirm|not confirmed here|` +
+	`(?:did|does|do) not confirm|screenshots? (?:confirm|show|do not|don['’]t|did not|does not)|panel shown here)\b`)
+
+/*
+noDoubts refuses an article that says what its writer could not check.
+Words the article already had before the edit are left alone.
+*/
+func noDoubts(before, body string) error {
+	for _, said := range doubts.FindAllString(body, -1) {
+		if strings.Contains(before, said) {
+			continue
+		}
+		return fmt.Errorf("%w: the article says %q. A customer must not read what you could not check: write only the "+
+			"steps you saw, leave the rest out, and name it in your message to the teammate", errBadArguments, said)
+	}
+	return nil
 }
 
 /*

@@ -14,8 +14,8 @@ import { FinalCta } from "../sections/final-cta";
 const rows = [
   {
     label: "GitHub PR to docs",
-    title: "Engineering ships a feature. Your help center draft is waiting by 8:30 AM.",
-    body: "Every morning, Operator reads yesterday's merged pull requests, skips internal chores, and leaves exact edits on the help articles that went out of date.",
+    title: "Engineering ships a feature. The help center edit is waiting before the release tweet.",
+    body: "Ten minutes after a pull request merges, Operator reads it, skips internal chores, and leaves exact edits on the help articles that went out of date.",
     visual: (
       <ShotStill
         name="routine-pr-diff"
@@ -62,7 +62,7 @@ const more = [
   {
     icon: GitPullRequest,
     title: "Pull requests to docs",
-    body: "Daily check of merged GitHub pull requests against your live help articles so product changes never break docs.",
+    body: "Checks merged GitHub pull requests against your live help articles, after each merge and once a day, so you catch stale docs early.",
   },
   {
     icon: BookOpenText,
@@ -110,7 +110,7 @@ const questions = [
   {
     question: "How does Pull requests to docs connect to GitHub?",
     answer:
-      "Connect your GitHub integration once, pick the repositories and branch to watch, and set a daily or weekly time. Operator only reads pull requests merged since the last run and skips tests, refactors, and dependency bumps.",
+      "Connect your GitHub integration once, and pick the repositories to watch. Operator runs 10 minutes after a merge, plus a daily or weekly check as a safety net. It only reads pull requests merged since the last run and skips tests, refactors, and dependency bumps. The GitHub account needs admin access to the repositories for the merge trigger; without it, the schedule still works.",
   },
   {
     question: "Can we test a routine before turning it on for the team?",

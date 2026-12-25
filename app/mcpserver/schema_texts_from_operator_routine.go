@@ -82,6 +82,10 @@ func schemaTextsFromOperatorRoutineAndOperatorRoutineCounts() map[string]map[str
 			"ignore_labels":   "Pull request labels it skips. Empty for none.",
 			"installation_id": "Id of the GitHub connection it reads through (starts with itg_).",
 			"repositories":    "The repositories it reads. Empty when none are named.",
+			"run_on_merge": "True when it also runs about 10 minutes after a pull request merges into " +
+				"these repositories, on top of its schedule.",
+			"unwatched_repositories": "The repositories whose merges cannot start it, because the GitHub " +
+				"account is not an admin of them; its schedule still reads them. Empty for none.",
 		},
 		"OperatorRoutineRun": {
 			"ai_run_id": "Id of the AI run behind it (starts with air_), for its steps. Null " +
@@ -105,6 +109,7 @@ func schemaTextsFromOperatorRoutineRun() map[string]map[string]string {
 			"noop_reason": "Why it found nothing to change, in Operator's words. Null unless the " +
 				"outcome is noop.",
 			"notified": "True when the run was reported to the people the routine tells.",
+			"on_merge": "True when a merged pull request started it. Its trigger is then scheduled.",
 			"outcome": "How it ended: findings (it suggested changes), noop (nothing to change), " +
 				"failed or skipped. Null until it ends.",
 			"routine_id":    "Id of the routine this is a run of (starts with ort_).",

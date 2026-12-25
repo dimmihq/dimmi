@@ -89,6 +89,8 @@ const (
 	PurposeBrief   = "brief"
 	PurposeTriage  = "triage"
 	PurposeRoutine = "routine"
+	/* PurposeScreenshots is a helper taking pictures of a customer's product. */
+	PurposeScreenshots = "screenshots"
 )
 
 /*
@@ -96,6 +98,8 @@ purposeOf says why the session runs.
 */
 func purposeOf(s *session) string {
 	switch {
+	case s.browse != nil:
+		return PurposeScreenshots
 	case s.routine != nil:
 		return PurposeRoutine
 	case s.background:
@@ -122,6 +126,9 @@ type step struct {
 	err               error
 	requestID         string
 	responseModel     string
+	/* What a step that is no model call cost, and who provided it. */
+	provider string
+	cost     int64
 }
 
 /*
@@ -129,7 +136,8 @@ record prices and writes one step in its own transaction.
 */
 func (e *Engine) record(ctx context.Context, s *session, in step) {
 	s.tally.seq++
-	cost := int64(0)
+	cost := in.cost
+	s.tally.cost += in.cost
 	if in.kind == enums.AIRunStepKindGenerate {
 		cost = e.price(s, in.usage)
 		if in.firstToken > 0 && s.tally.firstToken == 0 {
@@ -150,6 +158,9 @@ func (e *Engine) record(ctx context.Context, s *session, in step) {
 		params.Provider, params.ProviderKeyID = &provider, &s.key.ID
 		params.Upstream = new(string(contracts.UpstreamOf(s.llm, s.model)))
 		params.ProviderRequestID, params.ResponseModel = nilable(in.requestID), nilable(in.responseModel)
+	}
+	if in.provider != "" {
+		params.Provider = &in.provider
 	}
 	if e.StorePayloads {
 		params.Request, params.Response = payload(in.request), payload(in.response)

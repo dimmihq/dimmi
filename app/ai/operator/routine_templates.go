@@ -55,6 +55,7 @@ const (
 	TemplateHandovers      = "tpl_ai_handover_review"
 	TemplateSimulations    = "tpl_simulation_review"
 	TemplateAutomation     = "tpl_workflow_checkup"
+	TemplateFactCheck      = "tpl_fact_check"
 	TemplateCustom         = "tpl_custom"
 )
 
@@ -86,8 +87,8 @@ func knowledgeTemplates() []RoutineTemplate {
 		},
 		{
 			Key: TemplateGitHubDocsSync, Name: "Pull requests to docs",
-			Description: "Every morning, reads the pull requests merged the day before and suggests edits to " +
-				"the help articles they made out of date.",
+			Description: "Soon after a merge and every morning, reads the pull requests merged since the last " +
+				"run and suggests edits to the help articles they made out of date.",
 			Prompt: "Read the pull requests merged since the last run, and suggest edits to any help article " +
 				"they made out of date.",
 			Cadence: "daily", Expr: "30 8 * * *", NotifyPolicy: "on_findings",
@@ -100,6 +101,15 @@ func knowledgeTemplates() []RoutineTemplate {
 			Prompt: "Check the help center for articles that contradict each other or have gone stale, " +
 				"and suggest fixes.",
 			Cadence: "weekly", Expr: "0 9 * * 3", NotifyPolicy: "on_findings",
+			Requires: []string{RequiresHelpCenter},
+		},
+		{
+			Key: TemplateFactCheck, Name: "Fact-check articles",
+			Description: "Every morning, checks a few help articles against your code, your sources and your " +
+				"product, and suggests a fix with proof for each fact that is wrong.",
+			Prompt: "Fact-check the help articles that are due a check, and suggest a fix with proof for each " +
+				"fact that is wrong.",
+			Cadence: "daily", Expr: "0 7 * * *", NotifyPolicy: "on_findings",
 			Requires: []string{RequiresHelpCenter},
 		},
 		{

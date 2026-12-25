@@ -7,6 +7,7 @@ import type { ComponentType } from "react";
 import { ActionsSettings } from "@/features/ai/actions/actions-page";
 import { AgentSettings } from "@/features/ai/agent/agent-settings-page";
 import { ProvidersSettings } from "@/features/ai/providers/providers-page";
+import { ProductsSettings } from "@/features/products/products-page";
 import type { SettingsSection } from "@/features/shell/navigation";
 import { TicketsSettings } from "@/features/tickets/settings/tickets-settings";
 import { SLASettings } from "@/features/tickets/sla/sla-settings";
@@ -65,6 +66,7 @@ export const settingsViews: Record<SettingsSection, ComponentType> = {
   agent: AgentSettings,
   operator: OperatorSettingsView,
   actions: ActionsSettings,
+  screenshots: ProductsSettings,
   "conversation-attributes": ConversationAttributesSettings,
   "ai-providers": ProvidersSettings,
   "help-centers": HelpCentersSettings,

@@ -29,6 +29,7 @@ const article: Article = {
   has_unpublished_changes: false,
   lock_version: 1,
   word_count: 10,
+  fact_check: null,
   published_at: null,
   updated_at: "2026-11-07T10:00:00Z",
 };

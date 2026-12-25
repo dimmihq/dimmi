@@ -42,8 +42,34 @@ type skill struct {
 skills lists every skill, in the order the prompt offers them.
 */
 func skills() []skill {
-	return append(supportSkills(), automationSkills()...)
+	return slices.Concat(articleSkills(), supportSkills(), automationSkills())
 }
+
+/*
+articleSkills are the skills about writing help articles, offered in a
+chat too.
+*/
+func articleSkills() []skill {
+	return []skill{
+		{
+			name: "write_article_with_screenshots",
+			when: "the routine or a teammate asks for a help article or guide with screenshots, or for " +
+				"screenshots in an article that has none",
+			chat: true,
+		},
+		{
+			name: skillFactCheck,
+			when: "the routine or a teammate asks to fact-check help articles, or to check one against the " +
+				"product, the code or the sources",
+			chat: true,
+		},
+	}
+}
+
+/*
+skillFactCheck is the skill that makes every fix need its proof.
+*/
+const skillFactCheck = "fact_check_articles"
 
 /*
 supportSkills are the skills about knowledge, conversations and the
@@ -196,6 +222,9 @@ func (e *Engine) readSkill(_ context.Context, s *session, args json.RawMessage) 
 	}
 	if slices.Contains(skillNames(), in.Name) {
 		s.building = s.building || isChatSkill(in.Name)
+		if in.Name == skillFactCheck {
+			s.evidence.check()
+		}
 		label := strings.ReplaceAll(in.Name, "_", " ")
 		step := Step{Tool: "get_skill_by_name", Summary: "Read how to " + label}
 

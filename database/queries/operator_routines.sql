@@ -64,6 +64,27 @@ WHERE workspace_id = @workspace_id AND id = @id AND deleted_at IS NULL;
 -- OperatorRoutinesDue returns the routines due to run, across workspaces.
 SELECT workspace_id::uuid AS workspace_id, id::uuid AS id FROM dimmi_operator_routines_due(@at::timestamptz, @batch::integer);
 
+-- name: ListOperatorRoutinesOnMerge :many
+-- ListOperatorRoutinesOnMerge returns the active routines that run when a
+-- pull request merges in a repository of the GitHub installation.
+SELECT * FROM operator_routines
+WHERE workspace_id = @workspace_id AND status = 'active' AND deleted_at IS NULL
+  AND scope -> 'github' ->> 'installation_id' = @installation_id::text
+  AND scope -> 'github' ->> 'run_on_merge' = 'true'
+ORDER BY id;
+
+-- name: SetOperatorRoutineMergeRun :exec
+-- SetOperatorRoutineMergeRun sets when a merge makes a routine run, or
+-- clears it.
+UPDATE operator_routines SET merge_run_at = sqlc.narg('merge_run_at')
+WHERE workspace_id = @workspace_id AND id = @id;
+
+-- name: SetOperatorRoutineMergeRunOnce :exec
+-- SetOperatorRoutineMergeRunOnce sets when a merge makes a routine run,
+-- unless an earlier merge already did: merges close together share a run.
+UPDATE operator_routines SET merge_run_at = @merge_run_at::timestamptz
+WHERE workspace_id = @workspace_id AND id = @id AND merge_run_at IS NULL;
+
 -- name: SaveOperatorRoutineLifecycle :exec
 -- SaveOperatorRoutineLifecycle records when a routine runs next and how
 -- its last run went.
@@ -81,10 +102,10 @@ UPDATE operator_routines SET state = @state, updated_at = @now WHERE workspace_i
 -- CreateOperatorRoutineRun queues one run of a routine.
 INSERT INTO operator_routine_runs (
     workspace_id, routine_id, trigger, triggered_by_member_id, scheduled_for, status, skip_reason, outcome,
-    completed_at, created_at, updated_at
+    completed_at, on_merge, created_at, updated_at
 ) VALUES (
     @workspace_id, @routine_id, @trigger, sqlc.narg('triggered_by_member_id'), sqlc.narg('scheduled_for'), @status,
-    sqlc.narg('skip_reason'), sqlc.narg('outcome'), sqlc.narg('completed_at'), @now, @now
+    sqlc.narg('skip_reason'), sqlc.narg('outcome'), sqlc.narg('completed_at'), @on_merge, @now, @now
 )
 RETURNING *;
 

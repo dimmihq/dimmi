@@ -133,6 +133,7 @@ func (d *Driver) Chat(ctx context.Context, req contracts.ChatRequest) (*contract
 			text.WriteString(ev.Text)
 		case contracts.StreamEventToolCallDone:
 			out.ToolCalls = append(out.ToolCalls, *ev.ToolCall)
+		case contracts.StreamEventProgress:
 		case contracts.StreamEventUsage:
 			out.Usage = *ev.Usage
 		case contracts.StreamEventDone:

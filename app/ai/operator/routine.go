@@ -87,14 +87,16 @@ type RoutineScope struct {
 
 /*
 GitHubScope is the GitHub connection a routine reads and the only
-repositories it may read through it, with the branch merged into, the
-labels whose pull requests it skips.
+repositories it may read through it, with the branch merged into and the
+labels whose pull requests it skips. RunOnMerge also runs the routine
+soon after a pull request merges there, beside its schedule.
 */
 type GitHubScope struct {
 	InstallationID ids.UUID `json:"installation_id"`
 	Repositories   []string `json:"repositories"`
 	BaseBranch     string   `json:"base_branch,omitempty"`
 	IgnoreLabels   []string `json:"ignore_labels,omitempty"`
+	RunOnMerge     bool     `json:"run_on_merge,omitempty"`
 }
 
 /*
@@ -154,8 +156,8 @@ const (
 
 /*
 routineRun is a routine's run in progress: the routine, its run row, the
-scope it reads, whether it is a dry run, and what
-it said about its findings.
+scope it reads, whether it is a dry run, what it said about its
+findings, and the code it downloaded, which its subagents share.
 */
 type routineRun struct {
 	row        models.OperatorRoutine
@@ -164,10 +166,23 @@ type routineRun struct {
 	dryRun     bool
 	noop       bool
 	noopReason string
-	/* What subagents add to the run: how many it started, what they cost, and the lock on its steps. */
-	spawned     int
+	code       *codebase
+	/* What subagents and other helpers cost, and the lock on it. */
 	helpersCost int64
 	mu          sync.Mutex
+}
+
+/*
+addCost adds what a subagent or another helper spent to the run. A chat
+has no run to add it to: a helper's own AI run holds its cost.
+*/
+func (r *routineRun) addCost(micros int64) {
+	if r == nil {
+		return
+	}
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	r.helpersCost += micros
 }
 
 /*
@@ -211,9 +226,19 @@ func routineGroupOf(t tool) string {
 
 /*
 limits are the model and tool calls the session may make: the
-routine's own, a building chat's, or the defaults.
+routine's own, a screenshot helper's, a building chat's, or the defaults.
 */
 func (s *session) limits() (int, int) {
+	if s.browse != nil {
+		calls := signInCalls + callsPerPicture*len(s.browse.shots)
+		if s.browse.conn.AllowChanges {
+			calls *= 2
+		}
+		return calls, 2 * calls
+	}
+	if s.routine == nil && s.sub != nil {
+		return chatSubagentModelCalls, chatSubagentToolCalls
+	}
 	if s.routine == nil && s.building {
 		return buildingModelCalls, buildingToolCalls
 	}

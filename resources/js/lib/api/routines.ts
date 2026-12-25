@@ -18,6 +18,10 @@ export interface RoutineGitHubScope {
   repositories: string[];
   base_branch: string | null;
   ignore_labels: string[];
+  /* Whether it also runs soon after a pull request merges. */
+  run_on_merge: boolean;
+  /* The repositories whose merges GitHub would not let dimmi hear of. */
+  unwatched_repositories: string[];
 }
 
 export interface RoutineDelivery {
@@ -80,6 +84,8 @@ export interface RoutineRun {
   id: string;
   routine_id: string;
   trigger: "scheduled" | "manual" | "dry_run";
+  /* Whether a merged pull request started it, ahead of the schedule. */
+  on_merge: boolean;
   triggered_by: string | null;
   scheduled_for: string | null;
   thread_id: string | null;
@@ -119,7 +125,13 @@ export interface RoutineInput {
   inbox_ids?: string[];
   scope?: {
     help_center_ids?: string[];
-    github?: { installation_id: string; repositories: string[]; base_branch?: string; ignore_labels?: string[] };
+    github?: {
+      installation_id: string;
+      repositories: string[];
+      base_branch?: string;
+      ignore_labels?: string[];
+      run_on_merge?: boolean;
+    };
   };
   notify_policy?: NotifyPolicy;
   delivery?: RoutineDelivery;

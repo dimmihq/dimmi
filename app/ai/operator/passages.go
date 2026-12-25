@@ -19,6 +19,8 @@ package operator
 import (
 	"encoding/json"
 	"fmt"
+	"regexp"
+	"slices"
 	"strings"
 	"unicode"
 )
@@ -77,6 +79,7 @@ func applyPassages(body string, edits []passageEdit) (string, []string, error) {
 		return "", nil, fmt.Errorf("%w: at most %d edits", errBadArguments, maxPassageEdits)
 	}
 	var notes []string
+	bare := bareTables(body)
 	done := map[string]bool{}
 	for i, e := range edits {
 		if strings.TrimSpace(e.Find) == "" {
@@ -102,7 +105,106 @@ func applyPassages(body string, edits []passageEdit) (string, []string, error) {
 		}
 		body = strings.ReplaceAll(body, find, e.Replace)
 	}
-	return body, notes, nil
+	return wholeTables(body, bare, notes)
+}
+
+/*
+wholeTables takes out the heading of a table the edits left without
+rows, and refuses an article where it cannot tell which one that is.
+*/
+func wholeTables(body string, had int, notes []string) (string, []string, error) {
+	if had == 0 && bareTables(body) > 0 {
+		body = dropBareTables(body)
+		notes = append(notes, "The heading of a table that lost all its rows was taken out too.")
+	}
+	return body, notes, keepsTables(body, had)
+}
+
+/*
+noText is what the model reads in place of an article without a text.
+*/
+const noText = "(This article has no text yet. To write it, suggest an edit of this article with one entry in " +
+	"edits: find empty, and the whole text in replace. Do not suggest a new article for it.)"
+
+/*
+articleText is an article's text as the model reads it.
+*/
+func articleText(body string) string {
+	if strings.TrimSpace(body) == "" {
+		return noText
+	}
+	return truncate(body, 20000)
+}
+
+/*
+startText writes the first text of an article that has none, where there
+is nothing to find, and returns the edits still to make.
+*/
+func startText(op *Operation, current string, edits []passageEdit) []passageEdit {
+	if op.Body != nil || strings.TrimSpace(current) != "" {
+		return edits
+	}
+	var parts []string
+	for _, e := range edits {
+		if text := strings.TrimSpace(e.Replace); text != "" {
+			parts = append(parts, text)
+		}
+	}
+	if len(parts) == 0 {
+		return edits
+	}
+	body := strings.Join(parts, "\n\n")
+	op.Body = &body
+	return nil
+}
+
+/*
+keepsTables refuses an article with more tables without rows than it had.
+*/
+func keepsTables(body string, had int) error {
+	if bareTables(body) > had {
+		return fmt.Errorf("%w: these edits leave a table without rows, which readers see as broken. When no "+
+			"row is left, take the table's two heading lines out too, together with the words that introduce it",
+			errBadArguments)
+	}
+	return nil
+}
+
+/*
+tableRule is the line under a table's heading.
+*/
+var tableRule = regexp.MustCompile(`^\s*\|?\s*:?-{3,}:?\s*(?:\|\s*:?-{3,}:?\s*)*\|?\s*$`)
+
+/*
+bareTables counts the tables that have a heading and no rows.
+*/
+func bareTables(body string) int {
+	return len(bareRules(strings.Split(body, "\n")))
+}
+
+/*
+bareRules are the lines under the headings of tables without rows.
+*/
+func bareRules(lines []string) []int {
+	var out []int
+	row := func(i int) bool { return i < len(lines) && strings.Contains(lines[i], "|") }
+	for i, line := range lines {
+		if i > 0 && strings.Contains(line, "|") && tableRule.MatchString(line) && row(i-1) && !row(i+1) {
+			out = append(out, i)
+		}
+	}
+	return out
+}
+
+/*
+dropBareTables takes out the headings of tables without rows.
+*/
+func dropBareTables(body string) string {
+	lines := strings.Split(body, "\n")
+	for _, i := range slices.Backward(bareRules(lines)) {
+		lines = slices.Delete(lines, i-1, i+1)
+	}
+	return strings.Join(lines, "\n")
 }
 
 /*

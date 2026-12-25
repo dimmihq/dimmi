@@ -98,12 +98,14 @@ func drainErr(t *testing.T, stream contracts.ChatStream) error {
 }
 
 /*
-kinds lists the events' kinds in order.
+kinds lists the events' kinds in order, without the progress ones.
 */
 func kinds(events []contracts.StreamEvent) []contracts.StreamEventKind {
 	out := make([]contracts.StreamEventKind, 0, len(events))
 	for _, ev := range events {
-		out = append(out, ev.Kind)
+		if ev.Kind != contracts.StreamEventProgress {
+			out = append(out, ev.Kind)
+		}
 	}
 	return out
 }

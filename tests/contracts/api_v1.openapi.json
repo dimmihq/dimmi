@@ -4019,6 +4019,9 @@
               "null"
             ]
           },
+          "fact_check": {
+            "$ref": "#/components/schemas/FactCheck"
+          },
           "has_unpublished_changes": {
             "description": "True when the article is published and its working copy has edits that are not live yet.",
             "type": "boolean"
@@ -4093,6 +4096,7 @@
           "has_unpublished_changes",
           "lock_version",
           "word_count",
+          "fact_check",
           "published_at",
           "created_at",
           "updated_at"
@@ -4156,6 +4160,119 @@
             "type": "string"
           }
         },
+        "type": "object"
+      },
+      "ArticleCapture": {
+        "additionalProperties": false,
+        "properties": {
+          "can_retake": {
+            "description": "Whether the picture can be taken again; false once its product is disconnected.",
+            "type": "boolean"
+          },
+          "created_at": {
+            "description": "When it was created, as an RFC 3339 time, such as 2026-01-31T09:00:00Z.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "crop": {
+            "$ref": "#/components/schemas/Crop"
+          },
+          "description": {
+            "description": "What the picture was taken to show, in plain words.",
+            "type": "string"
+          },
+          "elements": {
+            "description": "Where the page's buttons, fields and texts are in the picture, for placing marks on them.",
+            "items": {
+              "$ref": "#/components/schemas/Crop"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "height": {
+            "description": "The clean picture's height in CSS pixels.",
+            "format": "float",
+            "type": "number"
+          },
+          "id": {
+            "description": "The id of this record. Send it wherever an endpoint asks for this record; never use its name or title in its place.",
+            "type": "string"
+          },
+          "marks": {
+            "description": "The marks drawn on the picture, placed in the clean picture's own size.",
+            "items": {
+              "$ref": "#/components/schemas/Mark"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "object": {
+            "description": "The kind of record this is, the same for every record of its kind, such as article.",
+            "type": "string"
+          },
+          "page_title": {
+            "description": "The title of the product's page when the picture was taken.",
+            "type": "string"
+          },
+          "path": {
+            "description": "Where readers load the newest picture from, marks included.",
+            "type": "string"
+          },
+          "paths": {
+            "description": "Every address the picture has had, oldest first.",
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "status": {
+            "description": "How taking it went: pending, ready or failed.",
+            "type": "string"
+          },
+          "taken_at": {
+            "description": "When the picture was taken; null until it was.",
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "updated_at": {
+            "description": "When it last changed, as an RFC 3339 time, such as 2026-01-31T09:00:00Z.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "width": {
+            "description": "The clean picture's width in CSS pixels.",
+            "format": "float",
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "object",
+          "status",
+          "description",
+          "page_title",
+          "path",
+          "paths",
+          "width",
+          "height",
+          "marks",
+          "crop",
+          "elements",
+          "can_retake",
+          "taken_at",
+          "created_at",
+          "updated_at"
+        ],
         "type": "object"
       },
       "ArticleFeedNote": {
@@ -8754,6 +8871,71 @@
         "required": [
           "data",
           "meta"
+        ],
+        "type": "object"
+      },
+      "CollectionArticleCapture": {
+        "additionalProperties": false,
+        "properties": {
+          "data": {
+            "description": "The items of this page, as a list; empty when nothing matches.",
+            "items": {
+              "$ref": "#/components/schemas/ArticleCapture"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "links": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Addresses of related pages by name, such as next; left out when there are none.",
+            "type": "object"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/CollectionArticleCaptureMetaStruct"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ],
+        "type": "object"
+      },
+      "CollectionArticleCaptureMetaStruct": {
+        "additionalProperties": false,
+        "properties": {
+          "next_cursor": {
+            "description": "Send it as cursor to read the next page; null on the last page.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "per_page": {
+            "description": "How many items a page holds at most, such as 25.",
+            "format": "int64",
+            "type": "integer"
+          },
+          "prev_cursor": {
+            "description": "Send it as cursor to read the page before; null on the first page.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "total": {
+            "description": "How many items match in all; left out when the list does not count them.",
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "next_cursor",
+          "prev_cursor",
+          "per_page"
         ],
         "type": "object"
       },
@@ -19198,6 +19380,38 @@
         ],
         "type": "object"
       },
+      "Crop": {
+        "additionalProperties": false,
+        "properties": {
+          "height": {
+            "description": "The height of the part shown, in CSS pixels, at least 80.",
+            "format": "double",
+            "type": "number"
+          },
+          "width": {
+            "description": "The width of the part shown, in CSS pixels, at least 80.",
+            "format": "double",
+            "type": "number"
+          },
+          "x": {
+            "description": "How far the part shown starts from the picture's left edge, in CSS pixels.",
+            "format": "double",
+            "type": "number"
+          },
+          "y": {
+            "description": "How far the part shown starts from the picture's top edge, in CSS pixels.",
+            "format": "double",
+            "type": "number"
+          }
+        },
+        "required": [
+          "x",
+          "y",
+          "width",
+          "height"
+        ],
+        "type": "object"
+      },
       "CustomerRating": {
         "additionalProperties": false,
         "properties": {
@@ -21028,6 +21242,30 @@
             "type": "string"
           }
         },
+        "type": "object"
+      },
+      "FactCheck": {
+        "additionalProperties": false,
+        "properties": {
+          "checked_at": {
+            "description": "When Operator last checked the article's facts.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "outdated": {
+            "description": "True when the article's text changed since the check.",
+            "type": "boolean"
+          },
+          "result": {
+            "description": "What came of the check: right (every fact it could check holds), wrong (at least one did not, and a fix was suggested) or unsure (it could check none).",
+            "type": "string"
+          }
+        },
+        "required": [
+          "checked_at",
+          "result",
+          "outdated"
+        ],
         "type": "object"
       },
       "Factor": {
@@ -26006,6 +26244,69 @@
         ],
         "type": "object"
       },
+      "Mark": {
+        "additionalProperties": false,
+        "properties": {
+          "at": {
+            "$ref": "#/components/schemas/Spot"
+          },
+          "color": {
+            "description": "The mark's color: red, orange, green, blue or black. Red when left out.",
+            "type": "string"
+          },
+          "from": {
+            "$ref": "#/components/schemas/Spot"
+          },
+          "height": {
+            "description": "The height of what the mark is about, in CSS pixels.",
+            "format": "double",
+            "type": "number"
+          },
+          "kind": {
+            "description": "What is drawn: box, arrow, number, blur or text.",
+            "type": "string"
+          },
+          "number": {
+            "description": "What a number mark shows, from 1 to 99. Left out for other kinds.",
+            "format": "int64",
+            "type": "integer"
+          },
+          "size": {
+            "description": "How large the mark is drawn: small, medium or large. Medium when left out.",
+            "type": "string"
+          },
+          "text": {
+            "description": "What a text label says, up to 60 characters. Left out for other kinds.",
+            "type": "string"
+          },
+          "to": {
+            "$ref": "#/components/schemas/Spot"
+          },
+          "width": {
+            "description": "The width of what the mark is about, in CSS pixels.",
+            "format": "double",
+            "type": "number"
+          },
+          "x": {
+            "description": "How far what the mark is about is from the picture's left edge, in CSS pixels.",
+            "format": "double",
+            "type": "number"
+          },
+          "y": {
+            "description": "How far what the mark is about is from the picture's top edge, in CSS pixels.",
+            "format": "double",
+            "type": "number"
+          }
+        },
+        "required": [
+          "kind",
+          "x",
+          "y",
+          "width",
+          "height"
+        ],
+        "type": "object"
+      },
       "Me": {
         "additionalProperties": false,
         "properties": {
@@ -29092,6 +29393,16 @@
             "description": "Id of the procedure the operation changes (starts with prc_). Left out for other kinds.",
             "type": "string"
           },
+          "proof": {
+            "description": "Lines that show an article's fix is right, copied word for word from what Operator read. Left out when none was given.",
+            "items": {
+              "$ref": "#/components/schemas/OperatorProof"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
           "series_id": {
             "description": "Id of the series whose working copy the operation changes (starts with srs_). Left out for other kinds.",
             "type": "string"
@@ -29116,6 +29427,24 @@
         "required": [
           "kind",
           "label"
+        ],
+        "type": "object"
+      },
+      "OperatorProof": {
+        "additionalProperties": false,
+        "properties": {
+          "quote": {
+            "description": "The line that shows the fix is right, word for word.",
+            "type": "string"
+          },
+          "source": {
+            "description": "Where the line stands, such as a file of your code, another article or your product.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "quote",
+          "source"
         ],
         "type": "object"
       },
@@ -29527,13 +29856,29 @@
               "array",
               "null"
             ]
+          },
+          "run_on_merge": {
+            "description": "True when it also runs about 10 minutes after a pull request merges into these repositories, on top of its schedule.",
+            "type": "boolean"
+          },
+          "unwatched_repositories": {
+            "description": "The repositories whose merges cannot start it, because the GitHub account is not an admin of them; its schedule still reads them. Empty for none.",
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
           }
         },
         "required": [
           "installation_id",
           "repositories",
           "base_branch",
-          "ignore_labels"
+          "ignore_labels",
+          "run_on_merge",
+          "unwatched_repositories"
         ],
         "type": "object"
       },
@@ -29567,6 +29912,10 @@
               "array",
               "null"
             ]
+          },
+          "run_on_merge": {
+            "description": "Send true to also run the routine about 10 minutes after a pull request merges into its repositories; the schedule keeps running. The GitHub account must be an admin of each repository. False by default, such as true.",
+            "type": "boolean"
           }
         },
         "required": [
@@ -29638,6 +29987,10 @@
           "object": {
             "description": "The kind of record this is, the same for every record of its kind, such as article.",
             "type": "string"
+          },
+          "on_merge": {
+            "description": "True when a merged pull request started it. Its trigger is then scheduled.",
+            "type": "boolean"
           },
           "outcome": {
             "description": "How it ended: findings (it suggested changes), noop (nothing to change), failed or skipped. Null until it ends.",
@@ -29712,6 +30065,7 @@
           "object",
           "routine_id",
           "trigger",
+          "on_merge",
           "triggered_by",
           "scheduled_for",
           "thread_id",
@@ -31691,6 +32045,202 @@
         ],
         "type": "object"
       },
+      "ProductConnection": {
+        "additionalProperties": false,
+        "properties": {
+          "address": {
+            "description": "Where the product opens in a browser.",
+            "type": "string"
+          },
+          "allow_changes": {
+            "description": "Whether Operator may fill in forms and save in the test account.",
+            "type": "boolean"
+          },
+          "created_at": {
+            "description": "When it was created, as an RFC 3339 time, such as 2026-01-31T09:00:00Z.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "has_password": {
+            "description": "Whether a password is stored. The password itself is never returned.",
+            "type": "boolean"
+          },
+          "hosts": {
+            "description": "Other hosts the product needs, besides those of its addresses.",
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "id": {
+            "description": "The id of this record. Send it wherever an endpoint asks for this record; never use its name or title in its place.",
+            "type": "string"
+          },
+          "instructions": {
+            "description": "The admin's notes on signing in or getting around.",
+            "type": "string"
+          },
+          "last_error": {
+            "description": "Why the last sign-in failed; null once one works.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "last_error_at": {
+            "description": "When the last sign-in failed; null when none has.",
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "name": {
+            "description": "What teammates call the product.",
+            "type": "string"
+          },
+          "object": {
+            "description": "The kind of record this is, the same for every record of its kind, such as article.",
+            "type": "string"
+          },
+          "sign_in_address": {
+            "description": "The sign-in page, when address does not lead there; otherwise null.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "signed_in_at": {
+            "description": "When Operator last signed in; null before the first time.",
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "updated_at": {
+            "description": "When it last changed, as an RFC 3339 time, such as 2026-01-31T09:00:00Z.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "username": {
+            "description": "The email or username of the test account; null when it has none.",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "object",
+          "name",
+          "address",
+          "sign_in_address",
+          "username",
+          "has_password",
+          "instructions",
+          "hosts",
+          "allow_changes",
+          "signed_in_at",
+          "last_error",
+          "last_error_at",
+          "created_at",
+          "updated_at"
+        ],
+        "type": "object"
+      },
+      "ProductConnectionBody": {
+        "additionalProperties": false,
+        "properties": {
+          "address": {
+            "description": "Where the product opens in a browser, such as https://app.example.com.",
+            "maxLength": 512,
+            "type": "string"
+          },
+          "allow_changes": {
+            "description": "Whether Operator may fill in forms and save in the test account. Off by default.",
+            "type": "boolean"
+          },
+          "authenticator_key": {
+            "description": "The setup key for the test account's six-digit codes. It is never returned; empty clears it.",
+            "maxLength": 512,
+            "type": "string"
+          },
+          "hosts": {
+            "description": "Other hosts the product needs, such as login.example.com, at most 20.",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 20,
+            "type": "array"
+          },
+          "instructions": {
+            "description": "Notes on signing in or getting around, up to 2000 characters.",
+            "maxLength": 2000,
+            "type": "string"
+          },
+          "name": {
+            "description": "What teammates call the product, up to 60 characters.",
+            "maxLength": 60,
+            "type": "string"
+          },
+          "password": {
+            "description": "The test account's password. It is stored encrypted and never returned; empty clears it.",
+            "maxLength": 1024,
+            "type": "string"
+          },
+          "sign_in_address": {
+            "description": "The sign-in page, when address does not lead there. Empty clears it.",
+            "maxLength": 512,
+            "type": "string"
+          },
+          "username": {
+            "description": "The email or username of the test account. Empty clears it.",
+            "maxLength": 256,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ProductConnectionsOutputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "browser_available": {
+            "description": "Whether this server has a browser to visit products with.",
+            "type": "boolean"
+          },
+          "data": {
+            "description": "The connected products.",
+            "items": {
+              "$ref": "#/components/schemas/ProductConnection"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "links": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Optional URLs for this list. Left out when there are none.",
+            "type": "object"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/MetaStruct"
+          }
+        },
+        "required": [
+          "browser_available",
+          "data",
+          "meta"
+        ],
+        "type": "object"
+      },
       "Provider": {
         "additionalProperties": false,
         "properties": {
@@ -33278,6 +33828,18 @@
         "properties": {
           "data": {
             "$ref": "#/components/schemas/Article"
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "type": "object"
+      },
+      "ResourceArticleCapture": {
+        "additionalProperties": false,
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/ArticleCapture"
           }
         },
         "required": [
@@ -35015,6 +35577,18 @@
         "properties": {
           "data": {
             "$ref": "#/components/schemas/ProcedureVersion"
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "type": "object"
+      },
+      "ResourceProductConnection": {
+        "additionalProperties": false,
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/ProductConnection"
           }
         },
         "required": [
@@ -40194,6 +40768,26 @@
         ],
         "type": "object"
       },
+      "Spot": {
+        "additionalProperties": false,
+        "properties": {
+          "x": {
+            "description": "How far the point is from the picture's left edge, in CSS pixels.",
+            "format": "double",
+            "type": "number"
+          },
+          "y": {
+            "description": "How far the point is from the picture's top edge, in CSS pixels.",
+            "format": "double",
+            "type": "number"
+          }
+        },
+        "required": [
+          "x",
+          "y"
+        ],
+        "type": "object"
+      },
       "StartAnswer": {
         "additionalProperties": false,
         "properties": {
@@ -41547,7 +42141,7 @@
             "$ref": "#/components/schemas/OperatorRoutineScopeInput"
           },
           "template_key": {
-            "description": "The template the new routine starts from; fields you leave out take its values. One of tpl_knowledge_gap_finder, tpl_github_pr_docs_sync, tpl_knowledge_staleness_audit, tpl_qa_procedure_digest, tpl_voice_of_customer, tpl_feature_request_roundup, tpl_unhappy_customer_watch, tpl_waiting_conversations, tpl_ai_handover_review, tpl_simulation_review or tpl_custom. Left out, it is tpl_custom. Such as \"tpl_knowledge_gap_finder\".",
+            "description": "The template the new routine starts from; fields you leave out take its values. One of tpl_knowledge_gap_finder, tpl_github_pr_docs_sync, tpl_knowledge_staleness_audit, tpl_qa_procedure_digest, tpl_voice_of_customer, tpl_feature_request_roundup, tpl_unhappy_customer_watch, tpl_waiting_conversations, tpl_ai_handover_review, tpl_simulation_review, tpl_fact_check or tpl_custom. Left out, it is tpl_custom. Such as \"tpl_knowledge_gap_finder\".",
             "maxLength": 64,
             "type": "string"
           },
@@ -45708,6 +46302,29 @@
             "type": "string"
           }
         },
+        "type": "object"
+      },
+      "UpdateArticleCaptureRequestBody": {
+        "additionalProperties": false,
+        "properties": {
+          "crop": {
+            "$ref": "#/components/schemas/Crop"
+          },
+          "marks": {
+            "description": "Every mark to draw, at most 20, placed in the picture's own size.",
+            "items": {
+              "$ref": "#/components/schemas/Mark"
+            },
+            "maxItems": 20,
+            "type": [
+              "array",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "marks"
+        ],
         "type": "object"
       },
       "UpdateArticleRequestBody": {
@@ -53840,6 +54457,212 @@
         "x-abilities": [
           "ai:read"
         ]
+      }
+    },
+    "/article-captures": {
+      "get": {
+        "description": "Finds which of an article's pictures Operator took, so their marks can be changed. Returns the screenshots, each with its marks, crop and earlier pictures.",
+        "operationId": "article-captures.index",
+        "parameters": [
+          {
+            "description": "The pictures' addresses in the article, such as /help-images/1b2c.png.",
+            "explode": false,
+            "in": "query",
+            "name": "paths",
+            "schema": {
+              "items": {
+                "type": "string"
+              },
+              "maxItems": 100,
+              "type": [
+                "array",
+                "null"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CollectionArticleCapture"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseError"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Find the screenshots among pictures",
+        "x-abilities": [
+          "articles:read"
+        ],
+        "x-internal": true
+      }
+    },
+    "/article-captures/{capture}": {
+      "patch": {
+        "description": "Draws a screenshot again with other marks and another crop, as a new picture. Returns the screenshot, with the new picture's address in path.",
+        "operationId": "article-captures.update",
+        "parameters": [
+          {
+            "description": "The screenshot's id, such as acap_01h2xcejqtf2nbrexx3vqjhp41.",
+            "in": "path",
+            "name": "capture",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateArticleCaptureRequestBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResourceArticleCapture"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseError"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Mark a screenshot",
+        "x-abilities": [
+          "articles:write"
+        ],
+        "x-internal": true
+      }
+    },
+    "/article-captures/{capture}/original": {
+      "get": {
+        "description": "Shows the clean picture the marks are drawn on, which can hold what a blur hides. Returns a PNG.",
+        "operationId": "article-captures.original.show",
+        "parameters": [
+          {
+            "description": "The screenshot's id, such as acap_01h2xcejqtf2nbrexx3vqjhp41.",
+            "in": "path",
+            "name": "capture",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "contentEncoding": "base64",
+                  "type": "string"
+                }
+              }
+            },
+            "description": "OK",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Content-Type": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseError"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Show a screenshot without its marks",
+        "x-abilities": [
+          "articles:write"
+        ],
+        "x-internal": true
+      }
+    },
+    "/article-captures/{capture}/retakes": {
+      "post": {
+        "description": "Goes back to the same page of the product and takes the picture again, marks included. Returns the screenshot, with the new picture's address in path.",
+        "operationId": "article-captures.retakes.store",
+        "parameters": [
+          {
+            "description": "The screenshot's id, such as acap_01h2xcejqtf2nbrexx3vqjhp41.",
+            "in": "path",
+            "name": "capture",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResourceArticleCapture"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseError"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Take a screenshot again",
+        "x-abilities": [
+          "articles:write"
+        ],
+        "x-internal": true
       }
     },
     "/articles/{article}": {
@@ -77148,6 +77971,213 @@
         "x-abilities": [
           "ai:write"
         ]
+      }
+    },
+    "/product-connections": {
+      "get": {
+        "description": "Lists the products Operator can visit to take an article's screenshots, and whether this server has a browser to visit them with. Returns the connections, each with how its last sign-in went, never the password.",
+        "operationId": "product-connections.index",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductConnectionsOutputBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseError"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "List connected products",
+        "x-abilities": [
+          "ai:read"
+        ],
+        "x-internal": true
+      },
+      "post": {
+        "description": "Connects a product and the test account Operator signs in with to take screenshots. Returns the connection, without its password.",
+        "operationId": "product-connections.store",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProductConnectionBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResourceProductConnection"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseError"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Connect a product",
+        "x-abilities": [
+          "ai:actions"
+        ],
+        "x-internal": true
+      }
+    },
+    "/product-connections/{connection}": {
+      "delete": {
+        "description": "Forgets the product's address and password. Screenshots already in articles stay. Returns nothing.",
+        "operationId": "product-connections.destroy",
+        "parameters": [
+          {
+            "description": "The product connection's id, such as pcn_01h2xcejqtf2nbrexx3vqjhp41.",
+            "in": "path",
+            "name": "connection",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseError"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Remove a connected product",
+        "x-abilities": [
+          "ai:actions"
+        ],
+        "x-internal": true
+      },
+      "patch": {
+        "description": "Changes the fields sent and leaves the rest. Moving the product to another host needs the password again. Returns the connection, without its password.",
+        "operationId": "product-connections.update",
+        "parameters": [
+          {
+            "description": "The product connection's id, such as pcn_01h2xcejqtf2nbrexx3vqjhp41.",
+            "in": "path",
+            "name": "connection",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProductConnectionBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResourceProductConnection"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseError"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Change a connected product",
+        "x-abilities": [
+          "ai:actions"
+        ],
+        "x-internal": true
+      }
+    },
+    "/product-connections/{connection}/tests": {
+      "post": {
+        "description": "Signs in to the product with its test account, which can take a minute. Returns the connection, with last_error saying why when the sign-in failed.",
+        "operationId": "product-connections.tests.store",
+        "parameters": [
+          {
+            "description": "The product connection's id, such as pcn_01h2xcejqtf2nbrexx3vqjhp41.",
+            "in": "path",
+            "name": "connection",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResourceProductConnection"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseError"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Test a product's sign-in",
+        "x-abilities": [
+          "ai:actions"
+        ],
+        "x-internal": true
       }
     },
     "/push-config": {

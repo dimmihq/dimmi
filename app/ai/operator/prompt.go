@@ -45,6 +45,9 @@ const (
 	taskSession            = "operator/session"
 	taskRoutine            = "operator/routine"
 	taskSubagent           = "operator/subagent"
+	taskChatSubagent       = "operator/chat_subagent"
+	taskMatchChanges       = "operator/match_changes"
+	taskCheckArticle       = "operator/check_article"
 	taskRoutineSuggesting  = "operator/routine_suggesting"
 	taskRoutineWindow      = "operator/routine_window"
 	taskRoutineFirstRun    = "operator/routine_first_run"
@@ -60,6 +63,13 @@ const (
 	taskLastCall           = "operator/last_call"
 	taskBrief              = "operator/brief"
 	taskTriage             = "operator/triage"
+	taskMergeLook          = "operator/merge_look"
+	taskSecondLook         = "operator/second_look"
+	taskReadChanges        = "operator/read_changes"
+	taskBrowse             = "operator/browse"
+	taskBrowseQuestion     = "operator/browse_question"
+	taskBrowseLooking      = "operator/browse_looking"
+	taskBrowseChanging     = "operator/browse_changing"
 )
 
 /*
@@ -68,6 +78,13 @@ the run answers (a teammate, or nobody when it runs a routine), then
 the parts that apply to this run.
 */
 func (e *Engine) systemPrompt(s *session) string {
+	if s.browse != nil {
+		limits := taskBrowseLooking
+		if s.browse.conn.AllowChanges {
+			limits = taskBrowseChanging
+		}
+		return prompts.Task(taskBrowse, prompts.Vars{"limits": prompts.Task(limits, nil)})
+	}
 	parts := []string{prompts.Task(taskSystem, nil), e.sessionPrompt(s)}
 	if s.conversation != nil {
 		number := strconv.FormatInt(s.conversation.Number, 10)
@@ -93,6 +110,9 @@ one of its subagents, with the run's window and the skills on offer.
 */
 func (e *Engine) sessionPrompt(s *session) string {
 	today := e.Clock.Now().UTC().Format("Monday 2 January 2006")
+	if s.routine == nil && s.sub != nil {
+		return prompts.Task(taskChatSubagent, prompts.Vars{"workspace": s.m.Workspace.Name, "today": today})
+	}
 	if s.routine == nil {
 		return prompts.Task(taskSession, prompts.Vars{
 			"workspace": s.m.Workspace.Name, "teammate": cmp.Or(s.askerName, "a teammate"), "role": s.m.Member.Role,

@@ -271,6 +271,8 @@ func assistantPublicIDs() []PublicIDEntry {
 		{PrefixAiActionConnection, "ai_action_connections"},
 		{PrefixAiAction, "ai_actions"},
 		{PrefixAiActionVersion, "ai_action_versions"},
+		{PrefixProductConnection, "product_connections"},
+		{PrefixArticleCapture, "article_captures"},
 		{PrefixAiActionCall, "ai_action_calls"},
 		{PrefixOperatorThread, "operator_threads"},
 		{PrefixOperatorMessage, "operator_messages"},
@@ -295,6 +297,8 @@ const (
 	PrefixAiActionConnection Prefix = "acn"
 	PrefixAiAction           Prefix = "aac"
 	PrefixAiActionVersion    Prefix = "aacv"
+	PrefixProductConnection  Prefix = "pcn"
+	PrefixArticleCapture     Prefix = "acap"
 	PrefixAiActionCall       Prefix = "aax"
 	PrefixOperatorThread     Prefix = "opt"
 	PrefixOperatorMessage    Prefix = "opm"
@@ -546,19 +550,5 @@ func engagePublicIDs() []PublicIDEntry {
 		{"svr", "survey_responses"},
 		{"erc", "engage_receipts"},
 		{"eas", "engage_assets"},
-	}
-}
-
-/*
-reservedPublicIDs lists the prefixes kept for tables that do not exist
-yet, so no other table takes them in the meantime.
-*/
-func reservedPublicIDs() []PublicIDEntry {
-	return []PublicIDEntry{
-		{PrefixWorkspaceDomain, "reserved: workspace_domains"},
-		{"brd", "reserved: brands"},
-		{"lgh", "reserved: legal_holds"},
-		{"ains", "reserved: app_installations"},
-		{PrefixUserDevice, "reserved: user_devices"},
 	}
 }

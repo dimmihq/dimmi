@@ -332,17 +332,20 @@ func mapResponse(res *oai.ChatCompletion, latency time.Duration) *contracts.Chat
 }
 
 /*
-usageOf maps the SDK usage. OpenAI counts cached tokens inside
-prompt_tokens, so fresh input is the difference. Google leaves its
+usageOf maps the SDK usage. OpenAI counts the tokens it read from the
+cache and those it wrote to it inside prompt_tokens, and bills each at
+its own price, so fresh input is what is left. Google leaves its
 reasoning out of completion_tokens and counts it only in the total, so
 what the total has over the two is reasoning, billed as output.
 */
 func usageOf(u oai.CompletionUsage) contracts.LLMUsage {
 	cached := u.PromptTokensDetails.CachedTokens
+	written := min(u.PromptTokensDetails.CacheWriteTokens, max(u.PromptTokens-cached, 0))
 	apart := max(u.TotalTokens-u.PromptTokens-u.CompletionTokens, 0)
 	return contracts.LLMUsage{
-		InputTokens:       max(u.PromptTokens-cached, 0),
+		InputTokens:       max(u.PromptTokens-cached-written, 0),
 		CachedInputTokens: cached,
+		CacheWriteTokens:  written,
 		OutputTokens:      u.CompletionTokens + apart,
 		ReasoningTokens:   u.CompletionTokensDetails.ReasoningTokens + apart,
 		Reported:          u.PromptTokens > 0 || u.CompletionTokens > 0,

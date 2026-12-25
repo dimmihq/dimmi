@@ -236,7 +236,7 @@ func nestedTextsFromCreateDraft() map[string]map[string]string {
 				"a list of up to 20, such as [\"ndst_01jx2m8k4t\"]. Find them with " +
 				"dimmi_list_notification_destinations.",
 			"scope.github": "The GitHub connection the routine reads, as an object with installation_id and " +
-				"repositories (both needed), plus optional base_branch and ignore_labels, such as " +
+				"repositories (both needed), plus optional base_branch, ignore_labels and run_on_merge, such as " +
 				"{\"installation_id\": \"itg_01jx2m8k4t\", \"repositories\": [\"acme/app\"]}.",
 		},
 	}
@@ -257,6 +257,9 @@ func nestedTextsFromCreateOperatorRoutine() map[string]map[string]string {
 				"as itg_01jx2m8k4t. Find it with dimmi_list_integrations.",
 			"scope.github.repositories": "The only repositories the routine may read, as a list of 1 to 20 " +
 				"names written owner/repo, such as [\"acme/app\"].",
+			"scope.github.run_on_merge": "Send true to also run about 10 minutes after a pull request merges, " +
+				"on top of the schedule. Needs a GitHub account that is an admin of the repositories. False by " +
+				"default, such as true.",
 			"scope.help_center_ids": "Ids of the help centers the routine works on, as a list of up to 20, " +
 				"such as [\"hc_01jx2m8k4t\"]. Find them with dimmi_list_help_centers.",
 		},

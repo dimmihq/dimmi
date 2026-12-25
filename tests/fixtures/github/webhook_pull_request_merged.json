@@ -1,0 +1,3 @@
+{"action": "closed", "repository": {"full_name": "acme/app", "default_branch": "main"},
+ "pull_request": {"number": 412, "title": "Raise the export limit", "merged": true, "state": "closed",
+   "base": {"ref": "main"}, "labels": [{"name": "billing"}]}}

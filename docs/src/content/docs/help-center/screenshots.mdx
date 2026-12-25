@@ -1,0 +1,96 @@
+---
+title: "Add screenshots of your product to articles"
+description: "Connect your product once, and Operator takes, marks and retakes the screenshots your help articles need."
+---
+
+import { Callout } from "~docs/components/mdx";
+
+A guide is easier to follow when readers see the screen in front of them. Taking those pictures by hand is slow, and they go out of date with the next release.
+
+Connect a test account of your product, and [Operator](/operator/work-with-operator/) takes the pictures itself. It signs in with a real browser, opens the right screen, takes the picture and draws an arrow, a frame or numbers on it.
+
+## Connect your product
+
+An admin opens **Settings → Screenshots** and picks **Connect a product**. Give it the address where your product opens, and the email and password of an account made for this.
+
+Use an account with sample data. What it shows ends up in your articles.
+
+**Test sign-in** tells you right away if Operator can get in. When it can't, the page shows what your product said.
+
+Some products need more. Open **More settings** for these:
+
+| Field | When you need it |
+| --- | --- |
+| **Authenticator key** | The account asks for a six-digit code. |
+| **Sign-in page** | The product's address does not lead to the sign-in page. |
+| **Other hosts** | Your product or its sign-in uses a second host, such as `login.example.com`. Operator opens no other host. |
+| **Notes for Operator** | It should know something first, like "Pick the Acme workspace after signing in." |
+
+## Ask for an article with pictures
+
+Ask Operator the way you would ask a teammate:
+
+> Write a help article on sharing a project with a link, with screenshots.
+
+Operator plans the pictures, takes them in the background, and writes each step from the words it saw on screen. You get a suggested draft with small copies of its pictures. Nothing reaches readers until you accept the draft and publish it.
+
+You can also ask it to add pictures to an article that has none. A [routine](/operator/routines/) can do the same.
+
+## Mark or retake a picture
+
+Click a screenshot in the article editor. Its bar has two extra buttons:
+
+- **Mark** opens the picture full screen, so you can change what Operator drew and add your own marks.
+- **Retake** visits the same screen again and puts a fresh picture in its place, with the same marks. Use it after a release changes how the screen looks.
+
+### Add marks
+
+Pick a tool, then click a button or field in the picture. The mark takes its shape and place from what you clicked. You can also drag to draw a mark of any size.
+
+| Tool | Key | What it adds |
+| --- | --- | --- |
+| **Arrow** | `A` | An arrow that points at what you click. Drag either end to move it. |
+| **Frame** | `R` | A frame around a button, a field or an area. |
+| **Number** | `N` | A numbered circle for each step. The numbers stay in order when you remove one. |
+| **Text** | `T` | A label of up to 60 characters. |
+| **Blur** | `B` | A blurred area over names, emails or anything private. |
+| **Crop** | `C` | Cuts the picture to the part that matters, freely or to a set shape. |
+
+Click a mark to change its color or size, duplicate it or delete it. Press `Ctrl Z` (`⌘Z` on a Mac) to undo.
+
+Press **Done** to put the new picture in the article. If you close with unsaved marks, dimmi asks first.
+
+Labels take Latin, Greek and Cyrillic letters, numbers and common punctuation. Other scripts and emoji can't be drawn yet.
+
+### What readers see
+
+Readers can't undo a blur or a crop. dimmi keeps the clean original for your team, away from the help center.
+
+Your marks, blurs and crops also stay when Operator updates an article's pictures. If a new picture has another size, your blur could cover the wrong spot, so dimmi keeps the old picture and tells you. Check that a blur still covers the right part before you accept a new picture.
+
+## What Operator may do in your product
+
+Operator only looks, unless you say otherwise. It opens menus, tabs and dialogs, types into search boxes, and saves nothing.
+
+Some steps show only after saving, such as a new project in a list. Turn on **Allow changes in this account** for a test account where that is fine. Operator then fills in forms with sample data and saves them. The switch is off for each product you connect.
+
+With the switch on or off, Operator never deletes, pays, sends or invites, and it stays on the hosts you gave it.
+
+<Callout type="note">
+  The AI model never sees your password. It asks dimmi to fill in the password field, and dimmi types it. Passwords
+  and saved sign-ins are encrypted at rest.
+</Callout>
+
+## Rules and limits
+
+| Rule | Value |
+| --- | --- |
+| Products per workspace | 20 |
+| Pictures Operator asks for at once | 8 |
+| Time for one set of pictures | 6 minutes |
+| Notes for Operator | 2,000 characters |
+| Who can connect a product | Admins, and roles that manage AI actions |
+
+The AI model and the browser time count toward your workspace's [monthly spend cap](/ai/providers/#set-the-monthly-cap). Removing a product deletes its sign-in details. Its pictures stay in your articles, but nobody can retake them.
+
+Running your own server? [Give Operator a browser](/self-hosting/ai-providers/#a-browser-for-screenshots) first.

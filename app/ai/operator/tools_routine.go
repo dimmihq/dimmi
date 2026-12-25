@@ -116,6 +116,9 @@ func (e *Engine) routineSetState(ctx context.Context, s *session, args json.RawM
 	if in.State == nil {
 		return result{}, fmt.Errorf("%w: state is a JSON object", errBadArguments)
 	}
+	if out, held := s.keepOpen("save_routine_state"); held {
+		return out, nil
+	}
 	next := map[string]json.RawMessage{}
 	if !in.Replace {
 		_ = json.Unmarshal(s.routine.row.State, &next)
@@ -153,11 +156,26 @@ func (e *Engine) markNoop(_ context.Context, s *session, args json.RawMessage) (
 	if err := decode(args, &in); err != nil {
 		return result{}, err
 	}
+	if out, held := s.keepOpen("report_nothing_to_change"); held {
+		return out, nil
+	}
 	reason := truncate(strings.TrimSpace(in.Reason), 500)
 	if len(s.proposed) > 0 {
 		return result{
 			text: "Ignored: this run already suggested changes, so the team is told.",
 			step: Step{Tool: "report_nothing_to_change", Summary: "Kept the findings"},
+		}, nil
+	}
+	if v := s.evidence; v != nil && v.refused {
+		if !v.reminded {
+			v.reminded = true
+			return result{}, fmt.Errorf("%w: something needs to change, since you tried to suggest an edit. Send it "+
+				"again without the value you could not find, and say in the reason what a person must look up",
+				errBadArguments)
+		}
+		return result{
+			text: "Noted, and the team is told. Say in your message what a person must look up.",
+			step: Step{Tool: "report_nothing_to_change", Summary: "A person must look something up"},
 		}, nil
 	}
 	s.routine.noop, s.routine.noopReason = true, reason

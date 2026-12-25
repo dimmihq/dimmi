@@ -25,7 +25,7 @@ import {
 import { NodeSelection } from "@tiptap/pm/state";
 import { type Editor, useEditorState } from "@tiptap/react";
 import { BubbleMenu } from "@tiptap/react/menus";
-import { useEffect, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 
 import { Input } from "@/components/base/input/input";
 import { applyLink } from "@/features/inbox/composer/editor-helpers";
@@ -177,15 +177,25 @@ const placements: { align: ImageAlign | null; label: string; icon: RemixiconComp
  * ImageBar is the bar over a selected picture: what it shows, for people
  * who cannot see it, where it sits in the column, going back to its own
  * size after a resize, a caption under it, where it links, swapping it
- * for another file, and removing it.
+ * for another file, and removing it. tools adds what only some pictures
+ * have, by the picture's address.
  */
-export function ImageBar({ editor, onReplace }: { editor: Editor; onReplace: () => void }) {
+export function ImageBar({
+  editor,
+  onReplace,
+  tools,
+}: {
+  editor: Editor;
+  onReplace: () => void;
+  tools?: (src: string) => ReactNode;
+}) {
   const image = useEditorState({
     editor,
     selector: ({ editor: e }) => {
       const attrs = e.getAttributes("image");
 
       return {
+        src: (attrs.src as string) ?? "",
         alt: (attrs.alt as string) ?? "",
         align: (attrs.align as ImageAlign | null) ?? null,
         sized: attrs.width != null,
@@ -300,6 +310,7 @@ export function ImageBar({ editor, onReplace }: { editor: Editor; onReplace: () 
             >
               <RiDeleteBinLine aria-hidden className="size-4" />
             </button>
+            {tools?.(image.src)}
           </>
         )}
       </div>

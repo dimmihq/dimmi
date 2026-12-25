@@ -294,6 +294,8 @@ func schemaTextsFromOperatorOperation() map[string]map[string]string {
 				"is decided.",
 			"procedure_id": "Id of the procedure the operation changes (starts with prc_). Left out " +
 				"for other kinds.",
+			"proof": "Lines that show an article's fix is right, copied word for word from what Operator " +
+				"read. Left out when none was given.",
 			"text": "The full text it writes, such as a note, an article body or a procedure's working " +
 				"copy, to read before applying. Left out when the label says it all.",
 			"series_id": "Id of the series whose working copy the operation changes (starts with srs_). " +

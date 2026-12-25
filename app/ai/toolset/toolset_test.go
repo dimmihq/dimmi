@@ -310,3 +310,18 @@ func TestCompactKeepsAnIDInsideALinkWhole(t *testing.T) {
 		t.Errorf("the id inside the link should stay whole, got %q", out)
 	}
 }
+
+func TestCompactKeepsAnIDInsideAReferenceWhole(t *testing.T) {
+	t.Parallel()
+	set := toolset.New(nil, nil, nil).WithCompact()
+	id := "acap_01m41tf6p5f4dt208frcwhqeby"
+
+	out := set.Compact("1. ![The share dialog](screenshot:" + id + ")\n\nCapture id: " + id)
+
+	if !strings.Contains(out, "(screenshot:"+id+")") {
+		t.Errorf("the id inside the reference should stay whole, got %q", out)
+	}
+	if !strings.HasSuffix(out, "Capture id: a1") {
+		t.Errorf("the id on its own should be shortened, got %q", out)
+	}
+}

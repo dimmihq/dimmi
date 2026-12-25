@@ -69,7 +69,31 @@ export function RoutinePage({ id }: { id: string }) {
       </Panel>
     );
   }
-  return <Loaded key={routine.updated_at} workspace={workspace} routine={routine} tab={tab} onTab={setTab} />;
+  return <Loaded key={routine.id} workspace={workspace} routine={routine} tab={tab} onTab={setTab} />;
+}
+
+/*
+ * useDraft is the routine as the admin edits it. A run changes the
+ * routine too, so new data never replaces unsaved edits; without any,
+ * the fields follow what was saved. Generation counts the times the
+ * fields have to start over.
+ */
+function useDraft(routine: Routine) {
+  const saved = draftFromRoutine(routine);
+  const [draft, setDraft] = useState<RoutineDraft>(saved);
+  const [base, setBase] = useState<RoutineDraft>(saved);
+  const [generation, setGeneration] = useState(0);
+  const start = (from: RoutineDraft) => {
+    setDraft(from);
+    setGeneration((g) => g + 1);
+  };
+  if (!sameDraft(base, saved)) {
+    setBase(saved);
+    if (sameDraft(draft, base)) {
+      start(saved);
+    }
+  }
+  return { draft, setDraft, generation, start, saved, dirty: !sameDraft(draft, saved) };
 }
 
 function Loaded({
@@ -84,9 +108,8 @@ function Loaded({
   onTab: (tab: Tabbed) => void;
 }) {
   const canManage = usePermission(workspace, "ai_agent:manage");
-  const [draft, setDraft] = useState<RoutineDraft>(() => draftFromRoutine(routine));
+  const { draft, setDraft, generation, start, saved, dirty } = useDraft(routine);
   const [deleting, setDeleting] = useState(false);
-  const [generation, setGeneration] = useState(0);
   /* The run in the side panel stays the last one picked while the panel slides shut. */
   const [watching, setWatching] = useState<string | null>(null);
   const [panel, setPanel] = useState(false);
@@ -97,8 +120,6 @@ function Loaded({
   const wide = useWide(1024);
   const queryClient = useQueryClient();
   const navigate = useNavigate();
-  const saved = draftFromRoutine(routine);
-  const dirty = !sameDraft(draft, saved);
   const refresh = () => {
     void queryClient.invalidateQueries({ queryKey: routineKeys.all(workspace) });
   };
@@ -106,6 +127,7 @@ function Loaded({
     mutationFn: () => updateRoutine(workspace, routine.id, changesOf(draft)),
     onSuccess: (r) => {
       queryClient.setQueryData(routineKeys.one(workspace, r.id), r);
+      start(draftFromRoutine(r));
       refresh();
       toast.success("Saved.");
     },
@@ -193,10 +215,7 @@ function Loaded({
             canSave={dirty && blocking.length === 0}
             error={save.error ? save.error.message : blocking[0] && dirty ? blocking[0] : null}
             onSave={() => save.mutate()}
-            onDiscard={() => {
-              setDraft(saved);
-              setGeneration((g) => g + 1);
-            }}
+            onDiscard={() => start(saved)}
           />
         </div>
       </div>

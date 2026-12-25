@@ -6,7 +6,8 @@
  * links; a slash, or the plus beside an empty line, opens every block by
  * name, callouts and pictures too. Pictures can also be pasted or
  * dropped in, resized from their sides, placed in the column and
- * swapped for another file. Markdown shortcuts work as they type, yet nobody has to
+ * swapped for another file; a screenshot Operator took can be marked and
+ * taken again. Markdown shortcuts work as they type, yet nobody has to
  * know Markdown: what they see is kept as Markdown behind the scenes.
  * The writer owns its document once open: value is only where it starts,
  * so a slow render never puts older words back under the caret. To load
@@ -17,10 +18,13 @@
 import { type Editor, EditorContent, useEditor } from "@tiptap/react";
 import { type CSSProperties, useEffect, useRef, useState } from "react";
 
+import { CaptureButtons } from "@/features/help-center/captures/capture-buttons";
+import { MarkEditor } from "@/features/help-center/captures/mark-editor";
+import { useCaptureTools } from "@/features/help-center/captures/use-capture-tools";
 import { type Suggested, suggestionExtension } from "@/features/inbox/composer/suggestion-extension";
 import { SuggestionList } from "@/features/inbox/composer/suggestion-list";
 
-import { articleExtensions, articleMarkdown } from "./article-markdown";
+import { articleExtensions, articleMarkdown, asOpened } from "./article-markdown";
 import { ChangeRequest, changeRequestKey } from "./change-request";
 import { resolveEmbed } from "./embed-providers";
 import { findCommands, runCommand, type SlashCommand } from "./slash-commands";
@@ -85,7 +89,9 @@ export default function ArticleWriter({
   const [slash, setSlash] = useState<Suggested<SlashCommand> | null>(null);
   const changed = useRef(onChange);
   changed.current = onChange;
+  const opened = useRef({ source: value, written: value });
   const images = useImageUpload(workspace);
+  const captures = useCaptureTools(workspace);
   const editorRef = useRef<Editor | null>(null);
   const pickImage = () => {
     if (editorRef.current) {
@@ -136,7 +142,10 @@ export default function ArticleWriter({
         return true;
       },
     },
-    onUpdate: ({ editor: e }) => changed.current(articleMarkdown(e.getMarkdown())),
+    onCreate: ({ editor: e }) => {
+      opened.current = { source: value, written: articleMarkdown(e.getMarkdown()) };
+    },
+    onUpdate: ({ editor: e }) => changed.current(asOpened(articleMarkdown(e.getMarkdown()), opened.current)),
   });
   editorRef.current = editor;
 
@@ -181,7 +190,18 @@ export default function ArticleWriter({
   return (
     <div className="article-brand relative" style={style}>
       <SelectionBar editor={editor} />
-      <ImageBar editor={editor} onReplace={() => images.pickReplacement(editor)} />
+      <ImageBar
+        editor={editor}
+        onReplace={() => images.pickReplacement(editor)}
+        tools={(src) => <CaptureButtons workspace={workspace} editor={editor} src={src} tools={captures} />}
+      />
+      <MarkEditor
+        workspace={workspace}
+        capture={captures.marking}
+        place={captures.where}
+        onClose={captures.close}
+        onSaved={captures.saved}
+      />
       <BlockPlus editor={editor} />
       <SuggestionList
         label="Blocks"

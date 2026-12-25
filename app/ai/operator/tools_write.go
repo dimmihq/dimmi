@@ -161,10 +161,18 @@ func (e *Engine) propose(ctx context.Context, s *session, in proposal) (result, 
 	if err := in.check(); err != nil {
 		return result{}, err
 	}
+	if err := e.placeAll(ctx, s, in.Operations); err != nil {
+		return result{}, err
+	}
 	ops, err := e.operations(ctx, s, in.Operations)
 	if err != nil {
 		return result{}, err
 	}
+	note, err := e.keepMarks(ctx, s, ops)
+	if err != nil {
+		return result{}, err
+	}
+	in.Reason = strings.TrimSpace(in.Reason + "\n\n" + note)
 	if out, ok, err := e.already(ctx, s, in, ops); err != nil || ok {
 		return out, err
 	}

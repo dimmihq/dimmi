@@ -63,4 +63,21 @@ it.describe("operator", () => {
         .filter({ hasText: "Something went wrong" }),
     ).toHaveText("Something went wrong while I was working on this. Try again in a moment.");
   });
+
+  it("keeps the run beside the routine, and unsaved edits, when a run ends", async ({ page }) => {
+    const routine = await api<{ id: string }>(page, "POST", "/operator/routines", {
+      template_key: "tpl_knowledge_gap_finder",
+      timezone: "Europe/Berlin",
+    });
+    await page.goto(`/d/routines/${routine.id}`);
+    const name = page.getByRole("textbox", { name: "Name", exact: true });
+    await name.fill("Gaps, every week");
+    await page.getByRole("button", { name: "Run now" }).click();
+    const panel = page.getByRole("region", { name: "Operator" });
+    await expect(panel).toBeVisible();
+    await expect(page.getByRole("button", { name: /Run now · .* took / })).toBeVisible({ timeout: 30_000 });
+    await expect(panel).toBeVisible();
+    await page.getByRole("tab", { name: "Build" }).click();
+    await expect(name).toHaveValue("Gaps, every week");
+  });
 });

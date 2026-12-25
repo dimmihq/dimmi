@@ -33,7 +33,8 @@ const replayWindow = 5 * time.Minute
 
 /*
 Event is one thing a delivery says: an issue or incident that changed,
-a comment on one, a new incident, a public update, or a deployment.
+a comment on one, a new incident, a public update, a deployment, or a
+pull request merged into a branch.
 */
 type Event struct {
 	Kind        string
@@ -44,6 +45,17 @@ type Event struct {
 	Repository  string
 	Environment string
 	Succeeded   bool
+	Merge       *Merge
+}
+
+/*
+Merge is a pull request that merged: the branch it merged into, whether
+that is the repository's default one, and its labels.
+*/
+type Merge struct {
+	Branch    string
+	IsDefault bool
+	Labels    []string
 }
 
 /*

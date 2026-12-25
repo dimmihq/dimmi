@@ -1018,7 +1018,11 @@ ai:
   # Browser Run instead, which renders pages that need JavaScript; the
   # account is found from the token unless CloudflareAccountID names it.
   # CloudflareBrowserHourMicros is what an hour of that browser costs, in
-  # millionths of a dollar, so crawl time can be billed on.
+  # millionths of a dollar, so crawl time can be billed on. The same token
+  # opens the browser that takes screenshots of a workspace's product for
+  # its help articles. BrowserURL is the DevTools address of a Chrome the
+  # install runs itself, such as http://localhost:9222, and is used for the
+  # screenshots instead when it is set.
   knowledge:
     query_embed_timeout_ms: 1000  # DIMMI_AI__KNOWLEDGE__QUERY_EMBED_TIMEOUT_MS
     query_embed_hedge_ms: 350  # DIMMI_AI__KNOWLEDGE__QUERY_EMBED_HEDGE_MS
@@ -1028,6 +1032,7 @@ ai:
     cloudflare_api_token: ""  # DIMMI_AI__KNOWLEDGE__CLOUDFLARE_API_TOKEN (secret; or DIMMI_AI__KNOWLEDGE__CLOUDFLARE_API_TOKEN_FILE naming a file)
     cloudflare_account_id: ""  # DIMMI_AI__KNOWLEDGE__CLOUDFLARE_ACCOUNT_ID
     cloudflare_browser_hour_micros: 90000  # DIMMI_AI__KNOWLEDGE__CLOUDFLARE_BROWSER_HOUR_MICROS
+    browser_url: ""  # DIMMI_AI__KNOWLEDGE__BROWSER_URL
   answer_effort: low  # DIMMI_AI__ANSWER_EFFORT
   traces_retention_days: 30  # DIMMI_AI__TRACES_RETENTION_DAYS
   runs_retention_days: 400  # DIMMI_AI__RUNS_RETENTION_DAYS

@@ -235,8 +235,8 @@ func moreNestedTextsFromUpdateNotificationPreferences() map[string]map[string]st
 			"delivery.slack_destination_ids": "Ids of up to 20 Slack notification destinations told about the " +
 				"routine's runs, each starting with ndst_.",
 			"scope.github": "GitHub account and repositories the routine may read: installation_id and " +
-				"repositories are needed, base_branch and ignore_labels are optional. The caller needs " +
-				"github:read.",
+				"repositories are needed, base_branch, ignore_labels and run_on_merge are optional. The " +
+				"caller needs github:read.",
 			"scope.github.base_branch": "Branch whose merged pull requests the routine reads, at most 200 " +
 				"characters, such as main.",
 			"scope.github.ignore_labels": "Up to 50 label names; pull requests carrying any of them are " +
@@ -245,6 +245,9 @@ func moreNestedTextsFromUpdateNotificationPreferences() map[string]map[string]st
 				"starting with itg_.",
 			"scope.github.repositories": "1 to 20 repositories the routine may read, each written as " +
 				"owner/repo, such as [\"acme/web\"].",
+			"scope.github.run_on_merge": "Send true to also run about 10 minutes after a pull request merges, " +
+				"on top of the schedule. Needs a GitHub account that is an admin of the repositories. False by " +
+				"default, such as true.",
 			"scope.help_center_ids": "Ids of up to 20 help centers the routine drafts in, each starting with " +
 				"hc_.",
 		},

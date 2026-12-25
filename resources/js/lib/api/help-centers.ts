@@ -80,6 +80,16 @@ export interface ArticleSeo {
   image_url: string | null;
 }
 
+/*
+ * FactCheck is when Operator last checked an article's facts, what came
+ * of it, and whether the text changed since.
+ */
+export interface FactCheck {
+  checked_at: string;
+  result: "right" | "wrong" | "unsure";
+  outdated: boolean;
+}
+
 export interface Article {
   id: string;
   object: "article";
@@ -96,6 +106,7 @@ export interface Article {
   has_unpublished_changes: boolean;
   lock_version: number;
   word_count: number;
+  fact_check: FactCheck | null;
   published_at: string | null;
   updated_at: string;
 }

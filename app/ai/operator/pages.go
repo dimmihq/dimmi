@@ -114,7 +114,7 @@ func (e *Engine) articlePage(ctx context.Context, s *session, id ids.UUID) (stri
 	fmt.Fprintf(&b, "The help article %q is open.\narticle_id: %s\nStatus: %s%s\n%s", a.Title, public,
 		a.Status, pendingMark(a), e.articleLinks(ctx, s, a))
 	if _, suggested := s.suggested(a.ID); !suggested {
-		fmt.Fprintf(&b, "The article as it reads now:\n%s\n", truncate(a.BodyMarkdown, 20000))
+		fmt.Fprintf(&b, "The article as it reads now:\n%s\n", articleText(a.BodyMarkdown))
 	}
 	fmt.Fprintf(&b, "To change it, call propose_article_edits with article_id %s.", public)
 	return b.String(), nil

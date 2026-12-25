@@ -22,13 +22,16 @@ import (
 
 /*
 OperatorRoutineGitHubScope is the GitHub connection and repositories a
-routine reads.
+routine reads, whether it also runs when code merges into them, and the
+ones whose merges GitHub would not let dimmi hear of.
 */
 type OperatorRoutineGitHubScope struct {
-	InstallationID string   `json:"installation_id"`
-	Repositories   []string `json:"repositories"`
-	BaseBranch     *string  `json:"base_branch"`
-	IgnoreLabels   []string `json:"ignore_labels"`
+	InstallationID        string   `json:"installation_id"`
+	Repositories          []string `json:"repositories"`
+	BaseBranch            *string  `json:"base_branch"`
+	IgnoreLabels          []string `json:"ignore_labels"`
+	RunOnMerge            bool     `json:"run_on_merge"`
+	UnwatchedRepositories []string `json:"unwatched_repositories"`
 }
 
 /*
@@ -120,7 +123,7 @@ func NewOperatorRoutine(v operatorchat.RoutineView) OperatorRoutine {
 		NextRuns:  orTimes(v.NextRuns),
 		CreatedBy: optionalID(models.PrefixMember, r.CreatedByMemberID),
 		OwnerID:   optionalID(models.PrefixMember, r.OwnerMemberID),
-		InboxIDs:  publicIDs(models.PrefixInbox, r.InboxIds), Scope: routineScope(r.Scope),
+		InboxIDs:  publicIDs(models.PrefixInbox, r.InboxIds), Scope: routineScope(r.Scope, v.Unwatched),
 		Suggestions: countsOf(v.Suggestions), NotifyPolicy: r.NotifyPolicy,
 		Delivery: routineDelivery(r.Delivery),
 		State:    r.State, Status: r.Status, PauseReason: r.PauseReason, ConsecutiveFailures: r.ConsecutiveFailures,
@@ -147,14 +150,15 @@ func NewOperatorRoutineViews(rows []operatorchat.RoutineView) []OperatorRoutine 
 /*
 routineScope shapes a routine's scope.
 */
-func routineScope(raw json.RawMessage) OperatorRoutineScope {
+func routineScope(raw json.RawMessage, unwatched []string) OperatorRoutineScope {
 	s := operator.ScopeOf(raw)
 	out := OperatorRoutineScope{HelpCenterIDs: publicIDs(models.PrefixHelpCenter, s.HelpCenterIDs)}
 	if s.GitHub != nil {
 		out.GitHub = &OperatorRoutineGitHubScope{
 			InstallationID: models.PublicID(models.PrefixIntegrationInstallation, s.GitHub.InstallationID),
 			Repositories:   orStrings(s.GitHub.Repositories), BaseBranch: optionalText(s.GitHub.BaseBranch),
-			IgnoreLabels: orStrings(s.GitHub.IgnoreLabels),
+			IgnoreLabels: orStrings(s.GitHub.IgnoreLabels), RunOnMerge: s.GitHub.RunOnMerge,
+			UnwatchedRepositories: orStrings(unwatched),
 		}
 	}
 	return out

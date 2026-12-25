@@ -44,6 +44,7 @@ import {
   RiPuzzle2Line,
   RiQuestionAnswerLine,
   RiRobot2Line,
+  RiScreenshot2Line,
   RiSettings4Line,
   RiShieldCheckLine,
   RiShieldUserLine,
@@ -336,6 +337,13 @@ export const settingsPages = {
     "/d/settings/actions",
     "What the agent can do in your own systems, such as looking up an order.",
   ),
+  screenshots: page(
+    "settings-screenshots",
+    "Screenshots",
+    RiScreenshot2Line,
+    "/d/settings/screenshots",
+    "Where Operator goes to take the pictures in your articles.",
+  ),
   "conversation-attributes": page(
     "settings-conversation-attributes",
     "Conversation attributes",
@@ -578,7 +586,7 @@ export function settingsSections(options: { billing?: boolean } = {}): Dashboard
     {
       key: "content",
       label: "Content",
-      items: [pages["help-centers"], pages.knowledge, pages.changelog, pages.feedback],
+      items: [pages["help-centers"], pages.screenshots, pages.knowledge, pages.changelog, pages.feedback],
     },
     { key: "developers", label: "Developers", items: [pages.webhooks, pages.identity] },
     { key: "administration", label: "Administration", items: admin },

@@ -10,8 +10,9 @@
 | installation the address names. Then each event goes where it
 | belongs: an issue's news to every link of it, in whichever workspace;
 | a comment to the tickets as a note; a deployment to the issues it
-| ships. A new incident in an incident tool reaches only the tickets a
-| teammate already linked to it: nothing is opened in dimmi on its own.
+| ships; a merged pull request to whoever listens for merges. A new
+| incident in an incident tool reaches only the tickets a teammate
+| already linked to it: nothing is opened in dimmi on its own.
 |
 */
 
@@ -156,6 +157,14 @@ route applies one event.
 */
 func (s *Issues) route(ctx context.Context, provider string, row *models.IntegrationInstallation, e trackers.Event,
 ) error {
+	if e.Kind == trackers.EventMerge {
+		if row == nil || s.Merged == nil {
+			return nil
+		}
+
+		return s.Merged(ctx, *row, e)
+	}
+
 	if e.Kind == trackers.EventDeployment {
 		if row == nil {
 			return nil

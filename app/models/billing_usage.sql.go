@@ -119,9 +119,9 @@ SELECT
     coalesce(sum(s.cost_micros), 0)::bigint AS cost_micros
 FROM ai_runs r
 JOIN ai_run_steps s ON s.run_id = r.id
-JOIN ai_provider_keys k ON k.id = s.provider_key_id
+LEFT JOIN ai_provider_keys k ON k.id = s.provider_key_id
 WHERE r.workspace_id = $1 AND r.kind IN ('task', 'simulation', 'judge')
-  AND k.auth_type = 'managed' AND r.created_at >= $2 AND r.created_at < $3
+  AND (k.auth_type = 'managed' OR s.provider = 'cloudflare:browser-run') AND r.created_at >= $2 AND r.created_at < $3
 `
 
 type BillingCreditUsageParams struct {
@@ -137,7 +137,8 @@ type BillingCreditUsageRow struct {
 
 // BillingCreditUsage sums what Operator runs, routines and simulations
 // cost on dimmi's managed models in a period, and counts the runs. Runs
-// on the workspace's own key cost nothing and are left out.
+// on the workspace's own key cost nothing and are left out, except for
+// the hosted browser they opened, which is dimmi's whoever's key it is.
 func (q *Queries) BillingCreditUsage(ctx context.Context, arg BillingCreditUsageParams) (BillingCreditUsageRow, error) {
 	row := q.db.QueryRow(ctx, billingCreditUsage, arg.WorkspaceID, arg.Since, arg.Until)
 	var i BillingCreditUsageRow

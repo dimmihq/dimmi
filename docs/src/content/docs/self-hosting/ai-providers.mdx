@@ -52,3 +52,18 @@ Diagnose anything blocking the agent from replying with:
 ```bash
 docker compose -f /opt/dimmi/compose.yaml exec web /dimmi ai:doctor
 ```
+
+## A browser for screenshots
+
+Operator needs a browser to take [screenshots of a workspace's product](/help-center/screenshots/). Pick one of these:
+
+| Choice | Set | Good to know |
+| --- | --- | --- |
+| **Your own Chrome** | `DIMMI_AI__KNOWLEDGE__BROWSER_URL` | The address of Chrome's DevTools, such as `http://localhost:9222`. Browser time is free, and Operator can open products on your own network. |
+| **Cloudflare Browser Run** | `DIMMI_AI__KNOWLEDGE__CLOUDFLARE_API_TOKEN` | Nothing to run yourself. The product must be reachable from the internet. |
+
+Chrome answers to `localhost` or an IP address only, so a container name like `http://chrome:9222` does not work.
+
+When both are set, dimmi uses your own Chrome. Keep its DevTools port private: anyone who can reach it controls the browser.
+
+Until you set one, **Settings → Screenshots** says the server has no browser yet.

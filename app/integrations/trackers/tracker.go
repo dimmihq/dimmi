@@ -59,6 +59,7 @@ const (
 	EventIncident   = "incident_created"
 	EventUpdate     = "public_update"
 	EventDeployment = "deployment"
+	EventMerge      = "merge"
 )
 
 /*

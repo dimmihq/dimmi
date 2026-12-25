@@ -9,7 +9,8 @@
 | for any other is refused, whatever a ticket or a pull request asks.
 | Titles, descriptions, labels and diffs are written by outsiders, so
 | they come back as untrusted text and taint the run. Lockfiles, images
-| and vendored code are left out, and patches are cut short.
+| and vendored code are left out, and a large one is read in parts
+| (large_pulls.go).
 |
 */
 
@@ -24,6 +25,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/dimmihq/dimmi/framework/archive"
 	"github.com/dimmihq/dimmi/framework/ids"
 
 	"github.com/dimmihq/dimmi/app/contracts"
@@ -33,7 +35,10 @@ import (
 The limits of the GitHub tools.
 */
 const (
-	pullsListed      = 50
+	toolPulls        = "github_list_merged_pull_requests"
+	toolPullDiff     = "github_get_pull_request_diff"
+	pullsListed      = 200
+	pullsDescribed   = 30
 	pullDaysNormal   = 7
 	pullDaysMax      = 30
 	patchPerFile     = 4 << 10
@@ -56,6 +61,12 @@ type GitHub interface {
 		PullDetail reads one pull request with its changed files.
 	*/
 	PullDetail(ctx context.Context, installation ids.UUID, repo string, number int) (PullDetail, error)
+
+	/*
+		Code downloads a repository's files at a branch, the default one
+		when it is empty. The caller closes the tree.
+	*/
+	Code(ctx context.Context, installation ids.UUID, repo, branch string) (*archive.Tree, error)
 }
 
 /*
@@ -84,11 +95,13 @@ type Pull struct {
 }
 
 /*
-PullDetail is one pull request with the files it changed.
+PullDetail is one pull request with the files it changed. More is set
+when it changed more files than GitHub tells.
 */
 type PullDetail struct {
 	Pull
 	Files []PullFile
+	More  bool
 }
 
 /*
@@ -109,7 +122,7 @@ func (e *Engine) githubTools() []tool {
 	return []tool{
 		{
 			spec: contracts.ToolSpec{
-				Name: "github_list_merged_pull_requests",
+				Name: toolPulls,
 				Description: "List pull requests merged into one of this routine's repositories since a moment, " +
 					"newest first, without those carrying an ignored label.",
 				Schema: schema(`{"type":"object","required":["repository"],"properties":{` +
@@ -121,8 +134,9 @@ func (e *Engine) githubTools() []tool {
 		},
 		{
 			spec: contracts.ToolSpec{
-				Name:        "github_get_pull_request_diff",
-				Description: "Read one pull request's description and the files it changed, with shortened patches.",
+				Name: toolPullDiff,
+				Description: "Read one pull request's description and what it changed. A large one is read in parts " +
+					"for you, and comes back as a list of what customers could notice and of any file nobody read.",
 				Schema: schema(`{"type":"object","required":["repository","pull_request_number"],"properties":{` +
 					`"repository":{"type":"string","description":"owner/repo, one of this routine's repositories."},` +
 					`"pull_request_number":{"type":"integer","minimum":1}}}`),
@@ -136,8 +150,11 @@ func (e *Engine) githubTools() []tool {
 repository checks a repository is one the routine may read.
 */
 func (s *session) repository(name string) (*GitHubScope, string, error) {
-	scope := s.routine.scope.GitHub
 	name = strings.TrimSpace(name)
+	if s.routine == nil {
+		return s.chatRepository(name)
+	}
+	scope := s.routine.scope.GitHub
 	allowed := func(r string) bool { return strings.EqualFold(r, name) }
 	if scope == nil {
 		return nil, "", fmt.Errorf("%w: this routine has no repositories", errBadArguments)
@@ -186,22 +203,36 @@ func (e *Engine) listMergedPulls(ctx context.Context, s *session, args json.RawM
 			continue
 		}
 		shown++
-		fmt.Fprintf(&b, "- #%d · merged %s · by %s · %s\n  title: %s\n", p.Number,
-			p.MergedAt.UTC().Format(time.RFC3339), p.Author, p.URL, untrusted(p.Title))
-		if len(p.Labels) > 0 {
-			fmt.Fprintf(&b, "  labels: %s\n", untrusted(strings.Join(p.Labels, ", ")))
+		if len(pulls) > pullsDescribed {
+			p.Body = ""
 		}
-		if body := strings.TrimSpace(p.Body); body != "" {
-			fmt.Fprintf(&b, "  body: %s\n", untrusted(truncate(body, pullBodyInList)))
-		}
+		writePull(&b, p)
+	}
+	if len(pulls) == pullsListed {
+		fmt.Fprintf(&b, "Older ones may have merged since then too: only the newest %d are listed. Say so in your "+
+			"message.\n", pullsListed)
 	}
 	if shown == 0 {
 		fmt.Fprintf(&b, "No pull requests were merged into %s since %s.", repo, since.UTC().Format(time.RFC3339))
 	}
 	return result{text: b.String(), step: Step{
-		Tool:    "github_list_merged_pull_requests",
+		Tool:    toolPulls,
 		Summary: fmt.Sprintf("Listed %d merged pull requests of %s", shown, repo),
 	}}, nil
+}
+
+/*
+writePull writes one pull request of a listing.
+*/
+func writePull(b *strings.Builder, p Pull) {
+	fmt.Fprintf(b, "- #%d · merged %s · by %s · %s\n  title: %s\n", p.Number,
+		p.MergedAt.UTC().Format(time.RFC3339), p.Author, p.URL, untrusted(p.Title))
+	if len(p.Labels) > 0 {
+		fmt.Fprintf(b, "  labels: %s\n", untrusted(strings.Join(p.Labels, ", ")))
+	}
+	if body := strings.TrimSpace(p.Body); body != "" {
+		fmt.Fprintf(b, "  body: %s\n", untrusted(truncate(body, pullBodyInList)))
+	}
 }
 
 /*
@@ -222,6 +253,13 @@ func (e *Engine) readPull(ctx context.Context, s *session, args json.RawMessage)
 	if in.Number <= 0 {
 		return result{}, fmt.Errorf("%w: give the pull request's number", errBadArguments)
 	}
+	read := s.evidence.digestOf(repo, in.Number)
+	read.mu.Lock()
+	defer read.mu.Unlock()
+	if read.text != "" {
+		s.tainted = true
+		return pullResult(repo, in.Number, readBefore+read.text), nil
+	}
 	pull, err := e.Services.GitHub.PullDetail(ctx, scope.InstallationID, repo, in.Number)
 	if err != nil {
 		return result{}, err
@@ -233,21 +271,41 @@ func (e *Engine) readPull(ctx context.Context, s *session, args json.RawMessage)
 	if body := strings.TrimSpace(pull.Body); body != "" {
 		fmt.Fprintf(&b, "description: %s\n", untrusted(truncate(body, pullBodyInDetail)))
 	}
+	if !isLarge(pull.Files) && !pull.More {
+		writeChanges(&b, pull.Files)
+		return pullResult(repo, in.Number, b.String()), nil
+	}
+	found, whole := e.digest(ctx, s, pull)
+	b.WriteString("\n" + found)
+	if whole {
+		read.text = b.String()
+	}
+	return pullResult(repo, in.Number, b.String()), nil
+}
+
+/*
+pullResult is what the run gets of a pull request it read.
+*/
+func pullResult(repo string, number int, text string) result {
+	return result{text: text, step: Step{Tool: toolPullDiff, Summary: fmt.Sprintf("Read %s#%d", repo, number)}}
+}
+
+/*
+writeChanges writes a pull request's files with their patches.
+*/
+func writeChanges(b *strings.Builder, files []PullFile) {
 	b.WriteString("\nChanged files:\n")
 	budget := patchPerPull
-	for _, f := range pull.Files {
-		fmt.Fprintf(&b, "- %s (%s, +%d -%d)", f.Name, f.Status, f.Additions, f.Deletions)
+	for _, f := range files {
+		fmt.Fprintf(b, "- %s (%s, +%d -%d)", f.Name, f.Status, f.Additions, f.Deletions)
 		if skippedFile(f.Name) || f.Patch == "" || budget <= 0 {
 			b.WriteString("\n")
 			continue
 		}
 		patch := truncateBytes(f.Patch, min(patchPerFile, budget))
 		budget -= len(patch)
-		fmt.Fprintf(&b, "\n%s\n", untrusted(patch))
+		fmt.Fprintf(b, "\n%s\n", untrusted(patch))
 	}
-	return result{text: b.String(), step: Step{
-		Tool: "github_get_pull_request_diff", Summary: fmt.Sprintf("Read %s#%d", repo, pull.Number),
-	}}, nil
 }
 
 /*
@@ -279,6 +337,28 @@ func skippedFile(name string) bool {
 	}
 	return strings.HasPrefix(name, "vendor/") || strings.Contains(name, "/vendor/") ||
 		strings.Contains(name, "node_modules/")
+}
+
+/*
+internalFile reports whether a file is one no customer meets the result
+of: one whose patch says nothing about behavior, a test, or the
+repository's own automation.
+*/
+func internalFile(name string) bool {
+	if skippedFile(name) {
+		return true
+	}
+	lower := strings.ToLower(name)
+	for part := range strings.SplitSeq(path.Dir(lower), "/") {
+		switch part {
+		case "test", "tests", "__tests__", "__mocks__", "testdata", "e2e", ".github":
+			return true
+		}
+	}
+	base := path.Base(lower)
+	stem := strings.TrimSuffix(base, path.Ext(base))
+	return strings.HasSuffix(stem, "_test") || strings.HasSuffix(stem, ".test") || strings.HasSuffix(stem, "_spec") ||
+		strings.HasSuffix(stem, ".spec") || (strings.HasPrefix(stem, "test_") && path.Ext(base) == ".py")
 }
 
 /*

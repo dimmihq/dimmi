@@ -52,8 +52,9 @@ func TestOpenAIDriver(t *testing.T) {
 		require.NoError(t, err)
 		assert.Equal(t, "Hello", res.Text)
 		assert.Equal(t, contracts.StopReasonEnd, res.StopReason)
-		assert.Equal(t, int64(40), res.Usage.InputTokens)
+		assert.Equal(t, int64(10), res.Usage.InputTokens)
 		assert.Equal(t, int64(60), res.Usage.CachedInputTokens)
+		assert.Equal(t, int64(30), res.Usage.CacheWriteTokens)
 		assert.Equal(t, contracts.LLMProviderOpenAI, drv.Provider())
 
 		sent := body(t, fake.Sent()[0])
@@ -105,6 +106,8 @@ func TestOpenAIDriver(t *testing.T) {
 			contracts.StreamEventTextDelta, contracts.StreamEventTextDelta, contracts.StreamEventToolCallDone,
 			contracts.StreamEventUsage, contracts.StreamEventDone,
 		}, kinds(events))
+		assert.Equal(t, contracts.StreamEventProgress, find(events, contracts.StreamEventProgress).Kind,
+			"a tool call still being written is a sign of life")
 		call := find(events, contracts.StreamEventToolCallDone).ToolCall
 		assert.Equal(t, "call_1", call.ID)
 		assert.Equal(t, "lookup", call.Name)

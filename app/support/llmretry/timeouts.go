@@ -172,6 +172,24 @@ func (w *watchdog) seen() {
 }
 
 /*
+next reads the stream's next event worth handing over. Each event
+restarts the idle bound, a progress one included, so a model busy
+writing a long tool call is not taken for one that stalled.
+*/
+func (w *watchdog) next(ctx context.Context, stream contracts.ChatStream) (contracts.StreamEvent, error) {
+	for {
+		ev, err := stream.Next(ctx)
+		if err != nil {
+			return ev, err //nolint:wrapcheck // the caller translates the driver's error
+		}
+		w.seen()
+		if ev.Kind != contracts.StreamEventProgress {
+			return ev, nil
+		}
+	}
+}
+
+/*
 stop disarms every timer and releases the context.
 */
 func (w *watchdog) stop() {
@@ -235,14 +253,12 @@ func (s *watchedStream) Next(ctx context.Context) (contracts.StreamEvent, error)
 		return first.event, nil
 	}
 
-	ev, err := s.inner.Next(ctx)
+	ev, err := s.watch.next(ctx, s.inner)
 	if err != nil {
 		err = s.watch.translate(err)
 		s.watch.stop()
-		return ev, err
 	}
-	s.watch.seen()
-	return ev, nil
+	return ev, err
 }
 
 /*
