@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { Routine, RoutineTemplate } from "@/lib/api/routines";
 
-import { draftFromRoutine, draftFromTemplate, inputOf, problems, sameDraft } from "./draft";
+import { changesOf, draftFromRoutine, draftFromTemplate, inputOf, problems, sameDraft } from "./draft";
 
 const template: RoutineTemplate = {
   key: "tpl_github_pr_docs_sync",
@@ -45,6 +45,12 @@ describe("drafts", () => {
       scope: { github: { installation_id: "itg_1", repositories: ["acme/app"] } },
     });
     expect(Object.keys(input)).not.toContain("permissions");
+  });
+
+  it("leaves the template out of a saved routine's changes, which the API refuses", () => {
+    const d = draftFromTemplate(template, "UTC", "mem_me");
+    expect(changesOf(d)).toMatchObject({ name: "Pull requests to docs", cadence: "daily" });
+    expect(Object.keys(changesOf(d))).not.toContain("template_key");
   });
 
   it("reads no repositories until some are picked", () => {
