@@ -65,7 +65,7 @@ import { useExitOnUnmount } from "./exit-on-unmount";
 
 type IconComponent = ComponentType<{ className?: string; "aria-hidden"?: boolean | "true" | "false" }>;
 
-export type ModalSize = "sm" | "md" | "wide" | "lg" | "xl";
+export type ModalSize = "sm" | "md" | "wide" | "lg" | "xl" | "canvas";
 
 const styles = sortCx({
   overlay: "group/modal fixed inset-x-0 top-0 z-100 flex h-(--visual-viewport-height) items-center justify-center p-4 sm:p-6",
@@ -97,6 +97,8 @@ const styles = sortCx({
     wide: "max-w-[600px]",
     lg: "max-w-[640px]",
     xl: "max-w-[800px]",
+    // For working on a picture, which needs all the room there is.
+    canvas: "max-w-[1080px]",
   },
   icon: {
     default: "bg-background-tertiary-default text-foreground-icon-secondary",

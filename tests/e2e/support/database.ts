@@ -174,3 +174,26 @@ export function stopMail(ownerEmail: string, email: string) {
 export function resumeMail(email: string) {
   psql("DELETE FROM email_suppressions WHERE email = :'email'", { email });
 }
+
+/*
+ * keepScreenshot makes a picture of the workspace the owner with
+ * ownerEmail created a screenshot Operator took of a connected product,
+ * with one frame drawn on it. The picture stands in for its own clean
+ * original, and is width by height at one pixel to a point.
+ */
+export function keepScreenshot(ownerEmail: string, path: string, width: number, height: number) {
+  psql(
+    `WITH ws AS (
+       SELECT m.id AS member_id, m.workspace_id FROM workspace_members m JOIN users u ON u.id = m.user_id
+       WHERE u.email = :'owner' AND m.role = 'owner'
+     ), product AS (
+       SELECT p.id FROM product_connections p JOIN ws ON ws.workspace_id = p.workspace_id LIMIT 1
+     )
+     INSERT INTO article_captures (workspace_id, connection_id, created_by_member_id, status, description,
+       original_path, paths, width, height, marks, taken_at)
+     SELECT workspace_id, (SELECT id FROM product), member_id, 'ready', 'The inbox', ltrim(:'path', '/'),
+       ARRAY[:'path'], :'width'::real, :'height'::real,
+       '[{"kind":"box","x":300,"y":200,"width":160,"height":40}]', now() FROM ws`,
+    { owner: ownerEmail, path, width: String(width), height: String(height) },
+  );
+}

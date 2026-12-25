@@ -111,6 +111,23 @@ const measure = `function (scroll) {
 }`
 
 /*
+hidden reports whether a layer much larger than the element, such as an
+open dialog or what dims the page under one, covers all of it.
+*/
+const hidden = `function () {
+  const el = this.nodeType === 1 ? this : this.parentElement;
+  const root = el.getRootNode(), r = el.getBoundingClientRect();
+  return [[0.5, 0.5], [0.1, 0.5], [0.9, 0.5], [0.5, 0.2], [0.5, 0.8]].every(([fx, fy]) => {
+    const x = r.left + r.width * fx, y = r.top + r.height * fy;
+    let front = (root.elementFromPoint ? root : document).elementFromPoint(x, y);
+    if (!front || el.contains(front) || front.contains(el)) return false;
+    while (front.parentElement && !front.parentElement.contains(el)) front = front.parentElement;
+    const layer = front.getBoundingClientRect();
+    return layer.width * layer.height > r.width * r.height * 4;
+  });
+}`
+
+/*
 panel is the box of the largest filled panel inside an element that
 covers the window, as the layer around a dialog does. It is null when
 there is none.
@@ -142,6 +159,28 @@ func (s *Session) boxOf(ctx context.Context, ref int, scroll bool) (*Box, error)
 	var box *Box
 	if err := json.Unmarshal(value, &box); err != nil {
 		return nil, fmt.Errorf("measure [%d]: %w", ref, err)
+	}
+
+	return box, nil
+}
+
+/*
+markedBox measures an element a reader can see, nil when none of it
+shows or something lies over it.
+*/
+func (s *Session) markedBox(ctx context.Context, ref int) (*Box, error) {
+	box, err := s.boxOf(ctx, ref, false)
+	if err != nil || box == nil {
+		return nil, err
+	}
+
+	value, err := s.on(ctx, ref, hidden)
+	if err != nil {
+		return nil, err
+	}
+
+	if string(value) == "true" {
+		return nil, nil
 	}
 
 	return box, nil
@@ -202,7 +241,7 @@ func (s *Session) Capture(ctx context.Context, shot Shot) (Picture, error) {
 	out := Picture{Width: frame.Width, Height: frame.Height, Scale: s.opts.Scale, Boxes: map[int]Box{}}
 
 	for _, ref := range shot.Marked {
-		box, err := s.boxOf(ctx, ref, false)
+		box, err := s.markedBox(ctx, ref)
 		if err != nil {
 			return out, err
 		}

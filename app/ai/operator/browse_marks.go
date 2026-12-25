@@ -102,8 +102,36 @@ func marksOn(in capturing, picture browser.Picture, recipe *products.Recipe) ([]
 		marks = append(marks, recipe.Marks[i])
 	}
 	recipe.Marks = marks
+	closeGaps(in.Marks, out, marks)
 	if err := markup.Check(out, markup.Crop{}); err != nil {
 		return nil, fmt.Errorf("%w: %w", errBadArguments, err)
 	}
 	return out, nil
+}
+
+/*
+closeGaps counts on from the lowest number asked for without a hole, so
+a number whose element does not show never leaves 1 and 3 without a 2.
+*/
+func closeGaps(asked []askedMark, drawn []markup.Mark, recipe []products.RecipeMark) {
+	lowest := 0
+	for _, m := range asked {
+		if m.Kind == markup.KindNumber && (lowest == 0 || m.Number < lowest) {
+			lowest = m.Number
+		}
+	}
+	var numbers []int
+	for _, m := range drawn {
+		if m.Kind == markup.KindNumber {
+			numbers = append(numbers, m.Number)
+		}
+	}
+	slices.Sort(numbers)
+	numbers = slices.Compact(numbers)
+	for i := range drawn {
+		if drawn[i].Kind == markup.KindNumber {
+			drawn[i].Number = lowest + slices.Index(numbers, drawn[i].Number)
+			recipe[i].Number = drawn[i].Number
+		}
+	}
 }

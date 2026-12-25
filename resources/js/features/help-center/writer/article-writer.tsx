@@ -6,7 +6,8 @@
  * links; a slash, or the plus beside an empty line, opens every block by
  * name, callouts and pictures too. Pictures can also be pasted or
  * dropped in, resized from their sides, placed in the column and
- * swapped for another file. Markdown shortcuts work as they type, yet nobody has to
+ * swapped for another file; a screenshot Operator took can be marked and
+ * taken again. Markdown shortcuts work as they type, yet nobody has to
  * know Markdown: what they see is kept as Markdown behind the scenes.
  * The writer owns its document once open: value is only where it starts,
  * so a slow render never puts older words back under the caret. To load
@@ -17,6 +18,9 @@
 import { type Editor, EditorContent, useEditor } from "@tiptap/react";
 import { type CSSProperties, useEffect, useRef, useState } from "react";
 
+import { CaptureButtons } from "@/features/help-center/captures/capture-buttons";
+import { MarkEditor } from "@/features/help-center/captures/mark-editor";
+import { useCaptureTools } from "@/features/help-center/captures/use-capture-tools";
 import { type Suggested, suggestionExtension } from "@/features/inbox/composer/suggestion-extension";
 import { SuggestionList } from "@/features/inbox/composer/suggestion-list";
 
@@ -86,6 +90,7 @@ export default function ArticleWriter({
   const changed = useRef(onChange);
   changed.current = onChange;
   const images = useImageUpload(workspace);
+  const captures = useCaptureTools(workspace);
   const editorRef = useRef<Editor | null>(null);
   const pickImage = () => {
     if (editorRef.current) {
@@ -181,7 +186,12 @@ export default function ArticleWriter({
   return (
     <div className="article-brand relative" style={style}>
       <SelectionBar editor={editor} />
-      <ImageBar editor={editor} onReplace={() => images.pickReplacement(editor)} />
+      <ImageBar
+        editor={editor}
+        onReplace={() => images.pickReplacement(editor)}
+        tools={(src) => <CaptureButtons workspace={workspace} editor={editor} src={src} tools={captures} />}
+      />
+      <MarkEditor workspace={workspace} capture={captures.marking} onClose={captures.close} onSaved={captures.saved} />
       <BlockPlus editor={editor} />
       <SuggestionList
         label="Blocks"
