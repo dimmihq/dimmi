@@ -64,6 +64,7 @@ const (
 	taskBrief              = "operator/brief"
 	taskTriage             = "operator/triage"
 	taskMergeLook          = "operator/merge_look"
+	taskSecondLook         = "operator/second_look"
 	taskReadChanges        = "operator/read_changes"
 	taskBrowse             = "operator/browse"
 	taskBrowseQuestion     = "operator/browse_question"

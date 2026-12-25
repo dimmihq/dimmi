@@ -230,6 +230,7 @@ func (e *Engine) recordArticleChecks(ctx context.Context, s *session, args json.
 		return result{}, fmt.Errorf("%w: not recorded yet. %s\nLook again where you can, then send every answer once "+
 			"more. What is still open then counts as not checked", errBadArguments, strings.Join(problems, "\n"))
 	}
+	v = e.lookAgain(ctx, s, a, v)
 	step := Step{Tool: "record_article_checks", Summary: "Checked the article " + a.Title}
 	text := "Recorded."
 	switch {

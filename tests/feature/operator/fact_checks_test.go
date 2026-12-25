@@ -159,6 +159,35 @@ func TestOperatorFactCheckInAChat(t *testing.T) {
 		assert.Equal(t, 1, k.count(`SELECT count(*) FROM operator_changesets WHERE status = 'pending'`))
 	})
 
+	for said, want := range map[string]struct{ result, told string }{
+		"MISLEADS. The button is called Download.": {"wrong", "0 statements hold, 1 wrong, 0 not shown"},
+		"FINE. Both say the same.":                 {"right", "1 statements hold, 0 wrong, 0 not shown"},
+		"UNPROVEN. The line is about a file.":      {"unsure", "0 statements hold, 0 wrong, 1 not shown"},
+	} {
+		t.Run("a statement called wrong without another number is read once more: "+want.result, func(t *testing.T) {
+			t.Parallel()
+			k := newDesk(t)
+			k.docsRoutine(k.github(&fakeGitHub{code: packed(t, map[string]string{
+				"src/export.ts": "const exportLabel = 'Download';\n",
+			})}), nil, nil)
+			article := k.published("Exports", "Click **Export** to get your file.")
+			k.llm.Script(
+				check(article),
+				tools(call("github_read_file", map[string]any{"repository": "acme/app", "path": "src/export.ts"})),
+				tools(call("record_article_checks", map[string]any{"article_id": article, "answers": []map[string]any{{
+					"statement": 1, "answer": "wrong", "proof": "const exportLabel = 'Download';",
+					"should_say": "Click **Download** to get your file.",
+				}}})),
+				reply(said), reply("Checked."),
+			)
+
+			k.ask(k.thread(""), "Fact-check the exports article").AssertOK()
+
+			assert.Contains(t, k.lastResult(4), want.told)
+			k.d.Owner.GetJSON("/api/v1/articles/"+article).AssertJSONPath("data.fact_check.result", want.result)
+		})
+	}
+
 	t.Run("an article nothing speaks about is unsure", func(t *testing.T) {
 		t.Parallel()
 		k := newDesk(t)

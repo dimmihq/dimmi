@@ -44,6 +44,7 @@ func TestTaskFiles(t *testing.T) {
 		{name: taskBrief},
 		{name: taskTriage},
 		{name: taskMergeLook},
+		{name: taskSecondLook},
 	}
 	for _, c := range cases {
 		require.NotEmpty(t, prompts.Task(c.name, nil), c.name)
