@@ -86,7 +86,7 @@ func TestUnclearSpeechIsNotAnswered(t *testing.T) {
 
 	ask(call, "Where is my order?")
 	assert.Contains(t, d.spoken(call).Text, "ships today")
-	call.Events <- contracts.VoiceEvent{Kind: contracts.VoiceEventAudio, Audio: make([]byte, 480000)}
+	call.Events <- contracts.VoiceEvent{Kind: contracts.VoiceEventAudio, Audio: make([]byte, 24000)}
 	call.Events <- contracts.VoiceEvent{Kind: contracts.VoiceEventInterrupted}
 	assert.Contains(t, hear(contracts.VoiceHearingNothing), "ships today", "a noise does not lose the answer")
 	assert.Empty(t, hear(contracts.VoiceHearingNothing))
