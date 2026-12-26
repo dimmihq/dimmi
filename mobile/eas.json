@@ -10,7 +10,7 @@
   },
   "submit": {
     "production": {
-      "ios": { "groups": ["Team"] }
+      "ios": { "ascAppId": "6852302978", "groups": ["Team"] }
     }
   }
 }
