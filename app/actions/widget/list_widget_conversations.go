@@ -6,7 +6,8 @@
 | A visitor sees their own conversations on the widget they are on: those
 | started there, those of another channel that live in the widget's inbox,
 | and for a signed-in customer the history imported from elsewhere. Notes,
-| events and anything about the team's workings stay out; each answer is
+| events other than those of voice calls, and anything about the team's
+| workings stay out; each answer is
 | built from what a visitor may see and nothing else.
 |
 */
@@ -206,6 +207,43 @@ func (a *ListWidgetConversations) Messages(ctx context.Context, in MessageQuery)
 		}
 
 		out.Items, err = a.visible(ctx, q, in.Auth.Session.WorkspaceID, rows)
+
+		return err
+	})
+
+	return out, err
+}
+
+/*
+CallEvents returns what happened on the conversation's voice calls,
+oldest first: the latest [MaxMessagePage] entries of its timeline about
+them.
+*/
+func (a *ListWidgetConversations) CallEvents(
+	ctx context.Context, auth Authenticated, conversation ids.UUID,
+) ([]VisibleMessage, error) {
+	var out []VisibleMessage
+
+	err := a.DB.Transaction(ctx, func(ctx context.Context, tx *database.Tx) error {
+		q := models.New(tx)
+
+		if _, err := q.FindWidgetConversation(ctx, ScopeOf(auth, conversation)); err != nil {
+			if errors.Is(err, database.ErrNotFound) {
+				return exceptions.ErrWidgetConversationNotFound
+			}
+
+			return fmt.Errorf("find widget conversation: %w", err)
+		}
+
+		rows, err := q.ListWidgetCallEvents(ctx, models.ListWidgetCallEventsParams{
+			WorkspaceID: auth.Session.WorkspaceID, ConversationID: conversation, RowLimit: MaxMessagePage,
+		})
+		if err != nil {
+			return fmt.Errorf("list widget call events: %w", err)
+		}
+
+		reverse(rows)
+		out, err = a.visible(ctx, q, auth.Session.WorkspaceID, rows)
 
 		return err
 	})

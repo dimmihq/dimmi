@@ -115,5 +115,9 @@
   "call_unanswered": "Nessuno ha potuto rispondere. Continua qui in chat.",
   "call_blocked": "Consenti il microfono nel browser, poi riprova.",
   "call_busy": "Tutte le linee sono occupate. Riprova tra qualche minuto.",
-  "call_lost": "La chiamata è caduta. Continua qui in chat."
+  "call_lost": "La chiamata è caduta. Continua qui in chat.",
+  "call_started": "Chiamata iniziata",
+  "call_joined": "{name} è in linea",
+  "call_missed": "Nessuno ha risposto",
+  "call_waited": "Attesa: {time}"
 }

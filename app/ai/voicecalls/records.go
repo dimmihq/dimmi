@@ -17,6 +17,7 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/dimmihq/dimmi/framework/broadcasting"
 	"github.com/dimmihq/dimmi/framework/clock"
 	"github.com/dimmihq/dimmi/framework/database"
 	"github.com/dimmihq/dimmi/framework/ids"
@@ -25,8 +26,19 @@ import (
 	"github.com/dimmihq/dimmi/app/actions/conversations"
 	"github.com/dimmihq/dimmi/app/ai/agents"
 	"github.com/dimmihq/dimmi/app/ai/pipeline"
+	appbroadcasting "github.com/dimmihq/dimmi/app/broadcasting"
 	"github.com/dimmihq/dimmi/app/enums"
 	"github.com/dimmihq/dimmi/app/models"
+)
+
+/*
+The broadcasts that say a conversation's timeline has a new entry about
+a call: to the team, as any change of a conversation, and to the
+visitor.
+*/
+const (
+	eventTeamTimeline    = "conversation.updated"
+	eventVisitorTimeline = "call.updated"
 )
 
 /*
@@ -146,13 +158,81 @@ func (c *Calls) finish(ctx context.Context, call models.VoiceCall, reason string
 		}
 		return w.Record(ctx, conv, endedEvent, map[string]any{
 			"call_id": models.PublicID(models.PrefixVoiceCall, ended.ID), "reason": reason,
-			"duration_seconds": int64(ended.EndedAt.Sub(ended.StartedAt).Seconds()),
+			"duration_seconds": int64(ended.EndedAt.Sub(ended.StartedAt).Seconds()), "missed": missed(ended),
 		})
 	})
 	if err != nil {
 		log.From(ctx).ErrorContext(ctx, "end call", log.Err(err))
 	}
 	c.stopRinging(ctx, rang)
+	c.announce(ctx, rang)
+}
+
+/*
+missed reports whether the visitor wanted a teammate and got none: nobody
+could be rung or picked up, or the visitor left while the call rang.
+*/
+func missed(call models.VoiceCall) bool {
+	return (call.EndReason != nil && *call.EndReason == EndUnanswered) ||
+		(call.RangAt != nil && call.AnsweredAt == nil)
+}
+
+/*
+begin notes the call's start in the timeline of the conversation it is
+written in, at the time it started: a new conversation exists only once
+the visitor said something.
+*/
+func (l *live) begin(ctx context.Context, conversation ids.UUID) {
+	l.mu.Lock()
+	begun := l.begun
+	l.begun = true
+	l.mu.Unlock()
+	if begun {
+		return
+	}
+	call, name := l.call, l.visitorName(ctx)
+	call.ConversationID = &conversation
+	err := l.calls.inWorkspace(ctx, call.WorkspaceID, func(ctx context.Context, tx *database.Tx) error {
+		w, conv, err := l.calls.writer(ctx, tx, call)
+		if err != nil {
+			return err
+		}
+		w.Now = call.StartedAt
+		who := conversations.Actor{Type: string(enums.AuthorTypeContact), ID: call.ContactID, Name: name}
+		return w.As(who).Record(ctx, conv, startedEvent, map[string]any{
+			"call_id": models.PublicID(models.PrefixVoiceCall, call.ID),
+		})
+	})
+	if err != nil {
+		log.From(ctx).WarnContext(ctx, "note call start", log.Err(err))
+		return
+	}
+	l.calls.announce(ctx, call)
+}
+
+/*
+announce has the screens showing the call's conversation read its
+timeline again: the team's, and the visitor's messenger.
+*/
+func (c *Calls) announce(ctx context.Context, call models.VoiceCall) {
+	if call.ConversationID == nil {
+		return
+	}
+	ctx = context.WithoutCancel(ctx)
+	id := models.PublicID(models.PrefixConversation, *call.ConversationID)
+	err := errors.Join(
+		c.Realtime.Publish(ctx, []string{appbroadcasting.ConversationChannel(*call.ConversationID)},
+			broadcasting.Message{ID: ids.Encode("evt", ids.New()), Event: eventTeamTimeline, Data: map[string]any{
+				"id": id, "object": "conversation", "updated_at": c.Clock.Now().UTC(),
+			}}),
+		c.Realtime.Publish(ctx, []string{appbroadcasting.WidgetContactChannel(call.ContactID)},
+			broadcasting.Message{ID: ids.Encode("evt", ids.New()), Event: eventVisitorTimeline, Data: map[string]any{
+				"conversation_id": id,
+			}}),
+	)
+	if err != nil {
+		log.From(ctx).WarnContext(ctx, "announce call", log.Err(err))
+	}
 }
 
 /*

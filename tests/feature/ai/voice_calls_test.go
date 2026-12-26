@@ -11,10 +11,12 @@ import (
 	"github.com/dimmihq/dimmi/framework/clock"
 	"github.com/dimmihq/dimmi/framework/httpclient"
 	"github.com/dimmihq/dimmi/framework/httpclient/httpclienttest"
+	"github.com/dimmihq/dimmi/framework/ids"
 	"github.com/dimmihq/dimmi/framework/testkit"
 
 	appbroadcasting "github.com/dimmihq/dimmi/app/broadcasting"
 	"github.com/dimmihq/dimmi/app/contracts"
+	"github.com/dimmihq/dimmi/app/models"
 	"github.com/dimmihq/dimmi/tests"
 )
 
@@ -27,6 +29,7 @@ func TestAgentAnswersACall(t *testing.T) {
 	assert.Equal(t, "hello", string(<-call.Heard))
 	assert.Equal(t, contracts.VoiceStyleCalm, call.Request.Style)
 
+	d.d.TC.Clock.Travel(time.Second)
 	ask(call, "How do I export my data?")
 	landed := visitor.until("conversation")
 	assert.NotEmpty(t, landed.says.Conversation)
@@ -45,8 +48,13 @@ func TestAgentAnswersACall(t *testing.T) {
 	assert.Equal(t, "visitor", *ended.EndReason)
 	assert.Equal(t, int64(700), ended.CostMicros)
 	lines := d.timeline(*ended.ConversationID)
+	assert.Equal(t, "call.started", lines[0], "a new conversation opens with the call's start")
 	assert.Contains(t, lines, "contact: How do I export my data?")
 	assert.Contains(t, lines, "call.ended")
+	seen := d.callEvents(landed.says.Conversation)
+	assert.Equal(t, []string{"call.started", "call.ended"}, seen.names())
+	assert.False(t, seen[1].Missed)
+	assert.NotNil(t, seen[1].DurationSeconds)
 	assert.Contains(t, sentText(d.llm.answer), "voice call")
 }
 
@@ -95,6 +103,10 @@ func TestTeammatePicksUpACall(t *testing.T) {
 	assert.Contains(t, lines, "contact: My order is late.")
 	assert.Contains(t, lines, "member: Let me check that.")
 	assert.Contains(t, lines, "conversation.assigned")
+	seen := d.callEvents(models.PublicID(models.PrefixConversation, *ended.ConversationID))
+	assert.Equal(t, []string{"call.started", "call.answered", "call.ended"}, seen.names())
+	assert.Equal(t, strings.Fields(d.d.TC.Owner.Name)[0], seen[1].Teammate.Name)
+	assert.False(t, seen[2].Missed)
 	assert.NotContains(t, sentText(d.llm.answer), `"mode":"later"`, "a call rings now, whatever the office hours")
 }
 
@@ -113,7 +125,10 @@ func TestNobodyPicksUpACall(t *testing.T) {
 		voice.Events <- contracts.VoiceEvent{Kind: contracts.VoiceEventTurnDone}
 		assert.Equal(t, "unanswered", visitor.until("closing").says.Reason)
 		visitor.send(`{"type":"hangup"}`)
-		assert.Equal(t, "unanswered", *d.ended().EndReason)
+		ended := d.ended()
+		assert.Equal(t, "unanswered", *ended.EndReason)
+		seen := d.callEvents(models.PublicID(models.PrefixConversation, *ended.ConversationID))
+		assert.True(t, seen[len(seen)-1].Missed)
 	})
 
 	t.Run("a phone rings with dimmi closed, unless its owner paused notifications", func(t *testing.T) {
@@ -133,7 +148,10 @@ func TestNobodyPicksUpACall(t *testing.T) {
 		assert.Equal(t, "high", api.Sent()[0].Header.Get("Urgency"))
 		assert.Equal(t, "30", api.Sent()[0].Header.Get("TTL"))
 		visitor.send(`{"type":"hangup"}`)
-		d.ended()
+		left := d.ended()
+		assert.Equal(t, "visitor", *left.EndReason)
+		seen := d.callEvents(models.PublicID(models.PrefixConversation, *left.ConversationID))
+		assert.True(t, seen[len(seen)-1].Missed, "the visitor left while it rang")
 
 		d.d.Owner.PatchJSON("/api/v1/notification-settings", testkit.JSON{
 			"paused_until": d.d.TC.Clock.Now().Add(time.Hour).Format(time.RFC3339),
@@ -175,6 +193,30 @@ func TestNobodyPicksUpACall(t *testing.T) {
 		assert.Contains(t, d.spoken(voice).Text, "nobody could pick up")
 		d.d.Owner.PostJSON("/api/v1/calls/"+id+"/answers", testkit.JSON{}).AssertStatus(409)
 	})
+}
+
+func TestACallInAConversationShowsInItsChat(t *testing.T) {
+	d := newCallDesk(t)
+	conv := d.visitor.PostJSON("/widget/v1/conversations", testkit.JSON{
+		"client_id": ids.New().String(), "body": "Hi there",
+	}).AssertCreated().String("data.id")
+	assert.Empty(t, d.callEvents(conv))
+
+	token := d.visitor.PostJSON("/widget/v1/calls", testkit.JSON{"conversation_id": conv}).AssertCreated().
+		String("data.token")
+	assert.Empty(t, d.callEvents(conv), "a call whose microphone never opened leaves nothing")
+	visitor := d.join(token)
+	visitor.until("state")
+	visitor.send(`{"type":"hangup"}`)
+	d.ended()
+	assert.Equal(t, []string{"call.started", "call.ended"}, d.callEvents(conv).names())
+
+	token = d.d.TC.Client().PostJSON("/widget/v1/sessions", testkit.JSON{"app_id": d.widget}).AssertCreated().
+		String("data.token")
+	d.d.TC.Client().WithHeader("Authorization", "Bearer "+token).
+		GetJSON("/widget/v1/conversations/" + conv + "/call-events").AssertNotFound()
+	d.visitor.GetJSON("/widget/v1/conversations/"+conv+"/messages").AssertOK().
+		AssertJSONPath("data.0.body", "Hi there").AssertJSONMissing("data.1")
 }
 
 func TestCallsStartOnlyWhereOffered(t *testing.T) {

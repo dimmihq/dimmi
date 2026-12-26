@@ -115,5 +115,9 @@
   "call_unanswered": "Personne n'a pu répondre. Continuez ici, dans le chat.",
   "call_blocked": "Autorisez le micro dans votre navigateur, puis réessayez.",
   "call_busy": "Toutes les lignes sont occupées. Réessayez dans quelques minutes.",
-  "call_lost": "L'appel a été coupé. Continuez ici, dans le chat."
+  "call_lost": "L'appel a été coupé. Continuez ici, dans le chat.",
+  "call_started": "Appel commencé",
+  "call_joined": "{name} a rejoint l'appel",
+  "call_missed": "Personne n'a répondu",
+  "call_waited": "Attente : {time}"
 }

@@ -34,10 +34,11 @@ import (
 )
 
 /*
-answeredEvent and endedEvent are the call's rows in the conversation's
-timeline.
+startedEvent, answeredEvent and endedEvent are the call's rows in the
+conversation's timeline.
 */
 const (
+	startedEvent  = "call.started"
 	answeredEvent = "call.answered"
 	endedEvent    = "call.ended"
 )
@@ -69,6 +70,7 @@ func (c *Calls) Answer(ctx context.Context, m authz.Membership, id ids.UUID) (St
 		return Started{}, err
 	}
 	c.stopRinging(ctx, call)
+	c.announce(ctx, call)
 	c.tell(ctx, callTopic(call.ID, visitorSide), notice{Kind: noticeAnswered, ID: m.Member.ID})
 	token, err := c.issue(call, side{member: &m.Member.ID})
 	return Started{Call: call, Token: token}, err

@@ -278,3 +278,39 @@ func (d *callDesk) rings(screen *testkit.Realtime) string {
 		return data.ID
 	}
 }
+
+/*
+callEvents are what a visitor's chat says of the calls in it.
+*/
+type callEvents []struct {
+	Name            string `json:"name"`
+	Missed          bool   `json:"missed"`
+	DurationSeconds *int64 `json:"duration_seconds"`
+	Teammate        *struct {
+		Name string `json:"name"`
+	} `json:"teammate"`
+}
+
+/*
+names lists the events by name.
+*/
+func (e callEvents) names() []string {
+	out := make([]string, len(e))
+	for i := range e {
+		out[i] = e[i].Name
+	}
+	return out
+}
+
+/*
+callEvents reads the conversation's calls as its visitor.
+*/
+func (d *callDesk) callEvents(conv string) callEvents {
+	d.t.Helper()
+	res := d.visitor.GetJSON("/widget/v1/conversations/" + conv + "/call-events").AssertOK()
+	var out struct {
+		Data callEvents `json:"data"`
+	}
+	res.Decode(&out)
+	return out.Data
+}

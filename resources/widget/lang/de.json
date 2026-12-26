@@ -115,5 +115,9 @@
   "call_unanswered": "Gerade konnte niemand abnehmen. Schreib einfach hier im Chat weiter.",
   "call_blocked": "Erlaube das Mikrofon in deinem Browser und versuche es noch einmal.",
   "call_busy": "Alle Leitungen sind belegt. Versuche es in ein paar Minuten noch einmal.",
-  "call_lost": "Der Anruf wurde unterbrochen. Schreib einfach hier im Chat weiter."
+  "call_lost": "Der Anruf wurde unterbrochen. Schreib einfach hier im Chat weiter.",
+  "call_started": "Anruf gestartet",
+  "call_joined": "{name} ist dem Anruf beigetreten",
+  "call_missed": "Niemand hat abgenommen",
+  "call_waited": "Wartezeit: {time}"
 }
