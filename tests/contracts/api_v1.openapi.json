@@ -51212,11 +51212,15 @@
             "$ref": "#/components/schemas/Branding"
           },
           "calls_available": {
-            "description": "True when calls can be turned on: a Google or OpenAI key is set up and calls are not blocked for the workspace.",
+            "description": "True when calls can be turned on: a Google or OpenAI key is set up, calls are not blocked for the workspace, and calls_need_card is false.",
             "type": "boolean"
           },
           "calls_enabled": {
             "description": "True when visitors may start a voice call with the AI agent.",
+            "type": "boolean"
+          },
+          "calls_need_card": {
+            "description": "True when a card on file is all the workspace needs before it can turn calls on. Always false on a self-hosted server or with the workspace's own voice key.",
             "type": "boolean"
           },
           "calls_voice": {
@@ -51391,6 +51395,7 @@
           "intercom_shim",
           "show_branding",
           "calls_available",
+          "calls_need_card",
           "calls_enabled",
           "calls_voice",
           "home_links",

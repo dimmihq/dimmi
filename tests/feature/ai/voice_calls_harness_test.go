@@ -42,19 +42,20 @@ type callDesk struct {
 }
 
 /*
-newCallDesk boots the desk with calls turned on.
+newCallDesk boots the desk with calls turned on. Options come after its own.
 */
-func newCallDesk(t *testing.T) *callDesk {
+func newCallDesk(t *testing.T, opts ...tests.Option) *callDesk {
 	t.Helper()
 	voice := fake.New()
-	h := newHarness(t, func(p *models.UpdateAgentParams) {
-		p.EnabledChannels = []string{"widget"}
-	}, tests.Before(func(a *app.App) {
+	own := tests.Before(func(a *app.App) {
 		a.CallLines = voicecalls.Shared{Line: voicecalls.Line{Voice: voice, Scribe: fake.Scribe{}}}
 		a.CallRelay = &relay.SharedSecret{
 			URLs: []string{"turn:relay.example.com"}, Secret: "s3cret", Clock: clock.System(),
 		}
-	}))
+	})
+	h := newHarness(t, func(p *models.UpdateAgentParams) {
+		p.EnabledChannels = []string{"widget"}
+	}, append([]tests.Option{own}, opts...)...)
 	d := &callDesk{harness: h, voice: voice, url: h.d.TC.URL()}
 	d.widget = h.d.Owner.GetJSON("/api/v1/widget-settings").AssertOK().String("data.0.id")
 	d.setCalls(testkit.JSON{"calls_enabled": true, "calls_voice": "calm"}).AssertOK()
