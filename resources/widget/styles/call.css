@@ -82,6 +82,10 @@
   animation: call-wait 1.4s ease-in-out infinite;
 }
 
+.call[data-state="waiting"] .orb i {
+  animation: call-wait 3.2s ease-in-out infinite;
+}
+
 .hang-up {
   display: grid;
   place-items: center;
@@ -116,6 +120,20 @@
   color: var(--text-secondary);
   font-size: 12px;
   line-height: 16px;
+}
+
+.call-chat {
+  grid-column: 1 / -1;
+  justify-self: start;
+  margin-inline-start: 4px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text-primary);
+  font-size: 12px;
+  line-height: 20px;
+  text-decoration: underline;
+  text-underline-offset: 2px;
 }
 
 [data-calling="true"] .launcher {

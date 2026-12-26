@@ -7,7 +7,7 @@
  */
 import type { Child } from "widget-jsx/jsx-runtime";
 
-function Icon({ className, children }: { className?: string; children: Child }) {
+export function Icon({ className, children }: { className?: string; children: Child }) {
   return (
     <svg viewBox="0 0 24 24" aria-hidden="true" className={className}>
       {children}

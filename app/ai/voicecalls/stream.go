@@ -16,9 +16,12 @@ import (
 	"time"
 
 	fhttp "github.com/dimmihq/dimmi/framework/http"
+	"github.com/dimmihq/dimmi/framework/ids"
 	"github.com/dimmihq/dimmi/framework/log"
 	"github.com/dimmihq/dimmi/framework/tenancy"
 	"github.com/dimmihq/dimmi/framework/websocket"
+
+	"github.com/dimmihq/dimmi/app/models"
 )
 
 /*
@@ -61,5 +64,20 @@ func (c *Calls) ServeHTTP(w fhttp.ResponseWriter, r *fhttp.Request) {
 		c.finish(ctx, call, EndTeammate)
 		return
 	}
-	c.finish(ctx, call, c.serveVisitor(ctx, conn, call))
+	c.holdVisitor(ctx, conn, call)
+}
+
+/*
+holdVisitor runs the visitor's side and ends the call after it, unless
+they may still come back to their place in the queue.
+*/
+func (c *Calls) holdVisitor(ctx context.Context, conn *websocket.Conn, call models.VoiceCall) {
+	holder := ids.New()
+	reason := c.serveVisitor(ctx, conn, call, holder)
+	if reason != endElsewhere {
+		c.finish(ctx, call, reason)
+		return
+	}
+	_ = conn.Close()
+	c.finishLost(ctx, call, holder)
 }

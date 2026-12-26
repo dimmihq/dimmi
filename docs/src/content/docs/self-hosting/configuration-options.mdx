@@ -91,8 +91,10 @@ Prefix every variable below with `DIMMI_AI__CALLS__`. See [Voice calls](/self-ho
 | `RELAY__URLS` | Empty | Addresses of your own TURN server, separated by commas. |
 | `RELAY__SECRET` | Empty | Shared secret of your own TURN server. |
 | `MAX_LENGTH` | `15m` | Longest a call may last. |
-| `RING_FOR` | `30s` | How long a call rings your team. |
-| `MAX_AT_ONCE` | `20` | Calls going on at once in a workspace. |
+| `RING_FOR` | `20s` | How long a call rings each teammate. |
+| `MAX_AT_ONCE` | `20` | Calls going on at once in a workspace, without the callers waiting. |
+| `MAX_WAIT` | `15m` | Longest a caller waits for a teammate. |
+| `MAX_WAITING` | `50` | Callers waiting at once in a workspace. |
 
 ## Limits
 

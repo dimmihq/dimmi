@@ -68,6 +68,7 @@ func unscopedQueries() map[string]string {
 		"CountTrackerImpact":                 "a tracker's reach: numbers only, names no conversation",
 		"ListConversationNextClocks":         "SLA clocks of conversations the caller already sees, by their ids",
 		"ListTrackerReports":                 "a tracker's summary reads its reports, for who may read the tracker",
+		"ListQueuedVoiceCalls":               "the call queue: Calls.Waiting checks each with Scope.Contains",
 	}
 }
 

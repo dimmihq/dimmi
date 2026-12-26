@@ -19,6 +19,12 @@ import { patch } from "./patch";
  */
 const lingers = 4000;
 
+/*
+ * patience is how long, in milliseconds, a visitor waits for a teammate
+ * before they are offered a reply in the chat instead.
+ */
+const patience = 5 * 60_000;
+
 const styled = new WeakSet<ShadowRoot>();
 
 export class Calls {
@@ -28,8 +34,10 @@ export class Calls {
   #conversation: string | undefined;
   #view: CallView = { state: "connecting", muted: false };
   #began: number | undefined;
+  #waiting: number | undefined;
   #clock: ReturnType<typeof setInterval> | undefined;
   #hidden = false;
+  #chat = false;
 
   constructor(root: ShadowRoot, live: Live | undefined, conversation: string | undefined) {
     this.#root = root;
@@ -39,6 +47,7 @@ export class Calls {
       this.#line = new Line({
         offers: true,
         ticket: () => ticket(live, this.#conversation),
+        again: (call) => back(live, call),
         update: (update) => this.#update(update),
         conversation: (id) => {
           this.#conversation = id;
@@ -92,6 +101,7 @@ export class Calls {
     if (this.#began !== undefined && this.active) {
       this.#view.seconds = Math.floor((performance.now() - this.#began) / 1000);
     }
+    this.#view.long = this.#waiting !== undefined && performance.now() - this.#waiting >= patience;
     patch(slot, String(Call({ call: this.#view, texts: this.#texts })), false);
   }
 
@@ -106,11 +116,18 @@ export class Calls {
       this.#view.muted = !this.#view.muted;
       this.#line?.mute(this.#view.muted);
       this.draw();
+    } else if (pressed === "music") {
+      this.#view.quiet = !this.#view.quiet;
+      this.#line?.quiet(this.#view.quiet);
+      this.draw();
     } else if (pressed === "end") {
       this.#line?.hangUp();
       if (!this.#line) {
         this.#update({ state: "ended" });
       }
+    } else if (pressed === "chat") {
+      this.#chat = true;
+      this.#line?.hangUp();
     } else if (pressed === "dismiss") {
       this.#dismiss();
     }
@@ -121,13 +138,19 @@ export class Calls {
     if (update.state === "agent") {
       this.#began ??= performance.now();
     }
+    if (update.state === "waiting") {
+      this.#waiting ??= performance.now();
+    }
+    if (update.state === "ended" && this.#chat) {
+      this.#view.reason = "chat";
+    }
     this.draw();
     if (update.state !== "ended") {
       return;
     }
     clearInterval(this.#clock);
     void this.#live?.reloadConversations();
-    if (!problem(update.reason, this.#texts)) {
+    if (!problem(this.#view.reason, this.#texts)) {
       setTimeout(() => this.#dismiss(), lingers);
     }
   }
@@ -171,6 +194,15 @@ export class Calls {
 async function ticket(live: Live, conversation: string | undefined): Promise<Ticket> {
   await live.ensure();
   const res = await live.http.post<{ data: Ticket }>("/calls", { conversation_id: conversation });
+
+  return res.data;
+}
+
+/*
+ * back asks the server for the way back to a call the visitor waits in.
+ */
+async function back(live: Live, call: string): Promise<Ticket> {
+  const res = await live.http.post<{ data: Ticket }>("/calls", { call_id: call });
 
   return res.data;
 }

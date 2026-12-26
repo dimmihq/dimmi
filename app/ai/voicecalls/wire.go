@@ -51,13 +51,16 @@ const (
 
 /*
 says is one text message. State and Reason tell the browser how the call
-stands, Teammate who picked it up and Servers how to reach them.
+stands, Place and Wait how long the visitor will wait, Teammate who
+picked it up and Servers how to reach them.
 */
 type says struct {
 	Type         string                `json:"type"`
 	State        string                `json:"state,omitempty"`
 	Reason       string                `json:"reason,omitempty"`
 	Conversation string                `json:"conversation_id,omitempty"`
+	Place        int                   `json:"place,omitempty"`
+	Wait         *wait                 `json:"wait,omitempty"`
 	Teammate     *Person               `json:"teammate,omitempty"`
 	Servers      []contracts.IceServer `json:"ice_servers,omitempty"`
 	Data         json.RawMessage       `json:"data,omitempty"`

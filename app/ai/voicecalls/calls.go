@@ -48,6 +48,7 @@ The states of a call.
 */
 const (
 	StateAgent    = "agent"
+	StateWaiting  = "waiting"
 	StateRinging  = "ringing"
 	StateTeammate = "teammate"
 	StateEnded    = "ended"
@@ -118,9 +119,10 @@ type Phones interface {
 /*
 Calls runs voice calls. Lines finds who hears and speaks for a
 workspace. Without a Relay a call never rings the team. Key signs the
-tokens that open a call's sockets. Cards says which workspaces have a
-card on file; without it, as on an install that does not bill, none
-needs one.
+tokens that open a call's sockets. Assign finds an assignee for the
+conversation of a call no teammate answered. Cards says which workspaces
+have a card on file; without it, as on an install that does not bill,
+none needs one.
 */
 type Calls struct {
 	DB        *database.DB
@@ -137,6 +139,7 @@ type Calls struct {
 	Lines     Lines
 	Relay     contracts.CallRelay
 	Phones    Phones
+	Assign    func(ctx context.Context, ws, conversation ids.UUID) error
 	Cards     contracts.CardGate
 }
 

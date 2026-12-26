@@ -3,7 +3,7 @@
 | Voice Calls Controller
 |--------------------------------------------------------------------------
 |
-| A teammate answers or declines a visitor's call that rings for them.
+| A teammate sees who waits for one, and answers or declines a call.
 |
 */
 
@@ -13,6 +13,7 @@ import (
 	"context"
 
 	fhttp "github.com/dimmihq/dimmi/framework/http"
+	"github.com/dimmihq/dimmi/framework/http/pagination"
 	"github.com/dimmihq/dimmi/framework/ids"
 
 	"github.com/dimmihq/dimmi/app/ai/voicecalls"
@@ -30,13 +31,37 @@ type VoiceCallOutput struct {
 }
 
 /*
-VoiceCallsController answers and declines calls. Base is this install's
+WaitingCallsOutput is the callers waiting for a teammate.
+*/
+type WaitingCallsOutput struct {
+	Body fhttp.Collection[resources.WaitingCall]
+}
+
+/*
+VoiceCallsController lists, answers and declines calls. Base is this install's
 address.
 */
 type VoiceCallsController struct {
 	Calls *voicecalls.Calls
 	IDs   *ids.Registry
 	Base  string
+}
+
+/*
+Waiting returns the callers waiting for a teammate.
+*/
+func (c *VoiceCallsController) Waiting(ctx context.Context, _ *struct{}) (*WaitingCallsOutput, error) {
+	calls, err := c.Calls.Waiting(ctx, membership(ctx))
+	if err != nil {
+		return nil, err
+	}
+	out := make([]resources.WaitingCall, len(calls))
+	for i, call := range calls {
+		out[i] = resources.NewWaitingCall(call)
+	}
+	return &WaitingCallsOutput{Body: fhttp.NewCollection(pagination.Page[resources.WaitingCall]{
+		Items: out, Limit: len(out),
+	})}, nil
 }
 
 /*

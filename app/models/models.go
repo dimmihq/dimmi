@@ -3512,26 +3512,33 @@ type VideoSetting struct {
 }
 
 type VoiceCall struct {
-	ID             ids.UUID   `json:"id"`
-	WorkspaceID    ids.UUID   `json:"workspace_id"`
-	WidgetID       ids.UUID   `json:"widget_id"`
-	ContactID      ids.UUID   `json:"contact_id"`
-	SessionID      *ids.UUID  `json:"session_id"`
-	ConversationID *ids.UUID  `json:"conversation_id"`
-	State          string     `json:"state"`
-	Provider       string     `json:"provider"`
-	Model          string     `json:"model"`
-	OwnKey         bool       `json:"own_key"`
-	RungMemberIds  []ids.UUID `json:"rung_member_ids"`
-	MemberID       *ids.UUID  `json:"member_id"`
-	CostMicros     int64      `json:"cost_micros"`
-	StartedAt      time.Time  `json:"started_at"`
-	RangAt         *time.Time `json:"rang_at"`
-	AnsweredAt     *time.Time `json:"answered_at"`
-	EndedAt        *time.Time `json:"ended_at"`
-	EndReason      *string    `json:"end_reason"`
-	CreatedAt      time.Time  `json:"created_at"`
-	UpdatedAt      time.Time  `json:"updated_at"`
+	ID                ids.UUID   `json:"id"`
+	WorkspaceID       ids.UUID   `json:"workspace_id"`
+	WidgetID          ids.UUID   `json:"widget_id"`
+	ContactID         ids.UUID   `json:"contact_id"`
+	SessionID         *ids.UUID  `json:"session_id"`
+	ConversationID    *ids.UUID  `json:"conversation_id"`
+	State             string     `json:"state"`
+	Provider          string     `json:"provider"`
+	Model             string     `json:"model"`
+	OwnKey            bool       `json:"own_key"`
+	RungMemberIds     []ids.UUID `json:"rung_member_ids"`
+	MemberID          *ids.UUID  `json:"member_id"`
+	CostMicros        int64      `json:"cost_micros"`
+	StartedAt         time.Time  `json:"started_at"`
+	RangAt            *time.Time `json:"rang_at"`
+	AnsweredAt        *time.Time `json:"answered_at"`
+	EndedAt           *time.Time `json:"ended_at"`
+	EndReason         *string    `json:"end_reason"`
+	CreatedAt         time.Time  `json:"created_at"`
+	UpdatedAt         time.Time  `json:"updated_at"`
+	QueuedAt          *time.Time `json:"queued_at"`
+	SeenAt            *time.Time `json:"seen_at"`
+	AwayAt            *time.Time `json:"away_at"`
+	HolderID          *ids.UUID  `json:"holder_id"`
+	MissedMemberIds   []ids.UUID `json:"missed_member_ids"`
+	DeclinedMemberIds []ids.UUID `json:"declined_member_ids"`
+	RangEveryone      bool       `json:"rang_everyone"`
 }
 
 type WebhookDelivery struct {

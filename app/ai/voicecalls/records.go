@@ -156,25 +156,57 @@ func (c *Calls) finish(ctx context.Context, call models.VoiceCall, reason string
 		if err != nil {
 			return err
 		}
-		return w.Record(ctx, conv, endedEvent, map[string]any{
+		data := map[string]any{
 			"call_id": models.PublicID(models.PrefixVoiceCall, ended.ID), "reason": reason,
 			"duration_seconds": int64(ended.EndedAt.Sub(ended.StartedAt).Seconds()), "missed": missed(ended),
-		})
+		}
+		if ended.QueuedAt != nil {
+			data["waited_seconds"] = int64(waited(ended).Seconds())
+		}
+		return w.Record(ctx, conv, endedEvent, data)
 	})
 	if err != nil {
 		log.From(ctx).ErrorContext(ctx, "end call", log.Err(err))
 	}
 	c.stopRinging(ctx, rang)
 	c.announce(ctx, rang)
+	c.settle(ctx, rang)
+}
+
+/*
+settle moves the queue on after a call, and finds an assignee for the
+conversation when no teammate answered it.
+*/
+func (c *Calls) settle(ctx context.Context, ended models.VoiceCall) {
+	if ended.QueuedAt != nil {
+		c.advance(ctx, ended.WorkspaceID)
+	}
+	if ended.ConversationID == nil || ended.AnsweredAt != nil || c.Assign == nil {
+		return
+	}
+	if err := c.Assign(ctx, ended.WorkspaceID, *ended.ConversationID); err != nil {
+		log.From(ctx).ErrorContext(ctx, "assign after call", log.Err(err))
+	}
+}
+
+/*
+waited is how long the visitor waited for a teammate.
+*/
+func waited(call models.VoiceCall) time.Duration {
+	if call.AnsweredAt != nil {
+		return call.AnsweredAt.Sub(*call.QueuedAt)
+	}
+	return call.EndedAt.Sub(*call.QueuedAt)
 }
 
 /*
 missed reports whether the visitor wanted a teammate and got none: nobody
-could be rung or picked up, or the visitor left while the call rang.
+could be rung or picked up, or the visitor left while the call rang or
+they waited in the queue.
 */
 func missed(call models.VoiceCall) bool {
 	return (call.EndReason != nil && *call.EndReason == EndUnanswered) ||
-		(call.RangAt != nil && call.AnsweredAt == nil)
+		((call.RangAt != nil || call.QueuedAt != nil) && call.AnsweredAt == nil)
 }
 
 /*
@@ -236,22 +268,6 @@ func (c *Calls) announce(ctx context.Context, call models.VoiceCall) {
 }
 
 /*
-memberName returns the member's name, empty when it can't be read.
-*/
-func (c *Calls) memberName(ctx context.Context, ws, member ids.UUID) string {
-	var name string
-	err := c.inWorkspace(ctx, ws, func(ctx context.Context, tx *database.Tx) error {
-		members, err := conversations.Members(ctx, models.New(tx), ws, []ids.UUID{member})
-		name = members[member].User.Name
-		return err
-	})
-	if err != nil {
-		log.From(ctx).WarnContext(ctx, "read member on call", log.Err(err))
-	}
-	return name
-}
-
-/*
 visitorName returns the visitor's name, empty when they gave none.
 */
 func (l *live) visitorName(ctx context.Context) string {
@@ -270,6 +286,22 @@ func (l *live) visitorName(ctx context.Context) string {
 	})
 	if err != nil {
 		log.From(ctx).WarnContext(ctx, "read caller", log.Err(err))
+	}
+	return name
+}
+
+/*
+memberName returns the member's name, empty when it can't be read.
+*/
+func (c *Calls) memberName(ctx context.Context, ws, member ids.UUID) string {
+	var name string
+	err := c.inWorkspace(ctx, ws, func(ctx context.Context, tx *database.Tx) error {
+		members, err := conversations.Members(ctx, models.New(tx), ws, []ids.UUID{member})
+		name = members[member].User.Name
+		return err
+	})
+	if err != nil {
+		log.From(ctx).WarnContext(ctx, "read member on call", log.Err(err))
 	}
 	return name
 }
