@@ -34,6 +34,7 @@ import (
 	"fmt"
 	"net/url"
 	"slices"
+	"strings"
 
 	fauth "github.com/dimmihq/dimmi/framework/auth"
 	"github.com/dimmihq/dimmi/framework/foundation"
@@ -208,9 +209,22 @@ func messengerSources(a *app.App) []string {
 }
 
 /*
+callSources returns the origin a voice call's socket opens on from a help
+center on its own host. A browser never takes the app's https origin in
+a policy to cover wss, so the socket needs its own. None when help
+centers are served under the app's own address, which 'self' covers.
+*/
+func callSources(a *app.App) []string {
+	if a.Config.HelpCenters.BaseDomain == "" {
+		return nil
+	}
+	return []string{"ws" + strings.TrimPrefix(origin(a.Application.Config.App.URL), "http")}
+}
+
+/*
 pageSources returns the extra sources of the pages a csp middleware
 covers: every page may load the captcha provider when one is on and the
-messenger from wherever it is served, and send the browser app's error
+messenger from wherever it is served, open its calls, and send the browser app's error
 reports to the tracker its DSN names, since the sign-in pages run the app
 too. Pages that show articles, the help center ("embeds") and the
 dashboard's writer, frame the allowed video and demo players; the dashboard
@@ -230,6 +244,7 @@ func (p RouteServiceProvider) pageSources(params []string) appmiddleware.Sources
 	extra.Scripts = append(extra.Scripts, messenger...)
 	extra.Connect = append(extra.Connect, messenger...)
 	extra.Images = append(extra.Images, messenger...)
+	extra.Connect = append(extra.Connect, callSources(p.App)...)
 	extra.Connect = append(extra.Connect, errorsSources(p.App)...)
 	if slices.Contains(params, "app") || slices.Contains(params, "dashboard") {
 		recorder := sessionsSources(p.App)
