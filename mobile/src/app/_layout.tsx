@@ -69,6 +69,7 @@ export default function RootLayout() {
               <Stack.Protected guard={!signedIn}>
                 <Stack.Screen name="login" options={{ animation: "fade" }} />
                 <Stack.Screen name="email" />
+                <Stack.Screen name="password" />
                 <Stack.Screen name="two-factor" />
                 <Stack.Screen name="server" options={sheetOptions(colors)} />
               </Stack.Protected>

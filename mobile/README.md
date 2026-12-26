@@ -27,7 +27,7 @@ The app signs in to dimmi Cloud (`trydimmi.com`), so what you send there reaches
 
 To use another server, tap the server's name at the bottom of the login screen and enter its address. A local dimmi is `localhost:8080` in the iPhone simulator and `10.0.2.2:8080` in the Android emulator.
 
-You sign in with a code sent to your email, then your second factor if you have one. If your company requires single sign-on, the app opens it in a browser.
+You sign in with a code sent to your email, or with **Use a password** under it, then your second factor if you have one. If your company requires single sign-on, the app opens it in a browser.
 
 On a server older than the app, ticket numbers and SLA times are missing. If it also uses a captcha, ask for the code on its website and enter it in the app.
 

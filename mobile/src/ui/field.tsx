@@ -1,3 +1,4 @@
+import type { ComponentRef, Ref } from "react";
 import { StyleSheet, TextInput, type TextInputProps, View } from "react-native";
 
 import { Icon } from "./icon";
@@ -7,6 +8,7 @@ import { useColors, useScheme } from "./theme";
 interface Props extends Omit<TextInputProps, "value"> {
   label: string;
   error?: string;
+  ref?: Ref<ComponentRef<typeof TextInput>>;
 }
 
 /*

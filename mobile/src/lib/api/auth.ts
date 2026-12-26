@@ -8,6 +8,7 @@ import { ApiError, request } from "./client";
 
 export interface AuthConfig {
   magic_link: boolean;
+  password_login?: boolean;
   mail_configured: boolean;
   captcha?: { provider: string } | null;
   sso_available?: boolean;
@@ -62,6 +63,10 @@ export const meQuery = queryOptions({
 
 export function signInWithEmailCode(email: string, code: string) {
   return request<SignInResult>("POST", "/sessions", { grant: "email_code", email, code });
+}
+
+export function signInWithPassword(email: string, password: string) {
+  return request<SignInResult>("POST", "/sessions", { grant: "password", email, password });
 }
 
 export function signInWithSecondFactor(method: string, code: string) {

@@ -5,12 +5,10 @@ import { Pressable, StyleSheet, View } from "react-native";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { enter } from "@/features/auth/finish";
+import { unlessCompany } from "@/features/auth/company";
 import { FormHead, Problem } from "@/features/auth/form-screen";
-import { authConfigQuery, knowsApp, lookupSSO, mailSignInCode } from "@/lib/api/auth";
+import { authConfigQuery, mailSignInCode } from "@/lib/api/auth";
 import { messageOf } from "@/lib/api/client";
-import { signInInBrowser } from "@/lib/browser-sign-in";
-import { queryClient } from "@/lib/query";
 import { serverName } from "@/lib/server-address";
 import { useSession } from "@/lib/session";
 import { LargeButton } from "@/ui/button";
@@ -19,10 +17,9 @@ import { Logo } from "@/ui/logo";
 import { Text } from "@/ui/text";
 
 /*
- * LoginScreen takes a work address and mails it a code. An address whose
- * company requires single sign-on goes there instead, since the server
- * accepts nothing else from it. The server's name at the foot is how a
- * team that hosts dimmi itself points the app at its own.
+ * LoginScreen takes a work address and mails it a code, or goes on to ask
+ * for a password. The server's name at the foot is how a team that hosts
+ * dimmi itself points the app at its own.
  */
 export default function LoginScreen() {
   const router = useRouter();
@@ -32,19 +29,11 @@ export default function LoginScreen() {
   const config = useQuery(authConfigQuery(server));
 
   const next = useMutation({
-    mutationFn: async (address: string) => {
-      const auth = config.data ?? (await queryClient.fetchQuery(authConfigQuery(server)));
-      const sso = auth.sso_available && knowsApp(auth) ? await lookupSSO(address) : null;
-      if (sso?.enforced && sso.redirect_url) {
-        const me = await signInInBrowser(sso.redirect_url);
-        if (me) {
-          enter(me);
-        }
-        return;
-      }
-      await mailSignInCode(auth, address);
-      router.push({ pathname: "/email", params: { email: address } });
-    },
+    mutationFn: (address: string) =>
+      unlessCompany(server, address, async (auth) => {
+        await mailSignInCode(auth, address);
+        router.push({ pathname: "/email", params: { email: address } });
+      }),
   });
   const address = email.trim();
   const problem = next.error ?? config.error;
@@ -80,6 +69,17 @@ export default function LoginScreen() {
           onPress={() => next.mutate(address)}
         />
         <Problem>{problem ? messageOf(problem) : null}</Problem>
+        {config.data?.password_login === false ? null : (
+          <Pressable
+            role="button"
+            onPress={() => router.push({ pathname: "/password", params: { email: address } })}
+            style={styles.password}
+          >
+            <Text size={14} color="text2">
+              Use a password
+            </Text>
+          </Pressable>
+        )}
       </View>
       <View style={{ flex: 1 }} />
       <Pressable
@@ -100,5 +100,6 @@ const styles = StyleSheet.create({
   page: { flexGrow: 1, paddingHorizontal: 24 },
   head: { marginTop: 24, marginBottom: 28 },
   form: { gap: 12 },
+  password: { height: 44, alignSelf: "center", justifyContent: "center", paddingHorizontal: 12 },
   server: { height: 44, marginTop: 24, alignItems: "center", justifyContent: "center" },
 });
