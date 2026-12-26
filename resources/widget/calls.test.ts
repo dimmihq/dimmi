@@ -311,7 +311,11 @@ describe("a voice call", () => {
       expect(dock()?.textContent).toContain("Waiting for a teammate");
 
       expect(dock()?.querySelector('[data-line="chat"]')).toBeNull();
-      vi.advanceTimersByTime(5 * 60_000 + 1000);
+      // Moving only the clock saves drawing the call for every second of it.
+      const later = performance.now() + 5 * 60_000;
+      const clock = vi.spyOn(performance, "now").mockReturnValue(later);
+      vi.advanceTimersByTime(1000);
+      clock.mockRestore();
       press('[data-line="chat"]');
       expect(FakeSocket.last?.said).toContain('{"type":"hangup"}');
       expect(music.hold).toHaveBeenCalledTimes(2);
