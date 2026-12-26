@@ -2657,9 +2657,11 @@
         "additionalProperties": false,
         "properties": {
           "call_id": {
+            "description": "Id of the voice call, such as call_8f3k2m.",
             "type": "string"
           },
           "conversation_id": {
+            "description": "Id of the conversation the call is written in, such as conv_8f3k2m.",
             "type": "string"
           },
           "created_at": {
@@ -2668,6 +2670,7 @@
             "type": "string"
           },
           "duration_seconds": {
+            "description": "How long the call ran, in seconds. Null until it ended.",
             "format": "int64",
             "type": [
               "integer",
@@ -2679,9 +2682,11 @@
             "type": "string"
           },
           "missed": {
+            "description": "True when the visitor asked for a teammate and nobody picked up.",
             "type": "boolean"
           },
           "name": {
+            "description": "What happened: call.started, call.answered or call.ended.",
             "type": "string"
           },
           "object": {
@@ -2692,6 +2697,7 @@
             "$ref": "#/components/schemas/Author"
           },
           "waited_seconds": {
+            "description": "How long the visitor waited for a teammate, in seconds. Null when they did not.",
             "format": "int64",
             "type": [
               "integer",
@@ -4406,10 +4412,11 @@
     },
     "/conversations/{conversation}/call-events": {
       "get": {
+        "description": "Reads when the voice calls of one conversation started, who picked them up and how they ended, oldest first, to show between its messages. Needs the messenger session the conversation belongs to. Returns the latest 100 entries about the conversation's calls.",
         "operationId": "widget.conversations.call-events.index",
         "parameters": [
           {
-            "description": "Id of the conversation, such as conv_01jx2m8k4t, or its number, such as 1042 for #1042. Find it with dimmi_list_conversations or dimmi_search_conversations_and_contacts.",
+            "description": "Id of one of the visitor's own conversations on this messenger, such as conv_8f3k2m; any other id answers not found.",
             "in": "path",
             "name": "conversation",
             "required": true,
@@ -4439,7 +4446,8 @@
             },
             "description": "Error"
           }
-        }
+        },
+        "summary": "List what happened on a conversation's calls"
       }
     },
     "/conversations/{conversation}/messages": {
