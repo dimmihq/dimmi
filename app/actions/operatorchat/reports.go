@@ -140,7 +140,12 @@ func reported(ctx context.Context, q *models.Queries, in ReportInput) ([]string,
 		return nil, err
 	}
 	at := slices.IndexFunc(t.Messages, func(m models.OperatorMessage) bool {
-		return m.ID == in.MessageID && m.Role == "assistant"
+		switch m.Role {
+		case "assistant":
+			return m.ID == in.MessageID
+		default:
+			return false
+		}
 	})
 	if at < 0 {
 		return nil, exceptions.ErrNotFound
