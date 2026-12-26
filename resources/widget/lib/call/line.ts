@@ -174,6 +174,8 @@ export class Line {
       this.#told(JSON.parse(data) as Said);
     };
     socket.onclose = () => this.#end("lost");
+    // A socket the page's security policy refuses fails without ever closing.
+    socket.onerror = () => this.#end("lost");
     this.#socket = socket;
   }
 

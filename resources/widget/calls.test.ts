@@ -49,6 +49,7 @@ class FakeSocket {
   binaryType = "";
   onmessage: ((event: { data: unknown }) => void) | null = null;
   onclose: (() => void) | null = null;
+  onerror: (() => void) | null = null;
   readonly said: unknown[] = [];
 
   constructor(
@@ -208,6 +209,19 @@ describe("a voice call", () => {
     FakeSocket.last?.tell({ type: "state", state: "agent" });
     FakeSocket.last?.onclose?.();
 
+    expect(dock()?.textContent).toContain("The call dropped");
+    expect(track.stopped).toBe(true);
+  });
+
+  it("ends when the page's security policy refuses the connection", async () => {
+    serve(true, () => ({ status: 201, body: { data: ticket } }));
+    await open();
+    press('[data-action="click->call"]');
+    await settle();
+    expect(dock()?.dataset.state).toBe("connecting");
+    FakeSocket.last?.onerror?.();
+
+    expect(dock()?.dataset.state).toBe("ended");
     expect(dock()?.textContent).toContain("The call dropped");
     expect(track.stopped).toBe(true);
   });
