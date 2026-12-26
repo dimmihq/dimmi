@@ -79,6 +79,18 @@ type tokens struct {
 }
 
 /*
+busyCode is OpenAI's refusal to start a turn during another.
+*/
+const busyCode = "conversation_already_has_active_response"
+
+/*
+busy reports whether OpenAI refused a turn because one is going on.
+*/
+func (m message) busy() bool {
+	return m.Error != nil && m.Error.Code == busyCode
+}
+
+/*
 failure is the message's error, if it carries one.
 */
 func (m message) failure() error {
@@ -109,11 +121,9 @@ func (m message) events() []contracts.VoiceEvent {
 	case "input_audio_buffer.speech_started":
 		return one(contracts.VoiceEvent{Kind: contracts.VoiceEventInterrupted})
 	case "response.function_call_arguments.done":
-		var args map[string]string
+		var args map[string]any
 		_ = json.Unmarshal([]byte(m.Arguments), &args)
-		return one(contracts.VoiceEvent{
-			Kind: contracts.VoiceEventAsked, AskID: m.CallID, Text: args[wire.AskArgument],
-		})
+		return one(wire.Asked(m.CallID, args))
 	case "response.done":
 		return m.Response.events()
 	}

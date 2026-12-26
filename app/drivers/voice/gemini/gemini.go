@@ -52,11 +52,21 @@ const sayRule = "\nA message that starts with SAY: is not from the customer. Rea
 	"language the customer speaks, add nothing, and do not call a tool for it."
 
 /*
-The session is cut back to keepTokens once it holds trimTokens.
+holdRule has the voice fill the wait for a reply. Google takes nothing
+more to say while a tool call is open, so it speaks before the call.
+*/
+const holdRule = "\nBefore you call the tool for a question that needs looking up, say in two to five words that you " +
+	"are checking, as yourself, such as \"Let me check.\""
+
+/*
+The session is cut back to keepTokens once it holds trimTokens, both on
+top of the instructions, which Google keeps and counts. A token is about
+tokenBytes of them.
 */
 const (
 	trimTokens = 1200
 	keepTokens = 400
+	tokenBytes = 4
 )
 
 /*
@@ -179,22 +189,34 @@ setup is the first message of a call.
 */
 func setup(model string, req contracts.VoiceRequest) map[string]any {
 	voice := map[string]any{"voiceName": voiceOf(req.Style)}
+	instructions := req.Instructions + holdRule + sayRule
+	kept := len(instructions) / tokenBytes
 	return map[string]any{
 		"model": "models/" + model,
 		"generationConfig": map[string]any{
 			"responseModalities": []string{"AUDIO"},
 			"speechConfig":       map[string]any{"voiceConfig": map[string]any{"prebuiltVoiceConfig": voice}},
 		},
-		"systemInstruction":        map[string]any{"parts": []any{map[string]any{"text": req.Instructions + sayRule}}},
-		"inputAudioTranscription":  map[string]any{},
+		"systemInstruction":        map[string]any{"parts": []any{map[string]any{"text": instructions}}},
+		"inputAudioTranscription":  transcribing(req.Languages),
 		"outputAudioTranscription": map[string]any{},
 		"contextWindowCompression": map[string]any{
-			"triggerTokens": trimTokens, "slidingWindow": map[string]any{"targetTokens": keepTokens},
+			"triggerTokens": kept + trimTokens, "slidingWindow": map[string]any{"targetTokens": kept + keepTokens},
 		},
 		"tools": []any{map[string]any{"functionDeclarations": []any{map[string]any{
 			"name": wire.AskTool, "description": wire.AskDescription, "parameters": wire.AskSchema(),
 		}}}},
 	}
+}
+
+/*
+transcribing is how to write down what is heard.
+*/
+func transcribing(languages []string) map[string]any {
+	if len(languages) == 0 {
+		return map[string]any{}
+	}
+	return map[string]any{"languageCodes": languages}
 }
 
 /*
@@ -212,6 +234,7 @@ Reply answers the tool call the question came as. Google drops the call
 when the answer repeats the tool's name.
 */
 func (s *session) Reply(ctx context.Context, askID, text string) error {
+	text = cmp.Or(text, wire.NothingToSay)
 	return s.conn.Send(ctx, map[string]any{"toolResponse": map[string]any{"functionResponses": []any{
 		map[string]any{"id": askID, "response": map[string]any{"result": text}},
 	}}})

@@ -18,7 +18,7 @@ import (
 /*
 scribeMicros is what a minute of the transcription model costs.
 */
-const scribeMicros = 3000
+const scribeMicros = 4500
 
 /*
 scribe is one session.
@@ -37,14 +37,16 @@ func (d *Driver) MicrosPerMinute() int64 {
 /*
 Listen starts a session.
 */
-func (d *Driver) Listen(ctx context.Context) (contracts.ScribeSession, error) {
-	s, err := d.start(ctx, "?intent=transcription", map[string]any{
-		"type": "transcription",
-		"audio": map[string]any{"input": map[string]any{
-			"format":         map[string]any{"type": "audio/pcm", "rate": contracts.VoiceSampleRate},
-			"transcription":  map[string]any{"model": transcribeModel},
-			"turn_detection": map[string]any{"type": "server_vad"},
-		}},
+func (d *Driver) Listen(ctx context.Context, languages []string) (contracts.ScribeSession, error) {
+	s, err := d.start(ctx, "?intent=transcription", languages, func(transcription map[string]any) map[string]any {
+		return map[string]any{
+			"type": "transcription",
+			"audio": map[string]any{"input": map[string]any{
+				"format":         map[string]any{"type": "audio/pcm", "rate": contracts.VoiceSampleRate},
+				"transcription":  transcription,
+				"turn_detection": map[string]any{"type": "server_vad"},
+			}},
+		}
 	})
 	if err != nil {
 		return nil, err

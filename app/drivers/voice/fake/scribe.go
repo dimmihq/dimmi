@@ -19,9 +19,12 @@ import (
 )
 
 /*
-Scribe opens fake sessions.
+Scribe opens fake sessions. Asked, when set, gets the languages each was
+told to expect.
 */
-type Scribe struct{}
+type Scribe struct {
+	Asked chan []string
+}
 
 /*
 MicrosPerMinute is a dollar a minute.
@@ -33,7 +36,10 @@ func (Scribe) MicrosPerMinute() int64 {
 /*
 Listen starts a session.
 */
-func (Scribe) Listen(context.Context) (contracts.ScribeSession, error) {
+func (s Scribe) Listen(_ context.Context, languages []string) (contracts.ScribeSession, error) {
+	if s.Asked != nil {
+		s.Asked <- languages
+	}
 	return &session{words: make(chan string, buffer), closed: make(chan struct{})}, nil
 }
 
