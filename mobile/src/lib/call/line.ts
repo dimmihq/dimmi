@@ -37,6 +37,13 @@ export interface LineOptions {
   update: (update: LineUpdate) => void;
 }
 
+/*
+ * microphoneWait is how long the microphone may take, in milliseconds. A
+ * locked phone never shows its question about the microphone, and the
+ * call rings on for the rest of the team until this side has answered.
+ */
+const microphoneWait = 15_000;
+
 export class Line {
   readonly #options: LineOptions;
   #microphone: MediaStream | undefined;
@@ -53,11 +60,15 @@ export class Line {
   }
 
   async start(): Promise<void> {
+    const opening = openMicrophone();
+    const late = setTimeout(() => this.#end("blocked"), microphoneWait);
     try {
-      this.#microphone = await openMicrophone();
+      this.#microphone = await opening;
     } catch {
       this.#end("blocked");
       return;
+    } finally {
+      clearTimeout(late);
     }
     if (this.#over) {
       void letGo(this.#microphone).catch(() => undefined);

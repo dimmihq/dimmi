@@ -3,6 +3,7 @@
  * phone is, and opening what a tapped one is about.
  */
 import { getIosPushNotificationServiceEnvironmentAsync } from "expo-application";
+import { getRecordingPermissionsAsync, PermissionStatus, requestRecordingPermissionsAsync } from "expo-audio";
 import { addVoIPPushTokenUpdatedListener, getVoIPPushToken } from "expo-callkit-telecom";
 import Constants from "expo-constants";
 import * as Notifications from "expo-notifications";
@@ -66,6 +67,18 @@ async function allowed(): Promise<boolean> {
 }
 
 /*
+ * askForMicrophone asks for the microphone calls need, the first time the
+ * app opens. A phone that rings while locked can't ask, and the call
+ * would wait for an answer nobody can give.
+ */
+async function askForMicrophone() {
+  const { status } = await getRecordingPermissionsAsync();
+  if (status === PermissionStatus.UNDETERMINED) {
+    await requestRecordingPermissionsAsync();
+  }
+}
+
+/*
  * The app starting and the phone handing over its tokens each ask to
  * register, often at once. Side by side they'd each get an address from
  * the relay, so each kind goes one at a time. Calls never wait for the
@@ -78,7 +91,10 @@ const registerCalls = oneAtATime(async () => {
 });
 
 const registerNotifications = oneAtATime(async () => {
-  if (!(await allowed())) {
+  const welcome = await allowed();
+  // A phone asks one thing at a time.
+  await askForMicrophone().catch(() => undefined);
+  if (!welcome) {
     return false;
   }
   const { data } = await Notifications.getDevicePushTokenAsync();
