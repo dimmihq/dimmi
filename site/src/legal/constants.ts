@@ -21,9 +21,15 @@ export const LEGAL_CONTACTS = {
   support: "support@trydimmi.com",
 } as const;
 
-export const LEGAL_VERSION = {
+/** The first published version, kept for the version archives. */
+export const FIRST_LEGAL_VERSION = {
   version: "1.0",
   effectiveDate: "December 1, 2026",
+} as const;
+
+export const LEGAL_VERSION = {
+  version: "1.1",
+  effectiveDate: "February 1, 2027",
 } as const;
 
 export type Subprocessor = {
@@ -53,30 +59,32 @@ export const SUBPROCESSORS: Subprocessor[] = [
     termsUrl: "https://www.hetzner.com/legal/terms-and-conditions/",
   },
   {
-    vendor: "Amazon Web Services",
-    entity: "Amazon Web Services EMEA SARL (Luxembourg)",
+    vendor: "PostShiba",
+    entity: "Backpack Internet Pty. Ltd., trading as Bento Software (Australia, ACN 618 553 129)",
     category: "Infrastructure & email",
-    purpose:
-      "Sending and receiving support email, broadcasts, series, and account notifications (Amazon SES, S3, and SNS).",
+    purpose: "Sending and receiving support email, broadcasts, series, and account notifications.",
     dataReceived:
       "Email headers, sender and recipient addresses, message bodies, attachments, and delivery, bounce, or complaint events.",
-    location: "Frankfurt, Germany (AWS Europe eu-central-1).",
+    location:
+      "United States (processing, stored mail, message details, and delivery events). Support and account email may leave from servers in Finland.",
     appliesWhen: "Email channel, broadcasts, series, and transactional account emails.",
     retentionAndTraining:
-      "No model training. AWS SES scans email in transit for spam and malware. Raw inbound email files in S3 expire after 31 days.",
-    termsUrl: "https://aws.amazon.com/agreement/",
+      "Keeps received email for 7 days by default. PostShiba checks the sender, domain, and content of outgoing email before sending it.",
+    termsUrl: "https://bentonow.com/legal/terms",
   },
   {
     vendor: "Cloudflare",
     entity: "Cloudflare, Inc. (United States)",
     category: "Infrastructure & email",
-    purpose: "Public website crawling for knowledge imports; Turnstile bot verification on sign-up and sign-in pages.",
+    purpose:
+      "Public website crawling for knowledge imports; Turnstile bot verification on sign-up and sign-in pages; relaying the sound of voice calls between a caller and a teammate.",
     dataReceived:
-      "Public web page content submitted for import (Crawler); team member IP address and browser signals (Turnstile, Account Data only).",
+      "Public web page content submitted for import (Crawler); team member IP address and browser signals (Turnstile, Account Data only); encrypted call sound, plus both people's IP addresses, ports, and connection times (call relay).",
     location: "United States and Cloudflare global edge network.",
-    appliesWhen: "Website knowledge imports (Crawler); dashboard sign-up and sign-in (Turnstile).",
+    appliesWhen:
+      "Website knowledge imports (Crawler); dashboard sign-up and sign-in (Turnstile); voice calls a teammate picks up (call relay).",
     retentionAndTraining:
-      "Crawler: public pages only, no generative AI training, crawl results retained up to 14 days. Turnstile: Cloudflare also uses sign-up signals (not Customer Data) as an independent controller to improve its bot detection.",
+      "Crawler: public pages only, no generative AI training, crawl results retained up to 14 days. Turnstile: Cloudflare also uses sign-up signals (not Customer Data) as an independent controller to improve its bot detection. Call relay: Cloudflare passes the sound on and cannot listen to it.",
     termsUrl: "https://www.cloudflare.com/terms/",
   },
   {
@@ -97,12 +105,13 @@ export const SUBPROCESSORS: Subprocessor[] = [
     vendor: "OpenAI",
     entity: "OpenAI OpCo, LLC (United States)",
     category: "AI & search",
-    purpose: "Language model inference for dimmi agent replies, procedures, summaries, and Operator.",
+    purpose:
+      "Language model inference for dimmi agent replies, procedures, summaries, and Operator; hearing, speaking, and transcribing voice calls.",
     dataReceived:
-      "Conversation messages (excluding internal notes for customer-facing agents), matched knowledge passages, tool/action results, and configured contact fields (first name and locale by default, with PII masking enabled by default).",
+      "Conversation messages (excluding internal notes for customer-facing agents), matched knowledge passages, tool/action results, and configured contact fields (first name and locale by default, with PII masking enabled by default). On voice calls: the live sound of the caller and of the teammate who picks up, and the replies the agent speaks. PII masking cannot apply to live sound.",
     location: "United States (global inference routing by default).",
     appliesWhen:
-      "AI features enabled using dimmi's built-in models (not used when Customer supplies its own model key for another provider).",
+      "AI features enabled using dimmi's built-in models, and voice calls turned on in the messenger (not used when Customer supplies its own model key for another provider).",
     retentionAndTraining:
       "No training on Customer Data. Requests are retained for up to 30 days for abuse monitoring under standard API terms, then deleted.",
     termsUrl: "https://openai.com/policies/services-agreement/",
@@ -174,6 +183,23 @@ export const OTHER_THIRD_PARTY_SERVICES: ThirdPartyService[] = [
     whatItReceives: "Encrypted push payloads and browser subscription endpoints.",
     appliesWhen: "Only when a team member opts into browser push notifications.",
   },
+  {
+    name: "Phone Push Services (APNs and Firebase Cloud Messaging)",
+    entity: "Apple Inc. (iPhone) and Google LLC (Android)",
+    role: "Independent services delivering notifications and incoming calls to phones that run the dimmi app.",
+    whatItReceives:
+      "The phone's push token and an encrypted payload. Only the phone holds the key that opens it, so Apple and Google cannot read the notification.",
+    appliesWhen:
+      "When a team member signs in to the dimmi app: for notifications if they allow them, and for ringing calls.",
+  },
+  {
+    name: "Phone Speech Recognition",
+    entity: "Apple Inc. (iPhone), or Google LLC or the phone's maker (Android)",
+    role: "The phone's own transcriber, which turns dictation into text in the dimmi app.",
+    whatItReceives:
+      "The sound of what the team member dictates. The phone may transcribe it on the device or on the provider's servers, under that provider's terms.",
+    appliesWhen: "Only while a team member is dictating.",
+  },
 ];
 
 export type CustomerPlatform = {
@@ -240,6 +266,12 @@ export const RETENTION_SCHEDULE: RetentionRow[] = [
     notes: "Workspace security rules may enforce shorter session and idle limits.",
   },
   {
+    category: "Phone and browser push registrations (address, encryption keys, and device name)",
+    scope: "Controller",
+    period: "While the sign-in session lasts",
+    notes: "Deleted with the session, or as soon as Apple, Google, or the browser's service reports the device gone.",
+  },
+  {
     category: "Workspace audit log and security event log",
     scope: "Controller",
     period: "365 days",
@@ -290,6 +322,13 @@ export const RETENTION_SCHEDULE: RetentionRow[] = [
     notes: "Customer controls retention periods in workspace settings.",
   },
   {
+    category: "Voice calls in the messenger",
+    scope: "Processor",
+    period: "Sound: not recorded. Transcript and call details: as long as the conversation",
+    notes:
+      "Call details are the start and end times, who picked up, how the call ended, and its cost. Deleting the conversation or the contact deletes them.",
+  },
+  {
     category: "Trash and spam conversations",
     scope: "Processor",
     period: "Per Customer's configured trash and spam retention days",
@@ -336,7 +375,7 @@ export const RETENTION_SCHEDULE: RetentionRow[] = [
   {
     category: "Raw inbound email files (.eml)",
     scope: "Processor",
-    period: "31 days in AWS S3; per Customer's raw email setting in dimmi",
+    period: "7 days at PostShiba by default; per Customer's raw email setting in dimmi",
     notes: "Unlinked ignored, failed, or quarantined email records are deleted with their file.",
   },
   {

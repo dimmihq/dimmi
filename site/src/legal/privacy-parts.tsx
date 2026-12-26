@@ -1,6 +1,7 @@
 import {
   COOKIES_AND_STORAGE,
   CUSTOMER_CONNECTED_PLATFORMS,
+  FIRST_LEGAL_VERSION,
   LEGAL_CONTACTS,
   LEGAL_ENTITY,
   LEGAL_VERSION,
@@ -54,7 +55,7 @@ export function PrivacySupportingParts() {
       <Clause
         anchor="eu-collection"
         number="II.2"
-        title="What the messenger collects, browser storage, AI, and your rights"
+        title="What the messenger collects, voice calls, browser storage, AI, and your rights"
       >
         <LegalList
           items={[
@@ -63,6 +64,12 @@ export function PrivacySupportingParts() {
               attachments, satisfaction ratings, any details you type or that the business passes from your signed-in
               account, plus the current page URL and title, referring page, up to 10 recent pages viewed on that site,
               browser user agent, bot score, and approximate country from a shortened (network-prefix) IP address.
+            </>,
+            <>
+              <strong className="font-medium text-text-primary">Voice calls:</strong> When a business offers calls and
+              you start one, your browser asks for your microphone. An AI voice provider (OpenAI, or the provider the
+              business chose with its own key) hears the live sound to answer you and write down what is said, also
+              after a teammate picks up. The words are saved in your conversation. dimmi does not record the sound.
             </>,
             <>
               <strong className="font-medium text-text-primary">Browser local storage (zero cookies):</strong> The web
@@ -231,6 +238,11 @@ export function PrivacySupportingParts() {
             [
               `v${LEGAL_VERSION.version}`,
               LEGAL_VERSION.effectiveDate,
+              "Added PostShiba for email, in place of AWS. OpenAI also hears, speaks, and transcribes voice calls, and Cloudflare relays encrypted call sound.",
+            ],
+            [
+              `v${FIRST_LEGAL_VERSION.version}`,
+              FIRST_LEGAL_VERSION.effectiveDate,
               "Initial published subprocessor list: Hetzner (Falkenstein & Nuremberg), AWS (Frankfurt eu-central-1), Cloudflare (Clef, Crawler, Turnstile), Anthropic, OpenAI, Voyage AI, and Paystack.",
             ],
           ]}
@@ -255,6 +267,12 @@ export function PrivacySupportingParts() {
               "Anthropic & OpenAI (United States)",
               "Conversation messages (no internal notes for customer agents), matched knowledge passages, action results, active procedure instructions, and by default only first name and locale.",
               "No model training. Requests are retained for up to 30 days in standard API logs, then deleted; Anthropic may retain abuse-flagged content up to 2 years.",
+            ],
+            [
+              "Voice calls in the messenger",
+              "OpenAI (United States)",
+              "Live sound of the caller and of the teammate who picks up, and the replies the agent speaks. PII masking cannot apply to live sound.",
+              "No model training. OpenAI retains requests for up to 30 days for abuse monitoring, then deletes them. dimmi keeps the transcript, never the sound.",
             ],
             [
               "Embeddings & semantic search",
@@ -320,7 +338,7 @@ export function PrivacySupportingParts() {
             <>
               <strong className="font-medium text-text-primary">No SOC 2 or ISO 27001 for dimmi yet:</strong>{" "}
               {LEGAL_ENTITY.name} does not currently hold a SOC 2 or ISO/IEC 27001 certificate. Data-center ISO/IEC
-              27001 certification belongs strictly to Hetzner Online GmbH (and AWS for email infrastructure).
+              27001 certification belongs strictly to Hetzner Online GmbH.
             </>,
             <>
               <strong className="font-medium text-text-primary">Encryption scope:</strong> Sensitive workspace
@@ -428,7 +446,7 @@ export function PrivacyDpaPart() {
               with prompt notice). Customer may object on reasonable data-protection grounds within 30 days to{" "}
               <LegalLink href={`mailto:${LEGAL_CONTACTS.support}`}>{LEGAL_CONTACTS.support}</LegalLink>; if unresolved
               within 30 days, Customer may terminate the affected service for a pro-rata refund of prepaid unused fees.
-              dimmi binds every Subprocessor in writing and remains liable for its performance.
+              dimmi has a contract with every Subprocessor and remains liable for its performance.
             </>,
             <>
               <strong className="font-medium text-text-primary">Third-party platforms:</strong> Meta, Slack, BYO AI
@@ -488,12 +506,12 @@ export function PrivacyDpaPart() {
         </p>
         <p>
           <strong className="font-medium text-text-primary">Transfers &amp; government access requests:</strong> Primary
-          hosting sits in Germany (Falkenstein and Nuremberg), email transits Germany (Frankfurt), optional AI inference
-          runs in the United States/Cloudflare edge, and dimmi personnel access systems from Nigeria. Cross-border
-          transfers are governed automatically by <LegalLink href="#annex-4">Annex 4</LegalLink>. If a government or law
-          enforcement authority compels disclosure (including under the Nigerian Cybercrimes Act 2015 as amended 2024),
-          dimmi redirects the authority to Customer where possible, notifies Customer unless prohibited by law,
-          challenges overbroad demands, and discloses only the required minimum.
+          hosting sits in Germany (Falkenstein and Nuremberg), email transits the United States (PostShiba), optional AI
+          inference runs in the United States/Cloudflare edge, and dimmi personnel access systems from Nigeria.
+          Cross-border transfers are governed automatically by <LegalLink href="#annex-4">Annex 4</LegalLink>. If a
+          government or law enforcement authority compels disclosure (including under the Nigerian Cybercrimes Act 2015
+          as amended 2024), dimmi redirects the authority to Customer where possible, notifies Customer unless
+          prohibited by law, challenges overbroad demands, and discloses only the required minimum.
         </p>
       </Clause>
 
@@ -534,7 +552,7 @@ export function PrivacyDpaPart() {
           rows={[
             [
               "Subject matter, duration & nature",
-              "Hosting, indexing, vector embedding (when AI/search is on), multi-channel message routing, malware scanning, PII masking, AI inference, export, and deletion for dimmi Cloud during the Term plus the 30-day export/deletion cycle.",
+              "Hosting, indexing, vector embedding (when AI/search is on), multi-channel message routing, malware scanning, PII masking, AI inference, voice calls and their transcription, export, and deletion for dimmi Cloud during the Term plus the 30-day export/deletion cycle.",
             ],
             [
               "Data subjects",
@@ -542,7 +560,7 @@ export function PrivacyDpaPart() {
             ],
             [
               "Personal data categories",
-              "Contact profiles, messenger session metadata (page URLs, user agent, truncated IP/country), messages, internal notes, attachments, email headers and raw .eml files, Meta/Slack identifiers and payloads, AI inputs/outputs/memories, help center ratings/searches, broadcast delivery timestamps, and encrypted integration tokens.",
+              "Contact profiles, messenger session metadata (page URLs, user agent, truncated IP/country), messages, live voice call sound (processed, not stored), call transcripts and details, internal notes, attachments, email headers and raw .eml files, Meta/Slack identifiers and payloads, AI inputs/outputs/memories, help center ratings/searches, broadcast delivery timestamps, and encrypted integration tokens.",
             ],
             [
               "Sensitive data & Customer lawful bases",
@@ -550,7 +568,7 @@ export function PrivacyDpaPart() {
             ],
             [
               "Frequency & locations",
-              "Continuous during active Workspace use. Hosted in Germany (EU); email in Frankfurt (EU); optional AI in United States; dimmi team operations from Nigeria.",
+              "Continuous during active Workspace use. Hosted in Germany (EU); email in the United States; optional AI in United States; dimmi team operations from Nigeria.",
             ],
           ]}
         />
@@ -596,7 +614,7 @@ export function PrivacyDpaPart() {
           <strong className="font-medium text-text-primary">Clause 17</strong> Option 1 governed by German law;{" "}
           <strong className="font-medium text-text-primary">Clause 18(b)</strong> courts of Germany; Annexes I to III
           completed by Annexes 1 to 3 of this DPA. If the EU-US Data Privacy Framework is invalidated, onward transfers
-          automatically rely on Subprocessor EU SCCs.
+          rely on the EU SCCs where a Subprocessor has agreed to them.
         </p>
 
         <SubHeading>2. United Kingdom (UK IDTA Addendum) &amp; Switzerland (FADP)</SubHeading>
@@ -609,10 +627,10 @@ export function PrivacyDpaPart() {
 
         <SubHeading>3. Nigeria cross-border transfers (NDPA ss. 41 to 43)</SubHeading>
         <p>
-          For transfers from Nigeria to Germany (Hetzner, AWS Frankfurt) and the United States (Anthropic, OpenAI,
-          Voyage AI, Cloudflare), {LEGAL_ENTITY.name} relies on NDPA Section 41(1)(a): each recipient is bound by GDPR
-          or by enforceable contractual data protection clauses. We record the basis and our adequacy assessment for
-          each destination under NDPA Section 41(2). The NDPC has not yet issued adequacy decisions or approved standard
+          For transfers from Nigeria to Germany (Hetzner) and the United States (Anthropic, OpenAI, Voyage AI,
+          Cloudflare), {LEGAL_ENTITY.name} relies on NDPA Section 41(1)(a): each recipient is bound by GDPR or by
+          enforceable contractual data protection clauses. We record the basis and our adequacy assessment for each
+          destination under NDPA Section 41(2). The NDPC has not yet issued adequacy decisions or approved standard
           contractual clauses; we will adopt them when it does.
         </p>
       </Clause>
