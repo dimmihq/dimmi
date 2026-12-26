@@ -68,11 +68,14 @@ const (
 
 /*
 VoiceRequest opens a call. Instructions say how to speak, never what is true:
-facts come from the agent's replies alone.
+facts come from the agent's replies alone. Languages are the ones the
+caller most likely speaks, likeliest first, as ISO 639-1 codes. A short
+word fits many languages, and they settle which it was.
 */
 type VoiceRequest struct {
 	Style        VoiceStyle
 	Instructions string
+	Languages    []string
 }
 
 /*

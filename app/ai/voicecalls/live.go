@@ -146,6 +146,7 @@ func (l *live) open(ctx context.Context) error {
 		Instructions: prompts.Task("calls/voice", prompts.Vars{
 			"agent_name": l.agent.Name, "company": l.company(),
 		}),
+		Languages: l.calls.languages(ctx, l.call, nil),
 	})
 	if err != nil {
 		return fmt.Errorf("open voice: %w", err)

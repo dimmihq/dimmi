@@ -273,6 +273,8 @@ func (l *live) turn(ctx context.Context, ask contracts.VoiceEvent) spokenReply {
 /*
 words are what the visitor said since their last question, waiting a
 moment for a transcript that trails it, or else the voice's own account.
+A transcript in another script than the account was heard in the wrong
+language, so the account counts then too.
 */
 func (l *live) words(ctx context.Context, account string) string {
 	for waited := time.Duration(0); ; waited += transcriptStep {
@@ -281,7 +283,7 @@ func (l *live) words(ctx context.Context, account string) string {
 		if heard != "" || waited >= transcriptWait {
 			l.heard.Reset()
 			l.mu.Unlock()
-			if heard == "" {
+			if heard == "" || foreign(heard, account) {
 				return strings.TrimSpace(account)
 			}
 			return heard

@@ -30,12 +30,17 @@ type provider struct {
 }
 
 /*
-startProvider serves one WebSocket call.
+bye ends the last answer of a call; the next one goes to the next call.
+*/
+const bye = "bye"
+
+/*
+startProvider serves WebSocket calls, one after another.
 */
 func startProvider(t *testing.T) *provider {
 	t.Helper()
 	p := &provider{
-		header: make(chan fhttp.Header, 1), sent: make(chan map[string]any, 32), answer: make(chan string, 32),
+		header: make(chan fhttp.Header, 2), sent: make(chan map[string]any, 32), answer: make(chan string, 32),
 	}
 	address := testkit.Serve(t, fhttp.HandlerFunc(func(w fhttp.ResponseWriter, r *fhttp.Request) {
 		conn, err := websocket.Accept(w, r, websocket.AcceptOptions{})
@@ -45,11 +50,11 @@ func startProvider(t *testing.T) *provider {
 		p.header <- r.Header
 		go func() {
 			for text := range p.answer {
-				if text == "bye" {
-					_ = conn.Close()
+				text, last := strings.CutSuffix(text, bye)
+				_ = conn.Write(r.Context(), websocket.Text, []byte(text))
+				if last {
 					return
 				}
-				_ = conn.Write(r.Context(), websocket.Text, []byte(text))
 			}
 		}()
 		for {
@@ -315,7 +320,8 @@ func TestScribes(t *testing.T) {
 		t.Parallel()
 		p := startProvider(t)
 		p.answer <- `{"setupComplete":{}}`
-		s, err := gemini.New(gemini.Options{Address: p.address, APIKey: "k", HTTP: client(t)}).Listen(t.Context())
+		s, err := gemini.New(gemini.Options{Address: p.address, APIKey: "k", HTTP: client(t)}).
+			Listen(t.Context(), []string{"en", "fr"})
 		require.NoError(t, err)
 		t.Cleanup(func() { _ = s.Close() })
 		p.answer <- `{"serverContent":{"interimInputTranscription":{"text":"My or"}}}`
@@ -323,6 +329,7 @@ func TestScribes(t *testing.T) {
 		said, err := s.Next(t.Context())
 		require.NoError(t, err)
 		assert.Equal(t, "My order is late.", said)
+		assert.Equal(t, []any{"en", "fr"}, dig(<-p.sent, "setup", "inputAudioTranscription", "languageCodes"))
 	})
 
 	t.Run("openai", func(t *testing.T) {
@@ -330,12 +337,29 @@ func TestScribes(t *testing.T) {
 		p := startProvider(t)
 		p.answer <- `{"type":"session.created"}`
 		p.answer <- `{"type":"session.updated"}`
-		s, err := openai.New(openai.Options{Address: p.address, APIKey: "k", HTTP: client(t)}).Listen(t.Context())
+		s, err := openai.New(openai.Options{Address: p.address, APIKey: "k", HTTP: client(t)}).
+			Listen(t.Context(), []string{"en", "fr"})
 		require.NoError(t, err)
 		t.Cleanup(func() { _ = s.Close() })
 		p.answer <- `{"type":"conversation.item.input_audio_transcription.completed","transcript":"My order is late."}`
 		said, err := s.Next(t.Context())
 		require.NoError(t, err)
 		assert.Equal(t, "My order is late.", said)
+		assert.Equal(t, []any{"en", "fr"},
+			dig(<-p.sent, "session", "audio", "input", "transcription", "languages"))
+	})
+
+	t.Run("openai opens the session without languages it refuses", func(t *testing.T) {
+		t.Parallel()
+		p := startProvider(t)
+		p.answer <- `{"type":"error","error":{"code":"invalid_value","message":"unsupported language"}}` + bye
+		p.answer <- `{"type":"session.updated"}`
+		s, err := openai.New(openai.Options{Address: p.address, APIKey: "k", HTTP: client(t)}).
+			Listen(t.Context(), []string{"xx", "yy"})
+		require.NoError(t, err)
+		t.Cleanup(func() { _ = s.Close() })
+		<-p.sent
+		assert.Equal(t, map[string]any{"model": "gpt-4o-mini-transcribe"},
+			dig(<-p.sent, "session", "audio", "input", "transcription"))
 	})
 }

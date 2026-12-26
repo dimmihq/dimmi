@@ -20,12 +20,14 @@ import (
 	"cmp"
 	"context"
 	"encoding/base64"
+	"errors"
 	"net/url"
 	"strings"
 	"sync"
 
 	fhttp "github.com/dimmihq/dimmi/framework/http"
 	"github.com/dimmihq/dimmi/framework/httpclient"
+	"github.com/dimmihq/dimmi/framework/log"
 
 	"github.com/dimmihq/dimmi/app/contracts"
 	"github.com/dimmihq/dimmi/app/drivers/voice/wire"
@@ -37,12 +39,14 @@ DefaultAddress is OpenAI's public Realtime API.
 const DefaultAddress = "wss://api.openai.com/v1/realtime"
 
 /*
-The model of a driver configured without one, and the model that writes
-down what the caller says.
+The model of a driver configured without one, the model that writes down
+what the caller says, and the one before it, which OpenAI shuts down on
+2027-02-26.
 */
 const (
-	DefaultModel    = "gpt-realtime-2.1-mini"
-	transcribeModel = "gpt-4o-mini-transcribe"
+	DefaultModel       = "gpt-realtime-2.1-mini"
+	transcribeModel    = "gpt-transcribe"
+	oldTranscribeModel = "gpt-4o-mini-transcribe"
 )
 
 /*
@@ -123,7 +127,8 @@ type session struct {
 Open starts a call and waits until OpenAI accepted its settings.
 */
 func (d *Driver) Open(ctx context.Context, req contracts.VoiceRequest) (contracts.VoiceSession, error) {
-	s, err := d.start(ctx, "?model="+url.QueryEscape(d.opts.Model), settings(req))
+	s, err := d.start(ctx, "?model="+url.QueryEscape(d.opts.Model), req.Languages,
+		func(transcription map[string]any) map[string]any { return settings(req, transcription) })
 	if err != nil {
 		return nil, err
 	}
@@ -132,9 +137,46 @@ func (d *Driver) Open(ctx context.Context, req contracts.VoiceRequest) (contract
 }
 
 /*
-start opens a socket and sets it up.
+transcriptions are the ways to write down what is heard, the best first.
+The old model takes one language only, so it gets none when the speaker
+may use several.
 */
-func (d *Driver) start(ctx context.Context, query string, settings map[string]any) (*session, error) {
+func transcriptions(languages []string) []map[string]any {
+	best, old := map[string]any{"model": transcribeModel}, map[string]any{"model": oldTranscribeModel}
+	if len(languages) > 0 {
+		best["languages"] = languages
+	}
+	if len(languages) == 1 {
+		old["language"] = languages[0]
+	}
+	return []map[string]any{best, old}
+}
+
+/*
+start opens a socket and sets it up. OpenAI refuses the whole session over
+a language or a model it does not take, so a refused one is opened again
+with the next way to write down: a call matters more than its transcript.
+*/
+func (d *Driver) start(
+	ctx context.Context, query string, languages []string, settings func(transcription map[string]any) map[string]any,
+) (*session, error) {
+	var refused error
+	for _, transcription := range transcriptions(languages) {
+		s, err := d.connect(ctx, query, settings(transcription))
+		if !errors.Is(err, errVoice) {
+			return s, err
+		}
+		log.From(ctx).WarnContext(ctx, "openai refused a session",
+			log.Any("transcription", transcription), log.Err(err))
+		refused = err
+	}
+	return nil, refused
+}
+
+/*
+connect opens a socket with the settings.
+*/
+func (d *Driver) connect(ctx context.Context, query string, settings map[string]any) (*session, error) {
 	address := d.opts.Address + query
 	conn, err := wire.Dial(ctx, address, fhttp.Header{"Authorization": {"Bearer " + d.opts.APIKey}}, d.opts.HTTP)
 	if err != nil {
@@ -172,7 +214,7 @@ func (s *session) setUp(ctx context.Context, settings map[string]any) error {
 /*
 settings describe the call.
 */
-func settings(req contracts.VoiceRequest) map[string]any {
+func settings(req contracts.VoiceRequest, transcription map[string]any) map[string]any {
 	format := map[string]any{"type": "audio/pcm", "rate": contracts.VoiceSampleRate}
 	return map[string]any{
 		"type":         "realtime",
@@ -183,7 +225,7 @@ func settings(req contracts.VoiceRequest) map[string]any {
 			"parameters": wire.AskSchema(),
 		}},
 		"audio": map[string]any{
-			"input":  map[string]any{"format": format, "transcription": map[string]any{"model": transcribeModel}},
+			"input":  map[string]any{"format": format, "transcription": transcription},
 			"output": map[string]any{"format": format, "voice": voiceOf(req.Style)},
 		},
 	}

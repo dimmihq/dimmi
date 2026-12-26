@@ -28,6 +28,7 @@ func TestAgentAnswersACall(t *testing.T) {
 	assert.Equal(t, contracts.VoiceStyleCalm, call.Request.Style)
 	assert.Contains(t, call.Request.Instructions, "You are Ada, the AI support agent at Lovelace")
 	assert.NotContains(t, call.Request.Instructions, "{{")
+	assert.Equal(t, []string{"en"}, call.Request.Languages)
 
 	ask(call, "How do I export my data?")
 	landed := visitor.until("conversation")
@@ -93,6 +94,21 @@ func TestUnclearSpeechIsNotAnswered(t *testing.T) {
 	assert.NotContains(t, d.timeline(*d.call().ConversationID), "contact: garbled")
 }
 
+func TestWordsHeardInTheWrongLanguage(t *testing.T) {
+	d := newCallDesk(t)
+	d.llm.answer.Script(reply("Hi there."))
+	_, call := d.start()
+
+	for heard, account := range map[string]string{"哈喽": "Hello.", "Où est mon colis ?": "Where is my parcel?"} {
+		call.Events <- contracts.VoiceEvent{Kind: contracts.VoiceEventHeard, Text: heard}
+		call.Events <- contracts.VoiceEvent{Kind: contracts.VoiceEventAsked, AskID: "q1", Text: account}
+		d.spoken(call)
+	}
+	lines := d.timeline(*d.call().ConversationID)
+	assert.Contains(t, lines, "contact: Hello.", "an English word was written down as Chinese")
+	assert.Contains(t, lines, "contact: Où est mon colis ?", "the transcript counts when it can be right")
+}
+
 func TestTeammatePicksUpACall(t *testing.T) {
 	d := newCallDesk(t)
 	d.llm.answer.Script(handoffCall("asked_for_human"),
@@ -120,6 +136,8 @@ func TestTeammatePicksUpACall(t *testing.T) {
 	teammate.send(`{"type":"signal","data":{"sdp":"answer"}}`)
 	assert.Equal(t, "answer", visitor.until("signal").says.Data["sdp"])
 
+	assert.Equal(t, []string{"en"}, <-d.scribes, "each side is written down in the languages to expect")
+	assert.Equal(t, []string{"en"}, <-d.scribes)
 	visitor.say("My order is late.")
 	teammate.say("Let me check that.")
 	clock.System().Sleep(200 * time.Millisecond)
