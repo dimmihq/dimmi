@@ -6,10 +6,12 @@
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "scheme": "dimmi",
+    "owner": "hivy-technologies-ltd",
     "userInterfaceStyle": "automatic",
     "backgroundColor": "#f5f5f5",
     "ios": {
       "bundleIdentifier": "com.trydimmi.app",
+      "appleTeamId": "J44C98XL3Q",
       "supportsTablet": false,
       "associatedDomains": ["applinks:trydimmi.com"],
       "entitlements": { "com.apple.security.application-groups": ["group.com.trydimmi.app"] },
@@ -65,7 +67,7 @@
           "incomingCallTimeout": 30,
           "includesCallsInRecents": false,
           "supportsVideo": false,
-          "cameraPermission": false,
+          "cameraPermission": "dimmi only makes voice calls. It never turns the camera on.",
           "microphonePermission": "dimmi uses the microphone for calls with customers and to turn what you dictate into text."
         }
       ],
@@ -79,7 +81,7 @@
         "expo-image-picker",
         {
           "photosPermission": "dimmi attaches the photos you choose to your replies.",
-          "cameraPermission": false,
+          "cameraPermission": "dimmi only makes voice calls. It never turns the camera on.",
           "microphonePermission": "dimmi uses the microphone for calls with customers and to turn what you dictate into text."
         }
       ],

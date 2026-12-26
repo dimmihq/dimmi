@@ -1,0 +1,16 @@
+{
+  "cli": { "version": ">=16.0.0", "appVersionSource": "remote", "requireCommit": true },
+  "build": {
+    "production": {
+      "autoIncrement": true,
+      "node": "24.11.0",
+      "pnpm": "11.22.0",
+      "ios": { "image": "macos-tahoe-26.6-xcode-27.2" }
+    }
+  },
+  "submit": {
+    "production": {
+      "ios": { "groups": ["Team"] }
+    }
+  }
+}
