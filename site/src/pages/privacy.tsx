@@ -269,6 +269,11 @@ export function PrivacyPage() {
               "Collected when you sign in to the app: for notifications if you allow them, and for ringing calls.",
             ],
             [
+              "Team members",
+              "Reports of Operator's answers: the reported text, reason, optional note, your name and email address, and the workspace's name.",
+              "Provided when you report an answer.",
+            ],
+            [
               "Workspace owners & billing contacts",
               "Billing name, business email, billing address, payment references/tokens, transaction records, and tax invoices (cards processed directly by Paystack).",
               "Provided when adding a payment method or signing an Order Form.",
@@ -319,7 +324,7 @@ export function PrivacyPage() {
             ],
             [
               "Support replies, legal notices, and statutory rights requests",
-              "Contact emails, account metadata, correspondence",
+              "Contact emails, account metadata, correspondence, reports of Operator's answers",
               "Contract performance, legitimate interests, or legal obligation",
             ],
             [
@@ -567,10 +572,15 @@ export function PrivacyPage() {
         </p>
         <SubHeading>AI in the app</SubHeading>
         <p>
-          Operator drafts replies and answers your questions by sending conversation messages, and what you ask, to the
-          workspace's AI provider. The app asks for your permission before it sends anything, and you can change your
-          answer later in the <strong className="font-medium text-text-primary">You</strong> tab. Built-in providers are
-          listed in <LegalLink href="#sub-ai">Part IV</LegalLink>.
+          Operator drafts replies and answers your questions by sending conversation messages, what you ask, and what it
+          looks up to the workspace's AI provider. The app asks for your permission before it sends anything, and you
+          can change your answer later in the <strong className="font-medium text-text-primary">You</strong> tab.
+          Built-in providers are listed in <LegalLink href="#sub-ai">Part IV</LegalLink>.
+        </p>
+        <p>
+          You can report any Operator answer or drafted reply. On dimmi Cloud we receive the reported text, your reason
+          and note, your name and email address, and the workspace's name, never the rest of the conversation. On a
+          self-hosted server the report goes to whoever runs it.
         </p>
         <SubHeading>Using the app with a self-hosted server</SubHeading>
         <p>
