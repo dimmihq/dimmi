@@ -44,6 +44,13 @@ export interface LineOptions {
  */
 const microphoneWait = 15_000;
 
+/*
+ * connectWait is how long the two may take to hear each other once the
+ * call is picked up, in milliseconds. The server gives a side that never
+ * comes 15 seconds, and the relay needs a few more.
+ */
+const connectWait = 25_000;
+
 export class Line {
   readonly #options: LineOptions;
   #microphone: MediaStream | undefined;
@@ -54,6 +61,7 @@ export class Line {
   #work: Promise<void> = Promise.resolve();
   #muted = false;
   #over = false;
+  #connecting: ReturnType<typeof setTimeout> | undefined;
 
   constructor(options: LineOptions) {
     this.#options = options;
@@ -74,6 +82,10 @@ export class Line {
       void letGo(this.#microphone).catch(() => undefined);
       return;
     }
+    this.#connecting = setTimeout(() => {
+      this.#say({ type: "hangup" });
+      this.#end("failed");
+    }, connectWait);
     try {
       const ticket = await this.#options.ticket();
       this.#connect(ticket);
@@ -152,6 +164,7 @@ export class Line {
     });
     connection.addEventListener("connectionstatechange", () => {
       if (connection.connectionState === "connected") {
+        clearTimeout(this.#connecting);
         this.#options.update({ state: "talking" });
       }
     });
@@ -226,6 +239,7 @@ export class Line {
       return;
     }
     this.#over = true;
+    clearTimeout(this.#connecting);
     this.#stopHearing?.();
     this.#socket?.close();
     void this.#connection?.then((connection) => connection.close()).catch(() => undefined);

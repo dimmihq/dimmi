@@ -173,6 +173,16 @@ describe("Line", () => {
     expect(sound.letGo).toHaveBeenCalledOnce();
   });
 
+  it("gives up when the two never get connected, and tells the customer", async () => {
+    vi.useFakeTimers();
+    await line().start();
+    vi.advanceTimersByTime(25_000);
+    vi.useRealTimers();
+
+    expect(FakeSocket.last.sent).toEqual([{ type: "hangup" }]);
+    expect(updates).toEqual([{ state: "ended", reason: "failed" }]);
+  });
+
   it("says why an answer was refused, and when the connection drops", async () => {
     await line(() => Promise.reject(Object.assign(new Error("late"), { code: "call_taken" }))).start();
     await line().start();
