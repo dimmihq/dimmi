@@ -26,6 +26,7 @@ import (
 
 	"github.com/dimmihq/dimmi/app/actions/conversations"
 	"github.com/dimmihq/dimmi/app/ai/agents"
+	"github.com/dimmihq/dimmi/app/contracts"
 	"github.com/dimmihq/dimmi/app/models"
 )
 
@@ -65,6 +66,44 @@ func (c *Calls) languages(ctx context.Context, call models.VoiceCall, member *id
 		log.From(ctx).WarnContext(ctx, "read languages of call", log.Err(err))
 	}
 	return codes(tags)
+}
+
+/*
+expects is what the visitor will likely say.
+*/
+func (l *live) expects(ctx context.Context) contracts.VoiceExpectation {
+	return contracts.VoiceExpectation{
+		Languages: l.calls.languages(ctx, l.call, nil), Names: l.calls.names(ctx, l.call),
+	}
+}
+
+/*
+names are what a caller says that no dictionary has: the workspace, its
+agent and its product. A name written down wrong is searched for wrong.
+*/
+func (c *Calls) names(ctx context.Context, call models.VoiceCall) []string {
+	var out []string
+	err := c.inWorkspace(ctx, call.WorkspaceID, func(ctx context.Context, tx *database.Tx) error {
+		q := models.New(tx)
+		workspace, err := q.FindWorkspace(ctx, call.WorkspaceID)
+		if err != nil {
+			return fmt.Errorf("find workspace of call: %w", err)
+		}
+		agent, err := agents.DefaultAnswerer(ctx, q, call.WorkspaceID)
+		if err != nil {
+			return err
+		}
+		for _, name := range []string{workspace.Name, value(agent.ProductName), agent.Name} {
+			if name = strings.TrimSpace(name); name != "" && !slices.Contains(out, name) {
+				out = append(out, name)
+			}
+		}
+		return nil
+	})
+	if err != nil {
+		log.From(ctx).WarnContext(ctx, "read names of call", log.Err(err))
+	}
+	return out
 }
 
 /*

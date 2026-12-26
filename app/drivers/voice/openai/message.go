@@ -14,6 +14,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"strings"
 
 	"github.com/dimmihq/dimmi/app/contracts"
 	"github.com/dimmihq/dimmi/app/drivers/voice/wire"
@@ -29,6 +30,7 @@ message is one message from OpenAI. Delta is sound or words by its type.
 */
 type message struct {
 	Type       string    `json:"type"`
+	ResponseID string    `json:"response_id"`
 	Delta      string    `json:"delta"`
 	Transcript string    `json:"transcript"`
 	CallID     string    `json:"call_id"`
@@ -41,6 +43,7 @@ type message struct {
 problem is why OpenAI refused something.
 */
 type problem struct {
+	EventID string `json:"event_id"`
 	Code    string `json:"code"`
 	Message string `json:"message"`
 }
@@ -49,13 +52,12 @@ type problem struct {
 response is a turn of the voice that ended.
 */
 type response struct {
-	Status        string `json:"status"`
+	ID            string            `json:"id"`
+	Metadata      map[string]string `json:"metadata"`
+	Status        string            `json:"status"`
 	StatusDetails struct {
 		Error *problem `json:"error"`
 	} `json:"status_details"`
-	Output []struct {
-		Type string `json:"type"`
-	} `json:"output"`
 	Usage usage `json:"usage"`
 }
 
@@ -79,15 +81,16 @@ type tokens struct {
 }
 
 /*
-busyCode is OpenAI's refusal to start a turn during another.
+stopEvent names every request to stop a reading.
 */
-const busyCode = "conversation_already_has_active_response"
+const stopEvent = "stop_reading"
 
 /*
-busy reports whether OpenAI refused a turn because one is going on.
+late reports whether OpenAI refused to stop a reading that had just ended
+by itself.
 */
-func (m message) busy() bool {
-	return m.Error != nil && m.Error.Code == busyCode
+func (m message) late() bool {
+	return m.Error != nil && (m.Error.EventID == stopEvent || m.Error.Code == "response_cancel_not_active")
 }
 
 /*
@@ -108,14 +111,31 @@ func (m message) failure() error {
 }
 
 /*
-events are what the message means for the call.
+language is the one the caller speaks by the voice's account, or the one
+before when it names none.
+*/
+func (m message) language(before string) string {
+	var args map[string]any
+	_ = json.Unmarshal([]byte(m.Arguments), &args)
+	code, _ := args[wire.LanguageArgument].(string)
+	code, _, _ = strings.Cut(strings.ToLower(strings.TrimSpace(code)), "-")
+	if len(code) != languageCode {
+		return before
+	}
+	return code
+}
+
+/*
+languageCode is the length of an ISO 639-1 code.
+*/
+const languageCode = 2
+
+/*
+events are what the message means for the call, apart from the reading of
+words.
 */
 func (m message) events() []contracts.VoiceEvent {
 	switch m.Type {
-	case "response.output_audio.delta":
-		return one(contracts.VoiceEvent{Kind: contracts.VoiceEventAudio, Audio: wire.Sound(m.Delta)})
-	case "response.output_audio_transcript.delta":
-		return one(contracts.VoiceEvent{Kind: contracts.VoiceEventSaid, Text: m.Delta})
 	case "conversation.item.input_audio_transcription.completed":
 		return one(contracts.VoiceEvent{Kind: contracts.VoiceEventHeard, Text: m.Transcript})
 	case "input_audio_buffer.speech_started":
@@ -131,24 +151,17 @@ func (m message) events() []contracts.VoiceEvent {
 }
 
 /*
-events are what the end of a turn means: what it spent, and that the
-voice is silent unless it is waiting for the agent.
+events are what the end of a turn means: what it spent.
 */
 func (r *response) events() []contracts.VoiceEvent {
 	if r == nil {
 		return nil
 	}
 	in, out := r.Usage.Input, r.Usage.Output
-	events := one(contracts.VoiceEvent{Kind: contracts.VoiceEventUsed, Usage: contracts.VoiceUsage{
+	return one(contracts.VoiceEvent{Kind: contracts.VoiceEventUsed, Usage: contracts.VoiceUsage{
 		TextInput: in.Text, AudioInput: in.Audio, CachedTextInput: in.Cached.Text, CachedAudioInput: in.Cached.Audio,
 		TextOutput: out.Text, AudioOutput: out.Audio,
 	}})
-	for _, item := range r.Output {
-		if item.Type == "function_call" {
-			return events
-		}
-	}
-	return append(events, contracts.VoiceEvent{Kind: contracts.VoiceEventTurnDone})
 }
 
 /*

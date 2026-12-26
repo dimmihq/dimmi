@@ -188,3 +188,31 @@ func (e *env) handoffKey() string {
 	}
 	return "handoff"
 }
+
+/*
+asksFirst reports whether the customer must agree before the conversation
+goes to the team for the reason. On a call it makes a teammate's phone ring
+and takes the caller away from the agent, so it needs a yes, unless they
+asked for a person, may be in danger or are under attack. A workspace that
+has every unanswered question go to the team at once keeps that.
+*/
+func (e *env) asksFirst(reason string) bool {
+	if !e.Spoken {
+		return false
+	}
+	switch reason {
+	case "customer_request", "safety", "security":
+		return false
+	case "unknown":
+		return !handsOffUnknowns(e)
+	}
+	return true
+}
+
+/*
+askFirstResult is what the handoff tool answers then.
+*/
+const askFirstResult = `{"ok":false,"error":"customer_not_asked","what_to_do":"Nothing was handed over. This is a ` +
+	`call, and the customer has not agreed to talk to a teammate. In one or two short sentences, say what you can't ` +
+	`do or don't know and ask if you should see whether a teammate can pick up. Don't say that you are doing it. ` +
+	`When they say yes, call handoff with reason customer_request."}`

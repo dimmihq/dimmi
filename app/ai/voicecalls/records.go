@@ -27,6 +27,7 @@ import (
 	"github.com/dimmihq/dimmi/app/ai/agents"
 	"github.com/dimmihq/dimmi/app/ai/pipeline"
 	appbroadcasting "github.com/dimmihq/dimmi/app/broadcasting"
+	"github.com/dimmihq/dimmi/app/contracts"
 	"github.com/dimmihq/dimmi/app/enums"
 	"github.com/dimmihq/dimmi/app/models"
 )
@@ -90,6 +91,24 @@ func (c *Calls) spend(ctx context.Context, call models.VoiceCall, micros int64) 
 	})
 	if err != nil {
 		log.From(ctx).ErrorContext(ctx, "record call cost", log.Err(err))
+	}
+}
+
+/*
+keepReading keeps what the voice said and how that ended. The words it was
+given are in the conversation, but a voice may say others.
+*/
+func (l *live) keepReading(ctx context.Context, outcome string, e contracts.VoiceEvent) {
+	c, call := l.calls, l.call
+	ctx = context.WithoutCancel(ctx)
+	err := c.inWorkspace(ctx, call.WorkspaceID, func(ctx context.Context, tx *database.Tx) error {
+		return models.New(tx).CreateVoiceCallReading(ctx, models.CreateVoiceCallReadingParams{
+			WorkspaceID: call.WorkspaceID, VoiceCallID: call.ID, Outcome: outcome, Script: e.Script, Spoken: e.Text,
+			Now: c.Clock.Now(),
+		})
+	})
+	if err != nil {
+		log.From(ctx).WarnContext(ctx, "keep call reading", log.Err(err))
 	}
 }
 
