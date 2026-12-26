@@ -59,7 +59,8 @@ func NewWidgetCallEvent(v widget.VisibleMessage) WidgetCallEvent {
 		ID: models.PublicID(models.PrefixMessage, v.Message.ID), Object: "call_event",
 		ConversationID: models.PublicID(models.PrefixConversation, v.Message.ConversationID),
 		CallID:         e.CallID, Name: e.Name, DurationSeconds: e.DurationSeconds,
-		WaitedSeconds: e.WaitedSeconds, Missed: e.Missed || e.Reason == "unanswered", CreatedAt: v.Message.CreatedAt.UTC(),
+		WaitedSeconds: e.WaitedSeconds, Missed: e.Missed || e.Reason == "unanswered",
+		CreatedAt: v.Message.CreatedAt.UTC(),
 	}
 	if v.Author.Type == string(enums.AuthorTypeMember) {
 		out.Teammate = &v.Author
