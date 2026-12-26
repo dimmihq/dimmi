@@ -18,7 +18,30 @@ const ticket = {
   token: "tok_1",
 };
 
-function serve(calls: boolean, start: () => { status: number; body: unknown }) {
+const said = (id: string, type: string, body: string, minute: number) => ({
+  id,
+  conversation_id: "conv_1",
+  author: { type, name: null, avatar_url: null },
+  body,
+  attachments: [],
+  created_at: `2026-01-01T10:0${minute}:00Z`,
+});
+
+const happened = (name: string, minute: number, more = {}) => ({
+  id: `msg_${name}`,
+  name,
+  teammate: null,
+  duration_seconds: null,
+  missed: false,
+  created_at: `2026-01-01T10:0${minute}:30Z`,
+  ...more,
+});
+
+function serve(
+  calls: boolean,
+  start: () => { status: number; body: unknown },
+  chat: { messages: unknown[]; calls: unknown[] } = { messages: [], calls: [] },
+) {
   const asked: { path: string; body: unknown }[] = [];
   const answers: Record<string, () => { status: number; body: unknown }> = {
     "/apps/wgt_1/config": () => ({
@@ -29,7 +52,8 @@ function serve(calls: boolean, start: () => { status: number; body: unknown }) {
     "/sessions": () => ({ status: 201, body: { data: session } }),
     "/calls": start,
     "/conversations": () => ({ status: 200, body: { data: [] } }),
-    "/conversations/conv_1/messages": () => ({ status: 200, body: { data: [] } }),
+    "/conversations/conv_1/messages": () => ({ status: 200, body: { data: chat.messages } }),
+    "/conversations/conv_1/call-events": () => ({ status: 200, body: { data: chat.calls } }),
   };
   const fetch = async (url: string | URL | Request, init: RequestInit = {}) => {
     const path = String(url).replace(api, "").split("?")[0] ?? "";
@@ -176,6 +200,42 @@ describe("a voice call", () => {
     expect(dock()?.dataset.state).toBe("ended");
     press('[data-line="dismiss"]');
     expect(dock()).toBeNull();
+  });
+
+  it("leaves lines in the chat where it started, was joined and ended", async () => {
+    const chat = {
+      messages: [said("msg_1", "contact", "Get me a person", 1), said("msg_2", "contact", "Thanks, bye", 3)],
+      calls: [
+        happened("call.started", 0),
+        happened("call.answered", 2, { teammate: { name: "Maya" } }),
+        happened("call.ended", 4, { duration_seconds: 245 }),
+      ],
+    };
+    serve(true, () => ({ status: 201, body: { data: ticket } }), chat);
+    await open();
+    press('[data-action="click->call"]');
+    await settle();
+    FakeSocket.last?.tell({ type: "conversation", conversation_id: "conv_1" });
+    await settle();
+
+    const thread = [...shadow().querySelectorAll(".thread .call-line, .thread .bubble")].map((e) => e.textContent);
+    expect(thread[0]).toMatch(/^Call started · /);
+    expect(thread.slice(1)).toEqual(["Get me a person", "Maya joined the call", "Thanks, bye", "Call ended · 4:05"]);
+    expect(shadow().querySelector(".thread .delivery")).toBeNull();
+  });
+
+  it("says in the chat that nobody picked up", async () => {
+    const missed = happened("call.ended", 4, { duration_seconds: 45, waited_seconds: 30, missed: true });
+    serve(true, () => ({ status: 201, body: { data: ticket } }), { messages: [], calls: [missed] });
+    await open();
+    press('[data-action="click->call"]');
+    await settle();
+    FakeSocket.last?.tell({ type: "conversation", conversation_id: "conv_1" });
+    await settle();
+
+    expect(shadow().querySelector(".call-line")?.textContent).toBe(
+      "Call ended · 0:45 · Waited 0:30 · Nobody picked up",
+    );
   });
 
   it("stays on when the messenger is drawn again", async () => {

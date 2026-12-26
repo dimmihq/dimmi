@@ -65,6 +65,28 @@
   gap: 4px;
 }
 
+/*
+ * What happened on a call sits in the middle of the thread as a quiet
+ * pill, the way the inbox shows its events to the team.
+ */
+.call-line {
+  display: flex;
+  justify-content: center;
+  margin: 0;
+  animation: enter 320ms var(--out);
+}
+
+.call-line > span {
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: var(--bg-tertiary);
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 16px;
+  text-align: center;
+}
+
 .bubble-wrap {
   display: grid;
   justify-items: inherit;

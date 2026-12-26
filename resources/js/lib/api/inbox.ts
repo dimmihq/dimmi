@@ -140,8 +140,10 @@ export interface TimelineEvent {
   /* conversation.attribute_changed: the attribute and who set it: ai, member, workflow or import. */
   attribute?: { key: string; label: string };
   by?: string;
-  /* call.ended: how long the voice call ran; reason says what ended it. */
+  /* call.ended: how long the voice call ran, how long the customer waited for a teammate, and whether none picked up; reason says what ended it. */
   duration_seconds?: number;
+  waited_seconds?: number;
+  missed?: boolean;
 }
 
 /*

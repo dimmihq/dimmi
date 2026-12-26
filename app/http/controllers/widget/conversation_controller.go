@@ -184,6 +184,31 @@ func (c *ConversationController) Messages(
 }
 
 /*
+CallEvents lists what happened on the conversation's voice calls, oldest
+first.
+*/
+func (c *ConversationController) CallEvents(
+	ctx context.Context, in *requests.ShowWidgetConversationRequest,
+) (*CallEventsOutput, error) {
+	id, err := c.conversationID(in.Conversation)
+	if err != nil {
+		return nil, err
+	}
+
+	found, err := c.Read.CallEvents(ctx, authenticated(ctx), id)
+	if err != nil {
+		return nil, err
+	}
+
+	out := pagination.Page[resources.WidgetCallEvent]{Limit: actions.MaxMessagePage}
+	for _, item := range found {
+		out.Items = append(out.Items, resources.NewWidgetCallEvent(item))
+	}
+
+	return &CallEventsOutput{Body: fhttp.NewCollection(out)}, nil
+}
+
+/*
 Send writes the visitor's message in the conversation, or in the new one
 that takes it when the conversation cannot.
 */

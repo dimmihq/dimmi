@@ -125,5 +125,9 @@
   "call_unanswered": "Er kon nu niemand opnemen. Ga hier verder in de chat.",
   "call_blocked": "Sta de microfoon toe in je browser en probeer het opnieuw.",
   "call_busy": "Alle lijnen zijn bezet. Probeer het over een paar minuten opnieuw.",
-  "call_lost": "Het gesprek is weggevallen. Ga hier verder in de chat."
+  "call_lost": "Het gesprek is weggevallen. Ga hier verder in de chat.",
+  "call_started": "Gesprek gestart",
+  "call_joined": "{name} neemt deel aan het gesprek",
+  "call_missed": "Niemand nam op",
+  "call_waited": "Wachttijd: {time}"
 }

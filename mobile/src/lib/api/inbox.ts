@@ -68,6 +68,8 @@ export interface TimelineEvent {
   to_agent?: { name: string };
   attribute?: { label: string };
   duration_seconds?: number;
+  waited_seconds?: number;
+  missed?: boolean;
 }
 
 export interface Attachment {

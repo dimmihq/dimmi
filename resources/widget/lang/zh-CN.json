@@ -125,5 +125,9 @@
   "call_unanswered": "暂时无人接听，请在聊天中继续。",
   "call_blocked": "请在浏览器中允许使用麦克风，然后重试。",
   "call_busy": "线路繁忙，请几分钟后再试。",
-  "call_lost": "通话已中断，请在聊天中继续。"
+  "call_lost": "通话已中断，请在聊天中继续。",
+  "call_started": "通话已开始",
+  "call_joined": "{name} 已加入通话",
+  "call_missed": "无人接听",
+  "call_waited": "等待 {time}"
 }

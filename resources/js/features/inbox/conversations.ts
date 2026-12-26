@@ -295,20 +295,29 @@ export function ratedText(event: TimelineEvent): string | null {
 }
 
 /*
- * callText says a teammate picked up a voice call, or how one ended; null
- * for any other event.
+ * callText says that a voice call started, that a teammate picked it up,
+ * or how it ended; null for any other event.
  */
 export function callText(event: TimelineEvent): string | null {
+  if (event.name === "call.started") {
+    return `${event.actor.name || "The customer"} started a call`;
+  }
   if (event.name === "call.answered") {
     return `${event.actor.name || "A teammate"} picked up the call`;
   }
   if (event.name !== "call.ended") {
     return null;
   }
-  const seconds = event.duration_seconds ?? 0;
-  const ran = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
+  const length = (seconds: number) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
+  const missed = event.missed || event.reason === "unanswered";
 
-  return event.reason === "unanswered" ? `Call ended after ${ran}. Nobody picked up` : `Call ended after ${ran}`;
+  return [
+    `Call ended after ${length(event.duration_seconds ?? 0)}`,
+    event.waited_seconds ? `Waited ${length(event.waited_seconds)}` : "",
+    missed ? "Nobody picked up" : "",
+  ]
+    .filter(Boolean)
+    .join(". ");
 }
 
 /*

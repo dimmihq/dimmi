@@ -254,6 +254,70 @@ func (q *Queries) ListWidgetAgentAuthors(ctx context.Context, arg ListWidgetAgen
 	return items, nil
 }
 
+const listWidgetCallEvents = `-- name: ListWidgetCallEvents :many
+SELECT id, workspace_id, conversation_id, type, author_type, author_id, body, body_format, body_full, body_html, event, channel_message_id, dedupe_key, delivery_status, delivery_error, substantive, metadata, edited_at, sent_at, read_at, deleted_at, created_at, updated_at, search, channel_connection_id, scheduled_send_at, undone_at FROM messages
+WHERE workspace_id = $1 AND conversation_id = $2 AND type = 'event'
+  AND event->>'name' IN ('call.started', 'call.answered', 'call.ended') AND deleted_at IS NULL
+ORDER BY created_at DESC, id DESC
+LIMIT $3::bigint
+`
+
+type ListWidgetCallEventsParams struct {
+	WorkspaceID    ids.UUID `json:"workspace_id"`
+	ConversationID ids.UUID `json:"conversation_id"`
+	RowLimit       int64    `json:"row_limit"`
+}
+
+// ListWidgetCallEvents returns what the conversation's timeline says of its
+// voice calls, the only events a visitor sees, latest first.
+func (q *Queries) ListWidgetCallEvents(ctx context.Context, arg ListWidgetCallEventsParams) ([]Message, error) {
+	rows, err := q.db.Query(ctx, listWidgetCallEvents, arg.WorkspaceID, arg.ConversationID, arg.RowLimit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []Message
+	for rows.Next() {
+		var i Message
+		if err := rows.Scan(
+			&i.ID,
+			&i.WorkspaceID,
+			&i.ConversationID,
+			&i.Type,
+			&i.AuthorType,
+			&i.AuthorID,
+			&i.Body,
+			&i.BodyFormat,
+			&i.BodyFull,
+			&i.BodyHtml,
+			&i.Event,
+			&i.ChannelMessageID,
+			&i.DedupeKey,
+			&i.DeliveryStatus,
+			&i.DeliveryError,
+			&i.Substantive,
+			&i.Metadata,
+			&i.EditedAt,
+			&i.SentAt,
+			&i.ReadAt,
+			&i.DeletedAt,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+			&i.Search,
+			&i.ChannelConnectionID,
+			&i.ScheduledSendAt,
+			&i.UndoneAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listWidgetConversationChanges = `-- name: ListWidgetConversationChanges :many
 SELECT c.id, c.workspace_id, c.number, c.inbox_id, c.channel_connection_id, c.contact_id, c.subject, c.status, c.spam, c.assignee_member_id, c.assignee_team_id, c.ai_state, c.snoozed_until, c.external_thread_key, c.source, c.first_customer_message_at, c.last_customer_message_at, c.first_reply_at, c.last_reply_at, c.last_message_at, c.closed_at, c.message_count, c.deleted_at, c.created_at, c.updated_at, c.ai_reply_count, c.ai_cost_micros, c.ai_language, c.ai_handed_off_at, c.ai_handoff_reason, c.merged_into_id, c.is_test, c.previous_conversation_id, c.assignment_wait_reason, c.assignment_waiting_since, c.waiting_since, c.last_activity_at, c.last_message_id, c.search, c.priority, c.workflow_run_id, c.ai_mode, c.ai_memory, c.ai_agent_id, c.ai_transferred_from_ids, c.company_id FROM conversations c
 JOIN channel_connections cc ON cc.id = c.channel_connection_id AND cc.workspace_id = c.workspace_id

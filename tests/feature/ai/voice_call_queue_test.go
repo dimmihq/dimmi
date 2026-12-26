@@ -251,6 +251,10 @@ func TestCallersWaitTheirTurn(t *testing.T) {
 	left := d.passes(third.id, func(v models.VoiceCall) bool { return v.State == voicecalls.StateEnded })
 	assert.Equal(t, "visitor", *left.EndReason)
 	assert.Positive(t, d.endedData(*left.ConversationID).Waited)
+	d.visitor = third.client
+	seen := d.callEvents(models.PublicID(models.PrefixConversation, *left.ConversationID))
+	assert.Equal(t, []string{"call.started", "call.ended"}, seen.names())
+	assert.True(t, seen[1].Missed, "nobody's phone rang, and still nobody answered")
 	side.send(`{"type":"hangup"}`)
 	d.passes(second.id, func(v models.VoiceCall) bool { return v.State == voicecalls.StateEnded })
 	owner.client.GetJSON("/api/v1/calls/waiting").AssertOK().AssertJSONPath("data", []any{})

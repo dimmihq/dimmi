@@ -125,5 +125,9 @@
   "call_unanswered": "Nobody could pick up just now. Carry on here in the chat.",
   "call_blocked": "Allow the microphone in your browser, then try again.",
   "call_busy": "All lines are busy. Try again in a few minutes.",
-  "call_lost": "The call dropped. Carry on here in the chat."
+  "call_lost": "The call dropped. Carry on here in the chat.",
+  "call_started": "Call started",
+  "call_joined": "{name} joined the call",
+  "call_missed": "Nobody picked up",
+  "call_waited": "Waited {time}"
 }
