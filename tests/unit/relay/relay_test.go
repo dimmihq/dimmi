@@ -82,7 +82,7 @@ func TestCloudflareAsksAgainWhenAnAnswerHangs(t *testing.T) {
 			w.WriteHeader(fhttp.StatusBadGateway)
 		default:
 			w.WriteHeader(fhttp.StatusCreated)
-			_, _ = w.Write([]byte(`{"iceServers":[{"urls":["turn:turn.example.com"],"username":"u","credential":"c"}]}`))
+			_, _ = w.Write([]byte(`{"iceServers":[{"urls":["turn:turn.example.com"],"username":"u"}]}`))
 		}
 	}))
 	client, err := httpclient.New(httpclient.Config{AllowPrivateNetworks: true})
