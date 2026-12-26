@@ -7,6 +7,7 @@
     "icon": "./assets/icon.png",
     "scheme": "dimmi",
     "owner": "hivy-technologies-ltd",
+    "extra": { "eas": { "projectId": "1194638e-ba29-42fa-b060-8fcc508ede9f" } },
     "userInterfaceStyle": "automatic",
     "backgroundColor": "#f5f5f5",
     "ios": {
