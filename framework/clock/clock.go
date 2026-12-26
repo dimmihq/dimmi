@@ -56,3 +56,41 @@ Travel moves the time forward. Timers that come due fire.
 func (f *Fake) Travel(d time.Duration) {
 	f.Advance(d)
 }
+
+/*
+NewTimer returns a timer that behaves as the system's do: once it is
+reset or stopped, a time it sent before and nobody read is gone.
+*/
+func (f *Fake) NewTimer(d time.Duration) clockwork.Timer {
+	return &fakeTimer{Timer: f.FakeClock.NewTimer(d)}
+}
+
+/*
+fakeTimer is a timer of a fake clock.
+*/
+type fakeTimer struct {
+	clockwork.Timer
+}
+
+/*
+Reset has the timer fire after d instead.
+*/
+func (t *fakeTimer) Reset(d time.Duration) bool {
+	stopped := t.Stop()
+	t.Timer.Reset(d)
+
+	return stopped
+}
+
+/*
+Stop keeps the timer from firing.
+*/
+func (t *fakeTimer) Stop() bool {
+	stopped := t.Timer.Stop()
+	select {
+	case <-t.Chan():
+	default:
+	}
+
+	return stopped
+}

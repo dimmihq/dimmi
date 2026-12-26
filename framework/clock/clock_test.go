@@ -21,6 +21,21 @@ func TestFake(t *testing.T) {
 	assert.Equal(t, start.Add(24*time.Hour), c.Now())
 }
 
+func TestFakeTimer(t *testing.T) {
+	t.Parallel()
+	c := clock.NewFake(time.Date(2026, 11, 2, 9, 0, 0, 0, time.UTC))
+	timer := c.NewTimer(time.Second)
+
+	c.Travel(time.Second)
+	timer.Reset(time.Minute)
+	assert.Empty(t, timer.Chan(), "a reset forgets the time it fired before")
+	c.Travel(time.Minute)
+	assert.Len(t, timer.Chan(), 1)
+
+	timer.Stop()
+	assert.Empty(t, timer.Chan(), "and so does a stop")
+}
+
 func TestSystem(t *testing.T) {
 	t.Parallel()
 

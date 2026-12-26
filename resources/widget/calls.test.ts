@@ -157,7 +157,15 @@ async function open() {
   win.Dimmi?.("open");
 }
 
+const intervals: ReturnType<typeof setInterval>[] = [];
+const startInterval = window.setInterval.bind(window);
+
 beforeEach(() => {
+  vi.spyOn(window, "setInterval").mockImplementation((handler: TimerHandler, ms?: number) => {
+    const handle = startInterval(handler, ms);
+    intervals.push(handle);
+    return handle;
+  });
   delete win.Dimmi;
   win.__dimmi = { appId: "wgt_1", apiBase: "https://app.example.com" };
   document.body.innerHTML = "";
@@ -171,7 +179,11 @@ beforeEach(() => {
 afterEach(() => {
   press('[data-line="end"]');
   press('[data-line="dismiss"]');
+  for (const handle of intervals.splice(0)) {
+    clearInterval(handle);
+  }
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
 });
 
 describe("a voice call", () => {
