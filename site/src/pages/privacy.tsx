@@ -1,4 +1,4 @@
-import { LEGAL_CONTACTS, LEGAL_ENTITY, LEGAL_VERSION, RETENTION_SCHEDULE } from "../legal/constants";
+import { LEGAL_CONTACTS, LEGAL_ENTITY, LEGAL_VERSION, PRIVACY_VERSION, RETENTION_SCHEDULE } from "../legal/constants";
 import {
   Clause,
   LegalDocument,
@@ -33,7 +33,8 @@ const parts: PartSummary[] = [
       { id: "rights", label: "12. Your privacy rights" },
       { id: "automated-children", label: "13. Automated decisions & children" },
       { id: "google-github", label: "14. Google, GitHub & self-hosted" },
-      { id: "changes-contact", label: "15. Changes, contact & versions" },
+      { id: "mobile-app", label: "15. The dimmi mobile app" },
+      { id: "changes-contact", label: "16. Changes, contact & versions" },
     ],
   },
   {
@@ -108,6 +109,7 @@ export function PrivacyPage() {
       path="/privacy"
       title="Privacy Policy & Data Governance"
       subtitle="Everything governing privacy, cookies, subprocessors, AI transparency, security, and our global Data Processing Agreement (DPA) for dimmi Cloud in one complete page."
+      version={PRIVACY_VERSION}
       parts={parts}
     >
       <NoticeBox title="Controller data vs. customer workspaces" tone="emphasis">
@@ -140,7 +142,13 @@ export function PrivacyPage() {
           model). We never sell personal data, we set zero analytics or advertising cookies (trydimmi.com counts visits
           and clicks on our own Rustrak server without cookies or stored IP addresses), and no subprocessor trains AI
           models on Customer Data. Our website, docs, and dashboard record masked sessions on our own servers in the EU,
-          only to operate, support, analyze, and improve dimmi. Your customers are never recorded.
+          only to operate, support, analyze, and improve dimmi. Your customers' screens are never recorded.
+        </p>
+        <p>
+          The dimmi app for iPhone and Android has no ads, analytics, or session recorder (see{" "}
+          <LegalLink href="#mobile-app">section 15</LegalLink>). When a business turns on voice calls in its messenger,
+          OpenAI (or the provider the business uses with its own key) hears the live sound to answer and transcribe it.
+          dimmi keeps the transcript and no recording.
         </p>
       </Clause>
 
@@ -182,7 +190,7 @@ export function PrivacyPage() {
             ],
             [
               "Workspace owners & team members",
-              "Sign-up profile, credentials, 2FA/passkeys, sessions, masked dashboard session recordings, security/audit logs, browser push subscriptions, Paystack billing details.",
+              "Sign-up profile, credentials, 2FA/passkeys, sessions, masked dashboard session recordings, security/audit logs, browser and phone push registrations, Paystack billing details.",
               "Data Controller",
               "Part I (Privacy Policy)",
             ],
@@ -194,7 +202,7 @@ export function PrivacyPage() {
             ],
             [
               "Business customers' end customers & workspace content",
-              "Support conversations, contacts, attachments, emails, Meta/Slack messages, help center interactions, tickets, broadcasts, and AI logs.",
+              "Support conversations, voice call transcripts, contacts, attachments, emails, Meta/Slack messages, help center interactions, tickets, broadcasts, and AI logs.",
               "Data Processor (the business customer is Data Controller)",
               <LegalLink key="dpa" href="#dpa">
                 Part VII (DPA)
@@ -256,6 +264,11 @@ export function PrivacyPage() {
               "Collected only if you opt in to browser notifications.",
             ],
             [
+              "Team members using the dimmi app",
+              "Phone name, push address, and encryption keys. Our push service also receives the push token Apple or Google gave the phone, and seals it into that address instead of storing it.",
+              "Collected when you sign in to the app: for notifications if you allow them, and for ringing calls.",
+            ],
+            [
               "Workspace owners & billing contacts",
               "Billing name, business email, billing address, payment references/tokens, transaction records, and tax invoices (cards processed directly by Paystack).",
               "Provided when adding a payment method or signing an Order Form.",
@@ -310,9 +323,14 @@ export function PrivacyPage() {
               "Contract performance, legitimate interests, or legal obligation",
             ],
             [
-              "Changelog emails and browser push notifications",
-              "Double opt-in subscriber email; browser push endpoint",
+              "Changelog emails, and push notifications in the browser and the dimmi app",
+              "Double opt-in subscriber email; browser push endpoint; phone name, push address, and encryption keys",
               "Consent (NDPA s.25(1)(a), GAID Art. 18(1)(a); GDPR Art. 6(1)(a))",
+            ],
+            [
+              "Ringing your phone for calls in the dimmi app",
+              "Phone name, call push address, and encryption keys",
+              "Performance of a contract (NDPA s.25(1)(b)(i); GDPR Art. 6(1)(b))",
             ],
             [
               "Tax, corporate, data protection, and lawful authority compliance",
@@ -340,8 +358,9 @@ export function PrivacyPage() {
           to: (a) listed subprocessors in <LegalLink href="#subprocessors">Part IV</LegalLink> (Hetzner, AWS Frankfurt,
           Cloudflare, Paystack, and AI providers when enabled; AWS SES scans email in transit for spam and malware); (b)
           independent services where triggered (Google/GitHub sign-in, Let's Encrypt for custom domains, browser push
-          relays); (c) competent legal authorities under valid process; or (d) an affiliate or successor entity upon
-          corporate reorganization or asset transfer with notice.
+          relays, and Apple's and Google's push and speech services for the dimmi app); (c) competent legal authorities
+          under valid process; or (d) an affiliate or successor entity upon corporate reorganization or asset transfer
+          with notice.
         </p>
       </Clause>
 
@@ -378,6 +397,24 @@ export function PrivacyPage() {
               "United States (& Cloudflare global edge)",
               "Anthropic, OpenAI, Voyage AI, Cloudflare",
               "Vendor DPAs with EU SCCs (2021/914), UK Addendum, and NDPA s.41 contractual safeguards (Cloudflare also DPF-certified).",
+            ],
+            [
+              "Live sound and transcription of voice calls (only when a workspace turns calls on)",
+              "United States",
+              "OpenAI",
+              "Vendor DPA with EU SCCs (2021/914), UK Addendum, and NDPA s.41 contractual safeguards.",
+            ],
+            [
+              "Encrypted sound between a caller and a teammate",
+              "Cloudflare global edge",
+              "Cloudflare",
+              "Encrypted between the two devices, so Cloudflare cannot listen. Vendor DPA with EU SCCs (2021/914), UK Addendum, and NDPA s.41 contractual safeguards.",
+            ],
+            [
+              "Notifications and incoming calls for the dimmi app",
+              "United States & each provider's global network",
+              "Apple, Google",
+              "Encrypted for the phone before it leaves our servers; sent only to phones signed in to the app.",
             ],
             [
               "Payment processing & billing",
@@ -478,13 +515,72 @@ export function PrivacyPage() {
         </p>
         <p>
           <strong className="font-medium text-text-primary">Self-hosted dimmi:</strong> Self-hosted installations send
-          zero telemetry or data to {LEGAL_ENTITY.name} and record no sessions unless the operator configures a
-          recorder. We have no access to them; the self-host operator is solely responsible for its privacy practices
-          (see <LegalLink href="/terms#self-hosting-notice">Self-Hosting Notice</LegalLink>).
+          zero telemetry to {LEGAL_ENTITY.name} and record no sessions unless the operator configures a recorder. The
+          one exception is the dimmi app: notifications for its users pass through our push service, encrypted so we
+          cannot read them (see <LegalLink href="#mobile-app">section 15</LegalLink>). We have no access to self-hosted
+          servers; the self-host operator is solely responsible for its privacy practices (see{" "}
+          <LegalLink href="/terms#self-hosting-notice">Self-Hosting Notice</LegalLink>).
         </p>
       </Clause>
 
-      <Clause anchor="changes-contact" number="15" title="Changes, contact, complaints, and version history">
+      <Clause anchor="mobile-app" number="15" title="The dimmi mobile app">
+        <p>
+          Support teams use the dimmi app for iPhone and Android to answer customers. It works with the same account and
+          workspace data as the dashboard, and everything in this policy applies to it. The app contains no advertising,
+          no analytics, no tracking across other apps, and no session recorder.
+        </p>
+        <SubHeading>What the app asks your phone for</SubHeading>
+        <LegalTable
+          caption="Phone permissions in the dimmi app"
+          headers={["Permission", "What the app uses it for", "Where the data goes"]}
+          rows={[
+            [
+              "Microphone",
+              "Talking to customers on calls, and dictating messages. The app listens only during a call you picked up or while you dictate.",
+              "On calls: to the customer, and to OpenAI (or the voice provider your workspace uses with its own key) for the transcript. Dictation: to your phone's transcriber.",
+            ],
+            [
+              "Speech recognition",
+              "Turning dictation into text. You check the text before you send it.",
+              "To Apple, Google, or your phone's maker, which may process the sound on its own servers. dimmi receives the text you send or save, never the sound.",
+            ],
+            [
+              "Notifications",
+              "Telling you about new messages, assignments, and deadlines.",
+              "Through our push service, then Apple or Google. We encrypt each notification for your phone, so Apple and Google cannot read it.",
+            ],
+            [
+              "Photos and files",
+              "Attaching what you pick to a reply. The app sees only the items you choose.",
+              "To your workspace on our servers in Germany, and to the customer when you send.",
+            ],
+          ]}
+        />
+        <p>
+          You can turn each permission off in your phone's settings, and the rest of the app keeps working. The app
+          never uses the camera, your location, or your contacts.
+        </p>
+        <SubHeading>What stays on the phone</SubHeading>
+        <p>
+          The app keeps your sign-in session, server address, chosen workspace, appearance setting, and push address in
+          the phone's secure storage. Signing out removes the session, the workspace, and the push address.
+        </p>
+        <SubHeading>AI in the app</SubHeading>
+        <p>
+          Operator drafts replies and answers your questions by sending conversation messages, and what you ask, to the
+          workspace's AI provider. The app asks for your permission before it sends anything, and you can change your
+          answer later in the <strong className="font-medium text-text-primary">You</strong> tab. Built-in providers are
+          listed in <LegalLink href="#sub-ai">Part IV</LegalLink>.
+        </p>
+        <SubHeading>Using the app with a self-hosted server</SubHeading>
+        <p>
+          Whoever runs the server you sign in to controls your account and its data. {LEGAL_ENTITY.name} handles only
+          your notifications and incoming calls: our push service receives the phone's push token and the encrypted
+          notification, passes it to Apple or Google, and stores neither.
+        </p>
+      </Clause>
+
+      <Clause anchor="changes-contact" number="16" title="Changes, contact, complaints, and version history">
         <p>
           We provide at least 30 days' advance email and in-app notice for material updates to this Privacy Policy. For
           questions, privacy rights requests, or complaints, email{" "}
@@ -497,6 +593,11 @@ export function PrivacyPage() {
           headers={["Version", "Effective", "Summary"]}
           rows={[
             [
+              `v${PRIVACY_VERSION.version}`,
+              PRIVACY_VERSION.effectiveDate,
+              "Added the dimmi mobile app, phone notifications, dictation, and voice calls in the messenger. Added Apple and Google as independent services for the app, and extended what OpenAI and Cloudflare do to voice calls.",
+            ],
+            [
               `v${LEGAL_VERSION.version}`,
               LEGAL_VERSION.effectiveDate,
               "Initial release of dimmi Cloud Privacy Policy, End-User Notice, Cookie Notice, Subprocessor List, AI Transparency, Security Overview, and Global DPA.",
@@ -507,7 +608,7 @@ export function PrivacyPage() {
 
       <PrivacySupportingParts />
       <PrivacyDpaPart />
-      <LegalEntityFooter />
+      <LegalEntityFooter version={PRIVACY_VERSION} />
     </LegalDocument>
   );
 }

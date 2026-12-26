@@ -5,6 +5,7 @@ import {
   LEGAL_ENTITY,
   LEGAL_VERSION,
   OTHER_THIRD_PARTY_SERVICES,
+  PRIVACY_VERSION,
   RETENTION_SCHEDULE,
   SECURITY_MEASURES,
   SUBPROCESSORS,
@@ -54,7 +55,7 @@ export function PrivacySupportingParts() {
       <Clause
         anchor="eu-collection"
         number="II.2"
-        title="What the messenger collects, browser storage, AI, and your rights"
+        title="What the messenger collects, voice calls, browser storage, AI, and your rights"
       >
         <LegalList
           items={[
@@ -63,6 +64,12 @@ export function PrivacySupportingParts() {
               attachments, satisfaction ratings, any details you type or that the business passes from your signed-in
               account, plus the current page URL and title, referring page, up to 10 recent pages viewed on that site,
               browser user agent, bot score, and approximate country from a shortened (network-prefix) IP address.
+            </>,
+            <>
+              <strong className="font-medium text-text-primary">Voice calls:</strong> When a business offers calls and
+              you start one, your browser asks for your microphone. An AI voice provider (OpenAI, or the provider the
+              business chose with its own key) hears the live sound to answer you and write down what is said, also
+              after a teammate picks up. The words are saved in your conversation. dimmi does not record the sound.
             </>,
             <>
               <strong className="font-medium text-text-primary">Browser local storage (zero cookies):</strong> The web
@@ -229,6 +236,11 @@ export function PrivacySupportingParts() {
           headers={["Version", "Date", "Summary"]}
           rows={[
             [
+              `v${PRIVACY_VERSION.version}`,
+              PRIVACY_VERSION.effectiveDate,
+              "No new subprocessor. OpenAI also hears, speaks, and transcribes voice calls, and Cloudflare relays encrypted call sound.",
+            ],
+            [
               `v${LEGAL_VERSION.version}`,
               LEGAL_VERSION.effectiveDate,
               "Initial published subprocessor list: Hetzner (Falkenstein & Nuremberg), AWS (Frankfurt eu-central-1), Cloudflare (Clef, Crawler, Turnstile), Anthropic, OpenAI, Voyage AI, and Paystack.",
@@ -255,6 +267,12 @@ export function PrivacySupportingParts() {
               "Anthropic & OpenAI (United States)",
               "Conversation messages (no internal notes for customer agents), matched knowledge passages, action results, active procedure instructions, and by default only first name and locale.",
               "No model training. Requests are retained for up to 30 days in standard API logs, then deleted; Anthropic may retain abuse-flagged content up to 2 years.",
+            ],
+            [
+              "Voice calls in the messenger",
+              "OpenAI (United States)",
+              "Live sound of the caller and of the teammate who picks up, and the replies the agent speaks. PII masking cannot apply to live sound.",
+              "No model training. OpenAI retains requests for up to 30 days for abuse monitoring, then deletes them. dimmi keeps the transcript, never the sound.",
             ],
             [
               "Embeddings & semantic search",
@@ -514,7 +532,7 @@ export function PrivacyDpaPart() {
             <>
               <strong className="font-medium text-text-primary">Insurance (GAID Art. 34(2)):</strong> As an early-stage
               operating company, {LEGAL_ENTITY.name} does not carry standalone cyber insurance at v
-              {LEGAL_VERSION.version} publication; certificates of coverage will be provided on request once bound for
+              {PRIVACY_VERSION.version} publication; certificates of coverage will be provided on request once bound for
               Order Form customers.
             </>,
             <>
@@ -534,7 +552,7 @@ export function PrivacyDpaPart() {
           rows={[
             [
               "Subject matter, duration & nature",
-              "Hosting, indexing, vector embedding (when AI/search is on), multi-channel message routing, malware scanning, PII masking, AI inference, export, and deletion for dimmi Cloud during the Term plus the 30-day export/deletion cycle.",
+              "Hosting, indexing, vector embedding (when AI/search is on), multi-channel message routing, malware scanning, PII masking, AI inference, voice calls and their transcription, export, and deletion for dimmi Cloud during the Term plus the 30-day export/deletion cycle.",
             ],
             [
               "Data subjects",
@@ -542,7 +560,7 @@ export function PrivacyDpaPart() {
             ],
             [
               "Personal data categories",
-              "Contact profiles, messenger session metadata (page URLs, user agent, truncated IP/country), messages, internal notes, attachments, email headers and raw .eml files, Meta/Slack identifiers and payloads, AI inputs/outputs/memories, help center ratings/searches, broadcast delivery timestamps, and encrypted integration tokens.",
+              "Contact profiles, messenger session metadata (page URLs, user agent, truncated IP/country), messages, live voice call sound (processed, not stored), call transcripts and details, internal notes, attachments, email headers and raw .eml files, Meta/Slack identifiers and payloads, AI inputs/outputs/memories, help center ratings/searches, broadcast delivery timestamps, and encrypted integration tokens.",
             ],
             [
               "Sensitive data & Customer lawful bases",
@@ -571,7 +589,7 @@ export function PrivacyDpaPart() {
 
       <Clause anchor="annex-3" number="ANNEX 3" title="Authorized subprocessors">
         <p>
-          Authorized Subprocessors for Customer Personal Data as of {LEGAL_VERSION.effectiveDate} (full details in{" "}
+          Authorized Subprocessors for Customer Personal Data as of {PRIVACY_VERSION.effectiveDate} (full details in{" "}
           <LegalLink href="#subprocessors">Part IV</LegalLink>; Paystack handles Account/Billing Data only):
         </p>
         <LegalTable
