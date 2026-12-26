@@ -38,6 +38,11 @@ const (
 )
 
 /*
+recorded is the language of the waiting lines in resources/widget/lines.
+*/
+const recorded = "en"
+
+/*
 endElsewhere is why a server lets go of a call that is not over: the
 visitor came back to it on another socket.
 */
@@ -122,9 +127,28 @@ func (l *live) stand(ctx context.Context, s standing) time.Duration {
 			l.waitingSince = l.calls.Clock.Now()
 		}
 		l.mu.Unlock()
-		l.show(ctx, says{Type: saysState, State: StateWaiting, Place: s.Place, Wait: s.Wait})
+		l.show(ctx, says{
+			Type: saysState, State: StateWaiting, Place: s.Place, Wait: s.Wait, Voice: l.waitingVoice(ctx),
+		})
 	}
 	return 0
+}
+
+/*
+waitingVoice is where the messenger finds the recorded lines that tell
+the visitor their place, such as "en/warm": the language they most likely
+speak and the voice the agent has. It is empty for a language without
+recordings, whose callers read their place.
+*/
+func (l *live) waitingVoice(ctx context.Context) string {
+	if l.lines == nil {
+		lines := ""
+		if spoken := l.calls.languages(ctx, l.call, nil); len(spoken) > 0 && spoken[0] == recorded {
+			lines = recorded + "/" + string(widget.CallsVoice(l.auth.Resolved.Widget))
+		}
+		l.lines = &lines
+	}
+	return *l.lines
 }
 
 /*

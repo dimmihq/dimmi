@@ -142,12 +142,13 @@ export function compose(): Promise<AudioBuffer> {
 }
 
 /*
- * hold plays the music, faded in, until the function it returns is called.
+ * hold plays the music through out, faded in, until the function it returns
+ * is called.
  */
-export function hold(context: AudioContext, loudness: number): () => void {
+export function hold(context: AudioContext, out: AudioNode, loudness: number): () => void {
   const volume = context.createGain();
   volume.gain.setValueAtTime(0, context.currentTime);
-  volume.connect(context.destination);
+  volume.connect(out);
   let music: AudioBufferSourceNode | undefined;
   let stopped = false;
   void compose()

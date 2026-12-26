@@ -9,6 +9,7 @@ import { hold } from "./hold";
 import { Peer, type Signal } from "./peer";
 import { chime, ring } from "./ringing";
 import { Speaker } from "./speaker";
+import { Announcer, type Standing } from "./spoken";
 
 /*
  * Ticket is the server's answer to starting or picking up a call: where to
@@ -50,6 +51,8 @@ export interface LineOptions {
    * queue. Without it such a call is lost.
    */
   again?: (call: string) => Promise<Ticket>;
+  /* lines is the address of the recordings a waiting visitor hears. */
+  lines?: string;
   /* offers is true for the visitor, whose browser starts the direct line. */
   offers: boolean;
   update: (update: LineUpdate) => void;
@@ -64,6 +67,8 @@ interface Said {
   teammate?: { name: string };
   place?: number;
   wait?: Wait;
+  /* voice says the visitor's place out loud, where there are lines for it. */
+  voice?: string;
   ice_servers?: RTCIceServer[];
   data?: Signal;
 }
@@ -101,7 +106,9 @@ export class Line {
   #quiet = false;
   #stopRinging: (() => void) | undefined;
   #stopMusic: (() => void) | undefined;
-  #playing = false;
+  #under: GainNode | undefined;
+  #announcer: Announcer | undefined;
+  #stood: Standing = {};
   #music: ReturnType<typeof setInterval> | undefined;
   #call = "";
   #lostAt: number | undefined;
@@ -131,12 +138,16 @@ export class Line {
   }
 
   /*
-   * quiet turns the music of a wait off, or on again.
+   * quiet turns the music of a wait off, or on again. The visitor still
+   * hears their place.
    */
   quiet(quiet: boolean): void {
     this.#quiet = quiet;
     this.#stopMusic?.();
-    this.#stopMusic = quiet || !this.#playing || !this.#context ? undefined : hold(this.#context, musicVolume);
+    this.#stopMusic = undefined;
+    if (!quiet && this.#context && this.#under) {
+      this.#stopMusic = hold(this.#context, this.#under, musicVolume);
+    }
   }
 
   /*
@@ -300,6 +311,10 @@ export class Line {
     const before = this.#state;
     this.#state = said.state ?? this.#state;
     this.#lostAt = undefined;
+    if (this.#state === "waiting") {
+      this.#stood = { voice: said.voice, place: said.place, minutes: said.wait?.min };
+      this.#announcer?.stands(this.#stood);
+    }
     if (this.#state !== before) {
       this.#sound();
     }
@@ -343,8 +358,12 @@ export class Line {
     this.#music ??= setInterval(() => {
       if (performance.now() - since >= hush && !this.#speaker?.busy) {
         clearInterval(this.#music);
-        this.#playing = true;
-        this.#stopMusic = this.#quiet ? undefined : hold(context, musicVolume);
+        this.#under = context.createGain();
+        this.#under.connect(context.destination);
+        if (this.#options.lines) {
+          this.#announcer = new Announcer(context, this.#options.lines, this.#under, this.#stood);
+        }
+        this.quiet(this.#quiet);
       }
     }, 250);
   }
@@ -352,7 +371,9 @@ export class Line {
   #endMusic(): void {
     clearInterval(this.#music);
     this.#music = undefined;
-    this.#playing = false;
+    this.#announcer?.stop();
+    this.#announcer = undefined;
+    this.#under = undefined;
     this.#stopMusic?.();
     this.#stopMusic = undefined;
   }

@@ -109,6 +109,13 @@ class FakeContext {
   close = async () => undefined;
   createMediaStreamSource = node;
   createAnalyser = node;
+  createGain = () => ({ ...node(), gain: { setTargetAtTime: () => undefined } });
+  decodeAudioData = async () => ({});
+  createBufferSource = () => {
+    const source = { ...node(), onended: undefined as (() => void) | undefined, stop: () => undefined };
+
+    return Object.assign(source, { start: () => setTimeout(() => source.onended?.(), 2000) });
+  };
 }
 
 const track = { enabled: true, stopped: false, stop: () => Object.assign(track, { stopped: true }) };
@@ -321,6 +328,69 @@ describe("a voice call", () => {
       expect(music.hold).toHaveBeenCalledTimes(2);
       expect(music.stop).toHaveBeenCalledTimes(2);
       expect(dock()?.textContent).toContain("The team has your question and will reply here.");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("says a waiting visitor's place out loud, where there are lines for it", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "setInterval", "clearTimeout", "clearInterval", "performance"] });
+    try {
+      const pass = (ms: number) => vi.advanceTimersByTimeAsync(ms);
+      const asked = serve(true, () => ({ status: 201, body: { data: ticket } }));
+      const said = () =>
+        asked.flatMap(({ path }) => /\/lines-\w+\/(.+)\.mp3$/.exec(path)?.[1] ?? []).splice(heard, Infinity);
+      let heard = 0;
+      const answer = globalThis.fetch;
+      vi.stubGlobal("fetch", async (url: string, init?: RequestInit) => {
+        const got = await answer(url, init);
+        return String(url).endsWith(".mp3") ? new Response("sound") : got;
+      });
+      const stand = (more: object) => FakeSocket.last?.tell({ type: "state", state: "waiting", ...more });
+      boot(win, document);
+      await pass(10);
+      win.Dimmi?.("open");
+      press('[data-action="click->call"]');
+      await pass(10);
+
+      stand({ place: 3, wait: { min: 5, max: 10 }, voice: "en/warm" });
+      await pass(2900);
+      expect(said()).toEqual([]);
+      await pass(2000);
+      expect(said()).toEqual(["en/warm/place-3", "en/warm/wait-5"]);
+      heard = 2;
+
+      stand({ place: 2, voice: "en/warm" });
+      stand({ place: 1, voice: "en/warm" });
+      await pass(10_000);
+      expect(said()).toEqual([]);
+      await pass(20_000);
+      expect(said()).toEqual(["en/warm/next"]);
+      heard = 3;
+      await pass(65_000);
+      expect(said()).toEqual(["en/warm/stay"]);
+      heard = 4;
+
+      FakeSocket.last?.tell({ type: "state", state: "agent" });
+      await pass(120_000);
+      expect(said()).toEqual([]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("only plays music to a visitor whose language has no lines", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "setInterval", "clearTimeout", "clearInterval", "performance"] });
+    try {
+      const asked = serve(true, () => ({ status: 201, body: { data: ticket } }));
+      boot(win, document);
+      await vi.advanceTimersByTimeAsync(10);
+      win.Dimmi?.("open");
+      press('[data-action="click->call"]');
+      await vi.advanceTimersByTimeAsync(10);
+      FakeSocket.last?.tell({ type: "state", state: "waiting", place: 2 });
+      await vi.advanceTimersByTimeAsync(90_000);
+      expect(asked.filter(({ path }) => path.endsWith(".mp3"))).toEqual([]);
     } finally {
       vi.useRealTimers();
     }
