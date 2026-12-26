@@ -28,8 +28,8 @@ import (
 
 /*
 SettingsRow is a widget with what its settings page shows beside it, its
-own words by language among them. CallsAvailable says whether a
-key turns voice calls on for the workspace.
+own words by language among them. Calls says whether the workspace may
+turn voice calls on.
 */
 type SettingsRow struct {
 	Widget        models.WidgetSetting
@@ -39,7 +39,16 @@ type SettingsRow struct {
 	TextsByLocale map[string]map[string]string
 	Branding      Branding
 
-	CallsAvailable bool
+	Calls CallsAccess
+}
+
+/*
+CallsAccess says whether a workspace may turn voice calls on. NeedsCard
+is true when a card on file is all that is missing.
+*/
+type CallsAccess struct {
+	Available bool
+	NeedsCard bool
 }
 
 /*
@@ -47,9 +56,9 @@ ShowWidgetSettings reads widgets. Every method needs widgets:read, or
 widgets:manage, since whoever changes a widget sees what they changed.
 */
 type ShowWidgetSettings struct {
-	DB             *database.DB
-	Branding       *ResolveBranding
-	CallsAvailable func(ctx context.Context, workspaceID ids.UUID) (bool, error)
+	DB       *database.DB
+	Branding *ResolveBranding
+	Calls    func(ctx context.Context, workspaceID ids.UUID) (CallsAccess, error)
 }
 
 /*
@@ -132,8 +141,8 @@ func (a *ShowWidgetSettings) shape(
 		return out, fmt.Errorf("find widget channel: %w", err)
 	}
 
-	if a.CallsAvailable != nil {
-		if out.CallsAvailable, err = a.CallsAvailable(ctx, w.WorkspaceID); err != nil {
+	if a.Calls != nil {
+		if out.Calls, err = a.Calls(ctx, w.WorkspaceID); err != nil {
 			return out, err
 		}
 	}

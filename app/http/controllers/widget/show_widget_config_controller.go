@@ -82,8 +82,8 @@ func (c *ShowWidgetConfigController) Invoke(
 
 /*
 etagOf names a config version for browsers. The workspace's name and
-logo are part of it, since changing them does not move the widget's
-config version.
+logo are part of it, and so is whether calls are offered, since changing
+them, or saving a first card, does not move the widget's config version.
 */
 func etagOf(config actions.Config) string {
 	company := fnv.New32a()
@@ -92,5 +92,6 @@ func etagOf(config actions.Config) string {
 		_, _ = company.Write([]byte(*config.Company.LogoURL))
 	}
 
-	return fmt.Sprintf(`"%s:%d:%s:%x"`, config.AppID, config.ConfigVersion, config.Locale, company.Sum32())
+	return fmt.Sprintf(`"%s:%d:%s:%x:%t"`,
+		config.AppID, config.ConfigVersion, config.Locale, company.Sum32(), config.Features.Calls)
 }

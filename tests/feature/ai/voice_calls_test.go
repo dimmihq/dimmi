@@ -248,8 +248,12 @@ func TestNobodyPicksUpACall(t *testing.T) {
 		d.spoken(voice)
 		id := d.rings(screen)
 		require.Eventually(t, func() bool {
-			d.d.TC.Clock.Travel(31 * time.Second)
-			return d.call().State == "agent"
+			// Once the ringing stopped, more time would end the call.
+			state := d.call().State
+			if state == "ringing" {
+				d.d.TC.Clock.Travel(31 * time.Second)
+			}
+			return state == "agent"
 		}, callWait, 50*time.Millisecond)
 		assert.Contains(t, d.spoken(voice).Text, "nobody could pick up")
 		d.d.Owner.PostJSON("/api/v1/calls/"+id+"/answers", testkit.JSON{}).AssertStatus(409)

@@ -56,7 +56,17 @@ func newCallDesk(t *testing.T) *callDesk {
 			URLs: []string{"turn:relay.example.com"}, Secret: "s3cret", Clock: clock.System(),
 		}
 	}))
-	d := &callDesk{harness: h, voice: voice, scribes: scribes, url: h.d.TC.URL()}
+	d := openCallDesk(h, voice)
+	d.scribes = scribes
+	return d
+}
+
+/*
+openCallDesk turns calls on in the harness and lets a visitor in.
+*/
+func openCallDesk(h *harness, voice *fake.Voice) *callDesk {
+	h.t.Helper()
+	d := &callDesk{harness: h, voice: voice, url: h.d.TC.URL()}
 	d.widget = h.d.Owner.GetJSON("/api/v1/widget-settings").AssertOK().String("data.0.id")
 	d.setCalls(testkit.JSON{"calls_enabled": true, "calls_voice": "calm"}).AssertOK()
 	token := h.d.TC.Client().PostJSON("/widget/v1/sessions", testkit.JSON{"app_id": d.widget}).AssertCreated().
