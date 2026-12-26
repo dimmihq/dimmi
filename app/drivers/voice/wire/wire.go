@@ -34,12 +34,14 @@ import (
 
 /*
 AskTool is the tool a voice asks the agent through, AskArgument what the
-caller said and HearingArgument how well it was heard.
+caller said, HearingArgument how well it was heard and LanguageArgument
+the language it was in.
 */
 const (
-	AskTool         = "find_answer"
-	AskArgument     = "customer_said"
-	HearingArgument = "heard"
+	AskTool          = "find_answer"
+	AskArgument      = "customer_said"
+	HearingArgument  = "heard"
+	LanguageArgument = "language"
 )
 
 /*
@@ -85,8 +87,13 @@ func AskSchema() map[string]any {
 				"description": "clear when you can tell what they want, unclear when they spoke but you can't tell " +
 					"what they said, nothing when nobody spoke to you.",
 			},
+			LanguageArgument: map[string]any{
+				"type": "string",
+				"description": "The language the customer speaks, as an ISO 639-1 code such as en or fr. " +
+					"Keep the last one when you can't tell.",
+			},
 		},
-		"required": []string{AskArgument, HearingArgument},
+		"required": []string{AskArgument, HearingArgument, LanguageArgument},
 	}
 }
 

@@ -16,6 +16,7 @@ import (
 
 	appbroadcasting "github.com/dimmihq/dimmi/app/broadcasting"
 	"github.com/dimmihq/dimmi/app/contracts"
+	"github.com/dimmihq/dimmi/app/jobs"
 	"github.com/dimmihq/dimmi/app/models"
 	"github.com/dimmihq/dimmi/tests"
 )
@@ -30,7 +31,9 @@ func TestAgentAnswersACall(t *testing.T) {
 	assert.Equal(t, contracts.VoiceStyleCalm, call.Request.Style)
 	assert.Contains(t, call.Request.Instructions, "You are Ada, the AI support agent at Lovelace")
 	assert.NotContains(t, call.Request.Instructions, "{{")
-	assert.Equal(t, []string{"en"}, call.Request.Languages)
+	assert.Equal(t, []string{"en"}, call.Request.Expect.Languages)
+	assert.Contains(t, call.Request.Expect.Names, "Lovelace", "a company's own name is in no dictionary")
+	assert.Contains(t, call.Request.Reading, "text-to-speech engine")
 
 	d.d.TC.Clock.Travel(time.Second)
 	ask(call, "How do I export my data?")
@@ -119,7 +122,7 @@ func TestWordsHeardInTheWrongLanguage(t *testing.T) {
 
 func TestTeammatePicksUpACall(t *testing.T) {
 	d := newCallDesk(t)
-	d.llm.answer.Script(handoffCall("asked_for_human"),
+	d.llm.answer.Script(handoffCall("customer_request"),
 		reply("I'll get someone for you."))
 	screen := d.d.TC.ListenAs(d.d.TC.Owner, d.d.TC.RealtimeURL())
 	screen.Subscribe(appbroadcasting.WorkspaceChannel(d.d.TC.Workspace.Workspace.ID))
@@ -144,8 +147,8 @@ func TestTeammatePicksUpACall(t *testing.T) {
 	teammate.send(`{"type":"signal","data":{"sdp":"answer"}}`)
 	assert.Equal(t, "answer", visitor.until("signal").says.Data["sdp"])
 
-	assert.Equal(t, []string{"en"}, <-d.scribes, "each side is written down in the languages to expect")
-	assert.Equal(t, []string{"en"}, <-d.scribes)
+	assert.Equal(t, []string{"en"}, (<-d.scribes).Languages, "each side is written down in the languages to expect")
+	assert.Equal(t, []string{"en"}, (<-d.scribes).Languages)
 	visitor.say("My order is late.")
 	teammate.say("Let me check that.")
 	clock.System().Sleep(200 * time.Millisecond)
@@ -171,9 +174,54 @@ func TestTeammatePicksUpACall(t *testing.T) {
 	assert.NotContains(t, sentText(d.llm.answer), `"mode":"later"`, "a call rings now, whatever the office hours")
 }
 
+func TestAHandoffIsAskedForFirst(t *testing.T) {
+	d := newCallDesk(t)
+	d.llm.answer.Script(search("Jimmy"), handoffCall("unknown"),
+		reply("I don't know that one. Shall I see if a teammate can pick up?"))
+	visitor, voice := d.start()
+	ask(voice, "Can you tell me anything about Jimmy?")
+	assert.Contains(t, d.spoken(voice).Text, "Shall I see")
+	assert.Equal(t, "agent", d.call().State, "no phone rings without a yes")
+	assert.Contains(t, sentText(d.llm.answer), "customer_not_asked")
+	assert.Contains(t, sentText(d.llm.answer), "Lovelace. When the customer seems to ask about a name you don't know")
+
+	screen := d.d.TC.ListenAs(d.d.TC.Owner, d.d.TC.RealtimeURL())
+	screen.Subscribe(appbroadcasting.WorkspaceChannel(d.d.TC.Workspace.Workspace.ID))
+	screen.Subscribe(appbroadcasting.MemberChannel(d.d.TC.Workspace.Owner.ID))
+	d.llm.answer.Script(handoffCall("customer_request"), reply("I'll see who can pick up."))
+	ask(voice, "Yes please.")
+	assert.Equal(t, "ringing", visitor.until("state").says.State)
+	d.spoken(voice)
+
+	visitor.say("wait")
+	assert.Equal(t, "wait", string(<-voice.Heard), "the visitor can speak over the voice while it rings")
+	ask(voice, "It is about my invoice.")
+	assert.Empty(t, d.spoken(voice).Text, "nobody answers while the team is asked for")
+	assert.Contains(t, d.timeline(*d.call().ConversationID), "contact: It is about my invoice.")
+}
+
+func TestWhatTheVoiceSaidIsKept(t *testing.T) {
+	d := newCallDesk(t)
+	visitor, voice := d.start()
+	voice.Events <- contracts.VoiceEvent{
+		Kind: contracts.VoiceEventRead, End: contracts.VoiceReadStrayed,
+		Script: "It ships today.", Text: "Sure! Let me tell you about",
+	}
+	kept := d.d.TC.Table("voice_call_readings")
+	voice.Events <- contracts.VoiceEvent{Kind: contracts.VoiceEventInterrupted}
+	visitor.until("interrupted")
+
+	job := &jobs.PruneAiTraces{DB: d.d.TC.App.DB, Clock: d.d.TC.Clock, PayloadRetentionDays: 30}
+	require.NoError(t, job.Handle(t.Context(), nil))
+	kept.AssertCount(1, testkit.Row{"spoken": "Sure! Let me tell you about"})
+	d.d.TC.Clock.Travel(31 * 24 * time.Hour)
+	require.NoError(t, job.Handle(t.Context(), nil))
+	kept.AssertCount(0)
+}
+
 func TestNobodyPicksUpACall(t *testing.T) {
 	handoff := func(d *callDesk) {
-		d.llm.answer.Script(handoffCall("asked_for_human"),
+		d.llm.answer.Script(handoffCall("customer_request"),
 			reply("I'll get someone for you."))
 	}
 

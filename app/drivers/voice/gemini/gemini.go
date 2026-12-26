@@ -198,7 +198,7 @@ func setup(model string, req contracts.VoiceRequest) map[string]any {
 			"speechConfig":       map[string]any{"voiceConfig": map[string]any{"prebuiltVoiceConfig": voice}},
 		},
 		"systemInstruction":        map[string]any{"parts": []any{map[string]any{"text": instructions}}},
-		"inputAudioTranscription":  transcribing(req.Languages),
+		"inputAudioTranscription":  transcribing(req.Expect.Languages),
 		"outputAudioTranscription": map[string]any{},
 		"contextWindowCompression": map[string]any{
 			"triggerTokens": kept + trimTokens, "slidingWindow": map[string]any{"targetTokens": kept + keepTokens},

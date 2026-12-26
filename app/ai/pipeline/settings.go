@@ -125,12 +125,25 @@ func (s *TurnSettings) allows(name string, action bool) bool {
 }
 
 /*
+soundsLike names what a transcript most likely gets wrong: a company's own
+name is in no dictionary, and is written down as a word that sounds alike.
+*/
+func soundsLike(e *env) string {
+	names := []string{e.Workspace.Name}
+	if p := e.Agent.ProductName; p != nil && *p != "" && *p != e.Workspace.Name {
+		names = append(names, *p)
+	}
+	return "You answer for " + strings.Join(names, ", ") + ". When the customer seems to ask about a name you don't " +
+		"know and it sounds like that one, they mean it: search for it by its right name, and use that in your reply."
+}
+
+/*
 rulesText is the {{rules}} block of the answer prompt.
 */
 func rulesText(e *env, s *TurnSettings) string {
 	var lines []string
 	if s.Spoken {
-		lines = append(lines, prompts.Task("calls/rules", nil))
+		lines = append(lines, prompts.Task("calls/rules", nil), soundsLike(e))
 	}
 	if s.Mode == ModeTriageOnly {
 		lines = append(lines, "Mode: triage only. Triage the conversation and hand it to a teammate; "+
@@ -149,8 +162,7 @@ func rulesText(e *env, s *TurnSettings) string {
 			"unknown at once, without asking the customer first, and tell them it's passed on.")
 	case s.Spoken && e.availability() != "unavailable":
 		lines = append(lines, "When nothing you know answers a question, say so in a few words and offer once to see "+
-			"if a teammate can pick up. If they say yes, hand off with reason customer_request. A second unanswered "+
-			"question in a row goes to the team automatically.")
+			"if a teammate can pick up. If they say yes, hand off with reason customer_request.")
 	case e.availability() != "unavailable":
 		lines = append(lines, "When nothing you know answers a question, say so in a few words and stop there. "+
 			"The system shows the customer a way to reach a teammate, and a second unanswered question in a row "+

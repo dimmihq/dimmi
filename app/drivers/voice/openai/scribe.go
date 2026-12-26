@@ -37,8 +37,8 @@ func (d *Driver) MicrosPerMinute() int64 {
 /*
 Listen starts a session.
 */
-func (d *Driver) Listen(ctx context.Context, languages []string) (contracts.ScribeSession, error) {
-	s, err := d.start(ctx, "?intent=transcription", languages, func(transcription map[string]any) map[string]any {
+func (d *Driver) Listen(ctx context.Context, expect contracts.VoiceExpectation) (contracts.ScribeSession, error) {
+	s, err := d.start(ctx, "?intent=transcription", expect, func(transcription map[string]any) map[string]any {
 		return map[string]any{
 			"type": "transcription",
 			"audio": map[string]any{"input": map[string]any{

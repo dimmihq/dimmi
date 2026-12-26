@@ -170,6 +170,7 @@ noise cut off is said again.
 */
 func (l *live) misheard(ctx context.Context, hearing contracts.VoiceHearing) string {
 	_ = l.words(ctx, "")
+	l.keepReading(ctx, string(hearing), contracts.VoiceEvent{})
 	if hearing == contracts.VoiceHearingNothing {
 		return l.unheard()
 	}
@@ -199,6 +200,10 @@ held answers a question, and has the voice say it is checking when that
 takes a while, and again when it takes long.
 */
 func (l *live) held(ctx context.Context, ask contracts.VoiceEvent) spokenReply {
+	if l.queued() {
+		l.note(ctx, ask)
+		return spokenReply{}
+	}
 	if ask.Hearing == contracts.VoiceHearingUnclear || ask.Hearing == contracts.VoiceHearingNothing {
 		return spokenReply{text: l.misheard(ctx, ask.Hearing)}
 	}
@@ -237,6 +242,20 @@ func (l *live) held(ctx context.Context, ask contracts.VoiceEvent) spokenReply {
 	l.failures = 0
 	l.answers(reply.text)
 	return reply
+}
+
+/*
+note saves what the visitor says while the team is asked for. The team
+reads it, and nobody answers it out loud.
+*/
+func (l *live) note(ctx context.Context, ask contracts.VoiceEvent) {
+	text := l.words(ctx, ask.Text)
+	if text == "" || ask.Hearing == contracts.VoiceHearingUnclear || ask.Hearing == contracts.VoiceHearingNothing {
+		return
+	}
+	if _, err := l.save(ctx, text); err != nil {
+		log.From(ctx).WarnContext(ctx, "save spoken message", log.Err(err))
+	}
 }
 
 /*

@@ -19,11 +19,11 @@ import (
 )
 
 /*
-Scribe opens fake sessions. Asked, when set, gets the languages each was
-told to expect.
+Scribe opens fake sessions. Asked, when set, gets what each was told
+to expect.
 */
 type Scribe struct {
-	Asked chan []string
+	Asked chan contracts.VoiceExpectation
 }
 
 /*
@@ -36,9 +36,9 @@ func (Scribe) MicrosPerMinute() int64 {
 /*
 Listen starts a session.
 */
-func (s Scribe) Listen(_ context.Context, languages []string) (contracts.ScribeSession, error) {
+func (s Scribe) Listen(_ context.Context, expect contracts.VoiceExpectation) (contracts.ScribeSession, error) {
 	if s.Asked != nil {
-		s.Asked <- languages
+		s.Asked <- expect
 	}
 	return &session{words: make(chan string, buffer), closed: make(chan struct{})}, nil
 }
