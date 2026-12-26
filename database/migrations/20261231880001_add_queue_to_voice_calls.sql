@@ -23,11 +23,7 @@ ALTER TABLE voice_calls
     ADD CONSTRAINT voice_calls_state_check
         CHECK (state IN ('agent', 'waiting', 'ringing', 'teammate', 'ended'));
 
-CREATE INDEX voice_calls_queue_index ON voice_calls (workspace_id, queued_at)
-    WHERE state IN ('waiting', 'ringing');
-
 -- +goose Down
-DROP INDEX voice_calls_queue_index;
 UPDATE voice_calls SET state = 'agent' WHERE state = 'waiting';
 ALTER TABLE voice_calls
     DROP CONSTRAINT voice_calls_state_check,
