@@ -63,7 +63,7 @@ func (c *HelpCenterController) realSite(w fhttp.ResponseWriter, r *fhttp.Request
 	if !signed {
 		center.SignInURL = signInURL(snap, center, pathHere(r))
 		s := newSite(r.Context(), c.Public, snap, nil)
-		s.updates, s.at = updates, at
+		s.updates, s.at, center.Uncollected = updates, at, s.uncollected()
 		return center, s, true
 	}
 
@@ -81,7 +81,7 @@ func (c *HelpCenterController) realSite(w fhttp.ResponseWriter, r *fhttp.Request
 	signedIn(&center, base)
 
 	s := newSite(r.Context(), c.Public, mine, &contact)
-	s.updates, s.at = updates, at
+	s.updates, s.at, center.Uncollected = updates, at, s.uncollected()
 	return center, s, true
 }
 
