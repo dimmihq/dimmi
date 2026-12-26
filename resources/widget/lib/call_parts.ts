@@ -25,6 +25,13 @@ const lingers = 4000;
  */
 const patience = 5 * 60_000;
 
+/*
+ * lines is where the build put the recordings a waiting visitor hears: a
+ * directory beside this file, named after what is in it.
+ */
+declare const __LINES__: string;
+const lines = new URL(__LINES__, import.meta.url).href;
+
 const styled = new WeakSet<ShadowRoot>();
 
 export class Calls {
@@ -46,6 +53,7 @@ export class Calls {
     if (live) {
       this.#line = new Line({
         offers: true,
+        lines,
         ticket: () => ticket(live, this.#conversation),
         again: (call) => back(live, call),
         update: (update) => this.#update(update),

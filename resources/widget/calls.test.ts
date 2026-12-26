@@ -1,5 +1,6 @@
 import "./lib/thread_parts";
 import "./lib/call_parts";
+import "./lib/call/capture";
 import { boot } from "./core";
 import type { DimmiWindow } from "./settings";
 
@@ -99,6 +100,7 @@ class FakeSocket {
   }
 }
 
+const noop = () => undefined;
 const node = () => ({ connect: (next: unknown) => next, getFloatTimeDomainData: () => undefined });
 
 class FakeContext {
@@ -109,8 +111,20 @@ class FakeContext {
   close = async () => undefined;
   createMediaStreamSource = node;
   createAnalyser = node;
+  createGain = () => ({
+    ...node(),
+    gain: { setValueAtTime: noop, linearRampToValueAtTime: noop, setTargetAtTime: noop },
+  });
+  createOscillator = () => ({ ...node(), frequency: {}, start: noop, stop: noop });
+  decodeAudioData = async () => ({});
+  createBufferSource = () => {
+    const source = { ...node(), onended: undefined as (() => void) | undefined, stop: () => undefined };
+
+    return Object.assign(source, { start: () => setTimeout(() => source.onended?.(), 2000) });
+  };
 }
 
+const sound: { onmessage?: (event: { data: ArrayBuffer }) => void } = {};
 const track = { enabled: true, stopped: false, stop: () => Object.assign(track, { stopped: true }) };
 const microphone = { getAudioTracks: () => [track], getTracks: () => [track] };
 
@@ -129,7 +143,7 @@ function allow(getUserMedia: () => Promise<unknown>) {
   vi.stubGlobal(
     "AudioWorkletNode",
     class {
-      port = {};
+      port = sound;
       connect = () => undefined;
     },
   );
@@ -143,7 +157,15 @@ async function open() {
   win.Dimmi?.("open");
 }
 
+const intervals: ReturnType<typeof setInterval>[] = [];
+const startInterval = window.setInterval.bind(window);
+
 beforeEach(() => {
+  vi.spyOn(window, "setInterval").mockImplementation((handler: TimerHandler, ms?: number) => {
+    const handle = startInterval(handler, ms);
+    intervals.push(handle);
+    return handle;
+  });
   delete win.Dimmi;
   win.__dimmi = { appId: "wgt_1", apiBase: "https://app.example.com" };
   document.body.innerHTML = "";
@@ -157,7 +179,11 @@ beforeEach(() => {
 afterEach(() => {
   press('[data-line="end"]');
   press('[data-line="dismiss"]');
+  for (const handle of intervals.splice(0)) {
+    clearInterval(handle);
+  }
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
 });
 
 describe("a voice call", () => {
@@ -321,6 +347,85 @@ describe("a voice call", () => {
       expect(music.hold).toHaveBeenCalledTimes(2);
       expect(music.stop).toHaveBeenCalledTimes(2);
       expect(dock()?.textContent).toContain("The team has your question and will reply here.");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("says a waiting visitor's place out loud, where there are lines for it", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "setInterval", "clearTimeout", "clearInterval", "performance"] });
+    try {
+      const pass = (ms: number) => vi.advanceTimersByTimeAsync(ms);
+      const asked = serve(true, () => ({ status: 201, body: { data: ticket } }));
+      const said = () =>
+        asked.flatMap(({ path }) => /\/lines-\w+\/(.+)\.mp3$/.exec(path)?.[1] ?? []).splice(heard, Infinity);
+      let heard = 0;
+      const answer = globalThis.fetch;
+      vi.stubGlobal("fetch", async (url: string, init?: RequestInit) => {
+        const got = await answer(url, init);
+        return String(url).endsWith(".mp3") ? new Response("sound") : got;
+      });
+      const stand = (more: object) => FakeSocket.last?.tell({ type: "state", state: "waiting", ...more });
+      boot(win, document);
+      await pass(10);
+      win.Dimmi?.("open");
+      press('[data-action="click->call"]');
+      await pass(10);
+
+      stand({ place: 3, wait: { min: 5, max: 10 }, voice: "en/warm" });
+      await pass(2900);
+      expect(said()).toEqual([]);
+      await pass(2000);
+      expect(said()).toEqual(["en/warm/place-3", "en/warm/wait-5"]);
+      heard = 2;
+
+      stand({ place: 2, voice: "en/warm" });
+      stand({ place: 1, voice: "en/warm" });
+      await pass(10_000);
+      expect(said()).toEqual([]);
+      await pass(20_000);
+      expect(said()).toEqual(["en/warm/next"]);
+      heard = 3;
+      await pass(65_000);
+      expect(said()).toEqual(["en/warm/stay"]);
+      heard = 4;
+
+      FakeSocket.last?.tell({ type: "state", state: "agent" });
+      await pass(120_000);
+      expect(said()).toEqual([]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("sends what the visitor says while a phone rings, but not once they wait", async () => {
+    serve(true, () => ({ status: 201, body: { data: ticket } }));
+    await open();
+    press('[data-action="click->call"]');
+    await settle();
+    const socket = FakeSocket.last;
+    const heard = (state: string) => {
+      const before = socket?.said.length ?? 0;
+      socket?.tell({ type: "state", state });
+      sound.onmessage?.({ data: new ArrayBuffer(2) });
+
+      return (socket?.said.length ?? 0) > before;
+    };
+    expect(["agent", "ringing", "waiting", "ringing", "agent"].map(heard)).toEqual([true, true, false, false, true]);
+  });
+
+  it("only plays music to a visitor whose language has no lines", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "setInterval", "clearTimeout", "clearInterval", "performance"] });
+    try {
+      const asked = serve(true, () => ({ status: 201, body: { data: ticket } }));
+      boot(win, document);
+      await vi.advanceTimersByTimeAsync(10);
+      win.Dimmi?.("open");
+      press('[data-action="click->call"]');
+      await vi.advanceTimersByTimeAsync(10);
+      FakeSocket.last?.tell({ type: "state", state: "waiting", place: 2 });
+      await vi.advanceTimersByTimeAsync(90_000);
+      expect(asked.filter(({ path }) => path.endsWith(".mp3"))).toEqual([]);
     } finally {
       vi.useRealTimers();
     }

@@ -36,9 +36,17 @@ asks starts a call as a new visitor who asks for a person.
 */
 func (d *callDesk) asks() *caller {
 	d.t.Helper()
+	return d.asksIn("en")
+}
+
+/*
+asksIn is asks from a browser in a language.
+*/
+func (d *callDesk) asksIn(language string) *caller {
+	d.t.Helper()
 	d.llm.answer.Script(handoffCall("customer_request"), reply("I'll get someone for you."))
-	token := d.d.TC.Client().PostJSON("/widget/v1/sessions", testkit.JSON{"app_id": d.widget}).AssertCreated().
-		String("data.token")
+	token := d.d.TC.Client().PostJSON("/widget/v1/sessions", testkit.JSON{"app_id": d.widget, "locale": language}).
+		AssertCreated().String("data.token")
 	client := d.d.TC.Client().WithHeader("Authorization", "Bearer "+token)
 	call := client.PostJSON("/widget/v1/calls", testkit.JSON{}).AssertCreated()
 	c := &caller{client: client, id: call.String("data.id"), line: d.join(call.String("data.token"))}
@@ -219,11 +227,14 @@ func TestCallersWaitTheirTurn(t *testing.T) {
 	talking.stands("teammate")
 
 	second := d.asks()
-	assert.Equal(t, 1, second.stands("waiting").says.Place)
+	first := second.stands("waiting").says
+	assert.Equal(t, 1, first.Place)
+	assert.Equal(t, "en/calm", first.Voice)
 	assert.Contains(t, d.spoken(second.voice).Text, "keep your place")
-	third := d.asks()
+	third := d.asksIn("fr")
 	stands := third.stands("waiting").says
 	assert.Equal(t, 2, stands.Place)
+	assert.Empty(t, stands.Voice, "no recorded lines in French")
 	assert.Nil(t, stands.Wait, "too few calls to tell")
 
 	list := owner.client.GetJSON("/api/v1/calls/waiting").AssertOK()

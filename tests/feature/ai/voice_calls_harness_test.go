@@ -102,6 +102,7 @@ type callFrame struct {
 		Reason       string                  `json:"reason"`
 		Conversation string                  `json:"conversation_id"`
 		Place        int                     `json:"place"`
+		Voice        string                  `json:"voice"`
 		Wait         *struct{ Min, Max int } `json:"wait"`
 		Teammate     *voicecalls.Person      `json:"teammate"`
 		Servers      []contracts.IceServer   `json:"ice_servers"`

@@ -91,6 +91,7 @@ type live struct {
 	waitingSince time.Time
 	hushed       bool
 	holder       ids.UUID
+	lines        *string
 }
 
 /*
