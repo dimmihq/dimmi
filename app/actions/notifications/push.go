@@ -105,11 +105,35 @@ func (d *Devices) Register(ctx context.Context, in NewDevice) (models.PushSubscr
 	if err != nil {
 		return models.PushSubscription{}, fmt.Errorf("seal push secret: %w", err)
 	}
-	row, err := models.New(d.DB).UpsertPushSubscription(ctx, models.UpsertPushSubscriptionParams{
+	return d.store(ctx, models.UpsertPushSubscriptionParams{
 		UserID: in.UserID, SessionID: in.SessionID, Endpoint: in.Endpoint, EndpointHash: hash, P256dh: in.P256dh,
 		AuthSecretEncrypted: sealed, VapidKeyID: d.KeyID(), Platform: platform,
 		Purpose: cmp.Or(in.Purpose, PurposeNotifications), UserAgent: clip(in.UserAgent, 512),
 		DeviceLabel: clip(in.Label, 80), Now: d.Clock.Now(),
+	})
+}
+
+/*
+store keeps the subscription. A phone keeps one for each purpose: a new
+address takes the place of the one before it, or the phone would get
+every push twice.
+*/
+func (d *Devices) store(ctx context.Context, in models.UpsertPushSubscriptionParams) (models.PushSubscription, error) {
+	var row models.PushSubscription
+	err := d.DB.Transaction(ctx, func(ctx context.Context, tx *database.Tx) error {
+		phone := in.Platform == platformDimmi && in.SessionID != nil
+		if phone {
+			if err := tx.AdvisoryLock(ctx, "push_phone:"+in.SessionID.String()); err != nil {
+				return fmt.Errorf("lock phone: %w", err)
+			}
+		}
+		var err error
+		if row, err = models.New(tx).UpsertPushSubscription(ctx, in); err != nil || !phone {
+			return err
+		}
+		return models.New(tx).DeleteReplacedPushSubscriptions(ctx, models.DeleteReplacedPushSubscriptionsParams{
+			SessionID: *in.SessionID, Purpose: in.Purpose, ID: row.ID,
+		})
 	})
 	if err != nil {
 		return row, fmt.Errorf("store push subscription: %w", err)

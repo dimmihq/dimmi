@@ -8,12 +8,13 @@ import Constants from "expo-constants";
 import * as Notifications from "expo-notifications";
 import { usePathname } from "expo-router";
 import { useEffect, useRef } from "react";
-import { Platform } from "react-native";
+import { AppState, Platform } from "react-native";
 
 import { readAppLink } from "../app-link";
 import { session } from "../session";
 import { useOpenLink } from "../use-open-link";
 import { native, type Purpose } from "./native";
+import { oneAtATime } from "./one-at-a-time";
 import { forgetAddresses, type Phone, register } from "./register";
 
 /* onScreen is the page the person has open, which needs no banner. */
@@ -46,9 +47,10 @@ async function development(): Promise<boolean> {
   return !native.rings || (await getIosPushNotificationServiceEnvironmentAsync()) === "development";
 }
 
-async function tell(purpose: Purpose, kind: Phone["kind"], token: string) {
+async function tell(purpose: Purpose, kind: Phone["kind"], token: string): Promise<boolean> {
   const phone = { kind, token, development: await development() };
-  await register(purpose, phone, await native.keys(purpose), Constants.deviceName ?? "Phone");
+
+  return register(purpose, phone, await native.keys(purpose), Constants.deviceName ?? "Phone");
 }
 
 async function allowed(): Promise<boolean> {
@@ -64,33 +66,44 @@ async function allowed(): Promise<boolean> {
 }
 
 /*
- * registerPhone registers for notifications if the person allows them, and
- * for calls, which an iPhone rings for without asking.
+ * The app starting and the phone handing over its tokens each ask to
+ * register, often at once. Side by side they'd each get an address from
+ * the relay, so each kind goes one at a time. Calls never wait for the
+ * question about notifications: an iPhone rings without asking.
  */
-async function registerPhone() {
-  const android = Platform.OS === "android";
+const registerCalls = oneAtATime(async () => {
   const ringing = getVoIPPushToken();
-  if (ringing && !android) {
-    await tell("calls", "apple_call", ringing.token);
+
+  return ringing !== null && tell("calls", "apple_call", ringing.token);
+});
+
+const registerNotifications = oneAtATime(async () => {
+  if (!(await allowed())) {
+    return false;
   }
-  if (await allowed()) {
-    const { data } = await Notifications.getDevicePushTokenAsync();
-    await tell("notifications", android ? "google" : "apple", String(data));
-    if (android) {
-      await tell("calls", "google", String(data));
-    }
+  const { data } = await Notifications.getDevicePushTokenAsync();
+  if (Platform.OS !== "android") {
+    return tell("notifications", "apple", String(data));
   }
+
+  return (await tell("notifications", "google", String(data))) && tell("calls", "google", String(data));
+});
+
+/*
+ * registerPhone answers whether the server now has the phone for both.
+ */
+async function registerPhone(): Promise<boolean> {
+  const kinds = Platform.OS === "android" ? [registerNotifications] : [registerCalls, registerNotifications];
+  const told = await Promise.allSettled(kinds.map((kind) => kind()));
+
+  return told.every((one) => one.status === "fulfilled" && one.value);
 }
 
 /*
- * Without push the app still works while it is open, so a failure waits
- * for the next time the app opens.
- */
-const quietly = () => void registerPhone().catch(() => undefined);
-
-/*
  * usePush keeps the phone registered while somebody is signed in, and
- * opens the page of a notification they tap.
+ * opens the page of a notification they tap. Without push the app still
+ * works while it is open, so a failure waits for the next time the person
+ * comes back to it.
  */
 export function usePush() {
   const openLink = useOpenLink();
@@ -102,8 +115,21 @@ export function usePush() {
   });
 
   useEffect(() => {
-    quietly();
-    const renewed = [Notifications.addPushTokenListener(quietly), addVoIPPushTokenUpdatedListener(quietly)];
+    let registered = false;
+    const renew = () =>
+      void registerPhone().then((done) => {
+        registered = done;
+      });
+    renew();
+    const renewed = [
+      Notifications.addPushTokenListener(renew),
+      addVoIPPushTokenUpdatedListener(renew),
+      AppState.addEventListener("change", (state) => {
+        if (state === "active" && !registered) {
+          renew();
+        }
+      }),
+    ];
 
     return () => {
       for (const listener of renewed) {
