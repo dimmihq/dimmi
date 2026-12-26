@@ -237,6 +237,10 @@ describe("a voice call", () => {
 
       await pass(3500);
       expect(music.hold).toHaveBeenCalledOnce();
+      press('[data-line="music"]');
+      expect(music.stop).toHaveBeenCalledOnce();
+      press('[data-line="music"]');
+      expect(music.hold).toHaveBeenCalledTimes(2);
 
       socket?.onclose?.();
       expect(dock()?.dataset.state).toBe("connecting");
@@ -250,8 +254,8 @@ describe("a voice call", () => {
       vi.advanceTimersByTime(5 * 60_000 + 1000);
       press('[data-line="chat"]');
       expect(FakeSocket.last?.said).toContain('{"type":"hangup"}');
-      expect(music.hold).toHaveBeenCalledOnce();
-      expect(music.stop).toHaveBeenCalledOnce();
+      expect(music.hold).toHaveBeenCalledTimes(2);
+      expect(music.stop).toHaveBeenCalledTimes(2);
       expect(dock()?.textContent).toContain("The team has your question and will reply here.");
     } finally {
       vi.useRealTimers();

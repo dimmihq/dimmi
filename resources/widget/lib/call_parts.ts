@@ -116,6 +116,10 @@ export class Calls {
       this.#view.muted = !this.#view.muted;
       this.#line?.mute(this.#view.muted);
       this.draw();
+    } else if (pressed === "music") {
+      this.#view.quiet = !this.#view.quiet;
+      this.#line?.quiet(this.#view.quiet);
+      this.draw();
     } else if (pressed === "end") {
       this.#line?.hangUp();
       if (!this.#line) {

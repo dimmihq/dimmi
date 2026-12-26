@@ -81,6 +81,11 @@ const backFor = 55_000;
  */
 const hush = 3000;
 
+/*
+ * musicVolume is how loud the music plays, from 0 to 1.
+ */
+const musicVolume = 0.5;
+
 export class Line {
   readonly #options: LineOptions;
   #context: AudioContext | undefined;
@@ -93,8 +98,10 @@ export class Line {
   #remote: HTMLAudioElement | undefined;
   #state: LineState = "connecting";
   #muted = false;
+  #quiet = false;
   #stopRinging: (() => void) | undefined;
   #stopMusic: (() => void) | undefined;
+  #playing = false;
   #music: ReturnType<typeof setInterval> | undefined;
   #call = "";
   #lostAt: number | undefined;
@@ -121,6 +128,15 @@ export class Line {
     for (const track of this.#microphone?.getAudioTracks() ?? []) {
       track.enabled = !muted;
     }
+  }
+
+  /*
+   * quiet turns the music of a wait off, or on again.
+   */
+  quiet(quiet: boolean): void {
+    this.#quiet = quiet;
+    this.#stopMusic?.();
+    this.#stopMusic = quiet || !this.#playing || !this.#context ? undefined : hold(this.#context, musicVolume);
   }
 
   /*
@@ -325,9 +341,10 @@ export class Line {
   #playMusic(context: AudioContext): void {
     const since = performance.now();
     this.#music ??= setInterval(() => {
-      if (!this.#stopMusic && performance.now() - since >= hush && !this.#speaker?.busy) {
-        this.#stopMusic = hold(context, 0.5);
+      if (performance.now() - since >= hush && !this.#speaker?.busy) {
         clearInterval(this.#music);
+        this.#playing = true;
+        this.#stopMusic = this.#quiet ? undefined : hold(context, musicVolume);
       }
     }, 250);
   }
@@ -335,6 +352,7 @@ export class Line {
   #endMusic(): void {
     clearInterval(this.#music);
     this.#music = undefined;
+    this.#playing = false;
     this.#stopMusic?.();
     this.#stopMusic = undefined;
   }
