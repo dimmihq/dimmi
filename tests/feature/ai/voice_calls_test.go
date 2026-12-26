@@ -1,6 +1,7 @@
 package ai_test
 
 import (
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -160,12 +161,16 @@ func TestTeammatePicksUpACall(t *testing.T) {
 	}, callWait, 50*time.Millisecond)
 
 	ended := d.call()
+	// The teammate's last words are saved by their own side, after the call ended.
+	require.Eventually(t, func() bool {
+		d.d.TC.Clock.Travel(time.Second)
+		return slices.Contains(d.timeline(*ended.ConversationID), "member: Let me check that.")
+	}, callWait, 50*time.Millisecond)
 	assert.Equal(t, "teammate", *ended.EndReason)
 	assert.Equal(t, d.d.TC.Workspace.Owner.ID, *ended.MemberID)
 	lines := d.timeline(*ended.ConversationID)
 	assert.Contains(t, lines, "call.answered")
 	assert.Contains(t, lines, "contact: My order is late.")
-	assert.Contains(t, lines, "member: Let me check that.")
 	assert.Contains(t, lines, "conversation.assigned")
 	seen := d.callEvents(models.PublicID(models.PrefixConversation, *ended.ConversationID))
 	assert.Equal(t, []string{"call.started", "call.answered", "call.ended"}, seen.names())
