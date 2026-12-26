@@ -87,13 +87,15 @@ callFrame is a frame from the server: sound, or a message.
 type callFrame struct {
 	sound string
 	says  struct {
-		Type         string                `json:"type"`
-		State        string                `json:"state"`
-		Reason       string                `json:"reason"`
-		Conversation string                `json:"conversation_id"`
-		Teammate     *voicecalls.Person    `json:"teammate"`
-		Servers      []contracts.IceServer `json:"ice_servers"`
-		Data         map[string]any        `json:"data"`
+		Type         string                  `json:"type"`
+		State        string                  `json:"state"`
+		Reason       string                  `json:"reason"`
+		Conversation string                  `json:"conversation_id"`
+		Place        int                     `json:"place"`
+		Wait         *struct{ Min, Max int } `json:"wait"`
+		Teammate     *voicecalls.Person      `json:"teammate"`
+		Servers      []contracts.IceServer   `json:"ice_servers"`
+		Data         map[string]any          `json:"data"`
 	}
 }
 

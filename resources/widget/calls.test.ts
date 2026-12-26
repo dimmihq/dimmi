@@ -3,6 +3,9 @@ import "./lib/call_parts";
 import { boot } from "./core";
 import type { DimmiWindow } from "./settings";
 
+const music = vi.hoisted(() => ({ hold: vi.fn(), stop: vi.fn() }));
+vi.mock("./lib/call/hold", () => ({ hold: music.hold.mockReturnValue(music.stop) }));
+
 const win = window as Window & DimmiWindow;
 const api = "https://app.example.com/widget/v1";
 
@@ -211,6 +214,48 @@ describe("a voice call", () => {
 
     expect(dock()?.textContent).toContain("The call dropped");
     expect(track.stopped).toBe(true);
+  });
+
+  it("shows a waiting visitor their place and takes them back to it", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "setInterval", "clearTimeout", "clearInterval", "performance"] });
+    try {
+      const pass = (ms: number) => vi.advanceTimersByTimeAsync(ms);
+      const asked = serve(true, () => ({ status: 201, body: { data: ticket } }));
+      boot(win, document);
+      await pass(10);
+      win.Dimmi?.("open");
+      press('[data-action="click->call"]');
+      await pass(10);
+      const socket = FakeSocket.last;
+      socket?.tell({ type: "state", state: "agent" });
+      socket?.tell({ type: "state", state: "waiting", place: 23, wait: { min: 5, max: 10 } });
+      expect(dock()?.textContent).toContain("You are number 23 in the queue");
+      expect(dock()?.textContent).toContain("About 5 to 10 minutes");
+      socket?.tell({ type: "state", state: "waiting", place: 1, wait: { min: 0, max: 5 } });
+      expect(dock()?.textContent).toContain("You are next in the queue");
+      expect(dock()?.textContent).toContain("Less than 5 minutes");
+
+      await pass(3500);
+      expect(music.hold).toHaveBeenCalledOnce();
+
+      socket?.onclose?.();
+      expect(dock()?.dataset.state).toBe("connecting");
+      await pass(3100);
+      expect(asked.filter(({ path }) => path === "/calls").at(-1)?.body).toEqual({ call_id: "vcl_1" });
+      expect(FakeSocket.last).not.toBe(socket);
+      FakeSocket.last?.tell({ type: "state", state: "waiting", place: 1 });
+      expect(dock()?.textContent).toContain("Waiting for a teammate");
+
+      expect(dock()?.querySelector('[data-line="chat"]')).toBeNull();
+      vi.advanceTimersByTime(5 * 60_000 + 1000);
+      press('[data-line="chat"]');
+      expect(FakeSocket.last?.said).toContain('{"type":"hangup"}');
+      expect(music.hold).toHaveBeenCalledOnce();
+      expect(music.stop).toHaveBeenCalledOnce();
+      expect(dock()?.textContent).toContain("The team has your question and will reply here.");
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("ends when the page's security policy refuses the connection", async () => {

@@ -13,12 +13,14 @@ package requests
 /*
 StoreWidgetCallRequest is the input of POST /widget/v1/calls.
 Conversation is the one the call goes on in; none starts a new one with
-the first words said.
+the first words said. Call is one the visitor waits in whose connection
+broke: they go back to their place in the queue.
 */
 type StoreWidgetCallRequest struct {
 	Body struct {
 		_              struct{} `additionalProperties:"true"`
 		ConversationID *string  `json:"conversation_id,omitempty" maxLength:"64"`
+		CallID         *string  `json:"call_id,omitempty" maxLength:"64"`
 	}
 }
 

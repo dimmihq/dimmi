@@ -5,25 +5,50 @@
  * a conversation it takes the composer's place until the call is over.
  */
 import type { LineUpdate } from "../lib/call/line";
-import { type CallTexts, clock, problem } from "../lib/call_words";
+import { type CallTexts, clock, expected, problem } from "../lib/call_words";
 import { CloseIcon, HangUpIcon, MicIcon, MicOffIcon } from "./icons";
 
 export interface CallView extends LineUpdate {
   muted: boolean;
   /* seconds is how long the call has run, nothing before it connected. */
   seconds?: number;
+  /* long is true once a visitor waited long enough to be offered the chat. */
+  long?: boolean;
 }
 
 function status(call: CallView, texts: CallTexts): string {
   const words = {
     connecting: texts.call_connecting,
     agent: texts.call_listening,
+    waiting: expected(call.wait, texts),
     ringing: texts.call_ringing,
     teammate: texts.call_on_line,
     ended: "",
   };
 
   return words[call.state];
+}
+
+/*
+ * who is on the line, or the visitor's place while nobody is.
+ */
+function who(call: CallView, texts: CallTexts): string {
+  if (call.state === "teammate") {
+    return call.teammate ?? "";
+  }
+  if (call.state !== "waiting" || !call.place) {
+    return texts.ai_agent;
+  }
+
+  return call.place === 1 ? texts.call_next : texts.call_place.replace("{place}", String(call.place));
+}
+
+function note(call: CallView, texts: CallTexts): string {
+  if (call.state === "waiting") {
+    return texts.call_notice_wait;
+  }
+
+  return call.state === "teammate" ? texts.call_notice : texts.call_notice_ai;
 }
 
 function Ended({ call, texts }: { call: CallView; texts: CallTexts }) {
@@ -47,15 +72,13 @@ export function Call({ call, texts }: { call: CallView; texts: CallTexts }) {
     return <Ended call={call} texts={texts} />;
   }
 
-  const teammate = call.state === "teammate";
-
   return (
     <div className="call" data-state={call.state}>
       <span className="orb" aria-hidden="true">
         <i />
       </span>
       <span className="text" role="status">
-        <strong>{teammate ? call.teammate : texts.ai_agent}</strong>
+        <strong>{who(call, texts)}</strong>
         <small>
           {status(call, texts)}
           <time>{call.seconds === undefined ? "" : clock(call.seconds)}</time>
@@ -73,7 +96,12 @@ export function Call({ call, texts }: { call: CallView; texts: CallTexts }) {
       <button className="hang-up" type="button" data-line="end" aria-label={texts.call_end}>
         <HangUpIcon />
       </button>
-      <p className="call-note">{teammate ? texts.call_notice : texts.call_notice_ai}</p>
+      <p className="call-note">{note(call, texts)}</p>
+      {call.state === "waiting" && call.long ? (
+        <button className="call-chat" type="button" data-line="chat">
+          {texts.call_chat}
+        </button>
+      ) : null}
     </div>
   );
 }

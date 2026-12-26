@@ -1042,8 +1042,10 @@ ai:
   # AICallsConfig configures voice calls. Calls run on the install's and the
   # workspaces' keys for Google and OpenAI. Provider keeps them on one of
   # the two, gemini or openai; empty asks Gemini first. MaxLength ends a
-  # call, RingFor is how long teammates have to answer, and MaxAtOnce caps a
-  # workspace's calls going on together.
+  # call, RingFor is how long each teammate has to answer, and MaxAtOnce caps
+  # a workspace's calls going on together. MaxWait is the longest a caller
+  # waits for a teammate and MaxWaiting how many may wait together; they
+  # don't count to MaxAtOnce.
   calls:
     provider: ""  # DIMMI_AI__CALLS__PROVIDER
     # AIVoiceConfig is one voice provider: its model and address when they
@@ -1067,6 +1069,8 @@ ai:
     max_length: 15m  # DIMMI_AI__CALLS__MAX_LENGTH
     ring_for: 30s  # DIMMI_AI__CALLS__RING_FOR
     max_at_once: 20  # DIMMI_AI__CALLS__MAX_AT_ONCE
+    max_wait: 15m  # DIMMI_AI__CALLS__MAX_WAIT
+    max_waiting: 50  # DIMMI_AI__CALLS__MAX_WAITING
   answer_effort: low  # DIMMI_AI__ANSWER_EFFORT
   traces_retention_days: 30  # DIMMI_AI__TRACES_RETENTION_DAYS
   runs_retention_days: 400  # DIMMI_AI__RUNS_RETENTION_DAYS

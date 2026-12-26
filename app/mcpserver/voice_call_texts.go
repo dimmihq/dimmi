@@ -25,6 +25,8 @@ func messengerDocsFromWidgetCallsStore() map[string]Doc {
 			Params: map[string]string{
 				"conversation_id": "Id of the visitor's conversation the call goes on in, such as conv_8f3k2m. Leave " +
 					"it out to start a new one with the first words said.",
+				"call_id": "Id of a call whose connection broke while the visitor waited for a teammate, such as " +
+					"call_8f3k2m. Within a minute they get their place back. Answers call_over after that.",
 			},
 		},
 	}
@@ -36,16 +38,22 @@ call on.
 */
 func catalogVoiceCalls() map[string]Doc {
 	return map[string]Doc{
+		"calls.waiting.index": {
+			Title: "List waiting callers",
+			Use: "Lists the visitors waiting on a voice call for a teammate, the one who waited longest first. " +
+				"Leaves out callers whose conversation you can't see.",
+			Returns: "the callers, each with its conversation and since when it waits.",
+		},
 		"calls.answers.store": {
 			Title: "Answer a voice call",
-			Use: "Takes a visitor's voice call that is ringing for you and assigns you its conversation. The " +
+			Use: "Takes a visitor's voice call that waits or rings and assigns you its conversation. The " +
 				"first teammate to answer gets the call; it answers call_taken after that.",
 			Returns: "the call, with the address and the one-time token of its socket.",
-			Params:  map[string]string{"call": "Id of the ringing call, such as call_8f3k2m."},
+			Params:  map[string]string{"call": "Id of the waiting or ringing call, such as call_8f3k2m."},
 		},
 		"calls.declines.store": {
 			Title:  "Decline a voice call",
-			Use:    "Stops a visitor's voice call ringing for you. It goes on ringing for the others it rings for.",
+			Use:    "Stops a visitor's voice call ringing for you, and rings the next teammate.",
 			Params: map[string]string{"call": "Id of the ringing call, such as call_8f3k2m."},
 		},
 	}
@@ -63,6 +71,11 @@ func voiceCallTexts() map[string]map[string]string {
 			"token": "Opens the socket once, within a minute. Offer it as the second WebSocket subprotocol, never " +
 				"in the address.",
 			"url": "The address of the call's WebSocket.",
+		},
+		"WaitingCall": {
+			"queued_at": "Since when the visitor waits for a teammate.",
+			"ringing":   "Whether the call rings for a teammate now.",
+			"visitor":   "The visitor's name. Null when they gave none.",
 		},
 	}
 }

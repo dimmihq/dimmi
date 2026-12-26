@@ -144,15 +144,46 @@ func (c *Calls) finish(ctx context.Context, call models.VoiceCall, reason string
 		if err != nil {
 			return err
 		}
-		return w.Record(ctx, conv, endedEvent, map[string]any{
+		data := map[string]any{
 			"call_id": models.PublicID(models.PrefixVoiceCall, ended.ID), "reason": reason,
 			"duration_seconds": int64(ended.EndedAt.Sub(ended.StartedAt).Seconds()),
-		})
+		}
+		if ended.QueuedAt != nil {
+			data["waited_seconds"] = int64(waited(ended).Seconds())
+		}
+		return w.Record(ctx, conv, endedEvent, data)
 	})
 	if err != nil {
 		log.From(ctx).ErrorContext(ctx, "end call", log.Err(err))
 	}
 	c.stopRinging(ctx, rang)
+	c.settle(ctx, rang)
+}
+
+/*
+settle moves the queue on after a call, and finds an assignee for the
+conversation when no teammate answered it.
+*/
+func (c *Calls) settle(ctx context.Context, ended models.VoiceCall) {
+	if ended.QueuedAt != nil {
+		c.advance(ctx, ended.WorkspaceID)
+	}
+	if ended.ConversationID == nil || ended.AnsweredAt != nil || c.Assign == nil {
+		return
+	}
+	if err := c.Assign(ctx, ended.WorkspaceID, *ended.ConversationID); err != nil {
+		log.From(ctx).ErrorContext(ctx, "assign after call", log.Err(err))
+	}
+}
+
+/*
+waited is how long the visitor waited for a teammate.
+*/
+func waited(call models.VoiceCall) time.Duration {
+	if call.AnsweredAt != nil {
+		return call.AnsweredAt.Sub(*call.QueuedAt)
+	}
+	return call.EndedAt.Sub(*call.QueuedAt)
 }
 
 /*
@@ -167,29 +198,6 @@ func (c *Calls) memberName(ctx context.Context, ws, member ids.UUID) string {
 	})
 	if err != nil {
 		log.From(ctx).WarnContext(ctx, "read member on call", log.Err(err))
-	}
-	return name
-}
-
-/*
-visitorName returns the visitor's name, empty when they gave none.
-*/
-func (l *live) visitorName(ctx context.Context) string {
-	var name string
-	err := l.calls.inWorkspace(ctx, l.call.WorkspaceID, func(ctx context.Context, tx *database.Tx) error {
-		contact, err := models.New(tx).FindContact(ctx, models.FindContactParams{
-			WorkspaceID: l.call.WorkspaceID, ID: l.call.ContactID,
-		})
-		if err != nil {
-			return fmt.Errorf("find caller: %w", err)
-		}
-		if contact.Name != nil {
-			name = *contact.Name
-		}
-		return nil
-	})
-	if err != nil {
-		log.From(ctx).WarnContext(ctx, "read caller", log.Err(err))
 	}
 	return name
 }

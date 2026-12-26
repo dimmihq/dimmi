@@ -18,6 +18,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"slices"
 	"sync"
 
 	"github.com/dimmihq/dimmi/framework/database"
@@ -43,11 +44,12 @@ const (
 )
 
 /*
-Answer gives a ringing call to the member, with the conversation it is
-about, and returns the token their socket opens with.
+Answer gives a waiting or ringing call to the member, with the
+conversation it is about, and returns the token their socket opens with.
+It need not ring for them.
 
-Errors: [exceptions.ErrCallTaken] when the call does not ring for them
-any more.
+Errors: [exceptions.ErrCallTaken] when the call is not waiting any more
+or the member may not see the conversation.
 */
 func (c *Calls) Answer(ctx context.Context, m authz.Membership, id ids.UUID) (Started, error) {
 	var call models.VoiceCall
@@ -56,6 +58,7 @@ func (c *Calls) Answer(ctx context.Context, m authz.Membership, id ids.UUID) (St
 		var err error
 		call, err = q.AnswerVoiceCall(ctx, models.AnswerVoiceCallParams{
 			MemberID: m.Member.ID, Now: c.Clock.Now(), WorkspaceID: m.Workspace.ID, ID: id,
+			SeenSince: c.Clock.Now().Add(-keepPlace),
 		})
 		if errors.Is(err, database.ErrNotFound) {
 			return exceptions.ErrCallTaken
@@ -70,6 +73,7 @@ func (c *Calls) Answer(ctx context.Context, m authz.Membership, id ids.UUID) (St
 	}
 	c.stopRinging(ctx, call)
 	c.tell(ctx, callTopic(call.ID, visitorSide), notice{Kind: noticeAnswered, ID: m.Member.ID})
+	c.advance(ctx, call.WorkspaceID)
 	token, err := c.issue(call, side{member: &m.Member.ID})
 	return Started{Call: call, Token: token}, err
 }
@@ -92,6 +96,10 @@ func (c *Calls) take(ctx context.Context, tx *database.Tx, m authz.Membership, c
 	if err != nil {
 		return fmt.Errorf("find call conversation: %w", err)
 	}
+	rung := slices.Contains(call.RungMemberIds, m.Member.ID)
+	if !rung && !conversations.VisibleScope(m).Contains(conv) {
+		return exceptions.ErrCallTaken
+	}
 	conv, _, err = w.Assign(ctx, conv, conversations.Assignment{Member: &m.Member.ID, Team: conv.AssigneeTeamID})
 	if err != nil {
 		return err
@@ -102,8 +110,8 @@ func (c *Calls) take(ctx context.Context, tx *database.Tx, m authz.Membership, c
 }
 
 /*
-Decline stops the call ringing for the member. The visitor hears that
-nobody is there once everyone declined.
+Decline stops the call ringing for the member for good, and has the
+queue ring the next one.
 */
 func (c *Calls) Decline(ctx context.Context, m authz.Membership, id ids.UUID) error {
 	var call models.VoiceCall
@@ -122,7 +130,7 @@ func (c *Calls) Decline(ctx context.Context, m authz.Membership, id ids.UUID) er
 	}
 	c.stopRinging(ctx, models.VoiceCall{ID: call.ID, RungMemberIds: []ids.UUID{m.Member.ID}})
 	if len(call.RungMemberIds) == 0 {
-		c.tell(ctx, callTopic(call.ID, visitorSide), notice{Kind: noticeDeclined})
+		c.advance(ctx, call.WorkspaceID)
 	}
 	return nil
 }
@@ -132,7 +140,7 @@ handOver moves the visitor from the agent to the teammate who joined.
 */
 func (l *live) handOver(ctx context.Context, member ids.UUID) {
 	l.become(StateTeammate)
-	_ = l.voice.Close()
+	l.hush()
 	servers, err := l.calls.Relay.Servers(ctx, l.calls.Config.MaxLength)
 	if err != nil {
 		l.fail(ctx, err)

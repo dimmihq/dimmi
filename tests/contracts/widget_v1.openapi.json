@@ -1996,6 +1996,11 @@
       "StoreWidgetCallRequestBody": {
         "additionalProperties": true,
         "properties": {
+          "call_id": {
+            "description": "Id of a call whose connection broke while the visitor waited for a teammate, such as call_8f3k2m. Within a minute they get their place back. Answers call_over after that.",
+            "maxLength": 64,
+            "type": "string"
+          },
           "conversation_id": {
             "description": "Id of the visitor's conversation the call goes on in, such as conv_8f3k2m. Leave it out to start a new one with the first words said.",
             "maxLength": 64,

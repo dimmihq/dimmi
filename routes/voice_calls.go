@@ -40,12 +40,15 @@ func widgetCallRoutes(visitor *routing.Router, a *app.App) {
 }
 
 /*
-voiceCallRoutes declares the routes a teammate answers a call on.
+voiceCallRoutes declares the routes a teammate sees who waits and
+answers a call on.
 */
 func voiceCallRoutes(workspace *routing.Router, a *app.App) {
 	calls := &v1.VoiceCallsController{
 		Calls: a.Actions.AI.Calls, IDs: a.IDs, Base: strings.TrimRight(a.Application.Config.App.URL, "/"),
 	}
+	routing.Get(workspace, "/calls/waiting", "calls.waiting.index", calls.Waiting).Internal().
+		Ability("conversations:read")
 	routing.Post(workspace, "/calls/{call}/answers", "calls.answers.store", calls.Answer).Internal().
 		Ability("conversations:write").Status(fhttp.StatusCreated)
 	routing.Post(workspace, "/calls/{call}/declines", "calls.declines.store", calls.Decline).Internal().

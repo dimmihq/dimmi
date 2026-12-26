@@ -39,17 +39,45 @@ To write words down in the right language, dimmi looks at the visitor's browser 
 
 When the agent [hands over](/ai/handover/) during a call, dimmi rings your team instead of ending it. A card appears in the corner of the dashboard, on whatever page you have open. Press **Pick up**, allow your microphone, and you are talking to the visitor.
 
-dimmi rings a teammate who:
+Calls take turns the way messages do. dimmi rings **one teammate at a time**, in the order your inbox [assigns conversations](/inbox/how-assignment-works/):
 
-- **Has dimmi open** and is set to online.
-- **Can take the conversation:** when the agent hands to a team, only that team rings.
-- **Is free,** with no other call going on.
+- **Round robin** rings the next teammate in line. A call uses up their turn, so their next message goes to someone else.
+- **Balanced** rings whoever has the fewest open conversations.
+- **An inbox you assign by hand** takes turns for calls too, because a caller can't wait for someone to look.
 
-The first person to press **Pick up** gets the call, and the conversation is assigned to them. The visitor sees that teammate's first name.
+A teammate already assigned to the conversation rings first. dimmi rings a teammate who:
+
+- **Has dimmi open** and is set to online, or has dimmi's app on their phone.
+- **Can take the conversation:** when the agent hands to a team, only that team rings, then the inbox's overflow team.
+- **Is free,** with no other call going on. Each teammate gets 15 seconds to finish up between two calls.
+
+The conversation is assigned to whoever presses **Pick up**. The visitor sees that teammate's first name.
+
+## When everyone is on a call
+
+The visitor waits in a queue. Say three people call your two support teammates on a Monday morning:
+
+1. **The first two talk.** The agent tells the third that everyone is on another call, then disconnects. You pay nothing for the voice while they wait.
+2. **Music plays,** and the messenger shows their place: **You are next in the queue**. A fourth caller sees **You are number 2 in the queue**.
+3. **A teammate hangs up.** 15 seconds later their dashboard rings with the third caller, and the music stops when they pick up.
+
+The messenger adds an estimate such as **About 5 to 10 minutes** once your team has finished 20 calls in the last 30 days. dimmi works it out from how long half of those calls took and how many teammates take calls now.
+
+After 5 minutes the visitor can press **Reply to me in the chat instead**. If their connection drops, they have a minute to get their place back, and the messenger reconnects by itself.
+
+### See who is waiting
+
+A button such as **2 callers waiting** appears in the corner of the dashboard while someone waits. Open it to see each name and how long they have waited. Press **Pick up** beside a caller to take them before their turn.
 
 ## When nobody picks up
 
-The call rings for **30 seconds**. If nobody answers, or nobody is online, the agent tells the visitor and ends the call. The conversation stays in your inbox, already handed over, and you can reply in the chat.
+Each teammate has **20 seconds** to answer. Then the next one rings:
+
+- **After three teammates miss it,** the call rings everyone who is free, once.
+- **If you press Decline,** that call does not ring you again.
+- **When nobody is left to ring,** the visitor learns that nobody could pick up, and the call ends.
+
+The conversation stays in your inbox, already handed over, and your assignment rules find someone to reply in the chat.
 
 ## Costs and limits
 
@@ -59,7 +87,11 @@ You pay the voice provider's price for the minutes, with no markup. With your ow
 | --- | --- |
 | Length of one call | 15 minutes |
 | Calls at the same time in a workspace | 20 |
-| Time a call rings your team | 30 seconds |
+| Time a call rings each teammate | 20 seconds |
+| Longest wait in the queue | 15 minutes |
+| Callers waiting at the same time in a workspace | 50 |
+
+Time in the queue does not count toward the length of a call, and waiting callers do not count toward calls at the same time. When the estimate is longer than the longest wait, the agent tells the visitor that the team will reply in the chat.
 
 Self-hosted servers can [change these limits](/self-hosting/configuration-options/#voice-calls).
 

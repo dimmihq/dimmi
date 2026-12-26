@@ -223,7 +223,7 @@ func (l *live) held(ctx context.Context, ask contracts.VoiceEvent) spokenReply {
 				return
 			case <-wait.Chan():
 			}
-			if err := voice.Hold(ctx, said); err != nil && ctx.Err() == nil {
+			if err := voice.Hold(ctx, said); err != nil && ctx.Err() == nil && !l.silent() {
 				l.fail(ctx, err)
 			}
 			wait.Reset(holdAgainAfter)
@@ -380,18 +380,30 @@ func (l *live) readOut(ctx context.Context, id ids.UUID) {
 }
 
 /*
-finish speaks a turn's reply, and rings the team when the agent passed
-the visitor on. When nobody can be rung the reply says so and is the
-last thing said.
+finish speaks a turn's reply, and puts the visitor in the queue when the
+agent passed them on. The reply says so when they have to wait, or that
+nobody can take the call, and is then the last thing said.
 */
 func (l *live) finish(ctx context.Context, askID string, reply spokenReply) {
 	text := reply.text
-	if reply.handoff && !l.ring(ctx) {
-		text = strings.TrimSpace(text + " " + nobodyThere)
-		l.leave()
-		l.rang <- ringing{wait: farewellWait}
+	if reply.handoff {
+		switch s := l.enter(ctx); s.State {
+		case StateAgent:
+			why := nobodyThere
+			if s.Full {
+				why = teamFull
+			}
+			text = strings.TrimSpace(text + " " + why)
+			l.leave()
+			l.left <- farewellWait
+		case StateWaiting:
+			text = strings.TrimSpace(text + " " + holdOn)
+		}
 	}
-	if err := l.voice.Reply(ctx, askID, text); err != nil && ctx.Err() == nil {
+	if l.silent() {
+		return
+	}
+	if err := l.voice.Reply(ctx, askID, text); err != nil && ctx.Err() == nil && !l.silent() {
 		l.fail(ctx, err)
 	}
 }

@@ -106,7 +106,7 @@ func (c *Calls) open(ctx context.Context, token string) (models.VoiceCall, side,
 	if err != nil {
 		return call, who, err
 	}
-	first, err := c.Cache.Add(ctx, "voice_call:"+call.ID.String()+":"+who.name(), []byte("1"), c.Config.MaxLength)
+	first, err := c.Cache.Add(ctx, openedKey(call, who), []byte("1"), c.Config.MaxLength)
 	if err != nil {
 		return call, who, fmt.Errorf("open call once: %w", err)
 	}
@@ -114,6 +114,13 @@ func (c *Calls) open(ctx context.Context, token string) (models.VoiceCall, side,
 		return call, who, errToken
 	}
 	return call, who, nil
+}
+
+/*
+openedKey remembers that a side of the call was opened.
+*/
+func openedKey(call models.VoiceCall, s side) string {
+	return "voice_call:" + call.ID.String() + ":" + s.name()
 }
 
 /*

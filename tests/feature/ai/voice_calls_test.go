@@ -15,6 +15,7 @@ import (
 
 	appbroadcasting "github.com/dimmihq/dimmi/app/broadcasting"
 	"github.com/dimmihq/dimmi/app/contracts"
+	"github.com/dimmihq/dimmi/app/models"
 	"github.com/dimmihq/dimmi/tests"
 )
 
@@ -192,7 +193,7 @@ func TestNobodyPicksUpACall(t *testing.T) {
 		assert.Equal(t, "ringing", visitor.until("state").says.State)
 		require.Eventually(t, func() bool { return len(api.Sent()) == 1 }, callWait, 20*time.Millisecond)
 		assert.Equal(t, "high", api.Sent()[0].Header.Get("Urgency"))
-		assert.Equal(t, "30", api.Sent()[0].Header.Get("TTL"))
+		assert.Equal(t, "20", api.Sent()[0].Header.Get("TTL"))
 		visitor.send(`{"type":"hangup"}`)
 		d.ended()
 
@@ -229,10 +230,7 @@ func TestNobodyPicksUpACall(t *testing.T) {
 		ask(voice, "Can I talk to a person?")
 		d.spoken(voice)
 		id := d.rings(screen)
-		require.Eventually(t, func() bool {
-			d.d.TC.Clock.Travel(31 * time.Second)
-			return d.call().State == "agent"
-		}, callWait, 50*time.Millisecond)
+		d.passes(id, func(v models.VoiceCall) bool { return v.State == "agent" })
 		assert.Contains(t, d.spoken(voice).Text, "nobody could pick up")
 		d.d.Owner.PostJSON("/api/v1/calls/"+id+"/answers", testkit.JSON{}).AssertStatus(409)
 	})

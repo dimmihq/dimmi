@@ -3,12 +3,12 @@
 | Ringing The Team
 |--------------------------------------------------------------------------
 |
-| When the agent passes a visitor to the team, the teammates who could
-| take the conversation, are set to online and have dimmi open hear the
-| call ring. So do those with dimmi's app on their phone, unless they
-| want quiet. The first to answer gets the call and the conversation.
-| When nobody can be rung or nobody answers, the visitor hears so and
-| the conversation goes on in the chat, already with the team.
+| The queue decides whose turn it is to answer a visitor. The call rings
+| on every screen they have dimmi open on, and on their phones with
+| dimmi's app unless they want quiet. Whoever answers gets the call and
+| the conversation. When nobody can be rung or nobody answers, the
+| visitor hears so and the conversation goes on in the chat, already
+| with the team.
 |
 */
 
@@ -16,12 +16,10 @@ package voicecalls
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"time"
 
 	"github.com/dimmihq/dimmi/framework/broadcasting"
-	"github.com/dimmihq/dimmi/framework/database"
 	"github.com/dimmihq/dimmi/framework/ids"
 	"github.com/dimmihq/dimmi/framework/log"
 
@@ -49,128 +47,22 @@ const (
 )
 
 /*
-ringing is how long the call waits for what comes next: an answer, or
-the browser to play the last words.
+ringTeam rings the call on the screens and phones of those it rings for.
 */
-type ringing struct {
-	wait time.Duration
-}
-
-/*
-ring rings the team for the call, and reports false when nobody can be
-rung.
-*/
-func (l *live) ring(ctx context.Context) bool {
-	l.mu.Lock()
-	state := l.state
-	l.mu.Unlock()
-	if state != StateAgent {
-		return true
+func (c *Calls) ringTeam(ctx context.Context, r rungCall, expires time.Time) {
+	call := notifications.PhoneCall{
+		CallID:         models.PublicID(models.PrefixVoiceCall, r.call.ID),
+		ConversationID: models.PublicID(models.PrefixConversation, *r.call.ConversationID),
+		WorkspaceID:    models.PublicID(models.PrefixWorkspace, r.call.WorkspaceID),
+		Visitor:        r.visitor, ExpiresAt: expires,
 	}
-	rung, err := l.rung(ctx)
-	if err != nil {
-		log.From(ctx).WarnContext(ctx, "ring team", log.Err(err))
-		return false
-	}
-	if len(rung.call.RungMemberIds) == 0 {
-		return false
-	}
-	l.become(StateRinging)
-	expires := l.calls.Clock.Now().Add(l.calls.Config.RingFor)
-	name := l.visitorName(ctx)
-	l.calls.ringOut(ctx, rung.call.RungMemberIds, broadcasting.Message{
+	c.ringOut(ctx, r.call.RungMemberIds, broadcasting.Message{
 		Event: eventRinging, Ephemeral: true, Data: map[string]any{
-			"call_id":         models.PublicID(models.PrefixVoiceCall, rung.call.ID),
-			"conversation_id": models.PublicID(models.PrefixConversation, rung.conv.ID),
-			"visitor":         Person{Name: name}, "expires_at": expires,
+			"call_id": call.CallID, "conversation_id": call.ConversationID,
+			"visitor": Person{Name: r.visitor}, "expires_at": expires,
 		},
 	})
-	go l.calls.Phones.Ring(context.WithoutCancel(ctx), rung.phones, notifications.PhoneCall{
-		CallID:         models.PublicID(models.PrefixVoiceCall, rung.call.ID),
-		ConversationID: models.PublicID(models.PrefixConversation, rung.conv.ID),
-		WorkspaceID:    models.PublicID(models.PrefixWorkspace, rung.conv.WorkspaceID),
-		Visitor:        name, ExpiresAt: expires,
-	})
-	l.show(ctx, says{Type: saysState, State: StateRinging})
-	l.rang <- ringing{wait: l.calls.Config.RingFor}
-	return true
-}
-
-/*
-rungCall is a call that rings, its conversation and the phones it rings
-on.
-*/
-type rungCall struct {
-	call   models.VoiceCall
-	conv   models.Conversation
-	phones notifications.CallPhones
-}
-
-/*
-rung picks who hears the call, and on which phones, and marks it ringing
-for them. The call it returns rings nobody when nobody can be reached.
-*/
-func (l *live) rung(ctx context.Context) (rungCall, error) {
-	var out rungCall
-	if l.calls.Relay == nil || l.conversation == nil {
-		return out, nil
-	}
-	ws := l.call.WorkspaceID
-	present, err := l.calls.present(ctx, ws)
-	if err != nil {
-		return out, err
-	}
-	err = l.calls.inWorkspace(ctx, ws, func(ctx context.Context, tx *database.Tx) error {
-		q := models.New(tx)
-		var err error
-		out.conv, err = q.FindConversation(ctx, models.FindConversationParams{WorkspaceID: ws, ID: *l.conversation})
-		if err != nil {
-			return fmt.Errorf("find call conversation: %w", err)
-		}
-		var members []ids.UUID
-		members, out.phones, err = l.calls.ringable(ctx, q, out.conv, present)
-		if err != nil || len(members) == 0 {
-			return err
-		}
-		out.call, err = q.RingVoiceCall(ctx, models.RingVoiceCallParams{
-			MemberIds: members, Now: l.calls.Clock.Now(), WorkspaceID: ws, ID: l.call.ID,
-		})
-		if err != nil {
-			return fmt.Errorf("ring call: %w", err)
-		}
-		return nil
-	})
-	return out, err
-}
-
-/*
-ringable are the members who could take the conversation and are present
-or have a phone to ring, and those phones.
-*/
-func (c *Calls) ringable(
-	ctx context.Context, q *models.Queries, conv models.Conversation, present map[string]bool,
-) ([]ids.UUID, notifications.CallPhones, error) {
-	able, err := q.ListRingableMembers(ctx, models.ListRingableMembersParams{
-		InboxID: conv.InboxID, WorkspaceID: conv.WorkspaceID, TeamID: conv.AssigneeTeamID, Since: c.oldestLive(),
-	})
-	if err != nil {
-		return nil, nil, fmt.Errorf("list ringable members: %w", err)
-	}
-	all := make([]ids.UUID, len(able))
-	for i, m := range able {
-		all[i] = m.ID
-	}
-	phones, err := c.Phones.Of(ctx, q, conv.WorkspaceID, all)
-	if err != nil {
-		return nil, nil, fmt.Errorf("find phones to ring: %w", err)
-	}
-	var out []ids.UUID
-	for _, m := range able {
-		if present[models.PublicID(models.PrefixUser, m.UserID)] || len(phones[m.ID]) > 0 {
-			out = append(out, m.ID)
-		}
-	}
-	return out, phones, nil
+	go c.Phones.Ring(context.WithoutCancel(ctx), r.phones, call)
 }
 
 /*
@@ -216,39 +108,23 @@ func (c *Calls) stopRinging(ctx context.Context, call models.VoiceCall) {
 }
 
 /*
-giveUp has the voice say that nobody picked up, and reports true when
-that was said already and the call should end.
+giveUp has the voice say that nobody picked up, and returns how long a
+browser has to play it. A visitor who waited without the voice reads it
+instead, and the call ends at once.
 */
-func (l *live) giveUp(ctx context.Context) bool {
+func (l *live) giveUp(ctx context.Context) time.Duration {
 	l.mu.Lock()
-	leaving, state := l.leaving, l.state
+	leaving := l.leaving
 	l.mu.Unlock()
-	if leaving {
-		return true
-	}
-	if state == StateRinging && !l.answered {
-		var call models.VoiceCall
-		err := l.calls.inWorkspace(ctx, l.call.WorkspaceID, func(ctx context.Context, tx *database.Tx) error {
-			var err error
-			call, err = models.New(tx).StopRingingVoiceCall(ctx, models.StopRingingVoiceCallParams{
-				Now: l.calls.Clock.Now(), WorkspaceID: l.call.WorkspaceID, ID: l.call.ID,
-			})
-			return err
-		})
-		if errors.Is(err, database.ErrNotFound) {
-			l.answered = true
-			return false
-		}
-		if err != nil {
-			log.From(ctx).WarnContext(ctx, "stop ringing", log.Err(err))
-		}
-		l.calls.stopRinging(ctx, call)
+	if leaving || l.silent() {
+		l.end(EndUnanswered)
+		return 0
 	}
 	l.leave()
 	l.become(StateAgent)
 	l.show(ctx, says{Type: saysState, State: StateAgent, Reason: EndUnanswered})
 	l.speak(ctx, nobodyPicked)
-	return false
+	return farewellWait
 }
 
 /*

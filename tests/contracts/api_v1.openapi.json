@@ -15943,6 +15943,71 @@
         ],
         "type": "object"
       },
+      "CollectionWaitingCall": {
+        "additionalProperties": false,
+        "properties": {
+          "data": {
+            "description": "The items of this page, as a list; empty when nothing matches.",
+            "items": {
+              "$ref": "#/components/schemas/WaitingCall"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "links": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Addresses of related pages by name, such as next; left out when there are none.",
+            "type": "object"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/CollectionWaitingCallMetaStruct"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ],
+        "type": "object"
+      },
+      "CollectionWaitingCallMetaStruct": {
+        "additionalProperties": false,
+        "properties": {
+          "next_cursor": {
+            "description": "Send it as cursor to read the next page; null on the last page.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "per_page": {
+            "description": "How many items a page holds at most, such as 25.",
+            "format": "int64",
+            "type": "integer"
+          },
+          "prev_cursor": {
+            "description": "Send it as cursor to read the page before; null on the first page.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "total": {
+            "description": "How many items match in all; left out when the list does not count them.",
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "next_cursor",
+          "prev_cursor",
+          "per_page"
+        ],
+        "type": "object"
+      },
       "CollectionWebhookDelivery": {
         "additionalProperties": false,
         "properties": {
@@ -49692,6 +49757,47 @@
         ],
         "type": "object"
       },
+      "WaitingCall": {
+        "additionalProperties": false,
+        "properties": {
+          "conversation_id": {
+            "type": "string"
+          },
+          "id": {
+            "description": "The id of this record. Send it wherever an endpoint asks for this record; never use its name or title in its place.",
+            "type": "string"
+          },
+          "object": {
+            "description": "The kind of record this is, the same for every record of its kind, such as article.",
+            "type": "string"
+          },
+          "queued_at": {
+            "description": "Since when the visitor waits for a teammate.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "ringing": {
+            "description": "Whether the call rings for a teammate now.",
+            "type": "boolean"
+          },
+          "visitor": {
+            "description": "The visitor's name. Null when they gave none.",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "object",
+          "conversation_id",
+          "visitor",
+          "ringing",
+          "queued_at"
+        ],
+        "type": "object"
+      },
       "Warning": {
         "additionalProperties": false,
         "properties": {
@@ -58837,13 +58943,46 @@
         ]
       }
     },
+    "/calls/waiting": {
+      "get": {
+        "description": "Lists the visitors waiting on a voice call for a teammate, the one who waited longest first. Leaves out callers whose conversation you can't see. Returns the callers, each with its conversation and since when it waits.",
+        "operationId": "calls.waiting.index",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CollectionWaitingCall"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseError"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "List waiting callers",
+        "x-abilities": [
+          "conversations:read"
+        ],
+        "x-internal": true
+      }
+    },
     "/calls/{call}/answers": {
       "post": {
-        "description": "Takes a visitor's voice call that is ringing for you and assigns you its conversation. The first teammate to answer gets the call; it answers call_taken after that. Returns the call, with the address and the one-time token of its socket.",
+        "description": "Takes a visitor's voice call that waits or rings and assigns you its conversation. The first teammate to answer gets the call; it answers call_taken after that. Returns the call, with the address and the one-time token of its socket.",
         "operationId": "calls.answers.store",
         "parameters": [
           {
-            "description": "Id of the ringing call, such as call_8f3k2m.",
+            "description": "Id of the waiting or ringing call, such as call_8f3k2m.",
             "in": "path",
             "name": "call",
             "required": true,
@@ -58883,7 +59022,7 @@
     },
     "/calls/{call}/declines": {
       "post": {
-        "description": "Stops a visitor's voice call ringing for you. It goes on ringing for the others it rings for.",
+        "description": "Stops a visitor's voice call ringing for you, and rings the next teammate.",
         "operationId": "calls.declines.store",
         "parameters": [
           {
