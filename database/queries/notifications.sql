@@ -134,6 +134,13 @@ ON CONFLICT (endpoint_hash) DO UPDATE SET
     updated_at = excluded.updated_at
 RETURNING *;
 
+-- name: DeleteReplacedPushSubscriptions :exec
+-- DeleteReplacedPushSubscriptions removes what a phone registered before
+-- for the same purpose. The relay may give it more than one address, and
+-- each would get every push.
+DELETE FROM push_subscriptions
+WHERE session_id = @session_id::uuid AND purpose = @purpose AND platform = 'dimmi' AND id <> @id;
+
 -- name: ListUserPushSubscriptions :many
 -- ListUserPushSubscriptions returns a user's devices for one purpose,
 -- newest first.

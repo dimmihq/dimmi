@@ -138,7 +138,7 @@ func (l *live) handOver(ctx context.Context, member ids.UUID) {
 		l.fail(ctx, err)
 		return
 	}
-	writer := l.calls.startScribe(ctx, l.call, func(ctx context.Context, text string) error {
+	writer := l.calls.startScribe(ctx, l.call, nil, func(ctx context.Context, text string) error {
 		_, err := l.save(ctx, text)
 		return err
 	})
@@ -183,7 +183,7 @@ func (c *Calls) serveTeammate(ctx context.Context, conn *websocket.Conn, call mo
 
 	name := c.memberName(ctx, call.WorkspaceID, member)
 	who := conversations.Actor{Type: string(enums.AuthorTypeMember), ID: member, Name: name}
-	writer := c.startScribe(ctx, call, func(ctx context.Context, text string) error {
+	writer := c.startScribe(ctx, call, &member, func(ctx context.Context, text string) error {
 		return c.appendMember(ctx, call, who, text)
 	})
 	var work sync.WaitGroup

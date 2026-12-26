@@ -31,6 +31,7 @@ import (
 	"github.com/dimmihq/dimmi/app/contracts"
 	"github.com/dimmihq/dimmi/app/exceptions"
 	"github.com/dimmihq/dimmi/app/models"
+	"github.com/dimmihq/dimmi/app/support/prompts"
 )
 
 /*
@@ -53,6 +54,8 @@ live is one visitor's call. The mutex guards what the goroutines share:
 who hears the visitor, what they said since their last question, whether
 these are the last words, and the conversation the call is written in. Only
 the main loop reads answered: a teammate has the call and is on the way.
+Only the answering loop reads unclear and failures: how many questions in
+a row were not understood, or not answered.
 */
 type live struct {
 	calls *Calls
@@ -76,6 +79,10 @@ type live struct {
 	conversation *ids.UUID
 	answered     bool
 	scribe       *scribe
+	playback     playback
+
+	unclear  int
+	failures int
 }
 
 /*
@@ -135,7 +142,11 @@ func (l *live) open(ctx context.Context) error {
 	}
 	l.line = line
 	voice, err := line.Voice.Open(ctx, contracts.VoiceRequest{
-		Style: widget.CallsVoice(l.auth.Resolved.Widget), Instructions: instructions(l.company()),
+		Style: widget.CallsVoice(l.auth.Resolved.Widget),
+		Instructions: prompts.Task("calls/voice", prompts.Vars{
+			"agent_name": l.agent.Name, "company": l.company(),
+		}),
+		Languages: l.calls.languages(ctx, l.call, nil),
 	})
 	if err != nil {
 		return fmt.Errorf("open voice: %w", err)
@@ -152,16 +163,6 @@ func (l *live) company() string {
 		return *l.agent.ProductName
 	}
 	return l.auth.Resolved.Workspace.Name
-}
-
-/*
-instructions tell the voice to be the agent's mouth and ears alone.
-*/
-func instructions(company string) string {
-	return "You are only the voice of " + company + "'s support agent on a live call. You know no facts yourself. " +
-		"For everything the customer says, first say a very short acknowledgment of two to five words that fits it, " +
-		"then call the tool. When it answers, say its reply in natural speech, with every fact, name and number in " +
-		"it, and add nothing. Speak the customer's language."
 }
 
 /*
@@ -297,9 +298,11 @@ func (l *live) event(ctx context.Context, e contracts.VoiceEvent) {
 	switch e.Kind {
 	case contracts.VoiceEventAudio:
 		if !l.withTeammate() {
+			l.plays(e.Audio)
 			_ = l.conn.Write(ctx, websocket.Binary, e.Audio)
 		}
 	case contracts.VoiceEventInterrupted:
+		l.cutOff()
 		l.show(ctx, says{Type: saysInterrupted})
 	case contracts.VoiceEventHeard:
 		l.mu.Lock()

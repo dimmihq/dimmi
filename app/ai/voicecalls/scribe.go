@@ -17,6 +17,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/dimmihq/dimmi/framework/ids"
 	"github.com/dimmihq/dimmi/framework/log"
 
 	"github.com/dimmihq/dimmi/app/contracts"
@@ -44,22 +45,23 @@ const bytesPerMinute = contracts.VoiceSampleRate * 2 * 60
 scribe writes down one person's side. A nil scribe hears nothing.
 */
 type scribe struct {
-	calls  *Calls
-	pen    contracts.Scribe
-	call   models.VoiceCall
-	save   func(ctx context.Context, text string) error
-	sound  chan []byte
-	lines  chan string
-	cancel context.CancelFunc
-	done   chan struct{}
+	calls     *Calls
+	pen       contracts.Scribe
+	call      models.VoiceCall
+	save      func(ctx context.Context, text string) error
+	sound     chan []byte
+	lines     chan string
+	languages []string
+	cancel    context.CancelFunc
+	done      chan struct{}
 }
 
 /*
 startScribe opens a scribe that saves what it writes down, nil on a line
-without one.
+without one. It listens to the member, or to the visitor for none.
 */
 func (c *Calls) startScribe(
-	ctx context.Context, call models.VoiceCall, save func(ctx context.Context, text string) error,
+	ctx context.Context, call models.VoiceCall, member *ids.UUID, save func(ctx context.Context, text string) error,
 ) *scribe {
 	line, err := c.Lines.For(ctx, call.WorkspaceID)
 	if err != nil || line.Scribe == nil {
@@ -69,7 +71,8 @@ func (c *Calls) startScribe(
 	ctx, cancel := context.WithCancel(context.WithoutCancel(ctx))
 	s := &scribe{
 		calls: c, pen: line.Scribe, call: call, save: save, cancel: cancel,
-		sound: make(chan []byte, waiting), lines: make(chan string, waiting), done: make(chan struct{}),
+		languages: c.languages(ctx, call, member),
+		sound:     make(chan []byte, waiting), lines: make(chan string, waiting), done: make(chan struct{}),
 	}
 	go s.listen(ctx)
 	go s.write(ctx)
@@ -111,7 +114,7 @@ listen keeps a session open until the scribe stops.
 func (s *scribe) listen(ctx context.Context) {
 	defer close(s.lines)
 	for ctx.Err() == nil {
-		session, err := s.pen.Listen(ctx)
+		session, err := s.pen.Listen(ctx, s.languages)
 		if err != nil {
 			if ctx.Err() == nil {
 				log.From(ctx).WarnContext(ctx, "open scribe", log.Err(err))

@@ -36,6 +36,7 @@ voice, with a visitor in it.
 type callDesk struct {
 	*harness
 	voice   *fake.Voice
+	scribes chan []string
 	visitor *testkit.Client
 	widget  string
 	url     string
@@ -46,16 +47,18 @@ newCallDesk boots the desk with calls turned on.
 */
 func newCallDesk(t *testing.T) *callDesk {
 	t.Helper()
-	voice := fake.New()
+	voice, scribes := fake.New(), make(chan []string, 8)
 	h := newHarness(t, func(p *models.UpdateAgentParams) {
 		p.EnabledChannels = []string{"widget"}
 	}, tests.Before(func(a *app.App) {
-		a.CallLines = voicecalls.Shared{Line: voicecalls.Line{Voice: voice, Scribe: fake.Scribe{}}}
+		a.CallLines = voicecalls.Shared{Line: voicecalls.Line{Voice: voice, Scribe: fake.Scribe{Asked: scribes}}}
 		a.CallRelay = &relay.SharedSecret{
 			URLs: []string{"turn:relay.example.com"}, Secret: "s3cret", Clock: clock.System(),
 		}
 	}))
-	return openCallDesk(h, voice)
+	d := openCallDesk(h, voice)
+	d.scribes = scribes
+	return d
 }
 
 /*

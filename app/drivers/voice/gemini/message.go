@@ -88,8 +88,7 @@ func (m message) events() []contracts.VoiceEvent {
 	}
 	if m.ToolCall != nil {
 		for _, call := range m.ToolCall.FunctionCalls {
-			said, _ := call.Args[wire.AskArgument].(string)
-			out = append(out, contracts.VoiceEvent{Kind: contracts.VoiceEventAsked, AskID: call.ID, Text: said})
+			out = append(out, wire.Asked(call.ID, call.Args))
 		}
 	}
 	if m.UsageMetadata != nil {
