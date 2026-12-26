@@ -162,15 +162,18 @@ func dressPrompt(outfit, place string) string {
 
 /*
 glow is what somebody stands in front of who takes turns with the product:
-a studio wall in a quiet tone of the color of the video, lit from one side.
+the wall of the studio they were drawn in, in a quiet tone of the color of
+the video. Its light stays, and has no color of its own: a warm lamp on a
+blue wall gives two colors that fight.
 */
 func glow(color string) string {
-	return "a plain seamless studio wall painted in the one color " + film.Backdrop(color) + ", lit by one large, " +
-		"soft, slightly warm lamp out of frame on the left. It throws a wide glow on the wall right beside and behind" +
-		" their shoulder on the left: there the wall is almost as pale as cream, and from there it falls off " +
-		"smoothly through the color into a clearly deeper shade of it at the right edge. The same light touches that " +
-		"side of their hair and shoulder, and their skin stays neutral. Nothing else is there: no objects, no " +
-		"window, no hard shadow, no visible lamp, no floor"
+	return "the same seamless studio wall, painted " + film.Backdrop(color) + " instead. Keep the light of the " +
+		"photograph: one large, soft lamp out of frame on the left, whose glow lies on the wall beside their " +
+		"shoulder on the left and falls off gently towards the right. The lamp is plain white, so the wall has one " +
+		"single hue from edge to edge: the glow is only a paler tint of " + film.Backdrop(color) + " and the far " +
+		"side only a slightly deeper shade of it. No cream, no yellow, no pink, no second color anywhere on the " +
+		"wall. The light on their face, hair and skin stays exactly as it is, natural and neutral, with none of " +
+		"the wall's color. Nothing else is there: no objects, no window, no hard shadow, no visible lamp, no floor"
 }
 
 /*

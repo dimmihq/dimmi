@@ -312,9 +312,11 @@ func TestADeskHasTheColorAndTheLogo(t *testing.T) {
 	prompt, _ = asked(2)
 	assert.NotContains(t, prompt, "desk", "they stand")
 	assert.Contains(t, prompt, film.Backdrop("#7c3aed"), "the wall has a tone of the color")
+	assert.NotContains(t, prompt, "warm", "a warm lamp gives the wall a second color")
 
 	for n := range 16 {
 		assert.NotContains(t, presenter.OutfitFor(n, film.StagingFront), "green")
+		assert.NotContains(t, presenter.OutfitFor(n, film.StagingPanel), "pale blue")
 	}
 }
 

@@ -146,11 +146,13 @@ func Outfit(n int) string {
 
 /*
 OutfitFor is the outfit of a workspace's nth video in a staging. Whoever is
-cut out of a green wall wears no green.
+cut out of a green wall wears no green, and whoever stands before a pale
+wall no shirt as pale as a blue one.
 */
 func OutfitFor(n int, staging string) string {
 	outfit := Outfit(n)
-	if staging == film.StagingFront && strings.Contains(outfit, "green") {
+	if staging == film.StagingFront && strings.Contains(outfit, "green") ||
+		staging == film.StagingPanel && strings.Contains(outfit, "pale blue") {
 		return Outfit(n + 1)
 	}
 

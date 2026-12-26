@@ -43,17 +43,20 @@ product: a quiet tone of the color of the video, so that the panel stands
 out from it and skin looks like skin.
 */
 func Backdrop(accent string) string {
-	const much = 0.3
+	const (
+		much = 0.15
+		gray = 190
+	)
 
 	c, err := parse(accent)
 	if err != nil {
 		c, _ = parse(DefaultAccent)
 	}
 
-	/* The rest is a warm gray. */
-	tone := func(v uint8, gray float64) uint8 { return uint8(math.Round(float64(v)*much + gray*(1-much))) }
+	/* The rest is a gray without a hue, or a blue wall would turn violet. */
+	tone := func(v uint8) uint8 { return uint8(math.Round(float64(v)*much + gray*(1-much))) }
 
-	return fmt.Sprintf("#%02x%02x%02x", tone(c.R, 190), tone(c.G, 180), tone(c.B, 172))
+	return fmt.Sprintf("#%02x%02x%02x", tone(c.R), tone(c.G), tone(c.B))
 }
 
 /*
