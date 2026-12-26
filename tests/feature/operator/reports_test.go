@@ -10,6 +10,7 @@ import (
 	"github.com/dimmihq/dimmi/framework/testkit"
 
 	"github.com/dimmihq/dimmi/app/enums"
+	"github.com/dimmihq/dimmi/config"
 	"github.com/dimmihq/dimmi/tests"
 )
 
@@ -51,7 +52,7 @@ func TestOperatorReports(t *testing.T) {
 		assert.NotContains(t, sent.HTML, "How long do refunds take?")
 	})
 
-	t.Run("tells the workspace's owners on a server that set no address", func(t *testing.T) {
+	t.Run("without an address, tells dimmi on the cloud and the workspace's owners elsewhere", func(t *testing.T) {
 		t.Parallel()
 		k := newDesk(t)
 		mail := k.d.TC.Mail()
@@ -61,7 +62,8 @@ func TestOperatorReports(t *testing.T) {
 		k.d.TC.Drain()
 
 		require.Len(t, mail.Sent(), 1)
-		assert.NotContains(t, mail.Sent()[0].Message.To[0].Email, "trydimmi.com")
+		dimmi := mail.Sent()[0].Message.To[0].Email == "support@trydimmi.com"
+		assert.Equal(t, config.BuiltEdition == config.EditionCloud, dimmi)
 	})
 
 	t.Run("refuses a question, a teammate's private answer and an unknown reason", func(t *testing.T) {
