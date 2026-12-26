@@ -1,5 +1,6 @@
 import "./lib/thread_parts";
 import "./lib/call_parts";
+import "./lib/call/capture";
 import { boot } from "./core";
 import type { DimmiWindow } from "./settings";
 
