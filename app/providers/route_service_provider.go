@@ -224,16 +224,16 @@ func callSources(a *app.App) []string {
 /*
 pageSources returns the extra sources of the pages a csp middleware covers:
 every page may load the captcha provider when one is on and the messenger
-from wherever it is served, open its calls, and send the browser app's error
-reports to the tracker its DSN names, since the sign-in pages run the app
-too. Pages that show articles, the help center ("embeds") and the
-dashboard's writer, frame the allowed video and demo players; the dashboard
-also shows pictures Meta serves and opens the billing gateway's checkout
-over itself. The pages that run the browser app, the dashboard and the
-sign-in pages ("app"), load the session recorder and send it recordings when
-the server names one, and show people's Gravatars, since onboarding moves
-from a sign-in page into the dashboard without reloading; no other page
-does.
+from wherever it is served, and send the browser app's error reports to the
+tracker its DSN names, since the sign-in pages run the app too. Pages that
+show articles, the help center ("embeds") and the dashboard's writer, frame
+the allowed video and demo players, and the help center opens the
+messenger's calls; the dashboard also shows pictures Meta serves and opens
+the billing gateway's checkout over itself. The pages that run the browser
+app, the dashboard and the sign-in pages ("app"), load the session recorder
+and send it recordings when the server names one, and show people's
+Gravatars, since onboarding moves from a sign-in page into the dashboard
+without reloading; no other page does.
 */
 func (p RouteServiceProvider) pageSources(params []string) appmiddleware.Sources {
 	extra := captchaSources(p.App)
@@ -245,7 +245,6 @@ func (p RouteServiceProvider) pageSources(params []string) appmiddleware.Sources
 	extra.Scripts = append(extra.Scripts, messenger...)
 	extra.Connect = append(extra.Connect, messenger...)
 	extra.Images = append(extra.Images, messenger...)
-	extra.Connect = append(extra.Connect, callSources(p.App)...)
 	extra.Connect = append(extra.Connect, errorsSources(p.App)...)
 	if slices.Contains(params, "app") || slices.Contains(params, "dashboard") {
 		recorder := sessionsSources(p.App)
@@ -253,7 +252,9 @@ func (p RouteServiceProvider) pageSources(params []string) appmiddleware.Sources
 		extra.Connect = append(extra.Connect, recorder...)
 		extra.Images = append(extra.Images, "https://gravatar.com")
 	}
-	if !slices.Contains(params, "embeds") {
+	if slices.Contains(params, "embeds") {
+		extra.Connect = append(extra.Connect, callSources(p.App)...)
+	} else {
 		extra.Scripts = append(extra.Scripts, trafficScriptSources(p.App)...)
 	}
 	if slices.Contains(params, "embeds") || slices.Contains(params, "dashboard") {
