@@ -36,6 +36,7 @@ export const sidebar: Group[] = [
       { label: "Inboxes", link: "/inbox/inboxes-and-assignment/" },
       { label: "Assignment", link: "/inbox/how-assignment-works/" },
       { label: "Office hours", link: "/inbox/office-hours/" },
+      { label: "Mobile app", link: "/inbox/mobile-app/" },
     ],
   },
   {
