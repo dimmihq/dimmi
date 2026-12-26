@@ -183,5 +183,8 @@ func (e *env) handoffKey() string {
 	case "unavailable":
 		return "handoff_unavailable"
 	}
+	if e.Spoken {
+		return "handoff_call"
+	}
 	return "handoff"
 }

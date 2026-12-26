@@ -28,6 +28,9 @@ func TestAgentAnswersACall(t *testing.T) {
 	visitor.say("hello")
 	assert.Equal(t, "hello", string(<-call.Heard))
 	assert.Equal(t, contracts.VoiceStyleCalm, call.Request.Style)
+	assert.Contains(t, call.Request.Instructions, "You are Ada, the AI support agent at Lovelace")
+	assert.NotContains(t, call.Request.Instructions, "{{")
+	assert.Equal(t, []string{"en"}, call.Request.Languages)
 
 	d.d.TC.Clock.Travel(time.Second)
 	ask(call, "How do I export my data?")
@@ -58,6 +61,62 @@ func TestAgentAnswersACall(t *testing.T) {
 	assert.Contains(t, sentText(d.llm.answer), "voice call")
 }
 
+func TestSlowAnswerIsAnnounced(t *testing.T) {
+	d := newCallDesk(t)
+	slow := reply("It ships today.")
+	slow.Delay = 2 * time.Second
+	d.llm.answer.Script(slow)
+	_, call := d.start()
+
+	ask(call, "Where is my order?")
+	require.Eventually(t, func() bool {
+		d.d.TC.Clock.Travel(500 * time.Millisecond)
+		return len(call.Holds) >= 2
+	}, callWait, 10*time.Millisecond)
+	assert.Equal(t, 0, <-call.Holds, "the first time it says it is checking")
+	assert.Equal(t, 1, <-call.Holds, "then that it still is")
+	assert.Contains(t, d.spoken(call).Text, "ships today")
+}
+
+func TestUnclearSpeechIsNotAnswered(t *testing.T) {
+	d := newCallDesk(t)
+	d.llm.answer.Script(reply("It ships today."))
+	_, call := d.start()
+	hear := func(hearing contracts.VoiceHearing) string {
+		call.Events <- contracts.VoiceEvent{Kind: contracts.VoiceEventHeard, Text: "garbled"}
+		call.Events <- contracts.VoiceEvent{Kind: contracts.VoiceEventAsked, AskID: "q0", Hearing: hearing}
+		return d.spoken(call).Text
+	}
+
+	assert.Contains(t, hear(contracts.VoiceHearingUnclear), "say it again")
+	assert.Contains(t, hear(contracts.VoiceHearingUnclear), "closer to the microphone")
+	assert.Contains(t, hear(contracts.VoiceHearingUnclear), "type it in this chat")
+	assert.Empty(t, hear(contracts.VoiceHearingNothing))
+
+	ask(call, "Where is my order?")
+	assert.Contains(t, d.spoken(call).Text, "ships today")
+	call.Events <- contracts.VoiceEvent{Kind: contracts.VoiceEventAudio, Audio: make([]byte, 24000)}
+	call.Events <- contracts.VoiceEvent{Kind: contracts.VoiceEventInterrupted}
+	assert.Contains(t, hear(contracts.VoiceHearingNothing), "ships today", "a noise does not lose the answer")
+	assert.Empty(t, hear(contracts.VoiceHearingNothing))
+	assert.NotContains(t, d.timeline(*d.call().ConversationID), "contact: garbled")
+}
+
+func TestWordsHeardInTheWrongLanguage(t *testing.T) {
+	d := newCallDesk(t)
+	d.llm.answer.Script(reply("Hi there."))
+	_, call := d.start()
+
+	for heard, account := range map[string]string{"哈喽": "Hello.", "Où est mon colis ?": "Where is my parcel?"} {
+		call.Events <- contracts.VoiceEvent{Kind: contracts.VoiceEventHeard, Text: heard}
+		call.Events <- contracts.VoiceEvent{Kind: contracts.VoiceEventAsked, AskID: "q1", Text: account}
+		d.spoken(call)
+	}
+	lines := d.timeline(*d.call().ConversationID)
+	assert.Contains(t, lines, "contact: Hello.", "an English word was written down as Chinese")
+	assert.Contains(t, lines, "contact: Où est mon colis ?", "the transcript counts when it can be right")
+}
+
 func TestTeammatePicksUpACall(t *testing.T) {
 	d := newCallDesk(t)
 	d.llm.answer.Script(handoffCall("asked_for_human"),
@@ -85,6 +144,8 @@ func TestTeammatePicksUpACall(t *testing.T) {
 	teammate.send(`{"type":"signal","data":{"sdp":"answer"}}`)
 	assert.Equal(t, "answer", visitor.until("signal").says.Data["sdp"])
 
+	assert.Equal(t, []string{"en"}, <-d.scribes, "each side is written down in the languages to expect")
+	assert.Equal(t, []string{"en"}, <-d.scribes)
 	visitor.say("My order is late.")
 	teammate.say("Let me check that.")
 	clock.System().Sleep(200 * time.Millisecond)

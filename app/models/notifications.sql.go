@@ -92,6 +92,25 @@ func (q *Queries) DeletePushSubscriptionByEndpoint(ctx context.Context, endpoint
 	return err
 }
 
+const deleteReplacedPushSubscriptions = `-- name: DeleteReplacedPushSubscriptions :exec
+DELETE FROM push_subscriptions
+WHERE session_id = $1::uuid AND purpose = $2 AND platform = 'dimmi' AND id <> $3
+`
+
+type DeleteReplacedPushSubscriptionsParams struct {
+	SessionID ids.UUID `json:"session_id"`
+	Purpose   string   `json:"purpose"`
+	ID        ids.UUID `json:"id"`
+}
+
+// DeleteReplacedPushSubscriptions removes what a phone registered before
+// for the same purpose. The relay may give it more than one address, and
+// each would get every push.
+func (q *Queries) DeleteReplacedPushSubscriptions(ctx context.Context, arg DeleteReplacedPushSubscriptionsParams) error {
+	_, err := q.db.Exec(ctx, deleteReplacedPushSubscriptions, arg.SessionID, arg.Purpose, arg.ID)
+	return err
+}
+
 const deleteUserPushSubscription = `-- name: DeleteUserPushSubscription :execrows
 DELETE FROM push_subscriptions p USING push_subscriptions d
 WHERE d.user_id = $1 AND d.id = $2 AND p.user_id = d.user_id

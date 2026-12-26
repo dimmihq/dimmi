@@ -21,6 +21,7 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/dimmihq/dimmi/framework/database"
@@ -51,11 +52,30 @@ team.
 const handoffOutcome = "handoff"
 
 /*
-What the voice is told when the agent has no words for a question.
+errorOutcome is the pipeline's word for a turn that broke. It passes the
+conversation to the team too.
+*/
+const errorOutcome = "error"
+
+/*
+holdAfter is how long an answer may take before the voice says it is
+checking, and holdAgainAfter how long until it says it still is.
 */
 const (
-	wentOn      = "(The customer went on speaking. Wait for them.)"
-	notAnswered = "I couldn't look that up just now. Could you say it again?"
+	holdAfter      = 1200 * time.Millisecond
+	holdAgainAfter = 9 * time.Second
+)
+
+/*
+What is said when the agent failed, once and again, and when the voice
+could not make out the visitor, once, twice and more often in a row.
+*/
+const (
+	notAnswered   = "Sorry, I couldn't get that just now. Could you say it again?"
+	stillFailing  = "Sorry, this still isn't working on my side. Try again in a moment, or write to us in this chat."
+	notUnderstood = "Sorry, I didn't catch that. Could you say it again?"
+	stillUnclear  = "I still can't hear you clearly. Could you say it a little slower, closer to the microphone?"
+	tooUnclear    = "I'm sorry, the sound isn't clear enough for me. You can also type it in this chat."
 )
 
 /*
@@ -104,7 +124,7 @@ func (l *live) answer(ctx context.Context) {
 			}
 		case ask := <-l.asks:
 			before := l.conversation
-			reply := l.turn(ctx, ask)
+			reply := l.held(ctx, ask)
 			if l.conversation != before {
 				stop()
 				stop = l.follow(ctx, *l.conversation)
@@ -131,13 +151,92 @@ func (l *live) follow(ctx context.Context, conversation ids.UUID) func() {
 }
 
 /*
-spokenReply is what the agent answered: its words, the message holding
-them and whether it passed the visitor to the team.
+spokenReply is what the agent answered: its words, none when the customer
+went on speaking, the message holding them, whether it passed the visitor
+to the team and whether it failed.
 */
 type spokenReply struct {
 	text    string
 	message *ids.UUID
 	handoff bool
+	failed  bool
+}
+
+/*
+misheard is what to say to a question the voice could not make out. A
+machine still wrote words down for it, but wrong ones, so they are
+dropped and neither saved nor answered. When nobody spoke, an answer the
+noise cut off is said again.
+*/
+func (l *live) misheard(ctx context.Context, hearing contracts.VoiceHearing) string {
+	_ = l.words(ctx, "")
+	if hearing == contracts.VoiceHearingNothing {
+		return l.unheard()
+	}
+	l.unclear++
+	switch l.unclear {
+	case 1:
+		return notUnderstood
+	case 2: //nolint:mnd // The second time in a row.
+		return stillUnclear
+	}
+	return tooUnclear
+}
+
+/*
+failed is what to say when the agent could not answer.
+*/
+func (l *live) failed() string {
+	l.failures++
+	if l.failures == 1 {
+		return notAnswered
+	}
+	return stillFailing
+}
+
+/*
+held answers a question, and has the voice say it is checking when that
+takes a while, and again when it takes long.
+*/
+func (l *live) held(ctx context.Context, ask contracts.VoiceEvent) spokenReply {
+	if ask.Hearing == contracts.VoiceHearingUnclear || ask.Hearing == contracts.VoiceHearingNothing {
+		return spokenReply{text: l.misheard(ctx, ask.Hearing)}
+	}
+	l.unclear = 0
+	l.answers("")
+	done := make(chan struct{})
+	var hold sync.WaitGroup
+	defer hold.Wait()
+	defer close(done)
+	hold.Go(func() {
+		voice, ok := l.voice.(contracts.VoiceHolder)
+		if !ok {
+			return
+		}
+		wait := l.calls.Clock.NewTimer(holdAfter)
+		defer wait.Stop()
+		for said := 0; ; said++ {
+			select {
+			case <-done:
+				return
+			case <-ctx.Done():
+				return
+			case <-wait.Chan():
+			}
+			if err := voice.Hold(ctx, said); err != nil && ctx.Err() == nil {
+				l.fail(ctx, err)
+			}
+			wait.Reset(holdAgainAfter)
+		}
+	})
+	reply := l.turn(ctx, ask)
+	if reply.failed {
+		reply.text = l.failed()
+		return reply
+	}
+	l.failures = 0
+	l.answers(reply.text)
+	return reply
 }
 
 /*
@@ -146,26 +245,27 @@ turn saves a question and has the agent answer it.
 func (l *live) turn(ctx context.Context, ask contracts.VoiceEvent) spokenReply {
 	text := l.words(ctx, ask.Text)
 	if text == "" {
-		return spokenReply{text: wentOn}
+		return spokenReply{}
 	}
 	posted, err := l.save(ctx, text)
 	if err != nil {
 		log.From(ctx).WarnContext(ctx, "save spoken message", log.Err(err))
-		return spokenReply{text: notAnswered}
+		return spokenReply{failed: true}
 	}
 	res, err := l.run(ctx, posted)
 	if err != nil {
 		log.From(ctx).WarnContext(ctx, "answer spoken message", log.Err(err))
-		return spokenReply{text: notAnswered}
+		return spokenReply{failed: true}
 	}
-	handoff := res.Outcome == handoffOutcome || res.SkipReason == "handed_off"
+	handoff := res.Outcome == handoffOutcome || res.SkipReason == "handed_off" ||
+		res.Outcome == errorOutcome && res.AnswerID != nil
 	if res.AnswerID == nil {
-		return spokenReply{text: wentOn, handoff: handoff}
+		return spokenReply{handoff: handoff}
 	}
 	reply, err := l.body(ctx, *res.AnswerID)
 	if err != nil {
 		log.From(ctx).WarnContext(ctx, "read spoken reply", log.Err(err))
-		return spokenReply{text: notAnswered, handoff: handoff}
+		return spokenReply{failed: true, handoff: handoff}
 	}
 	return spokenReply{text: plain(reply), message: res.AnswerID, handoff: handoff}
 }
@@ -173,6 +273,8 @@ func (l *live) turn(ctx context.Context, ask contracts.VoiceEvent) spokenReply {
 /*
 words are what the visitor said since their last question, waiting a
 moment for a transcript that trails it, or else the voice's own account.
+A transcript in another script than the account was heard in the wrong
+language, so the account counts then too.
 */
 func (l *live) words(ctx context.Context, account string) string {
 	for waited := time.Duration(0); ; waited += transcriptStep {
@@ -181,7 +283,7 @@ func (l *live) words(ctx context.Context, account string) string {
 		if heard != "" || waited >= transcriptWait {
 			l.heard.Reset()
 			l.mu.Unlock()
-			if heard == "" {
+			if heard == "" || foreign(heard, account) {
 				return strings.TrimSpace(account)
 			}
 			return heard
@@ -286,7 +388,7 @@ last thing said.
 func (l *live) finish(ctx context.Context, askID string, reply spokenReply) {
 	text := reply.text
 	if reply.handoff && !l.ring(ctx) {
-		text = strings.TrimSuffix(text, wentOn) + " " + nobodyThere
+		text = strings.TrimSpace(text + " " + nobodyThere)
 		l.leave()
 		l.rang <- ringing{wait: farewellWait}
 	}

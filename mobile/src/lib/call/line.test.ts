@@ -157,6 +157,32 @@ describe("Line", () => {
     expect(updates).toEqual([{ state: "ended", reason: "blocked" }]);
   });
 
+  it("gives up on a microphone that never opens, and lets go of one that opens late", async () => {
+    vi.useFakeTimers();
+    let open: (microphone: never) => void = () => undefined;
+    vi.mocked(sound.openMicrophone).mockReturnValue(new Promise((resolve) => (open = resolve)));
+    const answer = vi.fn(async () => ticket);
+    const starting = line(answer).start();
+    vi.advanceTimersByTime(15_000);
+    vi.useRealTimers();
+    expect(updates).toEqual([{ state: "ended", reason: "blocked" }]);
+
+    open({ getTracks: () => [track] } as never);
+    await starting;
+    expect(answer).not.toHaveBeenCalled();
+    expect(sound.letGo).toHaveBeenCalledOnce();
+  });
+
+  it("gives up when the two never get connected, and tells the customer", async () => {
+    vi.useFakeTimers();
+    await line().start();
+    vi.advanceTimersByTime(25_000);
+    vi.useRealTimers();
+
+    expect(FakeSocket.last.sent).toEqual([{ type: "hangup" }]);
+    expect(updates).toEqual([{ state: "ended", reason: "failed" }]);
+  });
+
   it("says why an answer was refused, and when the connection drops", async () => {
     await line(() => Promise.reject(Object.assign(new Error("late"), { code: "call_taken" }))).start();
     await line().start();

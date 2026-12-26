@@ -37,6 +37,20 @@ export interface LineOptions {
   update: (update: LineUpdate) => void;
 }
 
+/*
+ * microphoneWait is how long the microphone may take, in milliseconds. A
+ * locked phone never shows its question about the microphone, and the
+ * call rings on for the rest of the team until this side has answered.
+ */
+const microphoneWait = 15_000;
+
+/*
+ * connectWait is how long the two may take to hear each other once the
+ * call is picked up, in milliseconds. The server gives a side that never
+ * comes 15 seconds, and the relay needs a few more.
+ */
+const connectWait = 25_000;
+
 export class Line {
   readonly #options: LineOptions;
   #microphone: MediaStream | undefined;
@@ -47,22 +61,31 @@ export class Line {
   #work: Promise<void> = Promise.resolve();
   #muted = false;
   #over = false;
+  #connecting: ReturnType<typeof setTimeout> | undefined;
 
   constructor(options: LineOptions) {
     this.#options = options;
   }
 
   async start(): Promise<void> {
+    const opening = openMicrophone();
+    const late = setTimeout(() => this.#end("blocked"), microphoneWait);
     try {
-      this.#microphone = await openMicrophone();
+      this.#microphone = await opening;
     } catch {
       this.#end("blocked");
       return;
+    } finally {
+      clearTimeout(late);
     }
     if (this.#over) {
       void letGo(this.#microphone).catch(() => undefined);
       return;
     }
+    this.#connecting = setTimeout(() => {
+      this.#say({ type: "hangup" });
+      this.#end("failed");
+    }, connectWait);
     try {
       const ticket = await this.#options.ticket();
       this.#connect(ticket);
@@ -141,6 +164,7 @@ export class Line {
     });
     connection.addEventListener("connectionstatechange", () => {
       if (connection.connectionState === "connected") {
+        clearTimeout(this.#connecting);
         this.#options.update({ state: "talking" });
       }
     });
@@ -215,6 +239,7 @@ export class Line {
       return;
     }
     this.#over = true;
+    clearTimeout(this.#connecting);
     this.#stopHearing?.();
     this.#socket?.close();
     void this.#connection?.then((connection) => connection.close()).catch(() => undefined);

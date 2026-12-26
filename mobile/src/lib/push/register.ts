@@ -60,15 +60,18 @@ async function addressOf(relay: string, purpose: Purpose, phone: Phone): Promise
 
 /*
  * register has the server push to the phone for the purpose. A server
- * from before the app names no relay, and can't.
+ * from before the app names no relay, and can't. It answers whether the
+ * server has the phone now.
  */
-export async function register(purpose: Purpose, phone: Phone, keys: PushKeys, label: string) {
+export async function register(purpose: Purpose, phone: Phone, keys: PushKeys, label: string): Promise<boolean> {
   const { phone_relay_url: relay } = await request<{ phone_relay_url?: string }>("GET", "/push-config");
   if (!relay) {
-    return;
+    return false;
   }
   const endpoint = await addressOf(relay.replace(/\/+$/, ""), purpose, phone);
   await request("POST", "/push-subscriptions", { endpoint, keys, purpose, device_label: label });
+
+  return true;
 }
 
 export function forgetAddresses() {
