@@ -5,6 +5,7 @@ import { ScrollView, type ScrollViewInstance, StyleSheet, View } from "react-nat
 import { KeyboardAvoidingView } from "react-native-keyboard-controller";
 
 import { AskBar, Turns } from "@/features/operator/chat";
+import { AIPermission } from "@/features/operator/permission";
 import { type Operator, useOperator } from "@/features/operator/use-operator";
 import { conversationsQuery, countsQuery } from "@/lib/api/inbox";
 import { operatorSettingsQuery } from "@/lib/api/operator";
@@ -128,13 +129,15 @@ export default function OperatorScreen() {
             <Text color="text2">
               Operator is turned off in this workspace. An admin can turn it on in the dashboard.
             </Text>
+          ) : !operator.allowed ? (
+            <AIPermission />
           ) : started ? (
             <Turns operator={operator} />
           ) : (
             <Start workspace={workspace} operator={operator} />
           )}
         </ScrollView>
-        {off ? null : <AskBar operator={operator} bottom={0} />}
+        {off || !operator.allowed ? null : <AskBar operator={operator} bottom={0} />}
       </KeyboardAvoidingView>
     </View>
   );

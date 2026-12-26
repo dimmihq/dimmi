@@ -99,6 +99,23 @@ export function askOperator(
   );
 }
 
+export type ReportReason = "offensive" | "wrong" | "private" | "other";
+
+export function reportAnswer(
+  workspace: string,
+  thread: string,
+  message: string,
+  reason: ReportReason,
+  details: string,
+) {
+  return request<void>(
+    "POST",
+    `/operator/threads/${encodeURIComponent(thread)}/messages/${encodeURIComponent(message)}/reports`,
+    { reason, ...(details ? { details } : {}) },
+    { workspace },
+  );
+}
+
 /*
  * briefConversation asks what the customer needs, what happened and what
  * comes next. From the app a brief stays in the person's own thread.

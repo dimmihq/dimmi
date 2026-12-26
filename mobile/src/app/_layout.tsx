@@ -84,6 +84,7 @@ export default function RootLayout() {
                 <Stack.Screen name="operator/[id]" options={sheetOptions(colors, [0.92])} />
                 <Stack.Screen name="saved-replies" options={sheetOptions(colors, [0.6, 0.92])} />
                 <Stack.Screen name="workspaces" options={sheetOptions(colors, [0.5, 0.92])} />
+                <Stack.Screen name="report" options={sheetOptions(colors, [0.92])} />
                 <Stack.Screen name="pick" options={sheetOptions(colors, [0.5, 0.92])} />
               </Stack.Protected>
             </Stack>

@@ -1,10 +1,12 @@
+import { useRouter } from "expo-router";
 import { useState } from "react";
-import { ActivityIndicator, StyleSheet, TextInput, View } from "react-native";
+import { ActivityIndicator, Pressable, StyleSheet, TextInput, View } from "react-native";
 
 import { MarkdownText } from "@/features/conversation/markdown-text";
 import type { OperatorMessage, OperatorStep } from "@/lib/api/operator";
 import { useDictation } from "@/lib/dictation";
 import { IconButton, SendButton } from "@/ui/button";
+import { Icon } from "@/ui/icon";
 import { Listening } from "@/ui/listening";
 import { font, Text } from "@/ui/text";
 import { useColors, useScheme } from "@/ui/theme";
@@ -29,6 +31,29 @@ function Drafts({ steps, onUse }: { steps: OperatorStep[]; onUse?: (draft: strin
 }
 
 /*
+ * Report lets the person tell whoever runs the server that an answer
+ * should not have been written.
+ */
+function Report({ thread, message }: { thread: string; message: string }) {
+  const router = useRouter();
+
+  return (
+    <Pressable
+      role="button"
+      accessibilityLabel="Report this answer"
+      hitSlop={{ top: 8, bottom: 14, right: 16 }}
+      onPress={() => router.push({ pathname: "/report", params: { thread, message } })}
+      style={styles.report}
+    >
+      <Icon name="flag-line" size={14} color="text3" />
+      <Text size={13} color="text3">
+        Report
+      </Text>
+    </Pressable>
+  );
+}
+
+/*
  * Turns are the questions and answers so far, each answer with the reply
  * it drafted and the changes it proposed, and the one under way.
  */
@@ -50,6 +75,7 @@ export function Turns({ operator, onUseDraft }: { operator: Operator; onUseDraft
           .map((changeset) => (
             <ChangesetCard key={changeset.id} changeset={changeset} onDecide={operator.decide} />
           ))}
+        {thread && message.status !== "failed" ? <Report thread={thread.id} message={message.id} /> : null}
       </View>
     );
 
@@ -144,6 +170,7 @@ const styles = StyleSheet.create({
     boxShadow: "0 1px 1px rgba(0,0,0,0.05)",
   },
   answer: { gap: 14 },
+  report: { flexDirection: "row", alignItems: "center", alignSelf: "flex-start", gap: 4 },
   working: { flexDirection: "row", alignItems: "center", gap: 8 },
   grow: { flex: 1 },
   bar: { minHeight: 54, flexDirection: "row", alignItems: "center", gap: 6, paddingLeft: 16, paddingRight: 10 },

@@ -3,11 +3,13 @@ import { useRouter } from "expo-router";
 import { ScrollView, StyleSheet, View } from "react-native";
 
 import { logOut } from "@/features/auth/log-out";
+import { useAIReaders } from "@/features/operator/permission";
 import { meQuery } from "@/lib/api/auth";
 import { messageOf } from "@/lib/api/client";
 import { type Caller, callerQuery, setAvailability, workspaceKeys } from "@/lib/api/workspace";
+import { openPrivacyPolicy } from "@/lib/privacy";
 import { serverName } from "@/lib/server-address";
-import { useSession } from "@/lib/session";
+import { allowAI, useSession } from "@/lib/session";
 import { showToast } from "@/lib/toast";
 import { Avatar } from "@/ui/avatar";
 import { TitleBar } from "@/ui/bars";
@@ -21,7 +23,8 @@ export default function YouScreen() {
   const client = useQueryClient();
   const colors = useColors();
   const scheme = useScheme();
-  const { server, workspace } = useSession();
+  const { server, workspace, ai } = useSession();
+  const readers = useAIReaders();
   const id = workspace ?? "";
   const { data: me } = useQuery(meQuery);
   const { data: caller } = useQuery(callerQuery(id));
@@ -65,6 +68,18 @@ export default function YouScreen() {
             When this is off, you show as away and calls don’t ring you.
           </Text>
         </View>
+        <View style={{ gap: 8 }}>
+          <Group>
+            <Row
+              icon="sparkling-2-line"
+              label="Let Operator use AI"
+              end={<Switch label="Let Operator use AI" on={ai === true} onChange={allowAI} />}
+            />
+          </Group>
+          <Text size={13} color="text2" style={{ marginHorizontal: 16 }}>
+            Operator answers and drafts using the conversation’s messages, what you ask and what it looks up. {readers}
+          </Text>
+        </View>
         <Group inset={49}>
           <Row
             icon="building-line"
@@ -80,6 +95,7 @@ export default function YouScreen() {
             }
           />
           <Row icon="server-line" label="Server" value={serverName(server)} />
+          <Row icon="shield-keyhole-line" label="Privacy policy" onPress={openPrivacyPolicy} />
         </Group>
         <Group>
           <Row label="Log out" labelColor="red" chevron={false} onPress={() => void logOut()} />

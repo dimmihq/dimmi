@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
 
-import { SmallButton } from "@/ui/button";
+import { IconButton, SmallButton } from "@/ui/button";
 import { Icon } from "@/ui/icon";
 import { Text } from "@/ui/text";
 import { useColors } from "@/ui/theme";
@@ -10,7 +10,17 @@ import { useColors } from "@/ui/theme";
  * DraftCard shows a reply Operator drafted. Nothing in it reaches the
  * customer: it goes into the composer, to be read and sent by a person.
  */
-export function DraftCard({ text, onUse, end }: { text: string | null; onUse: () => void; end?: ReactNode }) {
+export function DraftCard({
+  text,
+  onUse,
+  onReport,
+  end,
+}: {
+  text: string | null;
+  onUse: () => void;
+  onReport?: () => void;
+  end?: ReactNode;
+}) {
   const colors = useColors();
 
   return (
@@ -36,6 +46,9 @@ export function DraftCard({ text, onUse, end }: { text: string | null; onUse: ()
           </Text>
           <View style={styles.foot}>
             <SmallButton look="primary" icon="reply-line" label="Use in reply" onPress={onUse} />
+            {onReport ? (
+              <IconButton icon="flag-line" size={17} color="text3" label="Report this draft" onPress={onReport} />
+            ) : null}
           </View>
         </>
       )}
@@ -55,5 +68,11 @@ const styles = StyleSheet.create({
   },
   grow: { flex: 1 },
   words: { paddingHorizontal: 14, paddingVertical: 12 },
-  foot: { flexDirection: "row", paddingHorizontal: 14, paddingBottom: 14 },
+  foot: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingLeft: 14,
+    paddingBottom: 8,
+  },
 });

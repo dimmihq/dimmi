@@ -9,6 +9,7 @@ import { unlessCompany } from "@/features/auth/company";
 import { FormHead, Problem } from "@/features/auth/form-screen";
 import { authConfigQuery, mailSignInCode } from "@/lib/api/auth";
 import { messageOf } from "@/lib/api/client";
+import { openPrivacyPolicy } from "@/lib/privacy";
 import { serverName } from "@/lib/server-address";
 import { useSession } from "@/lib/session";
 import { LargeButton } from "@/ui/button";
@@ -73,7 +74,7 @@ export default function LoginScreen() {
           <Pressable
             role="button"
             onPress={() => router.push({ pathname: "/password", params: { email: address } })}
-            style={styles.password}
+            style={[styles.quiet, { alignSelf: "center" }]}
           >
             <Text size={14} color="text2">
               Use a password
@@ -82,16 +83,26 @@ export default function LoginScreen() {
         )}
       </View>
       <View style={{ flex: 1 }} />
-      <Pressable
-        role="button"
-        accessibilityLabel="Change server"
-        onPress={() => router.push("/server")}
-        style={styles.server}
-      >
+      <View style={styles.foot}>
+        <Pressable
+          role="button"
+          accessibilityLabel="Change server"
+          onPress={() => router.push("/server")}
+          style={styles.quiet}
+        >
+          <Text size={14} color="text3">
+            {serverName(server)}
+          </Text>
+        </Pressable>
         <Text size={14} color="text3">
-          {serverName(server)}
+          ·
         </Text>
-      </Pressable>
+        <Pressable role="link" onPress={openPrivacyPolicy} style={styles.quiet}>
+          <Text size={14} color="text3">
+            Privacy policy
+          </Text>
+        </Pressable>
+      </View>
     </KeyboardAwareScrollView>
   );
 }
@@ -100,6 +111,6 @@ const styles = StyleSheet.create({
   page: { flexGrow: 1, paddingHorizontal: 24 },
   head: { marginTop: 24, marginBottom: 28 },
   form: { gap: 12 },
-  password: { height: 44, alignSelf: "center", justifyContent: "center", paddingHorizontal: 12 },
-  server: { height: 44, marginTop: 24, alignItems: "center", justifyContent: "center" },
+  quiet: { height: 44, justifyContent: "center", paddingHorizontal: 12 },
+  foot: { flexDirection: "row", alignItems: "center", justifyContent: "center", marginTop: 24 },
 });

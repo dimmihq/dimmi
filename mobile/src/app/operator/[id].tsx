@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { compose, write } from "@/features/conversation/composing";
 import { AskBar, Turns } from "@/features/operator/chat";
+import { AIPermission } from "@/features/operator/permission";
 import { useOperator } from "@/features/operator/use-operator";
 import { conversationQuery } from "@/lib/api/inbox";
 import { useSession } from "@/lib/session";
@@ -66,7 +67,8 @@ export default function OperatorSheet() {
           keyboardShouldPersistTaps="handled"
           onContentSizeChange={() => started && scroll.current?.scrollToEnd({ animated: true })}
         >
-          {started ? null : (
+          {operator.allowed ? null : <AIPermission />}
+          {started || !operator.allowed ? null : (
             <View style={styles.start}>
               <Text color="text2" style={styles.about}>
                 About “{conversation ? subjectOf(conversation) : "this conversation"}”. Customers never see this chat.
@@ -89,7 +91,7 @@ export default function OperatorSheet() {
             </View>
           ) : null}
         </ScrollView>
-        <AskBar operator={operator} bottom={bottom} />
+        {operator.allowed ? <AskBar operator={operator} bottom={bottom} /> : null}
       </KeyboardAvoidingView>
     </Sheet>
   );

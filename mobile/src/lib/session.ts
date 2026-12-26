@@ -14,12 +14,26 @@ export interface Session {
   server: string;
   signedIn: boolean;
   workspace: string | null;
+  /* ai is whether the person lets the app use AI, null until they say. */
+  ai: boolean | null;
 }
 
-const keys = { server: "dimmi.server", cookies: "dimmi.cookies", workspace: "dimmi.workspace", signedIn: "dimmi.in" };
+const keys = {
+  server: "dimmi.server",
+  cookies: "dimmi.cookies",
+  workspace: "dimmi.workspace",
+  signedIn: "dimmi.in",
+  ai: "dimmi.ai",
+};
 
 /* A browser keeps its own cookies and may only call the server its page came from. */
 const inBrowser = Platform.OS === "web";
+
+function readAI(): boolean | null {
+  const kept = readVault(keys.ai);
+
+  return kept === null ? null : kept === "yes";
+}
 
 function readCookies(): Cookies {
   try {
@@ -35,6 +49,7 @@ export const session = new Store<Session>({
   server: inBrowser ? (globalThis.location?.origin ?? cloudServer) : (readVault(keys.server) ?? cloudServer),
   signedIn: readVault(keys.signedIn) === "yes",
   workspace: readVault(keys.workspace),
+  ai: readAI(),
 });
 
 export function useSession(): Session {
@@ -64,9 +79,18 @@ export function keepCookies(server: string, header: string | null) {
   }
 }
 
-function forgetCookies() {
+/*
+ * forgetPerson drops what belongs to whoever was signed in.
+ */
+function forgetPerson() {
   cookies = {};
   writeVault(keys.cookies, null);
+  writeVault(keys.ai, null);
+}
+
+export function allowAI(ai: boolean) {
+  writeVault(keys.ai, ai ? "yes" : "no");
+  session.set({ ...session.get(), ai });
 }
 
 /*
@@ -77,9 +101,9 @@ export function chooseServer(server: string) {
   if (inBrowser || server === session.get().server) {
     return;
   }
-  forgetCookies();
+  forgetPerson();
   writeVault(keys.server, server);
-  session.set({ server, signedIn: false, workspace: null });
+  session.set({ server, signedIn: false, workspace: null, ai: null });
 }
 
 export function signedIn(workspace: string | null) {
@@ -93,8 +117,8 @@ export function chooseWorkspace(workspace: string | null, isSignedIn = session.g
 }
 
 export function signedOut() {
-  forgetCookies();
+  forgetPerson();
   writeVault(keys.signedIn, null);
   writeVault(keys.workspace, null);
-  session.set({ ...session.get(), signedIn: false, workspace: null });
+  session.set({ ...session.get(), signedIn: false, workspace: null, ai: null });
 }

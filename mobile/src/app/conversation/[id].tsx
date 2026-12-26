@@ -9,6 +9,7 @@ import { Entry, OnItsWay } from "@/features/conversation/bubble";
 import { Composer } from "@/features/conversation/composer";
 import { type Composing, compose, useComposing, useStoredDraft, write } from "@/features/conversation/composing";
 import { DraftCard } from "@/features/operator/draft-card";
+import { AIPermission } from "@/features/operator/permission";
 import { useReplyDraft } from "@/features/operator/use-reply-draft";
 import { messageOf } from "@/lib/api/client";
 import { type Conversation, conversationQuery, inboxKeys, markRead, messagesQuery } from "@/lib/api/inbox";
@@ -77,11 +78,17 @@ function Suggestion({
   conversation: string;
   suggestion: ReturnType<typeof useReplyDraft>;
 }) {
+  const router = useRouter();
+  const { draft } = suggestion;
+
   return (
     <DraftCard
-      text={suggestion.draft}
+      text={draft?.text ?? null}
+      onReport={() =>
+        draft && router.push({ pathname: "/report", params: { thread: draft.thread, message: draft.message } })
+      }
       onUse={() => {
-        write(workspace, conversation, "reply", suggestion.draft ?? "");
+        write(workspace, conversation, "reply", draft?.text ?? "");
         compose(conversation, { open: true, mode: "reply" });
         suggestion.dismiss();
       }}
@@ -108,6 +115,7 @@ function Newest({
   return (
     <View style={styles.newest}>
       {writing.sending ? <OnItsWay note={writing.sending.mode === "note"} body={writing.sending.body} /> : null}
+      {suggestion.asks && isUntouched(writing) ? <AIPermission /> : null}
       {suggestion.shown && isUntouched(writing) ? (
         <Suggestion workspace={workspace} conversation={conversation} suggestion={suggestion} />
       ) : null}

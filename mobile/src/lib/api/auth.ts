@@ -7,6 +7,7 @@ import { queryOptions } from "@tanstack/react-query";
 import { ApiError, request } from "./client";
 
 export interface AuthConfig {
+  edition?: string;
   magic_link: boolean;
   password_login?: boolean;
   mail_configured: boolean;

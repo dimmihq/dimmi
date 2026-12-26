@@ -22,6 +22,7 @@ import {
 import { ticketKeys } from "@/lib/api/tickets";
 import { callerQuery } from "@/lib/api/workspace";
 import { useChannel } from "@/lib/realtime";
+import { useSession } from "@/lib/session";
 
 export interface Live {
   question: string | null;
@@ -31,8 +32,12 @@ export interface Live {
 
 export function useOperator(workspace: string, conversation: string | null, shown = true) {
   const client = useQueryClient();
+  const allowed = useSession().ai === true;
   const key = operatorKeys.thread(workspace, conversation);
-  const { data: thread, error } = useQuery({ ...operatorThreadQuery(workspace, conversation), enabled: shown });
+  const { data: thread, error } = useQuery({
+    ...operatorThreadQuery(workspace, conversation),
+    enabled: shown && allowed,
+  });
   const { data: caller } = useQuery(callerQuery(workspace));
   const [live, setLive] = useState<Live | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
@@ -77,10 +82,11 @@ export function useOperator(workspace: string, conversation: string | null, show
   };
 
   return {
+    allowed,
     thread,
     live,
     failure: failure ?? (error ? messageOf(error) : null),
-    ready: thread !== undefined,
+    ready: allowed && thread !== undefined,
     ask: (question: string) =>
       thread && void run(question, (signal) => askOperator(workspace, thread.id, question, conversation, signal)),
     brief: () =>
