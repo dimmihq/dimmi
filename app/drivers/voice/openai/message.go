@@ -121,11 +121,9 @@ func (m message) events() []contracts.VoiceEvent {
 	case "input_audio_buffer.speech_started":
 		return one(contracts.VoiceEvent{Kind: contracts.VoiceEventInterrupted})
 	case "response.function_call_arguments.done":
-		var args map[string]string
+		var args map[string]any
 		_ = json.Unmarshal([]byte(m.Arguments), &args)
-		return one(contracts.VoiceEvent{
-			Kind: contracts.VoiceEventAsked, AskID: m.CallID, Text: args[wire.AskArgument],
-		})
+		return one(wire.Asked(m.CallID, args))
 	case "response.done":
 		return m.Response.events()
 	}

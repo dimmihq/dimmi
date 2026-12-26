@@ -33,20 +33,21 @@ import (
 )
 
 /*
-AskTool is the tool a voice asks the agent through, and AskArgument the
-one argument it takes.
+AskTool is the tool a voice asks the agent through, AskArgument what the
+caller said and HearingArgument how well it was heard.
 */
 const (
-	AskTool     = "find_answer"
-	AskArgument = "customer_said"
+	AskTool         = "find_answer"
+	AskArgument     = "customer_said"
+	HearingArgument = "heard"
 )
 
 /*
-AskDescription tells the voice when to use the tool.
+AskDescription tells the voice when to use the tool. How to fill it in is
+in resources/prompts/tasks/calls/voice.md.
 */
-const AskDescription = "Get your answer to what the customer just said. Call this every time they speak, small talk " +
-	"included. Pass on their words exactly, with letters and digits of a code joined up. Pass an empty text when " +
-	"you heard only noise."
+const AskDescription = "Get your answer to what the customer just said. Call this every time they speak, small talk, " +
+	"thanks and goodbyes included. What it returns is what you say to them."
 
 /*
 NothingToSay answers a question that needs no words.
@@ -68,9 +69,35 @@ AskSchema describes the tool's arguments.
 */
 func AskSchema() map[string]any {
 	return map[string]any{
-		"type":       "object",
-		"properties": map[string]any{AskArgument: map[string]any{"type": "string"}},
-		"required":   []string{AskArgument},
+		"type": "object",
+		"properties": map[string]any{
+			AskArgument: map[string]any{
+				"type": "string",
+				"description": "The customer's exact words, in their language. Letters and digits of a code are " +
+					"joined up. Empty when nobody spoke to you.",
+			},
+			HearingArgument: map[string]any{
+				"type": "string",
+				"enum": []string{
+					string(contracts.VoiceHearingClear), string(contracts.VoiceHearingUnclear),
+					string(contracts.VoiceHearingNothing),
+				},
+				"description": "clear when you can tell what they want, unclear when they spoke but you can't tell " +
+					"what they said, nothing when nobody spoke to you.",
+			},
+		},
+		"required": []string{AskArgument, HearingArgument},
+	}
+}
+
+/*
+Asked is the event of a call of the tool.
+*/
+func Asked(id string, args map[string]any) contracts.VoiceEvent {
+	said, _ := args[AskArgument].(string)
+	heard, _ := args[HearingArgument].(string)
+	return contracts.VoiceEvent{
+		Kind: contracts.VoiceEventAsked, AskID: id, Text: said, Hearing: contracts.VoiceHearing(heard),
 	}
 }
 

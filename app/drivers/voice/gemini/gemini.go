@@ -59,11 +59,14 @@ const holdRule = "\nBefore you call the tool for a question that needs looking u
 	"are checking, as yourself, such as \"Let me check.\""
 
 /*
-The session is cut back to keepTokens once it holds trimTokens.
+The session is cut back to keepTokens once it holds trimTokens, both on
+top of the instructions, which Google keeps and counts. A token is about
+tokenBytes of them.
 */
 const (
 	trimTokens = 1200
 	keepTokens = 400
+	tokenBytes = 4
 )
 
 /*
@@ -186,17 +189,19 @@ setup is the first message of a call.
 */
 func setup(model string, req contracts.VoiceRequest) map[string]any {
 	voice := map[string]any{"voiceName": voiceOf(req.Style)}
+	instructions := req.Instructions + holdRule + sayRule
+	kept := len(instructions) / tokenBytes
 	return map[string]any{
 		"model": "models/" + model,
 		"generationConfig": map[string]any{
 			"responseModalities": []string{"AUDIO"},
 			"speechConfig":       map[string]any{"voiceConfig": map[string]any{"prebuiltVoiceConfig": voice}},
 		},
-		"systemInstruction":        map[string]any{"parts": []any{map[string]any{"text": req.Instructions + holdRule + sayRule}}},
+		"systemInstruction":        map[string]any{"parts": []any{map[string]any{"text": instructions}}},
 		"inputAudioTranscription":  map[string]any{},
 		"outputAudioTranscription": map[string]any{},
 		"contextWindowCompression": map[string]any{
-			"triggerTokens": trimTokens, "slidingWindow": map[string]any{"targetTokens": keepTokens},
+			"triggerTokens": kept + trimTokens, "slidingWindow": map[string]any{"targetTokens": kept + keepTokens},
 		},
 		"tools": []any{map[string]any{"functionDeclarations": []any{map[string]any{
 			"name": wire.AskTool, "description": wire.AskDescription, "parameters": wire.AskSchema(),
@@ -230,13 +235,6 @@ Say sends the words marked to be read out.
 */
 func (s *session) Say(ctx context.Context, text string) error {
 	return s.conn.Send(ctx, map[string]any{"realtimeInput": map[string]any{"text": sayMark + text}})
-}
-
-/*
-Hold does nothing: the voice said it is checking before it asked.
-*/
-func (s *session) Hold(context.Context) error {
-	return nil
 }
 
 /*

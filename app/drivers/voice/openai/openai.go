@@ -109,7 +109,8 @@ that there are words to be spoken after it, and saying the turn asked for
 last, kept until OpenAI starts it.
 */
 type session struct {
-	conn *wire.Conn
+	conn         *wire.Conn
+	instructions string
 
 	mu       sync.Mutex
 	speaking bool
@@ -126,6 +127,7 @@ func (d *Driver) Open(ctx context.Context, req contracts.VoiceRequest) (contract
 	if err != nil {
 		return nil, err
 	}
+	s.instructions = req.Instructions
 	return s, nil
 }
 
@@ -197,15 +199,17 @@ func (s *session) Hear(ctx context.Context, pcm []byte) error {
 }
 
 /*
-readRule opens words to be read out, and holdRule asks for a word that
-the reply is coming. Each replaces the call's own instructions for one
-turn.
+What the voice does now, put after the call's instructions for one turn:
+say the words that follow, say it is checking, or say it still is.
 */
 const (
-	readRule = "Say this to the customer as your own words, in natural speech and in the language they speak, with " +
-		"every fact, name and number in it, and add nothing: "
-	holdRule = "In two to five words, tell the customer you are checking, as yourself and in the language they speak, " +
-		"such as \"Let me check.\" Say nothing else."
+	sayNow = "\n\n# Now\n\nSay these words to the customer, in the language they speak, and nothing else:\n\n"
+
+	holdNow = "\n\n# Now\n\nYour answer takes a moment. Say in two to five words that you are checking, in the " +
+		"language the customer speaks, and nothing else."
+
+	holdAgainNow = "\n\n# Now\n\nYour answer takes longer than usual. Thank the customer for waiting and say you are " +
+		"still on it, in one short sentence in the language they speak, in other words than before, and nothing else."
 )
 
 /*
@@ -240,13 +244,16 @@ func (s *session) Say(ctx context.Context, text string) error {
 /*
 Hold says that the reply is coming, unless the voice is speaking.
 */
-func (s *session) Hold(ctx context.Context) error {
+func (s *session) Hold(ctx context.Context, said int) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if s.speaking {
 		return nil
 	}
-	return s.turn(ctx, holdRule)
+	if said > 0 {
+		return s.turn(ctx, holdAgainNow)
+	}
+	return s.turn(ctx, holdNow)
 }
 
 /*
@@ -255,7 +262,7 @@ speak reads the waiting words out. The caller holds the lock.
 func (s *session) speak(ctx context.Context) error {
 	words := s.words
 	s.waiting, s.words = false, ""
-	if err := s.turn(ctx, readRule+words); err != nil {
+	if err := s.turn(ctx, sayNow+words); err != nil {
 		return err
 	}
 	s.saying = words
@@ -263,13 +270,13 @@ func (s *session) speak(ctx context.Context) error {
 }
 
 /*
-turn has the voice speak once by the instructions. The caller holds the
-lock.
+turn has the voice speak once. A turn's instructions replace the call's,
+so they carry those too. The caller holds the lock.
 */
-func (s *session) turn(ctx context.Context, instructions string) error {
+func (s *session) turn(ctx context.Context, now string) error {
 	s.speaking, s.saying = true, ""
 	return s.conn.Send(ctx, map[string]any{"type": "response.create", "response": map[string]any{
-		"instructions": instructions, "tool_choice": "none",
+		"instructions": s.instructions + now, "tool_choice": "none",
 	}})
 }
 

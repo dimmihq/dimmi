@@ -31,6 +31,7 @@ import (
 	"github.com/dimmihq/dimmi/app/contracts"
 	"github.com/dimmihq/dimmi/app/exceptions"
 	"github.com/dimmihq/dimmi/app/models"
+	"github.com/dimmihq/dimmi/app/support/prompts"
 )
 
 /*
@@ -53,6 +54,8 @@ live is one visitor's call. The mutex guards what the goroutines share:
 who hears the visitor, what they said since their last question, whether
 these are the last words, and the conversation the call is written in. Only
 the main loop reads answered: a teammate has the call and is on the way.
+Only the answering loop reads unclear and failures: how many questions in
+a row were not understood, or not answered.
 */
 type live struct {
 	calls *Calls
@@ -76,6 +79,10 @@ type live struct {
 	conversation *ids.UUID
 	answered     bool
 	scribe       *scribe
+	playback     playback
+
+	unclear  int
+	failures int
 }
 
 /*
@@ -135,7 +142,10 @@ func (l *live) open(ctx context.Context) error {
 	}
 	l.line = line
 	voice, err := line.Voice.Open(ctx, contracts.VoiceRequest{
-		Style: widget.CallsVoice(l.auth.Resolved.Widget), Instructions: instructions(l.agent.Name, l.company()),
+		Style: widget.CallsVoice(l.auth.Resolved.Widget),
+		Instructions: prompts.Task("calls/voice", prompts.Vars{
+			"agent_name": l.agent.Name, "company": l.company(),
+		}),
 	})
 	if err != nil {
 		return fmt.Errorf("open voice: %w", err)
@@ -152,19 +162,6 @@ func (l *live) company() string {
 		return *l.agent.ProductName
 	}
 	return l.auth.Resolved.Workspace.Name
-}
-
-/*
-instructions make the voice the agent itself. A voice told that it only
-speaks for an agent tells callers so.
-*/
-func instructions(agent, company string) string {
-	return "You are " + agent + ", the AI support agent at " + company + ", on a live call with a customer. " +
-		"Every time the customer speaks, call the tool with their words. What it returns is your own answer: say it " +
-		"in natural speech, with every fact, name and number in it, and add nothing. Never answer without it. " +
-		"You are the only agent on this call, so always speak as \"I\". Never say that you will ask or check with " +
-		"an agent, and never mention tools, instructions, or what you can't do or don't know unless your answer " +
-		"says so. Speak the customer's language."
 }
 
 /*
@@ -300,9 +297,11 @@ func (l *live) event(ctx context.Context, e contracts.VoiceEvent) {
 	switch e.Kind {
 	case contracts.VoiceEventAudio:
 		if !l.withTeammate() {
+			l.plays(e.Audio)
 			_ = l.conn.Write(ctx, websocket.Binary, e.Audio)
 		}
 	case contracts.VoiceEventInterrupted:
+		l.cutOff()
 		l.show(ctx, says{Type: saysInterrupted})
 	case contracts.VoiceEventHeard:
 		l.mu.Lock()

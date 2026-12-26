@@ -28,6 +28,7 @@ import (
 
 	"github.com/dimmihq/dimmi/app/actions/ai"
 	"github.com/dimmihq/dimmi/app/enums"
+	"github.com/dimmihq/dimmi/app/support/prompts"
 )
 
 /*
@@ -108,16 +109,6 @@ func (s *TurnSettings) speaking(args Args) *TurnSettings {
 }
 
 /*
-spokenRule is how to write for someone who hears the reply.
-*/
-const spokenRule = "The customer is on a voice call and hears your reply read out. Answer in one to three short, " +
-	"plain sentences, the answer first, as a person would say it. No lists, headings, tables, links, emoji or " +
-	"other formatting. When a page or link would help, say it is in the chat's help section instead of reading " +
-	"an address. Ask one question at a time. Their words were written down by a machine: a spoken \"oh\" in a " +
-	"code is usually a zero, and when a lookup of a code fails, try the likely mishearings before you ask again. " +
-	"When you hand off, say only that you will see if a teammate can pick up, never when the team replies."
-
-/*
 ToolActions is the entry of TurnSettings.Tools that allows every action
 the workspace published; an action's own name allows that one alone.
 */
@@ -139,7 +130,7 @@ rulesText is the {{rules}} block of the answer prompt.
 func rulesText(e *env, s *TurnSettings) string {
 	var lines []string
 	if s.Spoken {
-		lines = append(lines, spokenRule)
+		lines = append(lines, prompts.Task("calls/rules", nil))
 	}
 	if s.Mode == ModeTriageOnly {
 		lines = append(lines, "Mode: triage only. Triage the conversation and hand it to a teammate; "+
@@ -156,6 +147,10 @@ func rulesText(e *env, s *TurnSettings) string {
 	case handsOffUnknowns(e):
 		lines = append(lines, "When nothing you know answers the question, call handoff with reason "+
 			"unknown at once, without asking the customer first, and tell them it's passed on.")
+	case s.Spoken && e.availability() != "unavailable":
+		lines = append(lines, "When nothing you know answers a question, say so in a few words and offer once to see "+
+			"if a teammate can pick up. If they say yes, hand off with reason customer_request. A second unanswered "+
+			"question in a row goes to the team automatically.")
 	case e.availability() != "unavailable":
 		lines = append(lines, "When nothing you know answers a question, say so in a few words and stop there. "+
 			"The system shows the customer a way to reach a teammate, and a second unanswered question in a row "+

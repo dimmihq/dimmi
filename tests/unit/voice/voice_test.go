@@ -131,7 +131,7 @@ func TestGemini(t *testing.T) {
 		assert.Equal(t, "g-key", (<-p.header).Get("X-Goog-Api-Key"))
 		setup, _ := (<-p.sent)["setup"].(map[string]any)
 		assert.Equal(t, "models/gemini-live-1", setup["model"])
-		assert.InDelta(t, 1200, dig(setup, "contextWindowCompression", "triggerTokens"), 0)
+		assert.Greater(t, dig(setup, "contextWindowCompression", "triggerTokens"), 1200.0)
 		assert.Contains(t, jsonOf(t, setup["tools"]), "find_answer")
 		assert.Contains(t, jsonOf(t, setup["systemInstruction"]), "be brief")
 	})
@@ -200,9 +200,10 @@ func TestOpenAI(t *testing.T) {
 		<-p.sent
 		p.answer <- `{"type":"response.created"}`
 		p.answer <- `{"type":"response.function_call_arguments.done","call_id":"q1",` +
-			`"arguments":"{\"customer_said\":\"where\"}"}`
-		assert.Equal(t, []contracts.VoiceEvent{{Kind: contracts.VoiceEventAsked, AskID: "q1", Text: "where"}},
-			next(t, s, 1))
+			`"arguments":"{\"customer_said\":\"where\",\"heard\":\"unclear\"}"}`
+		assert.Equal(t, []contracts.VoiceEvent{{
+			Kind: contracts.VoiceEventAsked, AskID: "q1", Text: "where", Hearing: contracts.VoiceHearingUnclear,
+		}}, next(t, s, 1))
 		require.NoError(t, s.Reply(t.Context(), "q1", "Today."))
 		assert.Equal(t, "conversation.item.create", (<-p.sent)["type"])
 		assert.Empty(t, p.sent)
@@ -217,6 +218,7 @@ func TestOpenAI(t *testing.T) {
 		sent := <-p.sent
 		assert.Equal(t, "response.create", sent["type"])
 		assert.Contains(t, dig(sent, "response", "instructions"), "Today.")
+		assert.Contains(t, dig(sent, "response", "instructions"), "be brief", "a turn keeps the call's instructions")
 		assert.Equal(t, "none", dig(sent, "response", "tool_choice"))
 	})
 
@@ -234,9 +236,11 @@ func TestOpenAI(t *testing.T) {
 		t.Parallel()
 		p, s := openOpenAI(t)
 		<-p.sent
-		require.NoError(t, s.Hold(t.Context()))
+		holder, ok := s.(contracts.VoiceHolder)
+		require.True(t, ok)
+		require.NoError(t, holder.Hold(t.Context(), 0))
 		assert.Contains(t, dig(<-p.sent, "response", "instructions"), "checking")
-		require.NoError(t, s.Hold(t.Context()))
+		require.NoError(t, holder.Hold(t.Context(), 0))
 		require.NoError(t, s.Reply(t.Context(), "q1", "Today."))
 		assert.Equal(t, "conversation.item.create", (<-p.sent)["type"])
 		p.answer <- `{"type":"response.done","response":{"status":"completed"}}`

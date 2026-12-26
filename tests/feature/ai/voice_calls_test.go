@@ -27,6 +27,7 @@ func TestAgentAnswersACall(t *testing.T) {
 	assert.Equal(t, "hello", string(<-call.Heard))
 	assert.Equal(t, contracts.VoiceStyleCalm, call.Request.Style)
 	assert.Contains(t, call.Request.Instructions, "You are Ada, the AI support agent at Lovelace")
+	assert.NotContains(t, call.Request.Instructions, "{{")
 
 	ask(call, "How do I export my data?")
 	landed := visitor.until("conversation")
@@ -54,16 +55,42 @@ func TestAgentAnswersACall(t *testing.T) {
 func TestSlowAnswerIsAnnounced(t *testing.T) {
 	d := newCallDesk(t)
 	slow := reply("It ships today.")
-	slow.Delay = time.Second
+	slow.Delay = 2 * time.Second
 	d.llm.answer.Script(slow)
 	_, call := d.start()
 
 	ask(call, "Where is my order?")
 	require.Eventually(t, func() bool {
 		d.d.TC.Clock.Travel(500 * time.Millisecond)
-		return len(call.Holds) == 1
-	}, callWait, 50*time.Millisecond)
+		return len(call.Holds) >= 2
+	}, callWait, 10*time.Millisecond)
+	assert.Equal(t, 0, <-call.Holds, "the first time it says it is checking")
+	assert.Equal(t, 1, <-call.Holds, "then that it still is")
 	assert.Contains(t, d.spoken(call).Text, "ships today")
+}
+
+func TestUnclearSpeechIsNotAnswered(t *testing.T) {
+	d := newCallDesk(t)
+	d.llm.answer.Script(reply("It ships today."))
+	_, call := d.start()
+	hear := func(hearing contracts.VoiceHearing) string {
+		call.Events <- contracts.VoiceEvent{Kind: contracts.VoiceEventHeard, Text: "garbled"}
+		call.Events <- contracts.VoiceEvent{Kind: contracts.VoiceEventAsked, AskID: "q0", Hearing: hearing}
+		return d.spoken(call).Text
+	}
+
+	assert.Contains(t, hear(contracts.VoiceHearingUnclear), "say it again")
+	assert.Contains(t, hear(contracts.VoiceHearingUnclear), "closer to the microphone")
+	assert.Contains(t, hear(contracts.VoiceHearingUnclear), "type it in this chat")
+	assert.Empty(t, hear(contracts.VoiceHearingNothing))
+
+	ask(call, "Where is my order?")
+	assert.Contains(t, d.spoken(call).Text, "ships today")
+	call.Events <- contracts.VoiceEvent{Kind: contracts.VoiceEventAudio, Audio: make([]byte, 480000)}
+	call.Events <- contracts.VoiceEvent{Kind: contracts.VoiceEventInterrupted}
+	assert.Contains(t, hear(contracts.VoiceHearingNothing), "ships today", "a noise does not lose the answer")
+	assert.Empty(t, hear(contracts.VoiceHearingNothing))
+	assert.NotContains(t, d.timeline(*d.call().ConversationID), "contact: garbled")
 }
 
 func TestTeammatePicksUpACall(t *testing.T) {

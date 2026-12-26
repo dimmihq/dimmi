@@ -76,17 +76,35 @@ type VoiceRequest struct {
 }
 
 /*
+VoiceHearing is how well the voice heard what it asks about.
+*/
+type VoiceHearing string
+
+/*
+The ways a voice hears. Unclear means the caller spoke and could not be
+understood, and Nothing that nobody spoke to the voice. Anything else is
+clear.
+*/
+const (
+	VoiceHearingClear   VoiceHearing = "clear"
+	VoiceHearingUnclear VoiceHearing = "unclear"
+	VoiceHearingNothing VoiceHearing = "nothing"
+)
+
+/*
 VoiceEvent is one thing that happened on a call. Audio carries sound.
 Text carries words for Heard and Said, and for Asked the voice's own
 account of what the caller wants, which is less exact than the words
-Heard. AskID names the question a reply answers. Usage is set for Used.
+Heard. Hearing is set for Asked too. AskID names the question a reply
+answers. Usage is set for Used.
 */
 type VoiceEvent struct {
-	Kind  VoiceEventKind
-	Audio []byte
-	Text  string
-	AskID string
-	Usage VoiceUsage
+	Kind    VoiceEventKind
+	Audio   []byte
+	Text    string
+	Hearing VoiceHearing
+	AskID   string
+	Usage   VoiceUsage
 }
 
 /*
@@ -147,12 +165,6 @@ type VoiceSession interface {
 	Say(ctx context.Context, text string) error
 
 	/*
-		Hold has the voice say it is checking while a reply takes long. A
-		voice that is speaking, or says so by itself, does nothing.
-	*/
-	Hold(ctx context.Context) error
-
-	/*
 		Next waits for the next event. It returns io.EOF once the
 		provider ended the call normally.
 	*/
@@ -162,6 +174,18 @@ type VoiceSession interface {
 		Close ends the call.
 	*/
 	Close() error
+}
+
+/*
+VoiceHolder is a session that says the reply is coming when told to. One
+that is not says so by itself.
+*/
+type VoiceHolder interface {
+	/*
+		Hold has the voice say it is checking. Said is how often it did so
+		for this question. A voice that is speaking does nothing.
+	*/
+	Hold(ctx context.Context, said int) error
 }
 
 /*
