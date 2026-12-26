@@ -164,6 +164,20 @@ func (s *site) Collections() []helpcenter.Collection {
 }
 
 /*
+uncollected returns the articles that no collection lists.
+*/
+func (s *site) uncollected() []helpcenter.Summary {
+	var out []helpcenter.Summary
+	for _, a := range s.snap.Articles {
+		if s.collectionTitle(a.CollectionID) == "" {
+			out = append(out, s.summary(a))
+		}
+	}
+
+	return out
+}
+
+/*
 Popular returns the first published articles, in collection order.
 */
 func (s *site) Popular() []helpcenter.Summary {

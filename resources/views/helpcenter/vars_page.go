@@ -88,7 +88,7 @@ type CollectionVars struct {
 	Icon string
 	// How many articles it and its sub-collections hold.
 	Count int
-	// Its address.
+	// Its address, empty for other_articles, which has no page.
 	URL string
 	// Its Markdown twin.
 	MarkdownURL string
@@ -164,6 +164,20 @@ func (c Center) collections(all []Collection) []CollectionVars {
 		out = append(out, c.collection(col))
 	}
 	return out
+}
+
+/*
+otherArticles is the group of articles in no collection, nil when every
+article is in one. It has no page of its own, so its address is empty.
+*/
+func (c Center) otherArticles() *CollectionVars {
+	if len(c.Uncollected) == 0 {
+		return nil
+	}
+
+	return &CollectionVars{
+		Title: c.T("articles"), Count: len(c.Uncollected), Articles: c.summaries(c.Uncollected),
+	}
 }
 
 /*

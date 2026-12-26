@@ -19,6 +19,7 @@ Print a variable with `{{ article.title }}`. Text is escaped for HTML; values ma
 | `reader` | [Person](#person) | The signed-in reader of the sample help center, nil otherwise. |
 | `locale` | [Locale](#locale) | The page's language and the others it is in. |
 | `page` | [Page](#page) | What the page says about itself. |
+| `other_articles` | [Collection](#collection) | The articles in no collection, as one group to list, nil for none. |
 | `settings` | map | The theme's settings by id: the team's values, else the defaults in theme.json. |
 | `translations` | map | Every word of the help center in the page's language, by key. |
 | `platform_assets` | HTML | dimmi's stylesheet and script and the theme switch. Keep it to keep the default look. |
@@ -257,7 +258,7 @@ Collection is a collection with its articles and sub-collections.
 | `description` | text | Its description. |
 | `icon` | text | Its icon's name. |
 | `count` | number | How many articles it and its sub-collections hold. |
-| `url` | text | Its address. |
+| `url` | text | Its address, empty for other_articles, which has no page. |
 | `markdown_url` | text | Its Markdown twin. |
 | `authors` | list of [Person](#person) | Who writes its articles. |
 | `byline` | text | Who writes it, in words, such as By Ada and 2 others. |
