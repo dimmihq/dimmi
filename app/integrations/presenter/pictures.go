@@ -162,18 +162,19 @@ func dressPrompt(outfit, place string) string {
 
 /*
 glow is what somebody stands in front of who takes turns with the product:
-the wall of the studio they were drawn in, in a quiet tone of the color of
-the video. Its light stays, and has no color of its own: a warm lamp on a
+the wall of the studio they were drawn in, in a dusty tone of the color of
+the video, softly lit. The light has no color of its own: a warm lamp on a
 blue wall gives two colors that fight.
 */
 func glow(color string) string {
-	return "the same seamless studio wall, painted " + film.Backdrop(color) + " instead. Keep the light of the " +
-		"photograph: one large, soft lamp out of frame on the left, whose glow lies on the wall beside their " +
-		"shoulder on the left and falls off gently towards the right. The lamp is plain white, so the wall has one " +
-		"single hue from edge to edge: the glow is only a paler tint of " + film.Backdrop(color) + " and the far " +
-		"side only a slightly deeper shade of it. No cream, no yellow, no pink, no second color anywhere on the " +
-		"wall. The light on their face, hair and skin stays exactly as it is, natural and neutral, with none of " +
-		"the wall's color. Nothing else is there: no objects, no window, no hard shadow, no visible lamp, no floor"
+	return "the same seamless studio wall, painted a matte, dusty " + film.Backdrop(color) + " instead, and lit " +
+		"more evenly than in the photograph. One very large, soft white light far out of frame on the upper left " +
+		"washes over the wall. It is airy and bright around their head and shoulders, a paler tint of " +
+		film.Backdrop(color) + ", and falls off slowly and visibly into a slightly deeper shade of it in the lower " +
+		"right corner. There is no bright spot and no hot area, and one single hue from edge to edge: no cream, no " +
+		"yellow, no pink, no violet cast, no second color. The light on their face, hair and skin is soft, natural " +
+		"and neutral, with none of the wall's color. Nothing else is there: no objects, no window, no hard shadow, " +
+		"no visible lamp, no floor"
 }
 
 /*
