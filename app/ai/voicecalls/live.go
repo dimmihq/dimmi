@@ -172,7 +172,8 @@ func (l *live) open(ctx context.Context) error {
 		Instructions: prompts.Task("calls/voice", prompts.Vars{
 			"agent_name": l.agent.Name, "company": l.company(),
 		}),
-		Languages: l.calls.languages(ctx, l.call, nil),
+		Reading: prompts.Task("calls/read", nil),
+		Expect:  l.expects(ctx),
 	})
 	if err != nil {
 		return fmt.Errorf("open voice: %w", err)
@@ -307,8 +308,9 @@ func (l *live) goodbye() string {
 }
 
 /*
-hear gives sound to whoever listens now: the voice while the agent holds
-the call, the scribe once a teammate does, and nobody while they wait.
+hear gives sound to whoever listens now: the scribe once a teammate holds
+the call, and the voice before that. While a teammate's phone rings the
+voice still listens, so that the visitor can speak over it.
 */
 func (l *live) hear(ctx context.Context, pcm []byte) {
 	l.mu.Lock()
@@ -317,7 +319,7 @@ func (l *live) hear(ctx context.Context, pcm []byte) {
 	switch {
 	case state == StateTeammate:
 		writer.hear(ctx, pcm)
-	case state == StateAgent && !leaving:
+	case !leaving && !l.silent():
 		if err := l.voice.Hear(ctx, pcm); err != nil && ctx.Err() == nil && !l.silent() {
 			l.fail(ctx, err)
 		}
@@ -366,6 +368,8 @@ func (l *live) event(ctx context.Context, e contracts.VoiceEvent) {
 		l.calls.spend(ctx, l.call, l.line.Voice.Prices().Cost(e.Usage))
 	case contracts.VoiceEventTurnDone:
 		l.lastWords(ctx)
+	case contracts.VoiceEventRead:
+		l.keepReading(ctx, string(e.End), e)
 	case contracts.VoiceEventSaid:
 	}
 }

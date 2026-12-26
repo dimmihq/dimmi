@@ -100,6 +100,7 @@ class FakeSocket {
   }
 }
 
+const noop = () => undefined;
 const node = () => ({ connect: (next: unknown) => next, getFloatTimeDomainData: () => undefined });
 
 class FakeContext {
@@ -110,7 +111,11 @@ class FakeContext {
   close = async () => undefined;
   createMediaStreamSource = node;
   createAnalyser = node;
-  createGain = () => ({ ...node(), gain: { setTargetAtTime: () => undefined } });
+  createGain = () => ({
+    ...node(),
+    gain: { setValueAtTime: noop, linearRampToValueAtTime: noop, setTargetAtTime: noop },
+  });
+  createOscillator = () => ({ ...node(), frequency: {}, start: noop, stop: noop });
   decodeAudioData = async () => ({});
   createBufferSource = () => {
     const source = { ...node(), onended: undefined as (() => void) | undefined, stop: () => undefined };
@@ -119,6 +124,7 @@ class FakeContext {
   };
 }
 
+const sound: { onmessage?: (event: { data: ArrayBuffer }) => void } = {};
 const track = { enabled: true, stopped: false, stop: () => Object.assign(track, { stopped: true }) };
 const microphone = { getAudioTracks: () => [track], getTracks: () => [track] };
 
@@ -137,7 +143,7 @@ function allow(getUserMedia: () => Promise<unknown>) {
   vi.stubGlobal(
     "AudioWorkletNode",
     class {
-      port = {};
+      port = sound;
       connect = () => undefined;
     },
   );
@@ -378,6 +384,22 @@ describe("a voice call", () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  it("sends what the visitor says while a phone rings, but not once they wait", async () => {
+    serve(true, () => ({ status: 201, body: { data: ticket } }));
+    await open();
+    press('[data-action="click->call"]');
+    await settle();
+    const socket = FakeSocket.last;
+    const heard = (state: string) => {
+      const before = socket?.said.length ?? 0;
+      socket?.tell({ type: "state", state });
+      sound.onmessage?.({ data: new ArrayBuffer(2) });
+
+      return (socket?.said.length ?? 0) > before;
+    };
+    expect(["agent", "ringing", "waiting", "ringing", "agent"].map(heard)).toEqual([true, true, false, false, true]);
   });
 
   it("only plays music to a visitor whose language has no lines", async () => {

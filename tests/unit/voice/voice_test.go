@@ -121,7 +121,7 @@ func openOpenAI(t *testing.T) (*provider, contracts.VoiceSession) {
 	p.answer <- `{"type":"session.created"}`
 	p.answer <- `{"type":"session.updated"}`
 	s, err := openai.New(openai.Options{Address: p.address, APIKey: "o-key", HTTP: client(t)}).
-		Open(t.Context(), contracts.VoiceRequest{Instructions: "be brief"})
+		Open(t.Context(), contracts.VoiceRequest{Instructions: "be brief", Reading: "read it out"})
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = s.Close() })
 	return p, s
@@ -199,32 +199,21 @@ func TestOpenAI(t *testing.T) {
 		assert.Equal(t, "marin", dig(sent, "session", "audio", "output", "voice"))
 	})
 
-	t.Run("holds a reply back until the voice is silent", func(t *testing.T) {
+	t.Run("reads what the voice asks and spends", func(t *testing.T) {
 		t.Parallel()
 		p, s := openOpenAI(t)
-		<-p.sent
-		p.answer <- `{"type":"response.created"}`
 		p.answer <- `{"type":"response.function_call_arguments.done","call_id":"q1",` +
 			`"arguments":"{\"customer_said\":\"where\",\"heard\":\"unclear\"}"}`
-		assert.Equal(t, []contracts.VoiceEvent{{
-			Kind: contracts.VoiceEventAsked, AskID: "q1", Text: "where", Hearing: contracts.VoiceHearingUnclear,
-		}}, next(t, s, 1))
-		require.NoError(t, s.Reply(t.Context(), "q1", "Today."))
-		assert.Equal(t, "conversation.item.create", (<-p.sent)["type"])
-		assert.Empty(t, p.sent)
-
-		p.answer <- `{"type":"response.done","response":{"status":"completed","output":[{"type":"function_call"}],` +
+		p.answer <- `{"type":"response.done","response":{"status":"completed",` +
 			`"usage":{"input_token_details":{"text_tokens":4,"audio_tokens":9,` +
 			`"cached_tokens_details":{"text_tokens":3,"audio_tokens":1}},` +
 			`"output_token_details":{"text_tokens":2,"audio_tokens":7}}}}`
-		assert.Equal(t, []contracts.VoiceEvent{{Kind: contracts.VoiceEventUsed, Usage: contracts.VoiceUsage{
-			TextInput: 4, AudioInput: 9, CachedTextInput: 3, CachedAudioInput: 1, TextOutput: 2, AudioOutput: 7,
-		}}}, next(t, s, 1))
-		sent := <-p.sent
-		assert.Equal(t, "response.create", sent["type"])
-		assert.Contains(t, dig(sent, "response", "instructions"), "Today.")
-		assert.Contains(t, dig(sent, "response", "instructions"), "be brief", "a turn keeps the call's instructions")
-		assert.Equal(t, "none", dig(sent, "response", "tool_choice"))
+		assert.Equal(t, []contracts.VoiceEvent{
+			{Kind: contracts.VoiceEventAsked, AskID: "q1", Text: "where", Hearing: contracts.VoiceHearingUnclear},
+			{Kind: contracts.VoiceEventUsed, Usage: contracts.VoiceUsage{
+				TextInput: 4, AudioInput: 9, CachedTextInput: 3, CachedAudioInput: 1, TextOutput: 2, AudioOutput: 7,
+			}},
+		}, next(t, s, 2))
 	})
 
 	t.Run("says nothing for an empty reply", func(t *testing.T) {
@@ -235,43 +224,6 @@ func TestOpenAI(t *testing.T) {
 		assert.Contains(t, dig(<-p.sent, "item", "output"), "Say nothing")
 		require.NoError(t, s.Hear(t.Context(), []byte{1, 2}))
 		assert.Equal(t, "input_audio_buffer.append", (<-p.sent)["type"])
-	})
-
-	t.Run("says it is checking, then the reply", func(t *testing.T) {
-		t.Parallel()
-		p, s := openOpenAI(t)
-		<-p.sent
-		holder, ok := s.(contracts.VoiceHolder)
-		require.True(t, ok)
-		require.NoError(t, holder.Hold(t.Context(), 0))
-		assert.Contains(t, dig(<-p.sent, "response", "instructions"), "checking")
-		require.NoError(t, holder.Hold(t.Context(), 0))
-		require.NoError(t, s.Reply(t.Context(), "q1", "Today."))
-		assert.Equal(t, "conversation.item.create", (<-p.sent)["type"])
-		p.answer <- `{"type":"response.done","response":{"status":"completed"}}`
-		next(t, s, 1)
-		assert.Contains(t, dig(<-p.sent, "response", "instructions"), "Today.")
-	})
-
-	t.Run("says a refused reply again once the caller's turn is over", func(t *testing.T) {
-		t.Parallel()
-		p, s := openOpenAI(t)
-		<-p.sent
-		require.NoError(t, s.Say(t.Context(), "Today."))
-		<-p.sent
-		p.answer <- `{"type":"error","error":{"code":"conversation_already_has_active_response","message":"busy"}}`
-		p.answer <- `{"type":"response.done","response":{"status":"completed"}}`
-		next(t, s, 1)
-		assert.Contains(t, dig(<-p.sent, "response", "instructions"), "Today.")
-	})
-
-	t.Run("speaks a reply at once when silent", func(t *testing.T) {
-		t.Parallel()
-		p, s := openOpenAI(t)
-		<-p.sent
-		require.NoError(t, s.Reply(t.Context(), "q1", "Today."))
-		assert.Equal(t, "conversation.item.create", (<-p.sent)["type"])
-		assert.Equal(t, "response.create", (<-p.sent)["type"])
 	})
 
 	t.Run("ends the call when a turn fails", func(t *testing.T) {
@@ -301,16 +253,6 @@ func TestSayingWordsNobodyAskedFor(t *testing.T) {
 		require.NoError(t, s.Say(t.Context(), "Hello."))
 		assert.Equal(t, "SAY: Hello.", dig(<-p.sent, "realtimeInput", "text"))
 	})
-
-	t.Run("openai reads them out once it is silent", func(t *testing.T) {
-		t.Parallel()
-		p, s := openOpenAI(t)
-		<-p.sent
-		require.NoError(t, s.Say(t.Context(), "Hello."))
-		sent := <-p.sent
-		assert.Equal(t, "response.create", sent["type"])
-		assert.Contains(t, dig(sent, "response", "instructions"), "Hello.")
-	})
 }
 
 func TestScribes(t *testing.T) {
@@ -321,7 +263,7 @@ func TestScribes(t *testing.T) {
 		p := startProvider(t)
 		p.answer <- `{"setupComplete":{}}`
 		s, err := gemini.New(gemini.Options{Address: p.address, APIKey: "k", HTTP: client(t)}).
-			Listen(t.Context(), []string{"en", "fr"})
+			Listen(t.Context(), contracts.VoiceExpectation{Languages: []string{"en", "fr"}, Names: []string{"dimmi"}})
 		require.NoError(t, err)
 		t.Cleanup(func() { _ = s.Close() })
 		p.answer <- `{"serverContent":{"interimInputTranscription":{"text":"My or"}}}`
@@ -338,15 +280,17 @@ func TestScribes(t *testing.T) {
 		p.answer <- `{"type":"session.created"}`
 		p.answer <- `{"type":"session.updated"}`
 		s, err := openai.New(openai.Options{Address: p.address, APIKey: "k", HTTP: client(t)}).
-			Listen(t.Context(), []string{"en", "fr"})
+			Listen(t.Context(), contracts.VoiceExpectation{Languages: []string{"en", "fr"}, Names: []string{"dimmi"}})
 		require.NoError(t, err)
 		t.Cleanup(func() { _ = s.Close() })
 		p.answer <- `{"type":"conversation.item.input_audio_transcription.completed","transcript":"My order is late."}`
 		said, err := s.Next(t.Context())
 		require.NoError(t, err)
 		assert.Equal(t, "My order is late.", said)
+		sent := <-p.sent
 		assert.Equal(t, []any{"en", "fr"},
-			dig(<-p.sent, "session", "audio", "input", "transcription", "languages"))
+			dig(sent, "session", "audio", "input", "transcription", "languages"))
+		assert.Equal(t, []any{"dimmi"}, dig(sent, "session", "audio", "input", "transcription", "keywords"))
 	})
 
 	t.Run("openai opens the session without languages it refuses", func(t *testing.T) {
@@ -355,7 +299,7 @@ func TestScribes(t *testing.T) {
 		p.answer <- `{"type":"error","error":{"code":"invalid_value","message":"unsupported language"}}` + bye
 		p.answer <- `{"type":"session.updated"}`
 		s, err := openai.New(openai.Options{Address: p.address, APIKey: "k", HTTP: client(t)}).
-			Listen(t.Context(), []string{"xx", "yy"})
+			Listen(t.Context(), contracts.VoiceExpectation{Languages: []string{"xx", "yy"}})
 		require.NoError(t, err)
 		t.Cleanup(func() { _ = s.Close() })
 		<-p.sent

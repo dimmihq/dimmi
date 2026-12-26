@@ -195,8 +195,16 @@ export class Line {
   }
 
   /*
-   * queued is true while nobody listens to the visitor: they wait for a
-   * teammate, or ring one.
+   * unheard is true while nobody listens to the visitor: they wait for a
+   * teammate, or ring one after a wait. The agent still listens while a
+   * phone rings right away.
+   */
+  get #unheard(): boolean {
+    return this.#state === "waiting" || (this.#state === "ringing" && this.#music !== undefined);
+  }
+
+  /*
+   * queued is true while the visitor waits for a teammate, or rings one.
    */
   get #queued(): boolean {
     return this.#state === "waiting" || this.#state === "ringing";
@@ -220,7 +228,7 @@ export class Line {
     const source = context.createMediaStreamSource(microphone);
     const capture = new AudioWorkletNode(context, processor, { numberOfOutputs: 1 });
     capture.port.onmessage = ({ data }) => {
-      if (!this.#queued && this.#socket?.readyState === WebSocket.OPEN) {
+      if (!this.#unheard && this.#socket?.readyState === WebSocket.OPEN) {
         this.#socket.send(data as ArrayBuffer);
       }
     };

@@ -48,7 +48,8 @@ func (PruneAiTracesArgs) Options() queue.Options {
 }
 
 /*
-PruneAiTraces drops step payloads past PayloadRetentionDays, playground
+PruneAiTraces drops step payloads and what the voice of a call said past
+PayloadRetentionDays, playground
 runs past PlaygroundRetentionDays and every run past
 RunsRetentionDays; a period of 0 keeps that data for ever. Retention
 decides which workspaces' traces may go.
@@ -105,6 +106,15 @@ func (w *PruneAiTraces) pruneWorkspace(ctx context.Context, workspaceID ids.UUID
 	}
 	if err := w.batches(scoped, w.PayloadRetentionDays, dropPayloads); err != nil {
 		return fmt.Errorf("drop step payloads: %w", err)
+	}
+
+	dropReadings := func(ctx context.Context, q *models.Queries, cutoff time.Time) (int64, error) {
+		return q.PruneVoiceCallReadings(ctx, models.PruneVoiceCallReadingsParams{
+			WorkspaceID: workspaceID, Cutoff: cutoff, Batch: pruneBatch,
+		})
+	}
+	if err := w.batches(scoped, w.PayloadRetentionDays, dropReadings); err != nil {
+		return fmt.Errorf("drop call readings: %w", err)
 	}
 
 	if err := w.pruneRuns(scoped, workspaceID, "playground", w.PlaygroundRetentionDays); err != nil {

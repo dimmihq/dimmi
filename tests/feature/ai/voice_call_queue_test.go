@@ -44,7 +44,7 @@ asksIn is asks from a browser in a language.
 */
 func (d *callDesk) asksIn(language string) *caller {
 	d.t.Helper()
-	d.llm.answer.Script(handoffCall("asked_for_human"), reply("I'll get someone for you."))
+	d.llm.answer.Script(handoffCall("customer_request"), reply("I'll get someone for you."))
 	token := d.d.TC.Client().PostJSON("/widget/v1/sessions", testkit.JSON{"app_id": d.widget, "locale": language}).
 		AssertCreated().String("data.token")
 	client := d.d.TC.Client().WithHeader("Authorization", "Bearer "+token)
