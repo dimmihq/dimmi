@@ -112,11 +112,13 @@ function Newest({
   writing: Composing;
   suggestion: ReturnType<typeof useReplyDraft>;
 }) {
+  const card = isUntouched(writing) && (suggestion.asks || suggestion.shown);
+
   return (
-    <View style={styles.newest}>
+    <View style={[styles.newest, card ? styles.card : null]}>
       {writing.sending ? <OnItsWay note={writing.sending.mode === "note"} body={writing.sending.body} /> : null}
-      {suggestion.asks && isUntouched(writing) ? <AIPermission /> : null}
-      {suggestion.shown && isUntouched(writing) ? (
+      {card && suggestion.asks ? <AIPermission /> : null}
+      {card && suggestion.shown ? (
         <Suggestion workspace={workspace} conversation={conversation} suggestion={suggestion} />
       ) : null}
     </View>
@@ -228,6 +230,7 @@ const styles = StyleSheet.create({
   problem: { flex: 1, paddingTop: 90, paddingHorizontal: 40, textAlign: "center" },
   thread: { flexGrow: 1, justifyContent: "flex-end", paddingHorizontal: 14, paddingBottom: 16 },
   newest: { gap: 16, paddingTop: 16, paddingBottom: 2 },
+  card: { paddingBottom: 14 },
   earlier: { paddingVertical: 24 },
   gap: { height: 16 },
 });
