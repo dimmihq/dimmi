@@ -69,6 +69,10 @@ func bootBillingGateway(a *app.App) error {
 	if a.Actions.Broadcasts != nil {
 		a.Actions.Broadcasts.Cards = a.Billing
 	}
+	// Calls cost dimmi money from the first second, so they wait for a card.
+	if a.Actions.AI.Calls != nil {
+		a.Actions.AI.Calls.Cards = a.Billing
+	}
 
 	return errors.Join(
 		queue.Register(a.Queue, &billing.ProcessGatewayEvent{Billing: a.Billing}),

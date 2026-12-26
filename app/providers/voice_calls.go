@@ -58,7 +58,7 @@ func bootVoiceCalls(a *app.App) error {
 	}
 	a.Actions.AI.Calls = calls
 	a.Actions.Widget.ShowConfig.Calls = calls.Offered
-	a.Actions.Widget.ShowSettings.CallsAvailable = calls.Available
+	a.Actions.Widget.ShowSettings.Calls = calls.Access
 	events.Listen(a.Events, events.AfterCommit, calls.AgentWrote)
 	return nil
 }

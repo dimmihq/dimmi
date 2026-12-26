@@ -17,6 +17,7 @@ import { type BillingUsage, billingQuery, billingUsageQuery, conversationsUsed }
 import { callerQuery } from "@/lib/api/workspace";
 import { cx } from "@/utils/cx";
 
+import { cardReason } from "./card-reason";
 import { useAccount } from "./use-account";
 
 /*
@@ -58,11 +59,7 @@ export function CardGatePanel() {
   const canAdd = useCanAddCard(workspace);
   const { data: usage } = useQuery({ ...billingUsageQuery(workspace), enabled: canAdd });
   const navigate = useNavigate();
-  const free = usage?.free_conversations ?? 100;
-  const past = usage ? conversationsUsed(usage) > free : true;
-  const why = past
-    ? `${name} used its ${free} free conversations this month.`
-    : `Broadcasts are billed, so ${name} needs a card before sending one.`;
+  const why = cardReason(name, usage);
 
   return (
     <div role="alert" className="flex h-full min-w-0 flex-1 items-center justify-center overflow-y-auto p-6">

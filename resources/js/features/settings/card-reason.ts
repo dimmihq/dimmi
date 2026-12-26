@@ -1,0 +1,42 @@
+/*
+ * Why a workspace's dashboard waits for a card, in one sentence.
+ */
+import { type BillingLine, type BillingUsage, formatMoney } from "@/lib/api/billing";
+
+/*
+ * What each kind of bill line is called in the sentence. A free allowance
+ * shares its name with the usage it comes off, so the two cancel out.
+ */
+const names: Record<BillingLine["kind"], string> = {
+  conversations_ai: "conversations past the free ones",
+  conversations_human: "conversations past the free ones",
+  free_conversations: "conversations past the free ones",
+  credits: "AI credits past the free ones",
+  free_credits: "AI credits past the free ones",
+  videos: "narrated videos",
+  email: "broadcast and series emails",
+  voice_calls: "voice calls",
+  carried: "earlier months",
+};
+
+/*
+ * cardReason says what the workspace owes money for. A bill of nothing
+ * names no cause: the card was asked for before a broadcast was sent, or
+ * in an earlier month. The same goes for a teammate who may not read the
+ * bill.
+ */
+export function cardReason(name: string, usage?: BillingUsage): string {
+  const owed = new Map<string, number>();
+  for (const line of usage?.lines ?? []) {
+    owed.set(names[line.kind], (owed.get(names[line.kind]) ?? 0) + line.amount_minor);
+  }
+
+  const causes = [...owed].filter(([, amount]) => amount > 0).map(([cause]) => cause);
+  if (!usage || usage.total_minor <= 0 || causes.length === 0) {
+    return `${name} used a paid feature, or tried to send a broadcast, without a card on file.`;
+  }
+
+  const listed = new Intl.ListFormat("en", { type: "conjunction" }).format(causes);
+
+  return `${name} owes ${formatMoney(usage.total_minor, usage.currency)} so far this month for ${listed}.`;
+}
