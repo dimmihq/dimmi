@@ -67,10 +67,16 @@ function assignedText(actor: string, to: TimelineEvent["to"]): string {
 }
 
 function callText(event: TimelineEvent): string {
-  const seconds = event.duration_seconds ?? 0;
-  const ran = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
+  const length = (seconds: number) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
+  const missed = event.missed || event.reason === "unanswered";
 
-  return event.reason === "unanswered" ? `Call ended after ${ran}. Nobody picked up` : `Call ended after ${ran}`;
+  return [
+    `Call ended after ${length(event.duration_seconds ?? 0)}`,
+    event.waited_seconds ? `Waited ${length(event.waited_seconds)}` : "",
+    missed ? "Nobody picked up" : "",
+  ]
+    .filter(Boolean)
+    .join(". ");
 }
 
 const wording: Record<string, (event: TimelineEvent, actor: string) => string> = {
@@ -88,6 +94,7 @@ const wording: Record<string, (event: TimelineEvent, actor: string) => string> =
   "ai.handoff_requested": (_, actor) => `${actor} handed the conversation to the team`,
   "ai.agent_transferred": (event, actor) =>
     `${actor} transferred the conversation to ${event.to_agent?.name ?? "another agent"}`,
+  "call.started": (event) => `${event.actor.name || "The customer"} started a call`,
   "call.answered": (_, actor) => `${actor} picked up the call`,
   "call.ended": (event) => callText(event),
 };

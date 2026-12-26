@@ -307,6 +307,7 @@ func (l *live) save(ctx context.Context, text string) (widget.PostedMessage, err
 		return posted, err
 	}
 	landed := posted.Conversation.ID
+	l.begin(ctx, landed)
 	if l.conversation != nil && *l.conversation == landed {
 		return posted, nil
 	}

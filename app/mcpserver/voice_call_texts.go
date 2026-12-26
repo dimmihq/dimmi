@@ -27,6 +27,16 @@ func messengerDocsFromWidgetCallsStore() map[string]Doc {
 					"it out to start a new one with the first words said.",
 			},
 		},
+		"widget.conversations.call-events.index": {
+			Title: "List what happened on a conversation's calls",
+			Use: "Reads when the voice calls of one conversation started, who picked them up and how they ended, " +
+				"oldest first, to show between its messages. Needs the messenger session the conversation belongs to.",
+			Returns: "the latest 100 entries about the conversation's calls.",
+			Params: map[string]string{
+				"conversation": "Id of one of the visitor's own conversations on this messenger, such as " +
+					"conv_8f3k2m; any other id answers not found.",
+			},
+		},
 	}
 }
 
@@ -52,7 +62,7 @@ func catalogVoiceCalls() map[string]Doc {
 }
 
 /*
-voiceCallTexts explains the fields of a call.
+voiceCallTexts explains the fields of a call and of what happened on it.
 */
 func voiceCallTexts() map[string]map[string]string {
 	return map[string]map[string]string{
@@ -63,6 +73,15 @@ func voiceCallTexts() map[string]map[string]string {
 			"token": "Opens the socket once, within a minute. Offer it as the second WebSocket subprotocol, never " +
 				"in the address.",
 			"url": "The address of the call's WebSocket.",
+		},
+		"WidgetCallEvent": {
+			"call_id":          "Id of the voice call, such as call_8f3k2m.",
+			"conversation_id":  "Id of the conversation the call is written in, such as conv_8f3k2m.",
+			"duration_seconds": "How long the call ran, in seconds. Null until it ended.",
+			"missed":           "True when the visitor asked for a teammate and nobody picked up.",
+			"name":             "What happened: call.started, call.answered or call.ended.",
+			"teammate":         "The teammate who picked up, on call.answered. Null otherwise.",
+			"waited_seconds":   "How long the visitor waited for a teammate, in seconds. Null when they did not.",
 		},
 	}
 }

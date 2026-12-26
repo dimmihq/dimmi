@@ -6,7 +6,8 @@
  * articles it drew on. Text, files, images and voice notes each have their
  * own bubble. An action the agent asks to run comes as a card the visitor
  * confirms or cancels, then says where it stands, such as waiting for the
- * team to approve. The sample thread and every message a visitor sends render
+ * team to approve. A voice call leaves a quiet line where it started, where
+ * a teammate joined and where it ended. The sample thread and every message a visitor sends render
  * through these components, so they always look alike.
  */
 import { raw } from "widget-jsx/jsx-runtime";
@@ -508,38 +509,101 @@ function runs(messages: Message[]): Message[][] {
   return grouped;
 }
 
+/*
+ * callWords are the lines about a call in English, for a server that
+ * sends none of its own.
+ */
+const callWords: Record<string, string> = {
+  call_started: "Call started",
+  call_joined: "{name} joined the call",
+  call_ended: "Call ended",
+  call_missed: "Nobody picked up",
+  call_waited: "Waited {time}",
+};
+
+/*
+ * length writes how long a call ran the way a phone does: 0:07, 12:40.
+ */
+function length(seconds: number): string {
+  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
+}
+
+/*
+ * callLine says what happened on a call, its parts set apart by dots.
+ */
+function callLine({ at, author, call }: Message, texts: Record<string, string>): string {
+  const word = (key: string) => texts[key] || callWords[key] || "";
+  if (call?.step === "started") {
+    return [word("call_started"), at].filter(Boolean).join(" · ");
+  }
+  if (call?.step === "answered") {
+    return word("call_joined").replace("{name}", author ?? "");
+  }
+
+  return [
+    word("call_ended"),
+    call?.seconds === undefined ? "" : length(call.seconds),
+    call?.waited ? word("call_waited").replace("{time}", length(call.waited)) : "",
+    call?.missed ? word("call_missed") : "",
+  ]
+    .filter(Boolean)
+    .join(" · ");
+}
+
+/*
+ * CallLines are the lines about calls that follow each other in a thread.
+ */
+function CallLines({ messages, texts }: { messages: Message[]; texts: Record<string, string> }) {
+  return (
+    <>
+      {messages.map((message) => (
+        <p className="call-line" data-key={`call:${keyOf(message)}`} key={keyOf(message)}>
+          <span>{callLine(message, texts)}</span>
+        </p>
+      ))}
+    </>
+  );
+}
+
 export function Thread({
   messages,
   texts = actionTexts,
   team,
   ai = aiTexts,
   delivered,
+  calls = callWords,
 }: {
   messages: Message[];
   texts?: ActionTexts;
   team?: string;
   ai?: AiTexts;
+  /* calls are the words of the lines about calls. */
+  calls?: Record<string, string>;
   /*
    * delivered says a delivery line follows the thread, so the last run
    * of messages leaves its time to it.
    */
   delivered?: boolean;
 }) {
-  const last = messages.at(-1);
+  const last = messages.filter((message) => message.from !== "call").at(-1);
   const grouped = runs(messages);
 
   return (
     <>
-      {grouped.map((run, index) => (
-        <Said
-          messages={run}
-          texts={texts}
-          team={team}
-          ai={ai}
-          quiet={delivered && index === grouped.length - 1}
-          key={`${run[0]?.at}-${run[0]?.from}-${run.length}`}
-        />
-      ))}
+      {grouped.map((run, index) =>
+        run[0]?.from === "call" ? (
+          <CallLines messages={run} texts={calls} key={`call-${keyOf(run[0])}`} />
+        ) : (
+          <Said
+            messages={run}
+            texts={texts}
+            team={team}
+            ai={ai}
+            quiet={delivered && index === grouped.length - 1}
+            key={`${run[0]?.at}-${run[0]?.from}-${run.length}`}
+          />
+        ),
+      )}
       {last ? <Choices message={last} /> : null}
     </>
   );

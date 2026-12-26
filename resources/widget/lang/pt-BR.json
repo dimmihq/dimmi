@@ -115,5 +115,9 @@
   "call_unanswered": "Ninguém pôde atender agora. Continue aqui no chat.",
   "call_blocked": "Permita o microfone no navegador e tente de novo.",
   "call_busy": "Todas as linhas estão ocupadas. Tente de novo em alguns minutos.",
-  "call_lost": "A ligação caiu. Continue aqui no chat."
+  "call_lost": "A ligação caiu. Continue aqui no chat.",
+  "call_started": "Ligação iniciada",
+  "call_joined": "{name} entrou na ligação",
+  "call_missed": "Ninguém atendeu",
+  "call_waited": "Espera: {time}"
 }

@@ -52,7 +52,8 @@ const (
 /*
 live is one visitor's call. The mutex guards what the goroutines share:
 who hears the visitor, what they said since their last question, whether
-these are the last words, and the conversation the call is written in. Only
+these are the last words, the conversation the call is written in, and
+whether its timeline says that the call started. Only
 the main loop reads answered: a teammate has the call and is on the way.
 Only the answering loop reads unclear and failures: how many questions in
 a row were not understood, or not answered.
@@ -79,6 +80,7 @@ type live struct {
 	conversation *ids.UUID
 	answered     bool
 	scribe       *scribe
+	begun        bool
 	playback     playback
 
 	unclear  int
@@ -119,6 +121,9 @@ func (c *Calls) serveVisitor(ctx context.Context, conn *websocket.Conn, call mod
 	work.Go(func() { l.answer(ctx) })
 
 	l.show(ctx, says{Type: saysState, State: StateAgent})
+	if call.ConversationID != nil {
+		l.begin(ctx, *call.ConversationID)
+	}
 	l.speak(ctx, l.greeting())
 	reason := l.mind(ctx)
 	c.tell(ctx, callTopic(call.ID, teammateSide), notice{Kind: noticeEnded})

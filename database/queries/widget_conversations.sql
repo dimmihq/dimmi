@@ -88,6 +88,15 @@ ORDER BY
     created_at, id
 LIMIT @row_limit::bigint;
 
+-- name: ListWidgetCallEvents :many
+-- ListWidgetCallEvents returns what the conversation's timeline says of its
+-- voice calls, the only events a visitor sees, latest first.
+SELECT * FROM messages
+WHERE workspace_id = @workspace_id AND conversation_id = @conversation_id AND type = 'event'
+  AND event->>'name' IN ('call.started', 'call.answered', 'call.ended') AND deleted_at IS NULL
+ORDER BY created_at DESC, id DESC
+LIMIT @row_limit::bigint;
+
 -- name: FindWidgetMessage :one
 -- FindWidgetMessage returns a message a visitor may see in the conversation.
 SELECT * FROM messages
