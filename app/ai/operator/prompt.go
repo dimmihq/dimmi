@@ -80,6 +80,7 @@ const (
 	taskPlanVideoPresenter  = "operator/plan_video_presenter"
 	taskPlanVideoHost       = "operator/plan_video_host"
 	taskPlanVideoDesk       = "operator/plan_video_desk"
+	taskPlanVideoPanel      = "operator/plan_video_panel"
 	taskPlanVideoDirections = "operator/plan_video_directions"
 )
 

@@ -9,7 +9,9 @@ import (
 
 /*
 The sound a voice sends: 16 bit samples of one channel, this many a
-second, and the stretch its loudness is measured over.
+second, and the stretch its loudness is measured over. Below quietest is a
+pause between words. A soft s at the end of a line is as quiet as that, so
+a line only ends where nothing at all is heard, which is below silent.
 */
 const (
 	sampleRate  = 44100
@@ -17,6 +19,7 @@ const (
 	wavHeader   = 44
 	windowSize  = sampleRate / 100
 	quietest    = 0.012
+	silent      = 0.0005
 	shortPause  = 0.09
 )
 
@@ -106,7 +109,12 @@ func silences(pcm []byte) (list [][2]float64, trimmed []byte) {
 	count := len(pcm) / sampleBytes / windowSize
 
 	for w := range count {
-		if loudness(pcm[w*windowSize*sampleBytes:][:windowSize*sampleBytes]) < quietest {
+		loud := loudness(pcm[w*windowSize*sampleBytes:][:windowSize*sampleBytes])
+		if loud >= silent {
+			last = w + 1
+		}
+
+		if loud < quietest {
 			if from < 0 {
 				from = w
 			}
@@ -118,7 +126,7 @@ func silences(pcm []byte) (list [][2]float64, trimmed []byte) {
 			list = append(list, [2]float64{at, float64(w) / 100})
 		}
 
-		from, last = -1, w+1
+		from = -1
 	}
 
 	/* A breath after the last sound, so it does not end cut off. */

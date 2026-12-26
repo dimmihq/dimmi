@@ -21,6 +21,7 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"unicode/utf8"
 
 	"github.com/dimmihq/dimmi/app/actions/videos"
 	"github.com/dimmihq/dimmi/app/enums"
@@ -32,12 +33,16 @@ import (
 
 /*
 The most letters a video says whose host never leaves the picture, about
-45 seconds of speech, and the most a host says on camera when they do. The
-most seconds of footage one video gets, and how often a take is tried.
+45 seconds of speech, and the most a host says on camera when they do, at a
+desk and with a panel. The most that is said before a host with a panel comes
+back, about 20 seconds. The most seconds of footage one video gets, and how
+often a take is tried.
 */
 const (
 	maxHostedLetters = 700
 	maxDeskLetters   = 420
+	maxPanelLetters  = 560
+	maxAwayLetters   = 340
 	maxHostedSeconds = 90
 	takeTries        = 2
 )
@@ -85,14 +90,21 @@ func checkHosted(p film.Plan, staging string) error {
 		wrong = append(wrong, "the first and the last scene are slides with on_camera set, since the presenter opens "+
 			"and closes this video")
 	}
-	if staging == film.StagingDesk {
+	if staging == film.StagingPanel && !slices.ContainsFunc(p.Scenes, lists) {
+		wrong = append(wrong, "one scene on camera at least has a slide with points, which stand in the panel beside "+
+			"the presenter as they list them. Write the narration of that scene anew around its points")
+	}
+	if staging == film.StagingPanel {
+		wrong = append(wrong, away(p)...)
+	}
+	if most := onCameraMost(staging); most > 0 {
 		if !slices.ContainsFunc(p.Scenes, func(s film.Scene) bool { return !isOnCamera(s) }) {
 			wrong = append(wrong, "between the lines on camera the viewer sees the product or slides: add scenes "+
 				"without on_camera that show how it works")
 		}
-		if n := letters(p, isOnCamera); n > maxDeskLetters {
+		if n := letters(p, isOnCamera); n > most {
 			wrong = append(wrong, fmt.Sprintf("the narrations on camera together have %d letters at most, these have "+
-				"%d: say less there", maxDeskLetters, n))
+				"%d: say less there", most, n))
 		}
 	} else if n := letters(p, func(film.Scene) bool { return true }); n > maxHostedLetters {
 		wrong = append(wrong, fmt.Sprintf("all narrations together have %d letters at most, these have %d: say less, "+
@@ -103,6 +115,52 @@ func checkHosted(p film.Plan, staging string) error {
 	}
 
 	return fmt.Errorf("%w: %s", film.ErrPlan, strings.Join(wrong, "; "))
+}
+
+/*
+away names the scenes in which the viewer misses the presenter for too
+long.
+*/
+func away(p film.Plan) []string {
+	var wrong []string
+	from, said := 0, 0
+	for i, s := range p.Scenes {
+		if !s.OnCamera {
+			said += utf8.RuneCountInString(s.Narration)
+
+			continue
+		}
+		if said > maxAwayLetters {
+			wrong = append(wrong, fmt.Sprintf("scenes %d to %d say %d letters without the presenter, %d at most: put "+
+				"a slide scene with on_camera between two of them, where the presenter says why the next part matters "+
+				"or lists what to know, or say less", from+1, i, said, maxAwayLetters))
+		}
+		from, said = i+1, 0
+	}
+
+	return wrong
+}
+
+/*
+onCameraMost is how many letters are said on camera when the presenter
+leaves the picture in between, zero when they never do.
+*/
+func onCameraMost(staging string) int {
+	switch staging {
+	case film.StagingDesk:
+		return maxDeskLetters
+	case film.StagingPanel:
+		return maxPanelLetters
+	default:
+		return 0
+	}
+}
+
+/*
+lists reports whether the presenter lists something in a scene.
+*/
+func lists(s film.Scene) bool {
+	return s.OnCamera && s.Slide != nil && len(s.Slide.Points) > 0
 }
 
 /*

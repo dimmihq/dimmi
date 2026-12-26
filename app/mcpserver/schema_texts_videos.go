@@ -43,7 +43,7 @@ func schemaTextsVideos() map[string]map[string]string {
 			"presenter": "Who is on camera: the key of a presenter that comes with dimmi, the id of one of your own, " +
 				"or empty for nobody.",
 			"presenter_place": "Where the presenter is: studio, office or home.",
-			"presenter_style": "How the presenter appears: desk, beside, front, corner or opening.",
+			"presenter_style": "How the presenter appears: desk, panel, beside, front, corner or opening.",
 			"pronunciations":  "The words the voice says another way than they are written.",
 			"voice":           "The key of the voice that narrates.",
 		},

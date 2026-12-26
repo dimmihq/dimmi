@@ -48942,7 +48942,7 @@
             "type": "string"
           },
           "presenter_style": {
-            "description": "How the presenter appears: desk, beside, front, corner or opening.",
+            "description": "How the presenter appears: desk, panel, beside, front, corner or opening.",
             "maxLength": 40,
             "type": "string"
           },
@@ -49621,7 +49621,7 @@
             "type": "string"
           },
           "presenter_style": {
-            "description": "How the presenter appears: desk, beside, front, corner or opening.",
+            "description": "How the presenter appears: desk, panel, beside, front, corner or opening.",
             "type": "string"
           },
           "pronunciations": {

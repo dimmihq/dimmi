@@ -160,6 +160,50 @@ func TestAHostComesAndGoes(t *testing.T) {
 	assert.Equal(t, 2, at(cutTo.Length-0.1).Host.Reel)
 }
 
+/*
+TestAPanelComesInBesideTheHost follows a host who lists something, and one
+the camera comes closer to.
+*/
+func TestAPanelComesInBesideTheHost(t *testing.T) {
+	t.Parallel()
+
+	p, lines := hosting(film.StagingPanel, longLine)
+	assert.Equal(t, []string{"full", "", "", "", "", "full"}, places(p), "never beside the product")
+
+	p.Scenes[5].OnCamera = true
+	p.Scenes[5].Slide = &film.Slide{Layout: film.LayoutPoints, Title: "All", Points: []film.Point{{Title: "One"}}}
+	p = p.Staged(film.StagingPanel, lines)
+	assert.Equal(t, film.HostPanel, p.Scenes[5].Host)
+	require.NoError(t, p.Check(take(0)))
+
+	style := film.Style{Staging: film.StagingPanel}
+	cutTo := film.Cut(style, take(0), p, lines)
+	reels := cutTo.Reels(p, lines, film.StagingPanel, 30)
+	require.Len(t, reels, 2, "nothing is filmed for the product")
+
+	cutTo = cutTo.With([]film.Cue{reels[0].Cue, reels[1].Cue})
+	at := func(seconds float64) film.Moment { return cutTo.Moment(int(seconds * film.Rate)) }
+
+	assert.Equal(t, -1, at(cutTo.Said[2]).Host.Reel)
+	assert.True(t, at(cutTo.Length-0.1).On.Panel)
+	assert.Equal(t, -1, at(cutTo.Length-0.1).Picture)
+
+	p.Scenes[5].Slide.Points[0].Title = ""
+	require.ErrorIs(t, p.Check(take(0)), film.ErrPlan, "a panel is held to what a slide is held to")
+}
+
+func TestAPanelHasWordsThatCanBeRead(t *testing.T) {
+	t.Parallel()
+
+	list := film.Slide{Layout: film.LayoutSteps, Title: "A <b>", Points: []film.Point{{Title: "First"}}}
+	dark := film.Style{Accent: "#1e1b4b", Language: "ar"}.PanelPage(list, 0)
+	assert.Contains(t, dark, "color:#fff")
+	assert.Contains(t, dark, `dir="rtl"`)
+	assert.Contains(t, dark, "A &lt;b&gt;")
+	assert.Contains(t, dark, "1.")
+	assert.Contains(t, film.Style{Accent: "#facc15"}.PanelPage(list, 1), "color:#0f172a")
+}
+
 func TestReelsChangeBetweenScenes(t *testing.T) {
 	t.Parallel()
 
@@ -214,7 +258,11 @@ func TestAStyleNamesAStagingThereIs(t *testing.T) {
 		require.NoError(t, err)
 	}
 
-	_, err := film.Style{Staging: "roof"}.Check()
+	panel, err := film.Style{Staging: film.StagingPanel, Captions: film.CaptionsBelow}.Check()
+	require.NoError(t, err)
+	assert.Equal(t, film.CaptionsBox, panel.Captions, "nothing is below a product that fills the screen")
+
+	_, err = film.Style{Staging: "roof"}.Check()
 	require.ErrorIs(t, err, film.ErrStyle)
 }
 

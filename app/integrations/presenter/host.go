@@ -175,6 +175,10 @@ func camera(staging string, side bool) string {
 		return still + "They stand in the center in front of a perfectly even green wall, which " +
 			"stays pure flat green " +
 			"from edge to edge, and never leave the middle of the frame. Hands stay inside the frame."
+	case staging == film.StagingPanel:
+		return still + "They look into the lens as into the eyes of a friend. They stand in the center " +
+			"and never leave the middle third of the frame. Hands stay inside the frame. What is behind them and the " +
+			"soft light on it stay exactly as they are."
 	case side:
 		return still + "This is the second camera, at their side. They speak to the first one, out of frame on the " +
 			"right, which is where the viewer is, and never look into this lens. They stay seated in the center " +
@@ -315,7 +319,7 @@ func before(in Hosting, i int) string {
 		was = in.Reel.Beats[i-1].ToViewer
 	}
 
-	desk := in.Staging != film.StagingFront
+	desk := in.Staging != film.StagingFront && in.Staging != film.StagingPanel
 
 	switch {
 	case i == 0 && next:

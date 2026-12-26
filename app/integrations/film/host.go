@@ -18,12 +18,14 @@ import (
 )
 
 /*
-The stagings. At a desk the host is seen from two sides, is beside the
-product for a while and leaves the picture to it when there is more to
-see. In the others they never leave: beside it, cut out in front of it,
-or small in its corner.
+The stagings. With a panel the host has the picture to themselves, with
+what they list in a panel beside them, and so has the product. At a desk
+they are seen from two sides, are beside the product for a while and leave
+the picture to it when there is more to see. In the others they never
+leave: beside it, cut out in front of it, or small in its corner.
 */
 const (
+	StagingPanel  = "panel"
 	StagingDesk   = "desk"
 	StagingBeside = "beside"
 	StagingFront  = "front"
@@ -33,16 +35,21 @@ const (
 /*
 Stagings are all of them, the default first.
 */
-func Stagings() []string { return []string{StagingDesk, StagingBeside, StagingFront, StagingCorner} }
+func Stagings() []string {
+	return []string{StagingPanel, StagingDesk, StagingBeside, StagingFront, StagingCorner}
+}
 
 /*
-Where a host is in a scene. Nowhere is empty.
+Where a host is in a scene. Nowhere is empty. Near is full with the camera
+closer, and beside a panel they leave the right of the picture to it.
 */
 const (
 	HostFull   = "full"
 	HostBeside = "beside"
 	HostFront  = "front"
 	HostCorner = "corner"
+	HostPanel  = "panel"
+	HostNear   = "near"
 )
 
 /*
@@ -88,7 +95,47 @@ func nobody() hosting { return hosting{Reel: -1, Before: -1, moved: 1, melted: 1
 /*
 fills reports whether the host is all there is to see.
 */
-func (h hosting) fills() bool { return h.Reel >= 0 && h.to == HostFull && h.moved == 1 }
+func (h hosting) fills() bool {
+	return h.Reel >= 0 && h.moved == 1 && (h.to == HostFull || h.to == HostNear)
+}
+
+/*
+Where the panel beside the host begins, how long it waits, and how much
+closer the camera comes in the middle of a longer line. That is a cut
+between two sentences, each long enough to be looked at, in seconds.
+*/
+const (
+	panelFrom  = 1290
+	panelWaits = 0.6
+	nearer     = 1.18
+	nearLeast  = 2.6
+)
+
+/*
+nears is when the camera comes closer in a line of the host, zero when it
+is too short for that.
+*/
+func nears(s Scene, l Line, said float64) float64 {
+	for i := 1; i < len(l.Words); i++ {
+		at := l.Words[i].Start
+		if at >= nearLeast && at <= l.Seconds-nearLeast && ending(s.Narration[:l.Words[i].From]) {
+			return said + at - 0.05
+		}
+	}
+
+	return 0
+}
+
+/*
+place is where the host is at a moment of what is on.
+*/
+func (s showing) place(now float64) string {
+	if s.nears > 0 && now >= s.nears {
+		return HostNear
+	}
+
+	return s.host
+}
 
 /*
 Hosted reports whether a plan has a host.
@@ -122,6 +169,10 @@ func (p Plan) Staged(staging string, lines []Line) Plan {
 		switch {
 		case s.Kind == SceneHost:
 			s.Host, row = HostFull, 0
+			if staging == StagingPanel && s.Slide != nil && len(s.Slide.Points) > 0 {
+				s.Host = HostPanel
+			}
+		case staging == StagingPanel:
 		case staging != StagingDesk:
 			s.Host = staging
 		case s.Kind != SceneSlide && row < besideMost && seen+lasts <= seenMost:
@@ -183,6 +234,10 @@ func (s Style) hostAt(place string) spot {
 		return spot{panel{x: 1070, y: bottom - 670, width: 1190, height: 670}, 1, 0.5}
 	case HostCorner:
 		return spot{panel{x: 56, y: min(bottom+24, Height-40) - 270, width: 270, height: 270, radius: 28}, 1.45, 0.36}
+	case HostPanel:
+		return spot{panel{width: panelFrom, height: Height}, 1, 0.5}
+	case HostNear:
+		return spot{panel{width: Width, height: Height}, nearer, 0.44}
 	default:
 		return spot{panel{width: Width, height: Height}, 1, 0.5}
 	}
@@ -224,10 +279,20 @@ them waits.
 */
 func (c *cutter) host(s Scene, l Line, lead, tail float64) {
 	said := c.now + lead
-	c.out.shows = append(c.out.shows, showing{from: c.now, kind: s.Kind, slide: -1, clip: -1, host: HostFull})
-	c.out.Said = append(c.out.Said, said)
+	on := showing{from: c.now, kind: s.Kind, slide: -1, clip: -1, host: HostFull}
 
-	c.caption(captions(s.Narration, l, said), HostFull, true)
+	switch {
+	case s.Host == HostPanel:
+		on.host, on.slide, on.moves = HostPanel, c.slides, c.now+panelWaits
+		on.comesIn = s.Slide.comesIn(s.Narration, l, on.moves+hostMoves/2, said)
+		c.slides++
+	case c.style.Staging == StagingPanel:
+		on.nears = nears(s, l, said)
+	}
+
+	c.out.shows = append(c.out.shows, on)
+	c.out.Said = append(c.out.Said, said)
+	c.caption(captions(s.Narration, l, said), on.host, true)
 	c.elsewhere(lead + l.Seconds + tail)
 }
 
@@ -261,19 +326,24 @@ func (t Timeline) hosting(now float64) (is, was hosting) {
 
 	i := t.showing(now)
 	on := t.shows[i]
-	is, was = t.footage(on.host, now), nobody()
+	is, was = t.footage(on.place(now), now), nobody()
+
+	/* The panel comes in once the host has begun to speak. */
+	if on.moves > 0 {
+		is.from, is.moved = HostFull, smooth((now-on.moves)/hostMoves)
+	}
 
 	if i == 0 {
 		return is, was
 	}
 
 	before := t.shows[i-1]
-	if on.host != "" && before.host != "" && on.host != before.host {
-		is.from, is.moved = before.host, smooth((now-on.from)/hostMoves)
+	if on.moves == 0 && on.host != "" && before.host != "" && on.host != before.host {
+		is.from, is.moved = before.place(on.from), smooth((now-on.from)/hostMoves)
 	}
 
 	if now-on.from < melts && on.melts(before) {
-		was = t.footage(before.host, now)
+		was = t.footage(before.place(on.from), now)
 	}
 
 	return is, was

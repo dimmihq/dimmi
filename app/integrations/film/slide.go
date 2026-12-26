@@ -165,7 +165,8 @@ func inOrder(said string, phrases []string) []string {
 
 		switch {
 		case p == "" || !strings.Contains(said, p):
-			wrong = append(wrong, fmt.Sprintf("%q is not in its narration, letter for letter", p))
+			wrong = append(wrong, fmt.Sprintf("%q is not in its narration, letter for letter: "+
+				"give words that are said there, and leave the narration as it is", p))
 		case at < 0:
 			wrong = append(wrong, fmt.Sprintf("put %q in the order it is said", p))
 		default:

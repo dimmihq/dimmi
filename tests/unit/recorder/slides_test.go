@@ -1,6 +1,7 @@
 package recorder_test
 
 import (
+	"slices"
 	"strings"
 	"testing"
 
@@ -140,6 +141,20 @@ func TestAVideoWithAHost(t *testing.T) {
 	require.NoError(t, err)
 	assert.InDelta(t, 6.7, out.Seconds, 0.1)
 	assert.NotEmpty(t, out.Video)
+
+	/* The same people with what they list in a panel. */
+	panel := script
+	panel.Style.Staging = film.StagingPanel
+	panel.Plan.Scenes = slices.Clone(script.Plan.Scenes)
+	panel.Plan.Scenes[1].Host = ""
+	panel.Plan.Scenes[2].Host = film.HostPanel
+	panel.Plan.Scenes[2].Slide = &film.Slide{
+		Layout: film.LayoutPoints, Title: "Bye", Points: []film.Point{{Title: "One", Phrase: "Goodby"}},
+	}
+	listed, err := client.Make(t.Context(), "0197a000-0000-7000-8000-000000000005", panel)
+	require.NoError(t, err)
+	assert.NotEmpty(t, listed.Video)
+	require.NoError(t, client.Delete(t.Context(), "0197a000-0000-7000-8000-000000000005"))
 
 	script.Host = nil
 	_, err = client.Make(t.Context(), "0197a000-0000-7000-8000-000000000004", script)
