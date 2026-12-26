@@ -1,11 +1,11 @@
 import {
   COOKIES_AND_STORAGE,
   CUSTOMER_CONNECTED_PLATFORMS,
+  FIRST_LEGAL_VERSION,
   LEGAL_CONTACTS,
   LEGAL_ENTITY,
   LEGAL_VERSION,
   OTHER_THIRD_PARTY_SERVICES,
-  PRIVACY_VERSION,
   RETENTION_SCHEDULE,
   SECURITY_MEASURES,
   SUBPROCESSORS,
@@ -236,13 +236,13 @@ export function PrivacySupportingParts() {
           headers={["Version", "Date", "Summary"]}
           rows={[
             [
-              `v${PRIVACY_VERSION.version}`,
-              PRIVACY_VERSION.effectiveDate,
+              `v${LEGAL_VERSION.version}`,
+              LEGAL_VERSION.effectiveDate,
               "Added PostShiba for email, in place of AWS. OpenAI also hears, speaks, and transcribes voice calls, and Cloudflare relays encrypted call sound.",
             ],
             [
-              `v${LEGAL_VERSION.version}`,
-              LEGAL_VERSION.effectiveDate,
+              `v${FIRST_LEGAL_VERSION.version}`,
+              FIRST_LEGAL_VERSION.effectiveDate,
               "Initial published subprocessor list: Hetzner (Falkenstein & Nuremberg), AWS (Frankfurt eu-central-1), Cloudflare (Clef, Crawler, Turnstile), Anthropic, OpenAI, Voyage AI, and Paystack.",
             ],
           ]}
@@ -532,7 +532,7 @@ export function PrivacyDpaPart() {
             <>
               <strong className="font-medium text-text-primary">Insurance (GAID Art. 34(2)):</strong> As an early-stage
               operating company, {LEGAL_ENTITY.name} does not carry standalone cyber insurance at v
-              {PRIVACY_VERSION.version} publication; certificates of coverage will be provided on request once bound for
+              {LEGAL_VERSION.version} publication; certificates of coverage will be provided on request once bound for
               Order Form customers.
             </>,
             <>
@@ -589,7 +589,7 @@ export function PrivacyDpaPart() {
 
       <Clause anchor="annex-3" number="ANNEX 3" title="Authorized subprocessors">
         <p>
-          Authorized Subprocessors for Customer Personal Data as of {PRIVACY_VERSION.effectiveDate} (full details in{" "}
+          Authorized Subprocessors for Customer Personal Data as of {LEGAL_VERSION.effectiveDate} (full details in{" "}
           <LegalLink href="#subprocessors">Part IV</LegalLink>; Paystack handles Account/Billing Data only):
         </p>
         <LegalTable

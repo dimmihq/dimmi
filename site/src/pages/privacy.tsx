@@ -1,4 +1,10 @@
-import { LEGAL_CONTACTS, LEGAL_ENTITY, LEGAL_VERSION, PRIVACY_VERSION, RETENTION_SCHEDULE } from "../legal/constants";
+import {
+  FIRST_LEGAL_VERSION,
+  LEGAL_CONTACTS,
+  LEGAL_ENTITY,
+  LEGAL_VERSION,
+  RETENTION_SCHEDULE,
+} from "../legal/constants";
 import {
   Clause,
   LegalDocument,
@@ -109,7 +115,6 @@ export function PrivacyPage() {
       path="/privacy"
       title="Privacy Policy & Data Governance"
       subtitle="Everything governing privacy, cookies, subprocessors, AI transparency, security, and our global Data Processing Agreement (DPA) for dimmi Cloud in one complete page."
-      version={PRIVACY_VERSION}
       parts={parts}
     >
       <NoticeBox title="Controller data vs. customer workspaces" tone="emphasis">
@@ -602,13 +607,13 @@ export function PrivacyPage() {
           headers={["Version", "Effective", "Summary"]}
           rows={[
             [
-              `v${PRIVACY_VERSION.version}`,
-              PRIVACY_VERSION.effectiveDate,
+              `v${LEGAL_VERSION.version}`,
+              LEGAL_VERSION.effectiveDate,
               "Added the dimmi mobile app, phone notifications, dictation, and voice calls in the messenger. Named PostShiba as the email provider in place of AWS. Added Apple and Google as independent services for the app, and extended what OpenAI and Cloudflare do to voice calls.",
             ],
             [
-              `v${LEGAL_VERSION.version}`,
-              LEGAL_VERSION.effectiveDate,
+              `v${FIRST_LEGAL_VERSION.version}`,
+              FIRST_LEGAL_VERSION.effectiveDate,
               "Initial release of dimmi Cloud Privacy Policy, End-User Notice, Cookie Notice, Subprocessor List, AI Transparency, Security Overview, and Global DPA.",
             ],
           ]}
@@ -617,7 +622,7 @@ export function PrivacyPage() {
 
       <PrivacySupportingParts />
       <PrivacyDpaPart />
-      <LegalEntityFooter version={PRIVACY_VERSION} />
+      <LegalEntityFooter />
     </LegalDocument>
   );
 }

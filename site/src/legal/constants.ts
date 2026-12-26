@@ -21,13 +21,13 @@ export const LEGAL_CONTACTS = {
   support: "support@trydimmi.com",
 } as const;
 
-export const LEGAL_VERSION = {
+/** The first published version, kept for the version archives. */
+export const FIRST_LEGAL_VERSION = {
   version: "1.0",
   effectiveDate: "December 1, 2026",
 } as const;
 
-/** The privacy page changes more often than the terms, so it has a version of its own. */
-export const PRIVACY_VERSION = {
+export const LEGAL_VERSION = {
   version: "1.1",
   effectiveDate: "February 1, 2027",
 } as const;

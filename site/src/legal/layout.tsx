@@ -29,20 +29,16 @@ const DOC_TABS = [
   { href: "/privacy", label: "Privacy Policy & DPA" },
 ] as const;
 
-export type DocumentVersion = { version: string; effectiveDate: string };
-
 export function LegalDocument({
   path,
   title,
   subtitle,
-  version = LEGAL_VERSION,
   parts,
   children,
 }: {
   path: "/terms" | "/privacy";
   title: string;
   subtitle: string;
-  version?: DocumentVersion;
   parts: PartSummary[];
   children: ReactNode;
 }) {
@@ -93,12 +89,12 @@ export function LegalDocument({
               <div className="flex items-center gap-2">
                 <dt className="font-mono text-[11px] tracking-[0.08em] text-text-tertiary uppercase">Version</dt>
                 <dd className="rounded-md bg-background-secondary-default px-2 py-0.5 font-mono text-[12px] font-medium text-text-primary">
-                  v{version.version}
+                  v{LEGAL_VERSION.version}
                 </dd>
               </div>
               <div className="flex items-center gap-2">
                 <dt className="font-mono text-[11px] tracking-[0.08em] text-text-tertiary uppercase">Effective</dt>
-                <dd className="text-text-primary">{version.effectiveDate}</dd>
+                <dd className="text-text-primary">{LEGAL_VERSION.effectiveDate}</dd>
               </div>
               <div className="flex items-center gap-2">
                 <dt className="font-mono text-[11px] tracking-[0.08em] text-text-tertiary uppercase">Entity</dt>
@@ -383,7 +379,7 @@ export function LegalLink({ href, children }: { href: string; children: ReactNod
   );
 }
 
-export function LegalEntityFooter({ version = LEGAL_VERSION }: { version?: DocumentVersion }) {
+export function LegalEntityFooter() {
   return (
     <footer className="mt-4 rounded-xl border border-separator-border bg-background-secondary-default/35 p-5 text-[13px] leading-6 text-text-tertiary">
       <p className="font-medium text-text-primary">
@@ -394,8 +390,8 @@ export function LegalEntityFooter({ version = LEGAL_VERSION }: { version?: Docum
         {LEGAL_ENTITY.incorporationAct}. Registered office: {LEGAL_ENTITY.address}.
       </p>
       <p className="mt-2">
-        Version v{version.version} · Effective {version.effectiveDate}. Support, billing, legal, privacy, security &amp;
-        abuse: <LegalLink href={`mailto:${LEGAL_CONTACTS.support}`}>{LEGAL_CONTACTS.support}</LegalLink>.
+        Version v{LEGAL_VERSION.version} · Effective {LEGAL_VERSION.effectiveDate}. Support, billing, legal, privacy,
+        security &amp; abuse: <LegalLink href={`mailto:${LEGAL_CONTACTS.support}`}>{LEGAL_CONTACTS.support}</LegalLink>.
       </p>
     </footer>
   );
