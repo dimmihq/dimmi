@@ -6,9 +6,11 @@
 | A call is one Realtime socket. OpenAI greets it, the driver sends the
 | call's settings, and sound flows once they are accepted.
 |
+| The voice must call its tool on every turn of the caller, so it can't
+| answer by itself, and is then told word for word what to say.
+|
 | OpenAI refuses to start speaking while it already is, so a reply that
-| arrives during the voice's own "let me check" waits until that is
-| over.
+| arrives during the voice's "let me check" waits until that is over.
 |
 */
 
@@ -103,8 +105,8 @@ func voiceOf(style contracts.VoiceStyle) string {
 
 /*
 session is one open call. Speaking says OpenAI is producing a turn, waiting
-that a reply is ready to be spoken after it, and words are what to read
-out then, though the caller asked nothing.
+that there are words to be spoken after it, and saying the turn asked for
+last, kept until OpenAI starts it.
 */
 type session struct {
 	conn *wire.Conn
@@ -113,6 +115,7 @@ type session struct {
 	speaking bool
 	waiting  bool
 	words    string
+	saying   string
 }
 
 /*
@@ -172,6 +175,7 @@ func settings(req contracts.VoiceRequest) map[string]any {
 	return map[string]any{
 		"type":         "realtime",
 		"instructions": req.Instructions,
+		"tool_choice":  "required",
 		"tools": []any{map[string]any{
 			"type": "function", "name": wire.AskTool, "description": wire.AskDescription,
 			"parameters": wire.AskSchema(),
@@ -193,36 +197,30 @@ func (s *session) Hear(ctx context.Context, pcm []byte) error {
 }
 
 /*
+readRule opens words to be read out, and holdRule asks for a word that
+the reply is coming. Each replaces the call's own instructions for one
+turn.
+*/
+const (
+	readRule = "Say this to the customer as your own words, in natural speech and in the language they speak, with " +
+		"every fact, name and number in it, and add nothing: "
+	holdRule = "In two to five words, tell the customer you are checking, as yourself and in the language they speak, " +
+		"such as \"Let me check.\" Say nothing else."
+)
+
+/*
 Reply answers the tool call the question came as, and has the voice
-speak now or as soon as it is silent.
+say it now or as soon as it is silent.
 */
 func (s *session) Reply(ctx context.Context, askID, text string) error {
-	item := map[string]any{"type": "function_call_output", "call_id": askID, "output": text}
+	item := map[string]any{"type": "function_call_output", "call_id": askID, "output": cmp.Or(text, wire.NothingToSay)}
 	if err := s.conn.Send(ctx, map[string]any{"type": "conversation.item.create", "item": item}); err != nil {
 		return err
 	}
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	if s.speaking {
-		s.waiting = true
+	if text == "" {
 		return nil
 	}
-	return s.speak(ctx)
-}
-
-/*
-speak has the voice take its turn. The caller holds the lock.
-*/
-func (s *session) speak(ctx context.Context) error {
-	next := map[string]any{"type": "response.create"}
-	if s.words != "" {
-		next["response"] = map[string]any{
-			"instructions": "Say this to the customer in the language they speak, and add nothing: " + s.words,
-			"tool_choice":  "none",
-		}
-	}
-	s.speaking, s.waiting, s.words = true, false, ""
-	return s.conn.Send(ctx, next)
+	return s.Say(ctx, text)
 }
 
 /*
@@ -240,6 +238,42 @@ func (s *session) Say(ctx context.Context, text string) error {
 }
 
 /*
+Hold says that the reply is coming, unless the voice is speaking.
+*/
+func (s *session) Hold(ctx context.Context) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.speaking {
+		return nil
+	}
+	return s.turn(ctx, holdRule)
+}
+
+/*
+speak reads the waiting words out. The caller holds the lock.
+*/
+func (s *session) speak(ctx context.Context) error {
+	words := s.words
+	s.waiting, s.words = false, ""
+	if err := s.turn(ctx, readRule+words); err != nil {
+		return err
+	}
+	s.saying = words
+	return nil
+}
+
+/*
+turn has the voice speak once by the instructions. The caller holds the
+lock.
+*/
+func (s *session) turn(ctx context.Context, instructions string) error {
+	s.speaking, s.saying = true, ""
+	return s.conn.Send(ctx, map[string]any{"type": "response.create", "response": map[string]any{
+		"instructions": instructions, "tool_choice": "none",
+	}})
+}
+
+/*
 Next waits for the next event.
 */
 func (s *session) Next(ctx context.Context) (contracts.VoiceEvent, error) {
@@ -247,6 +281,10 @@ func (s *session) Next(ctx context.Context) (contracts.VoiceEvent, error) {
 		var m message
 		if err := s.conn.Read(ctx, &m); err != nil {
 			return nil, err
+		}
+		if m.busy() {
+			s.putBack()
+			return nil, nil
 		}
 		if err := m.failure(); err != nil {
 			return nil, err
@@ -256,6 +294,20 @@ func (s *session) Next(ctx context.Context) (contracts.VoiceEvent, error) {
 		}
 		return m.events(), nil
 	})
+}
+
+/*
+putBack keeps words OpenAI refused because the caller's own turn began
+at the same moment. They are said after it.
+*/
+func (s *session) putBack() {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.saying == "" {
+		return
+	}
+	s.words = strings.TrimSpace(s.saying + " " + s.words)
+	s.speaking, s.waiting, s.saying = true, true, ""
 }
 
 /*

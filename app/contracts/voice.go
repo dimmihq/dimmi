@@ -135,7 +135,8 @@ type VoiceSession interface {
 	Hear(ctx context.Context, pcm []byte) error
 
 	/*
-		Reply gives the voice the reply to speak for a question.
+		Reply gives the voice the reply to speak for a question, empty when
+		there is nothing to say.
 	*/
 	Reply(ctx context.Context, askID, text string) error
 
@@ -144,6 +145,12 @@ type VoiceSession interface {
 		such as a greeting.
 	*/
 	Say(ctx context.Context, text string) error
+
+	/*
+		Hold has the voice say it is checking while a reply takes long. A
+		voice that is speaking, or says so by itself, does nothing.
+	*/
+	Hold(ctx context.Context) error
 
 	/*
 		Next waits for the next event. It returns io.EOF once the

@@ -26,6 +26,7 @@ func TestAgentAnswersACall(t *testing.T) {
 	visitor.say("hello")
 	assert.Equal(t, "hello", string(<-call.Heard))
 	assert.Equal(t, contracts.VoiceStyleCalm, call.Request.Style)
+	assert.Contains(t, call.Request.Instructions, "You are Ada, the AI support agent at Lovelace")
 
 	ask(call, "How do I export my data?")
 	landed := visitor.until("conversation")
@@ -48,6 +49,21 @@ func TestAgentAnswersACall(t *testing.T) {
 	assert.Contains(t, lines, "contact: How do I export my data?")
 	assert.Contains(t, lines, "call.ended")
 	assert.Contains(t, sentText(d.llm.answer), "voice call")
+}
+
+func TestSlowAnswerIsAnnounced(t *testing.T) {
+	d := newCallDesk(t)
+	slow := reply("It ships today.")
+	slow.Delay = time.Second
+	d.llm.answer.Script(slow)
+	_, call := d.start()
+
+	ask(call, "Where is my order?")
+	require.Eventually(t, func() bool {
+		d.d.TC.Clock.Travel(500 * time.Millisecond)
+		return len(call.Holds) == 1
+	}, callWait, 50*time.Millisecond)
+	assert.Contains(t, d.spoken(call).Text, "ships today")
 }
 
 func TestTeammatePicksUpACall(t *testing.T) {

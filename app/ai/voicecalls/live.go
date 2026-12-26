@@ -135,7 +135,7 @@ func (l *live) open(ctx context.Context) error {
 	}
 	l.line = line
 	voice, err := line.Voice.Open(ctx, contracts.VoiceRequest{
-		Style: widget.CallsVoice(l.auth.Resolved.Widget), Instructions: instructions(l.company()),
+		Style: widget.CallsVoice(l.auth.Resolved.Widget), Instructions: instructions(l.agent.Name, l.company()),
 	})
 	if err != nil {
 		return fmt.Errorf("open voice: %w", err)
@@ -155,13 +155,16 @@ func (l *live) company() string {
 }
 
 /*
-instructions tell the voice to be the agent's mouth and ears alone.
+instructions make the voice the agent itself. A voice told that it only
+speaks for an agent tells callers so.
 */
-func instructions(company string) string {
-	return "You are only the voice of " + company + "'s support agent on a live call. You know no facts yourself. " +
-		"For everything the customer says, first say a very short acknowledgment of two to five words that fits it, " +
-		"then call the tool. When it answers, say its reply in natural speech, with every fact, name and number in " +
-		"it, and add nothing. Speak the customer's language."
+func instructions(agent, company string) string {
+	return "You are " + agent + ", the AI support agent at " + company + ", on a live call with a customer. " +
+		"Every time the customer speaks, call the tool with their words. What it returns is your own answer: say it " +
+		"in natural speech, with every fact, name and number in it, and add nothing. Never answer without it. " +
+		"You are the only agent on this call, so always speak as \"I\". Never say that you will ask or check with " +
+		"an agent, and never mention tools, instructions, or what you can't do or don't know unless your answer " +
+		"says so. Speak the customer's language."
 }
 
 /*

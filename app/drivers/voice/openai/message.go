@@ -79,6 +79,18 @@ type tokens struct {
 }
 
 /*
+busyCode is OpenAI's refusal to start a turn during another.
+*/
+const busyCode = "conversation_already_has_active_response"
+
+/*
+busy reports whether OpenAI refused a turn because one is going on.
+*/
+func (m message) busy() bool {
+	return m.Error != nil && m.Error.Code == busyCode
+}
+
+/*
 failure is the message's error, if it carries one.
 */
 func (m message) failure() error {

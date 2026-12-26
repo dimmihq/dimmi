@@ -132,7 +132,7 @@ func TestGemini(t *testing.T) {
 		setup, _ := (<-p.sent)["setup"].(map[string]any)
 		assert.Equal(t, "models/gemini-live-1", setup["model"])
 		assert.InDelta(t, 1200, dig(setup, "contextWindowCompression", "triggerTokens"), 0)
-		assert.Contains(t, jsonOf(t, setup["tools"]), "ask_agent")
+		assert.Contains(t, jsonOf(t, setup["tools"]), "find_answer")
 		assert.Contains(t, jsonOf(t, setup["systemInstruction"]), "be brief")
 	})
 
@@ -151,7 +151,7 @@ func TestGemini(t *testing.T) {
 		t.Parallel()
 		p, s := openGemini(t)
 		p.answer <- `{"serverContent":{"inputTranscription":{"text":"Where is it?"}}}`
-		p.answer <- `{"toolCall":{"functionCalls":[{"id":"q1","name":"ask_agent","args":{"customer_said":"where"}}]}}`
+		p.answer <- `{"toolCall":{"functionCalls":[{"id":"q1","name":"find_answer","args":{"customer_said":"where"}}]}}`
 		p.answer <- `{"serverContent":{"modelTurn":{"parts":[{"inlineData":{"data":"AQI="}}]},` +
 			`"outputTranscription":{"text":"Today."},"turnComplete":true},` +
 			`"usageMetadata":{"promptTokensDetails":[{"modality":"AUDIO","tokenCount":9},` +
@@ -189,7 +189,8 @@ func TestOpenAI(t *testing.T) {
 		assert.Equal(t, "Bearer o-key", (<-p.header).Get("Authorization"))
 		sent := <-p.sent
 		assert.Equal(t, "be brief", dig(sent, "session", "instructions"))
-		assert.Contains(t, jsonOf(t, dig(sent, "session", "tools")), "ask_agent")
+		assert.Contains(t, jsonOf(t, dig(sent, "session", "tools")), "find_answer")
+		assert.Equal(t, "required", dig(sent, "session", "tool_choice"), "the voice may never answer by itself")
 		assert.Equal(t, "marin", dig(sent, "session", "audio", "output", "voice"))
 	})
 
@@ -213,7 +214,46 @@ func TestOpenAI(t *testing.T) {
 		assert.Equal(t, []contracts.VoiceEvent{{Kind: contracts.VoiceEventUsed, Usage: contracts.VoiceUsage{
 			TextInput: 4, AudioInput: 9, CachedTextInput: 3, CachedAudioInput: 1, TextOutput: 2, AudioOutput: 7,
 		}}}, next(t, s, 1))
-		assert.Equal(t, "response.create", (<-p.sent)["type"])
+		sent := <-p.sent
+		assert.Equal(t, "response.create", sent["type"])
+		assert.Contains(t, dig(sent, "response", "instructions"), "Today.")
+		assert.Equal(t, "none", dig(sent, "response", "tool_choice"))
+	})
+
+	t.Run("says nothing for an empty reply", func(t *testing.T) {
+		t.Parallel()
+		p, s := openOpenAI(t)
+		<-p.sent
+		require.NoError(t, s.Reply(t.Context(), "q1", ""))
+		assert.Contains(t, dig(<-p.sent, "item", "output"), "Say nothing")
+		require.NoError(t, s.Hear(t.Context(), []byte{1, 2}))
+		assert.Equal(t, "input_audio_buffer.append", (<-p.sent)["type"])
+	})
+
+	t.Run("says it is checking, then the reply", func(t *testing.T) {
+		t.Parallel()
+		p, s := openOpenAI(t)
+		<-p.sent
+		require.NoError(t, s.Hold(t.Context()))
+		assert.Contains(t, dig(<-p.sent, "response", "instructions"), "checking")
+		require.NoError(t, s.Hold(t.Context()))
+		require.NoError(t, s.Reply(t.Context(), "q1", "Today."))
+		assert.Equal(t, "conversation.item.create", (<-p.sent)["type"])
+		p.answer <- `{"type":"response.done","response":{"status":"completed"}}`
+		next(t, s, 1)
+		assert.Contains(t, dig(<-p.sent, "response", "instructions"), "Today.")
+	})
+
+	t.Run("says a refused reply again once the caller's turn is over", func(t *testing.T) {
+		t.Parallel()
+		p, s := openOpenAI(t)
+		<-p.sent
+		require.NoError(t, s.Say(t.Context(), "Today."))
+		<-p.sent
+		p.answer <- `{"type":"error","error":{"code":"conversation_already_has_active_response","message":"busy"}}`
+		p.answer <- `{"type":"response.done","response":{"status":"completed"}}`
+		next(t, s, 1)
+		assert.Contains(t, dig(<-p.sent, "response", "instructions"), "Today.")
 	})
 
 	t.Run("speaks a reply at once when silent", func(t *testing.T) {

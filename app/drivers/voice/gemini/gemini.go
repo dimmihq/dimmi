@@ -52,6 +52,13 @@ const sayRule = "\nA message that starts with SAY: is not from the customer. Rea
 	"language the customer speaks, add nothing, and do not call a tool for it."
 
 /*
+holdRule has the voice fill the wait for a reply. Google takes nothing
+more to say while a tool call is open, so it speaks before the call.
+*/
+const holdRule = "\nBefore you call the tool for a question that needs looking up, say in two to five words that you " +
+	"are checking, as yourself, such as \"Let me check.\""
+
+/*
 The session is cut back to keepTokens once it holds trimTokens.
 */
 const (
@@ -185,7 +192,7 @@ func setup(model string, req contracts.VoiceRequest) map[string]any {
 			"responseModalities": []string{"AUDIO"},
 			"speechConfig":       map[string]any{"voiceConfig": map[string]any{"prebuiltVoiceConfig": voice}},
 		},
-		"systemInstruction":        map[string]any{"parts": []any{map[string]any{"text": req.Instructions + sayRule}}},
+		"systemInstruction":        map[string]any{"parts": []any{map[string]any{"text": req.Instructions + holdRule + sayRule}}},
 		"inputAudioTranscription":  map[string]any{},
 		"outputAudioTranscription": map[string]any{},
 		"contextWindowCompression": map[string]any{
@@ -212,6 +219,7 @@ Reply answers the tool call the question came as. Google drops the call
 when the answer repeats the tool's name.
 */
 func (s *session) Reply(ctx context.Context, askID, text string) error {
+	text = cmp.Or(text, wire.NothingToSay)
 	return s.conn.Send(ctx, map[string]any{"toolResponse": map[string]any{"functionResponses": []any{
 		map[string]any{"id": askID, "response": map[string]any{"result": text}},
 	}}})
@@ -222,6 +230,13 @@ Say sends the words marked to be read out.
 */
 func (s *session) Say(ctx context.Context, text string) error {
 	return s.conn.Send(ctx, map[string]any{"realtimeInput": map[string]any{"text": sayMark + text}})
+}
+
+/*
+Hold does nothing: the voice said it is checking before it asked.
+*/
+func (s *session) Hold(context.Context) error {
+	return nil
 }
 
 /*

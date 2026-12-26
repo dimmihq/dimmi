@@ -8,8 +8,10 @@
 | events, so what a message yields waits in a queue until it is asked
 | for.
 |
-| The voice is given a single tool. It has no facts of its own, so
-| anything the caller says goes through it to the agent.
+| The voice is given a single tool, and everything the caller says goes
+| through it to the agent. The caller talks to one agent, so the tool is
+| described as the voice's own answer: a voice told of another agent
+| tells the caller about it.
 |
 */
 
@@ -35,15 +37,21 @@ AskTool is the tool a voice asks the agent through, and AskArgument the
 one argument it takes.
 */
 const (
-	AskTool     = "ask_agent"
+	AskTool     = "find_answer"
 	AskArgument = "customer_said"
 )
 
 /*
 AskDescription tells the voice when to use the tool.
 */
-const AskDescription = "Ask the support agent, who holds every fact, procedure and account tool. Call this for " +
-	"everything the customer says. Pass on their words exactly, with letters and digits of a code joined up."
+const AskDescription = "Get your answer to what the customer just said. Call this every time they speak, small talk " +
+	"included. Pass on their words exactly, with letters and digits of a code joined up. Pass an empty text when " +
+	"you heard only noise."
+
+/*
+NothingToSay answers a question that needs no words.
+*/
+const NothingToSay = "(Say nothing. Wait for the customer to speak.)"
 
 /*
 maxMessage caps one incoming message, in bytes.
