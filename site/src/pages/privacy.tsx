@@ -145,7 +145,7 @@ export function PrivacyPage() {
           inbound email runs through PostShiba in the United States. When a workspace enables built-in AI features,
           prompt text goes to US AI providers (Anthropic, OpenAI, Voyage AI, and Cloudflare for the Clef decision
           model). We never sell personal data, we set zero analytics or advertising cookies (trydimmi.com counts visits
-          and clicks on our own Rustrak server without cookies or stored IP addresses), and no subprocessor trains AI
+          and clicks on our own Rustrak server without cookies or stored IP addresses), and no AI subprocessor trains
           models on Customer Data. Our website, docs, and dashboard record masked sessions on our own servers in the EU,
           only to operate, support, analyze, and improve dimmi. Your customers' screens are never recorded.
         </p>
@@ -399,7 +399,7 @@ export function PrivacyPage() {
               "Outbound & inbound email",
               "United States (sending servers in the United States or Finland)",
               "PostShiba (Backpack Internet Pty. Ltd., Australia)",
-              "Vendor data processing agreement; NDPA s.41 contractual basis.",
+              "PostShiba's terms of service, including its confidentiality duties.",
             ],
             [
               "Built-in AI inference, embeddings & Clef checks (only when AI is on)",

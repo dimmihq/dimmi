@@ -446,7 +446,7 @@ export function PrivacyDpaPart() {
               with prompt notice). Customer may object on reasonable data-protection grounds within 30 days to{" "}
               <LegalLink href={`mailto:${LEGAL_CONTACTS.support}`}>{LEGAL_CONTACTS.support}</LegalLink>; if unresolved
               within 30 days, Customer may terminate the affected service for a pro-rata refund of prepaid unused fees.
-              dimmi binds every Subprocessor in writing and remains liable for its performance.
+              dimmi has a contract with every Subprocessor and remains liable for its performance.
             </>,
             <>
               <strong className="font-medium text-text-primary">Third-party platforms:</strong> Meta, Slack, BYO AI
@@ -614,7 +614,7 @@ export function PrivacyDpaPart() {
           <strong className="font-medium text-text-primary">Clause 17</strong> Option 1 governed by German law;{" "}
           <strong className="font-medium text-text-primary">Clause 18(b)</strong> courts of Germany; Annexes I to III
           completed by Annexes 1 to 3 of this DPA. If the EU-US Data Privacy Framework is invalidated, onward transfers
-          automatically rely on Subprocessor EU SCCs.
+          rely on the EU SCCs where a Subprocessor has agreed to them.
         </p>
 
         <SubHeading>2. United Kingdom (UK IDTA Addendum) &amp; Switzerland (FADP)</SubHeading>
@@ -627,8 +627,8 @@ export function PrivacyDpaPart() {
 
         <SubHeading>3. Nigeria cross-border transfers (NDPA ss. 41 to 43)</SubHeading>
         <p>
-          For transfers from Nigeria to Germany (Hetzner) and the United States (PostShiba, Anthropic, OpenAI, Voyage
-          AI, Cloudflare), {LEGAL_ENTITY.name} relies on NDPA Section 41(1)(a): each recipient is bound by GDPR or by
+          For transfers from Nigeria to Germany (Hetzner) and the United States (Anthropic, OpenAI, Voyage AI,
+          Cloudflare), {LEGAL_ENTITY.name} relies on NDPA Section 41(1)(a): each recipient is bound by GDPR or by
           enforceable contractual data protection clauses. We record the basis and our adequacy assessment for each
           destination under NDPA Section 41(2). The NDPC has not yet issued adequacy decisions or approved standard
           contractual clauses; we will adopt them when it does.
