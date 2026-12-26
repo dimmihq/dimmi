@@ -31,7 +31,7 @@ func operatorRoutes(r *routing.Router, a *app.App) {
 	r.Middleware("csrf", "session", "auth", "workspace", "access.policy", "api.throttle")
 	r.Internal()
 	acts := a.Actions.OperatorAgent
-	c := &v1.OperatorController{Settings: acts.Settings, Threads: acts.Threads, IDs: a.IDs}
+	c := &v1.OperatorController{Settings: acts.Settings, Threads: acts.Threads, Reports: acts.Reports, IDs: a.IDs}
 	routing.Get(r, "/operator/settings", "operator.settings.show", c.ShowSettings).Ability("conversations:read")
 	routing.Patch(r, "/operator/settings", "operator.settings.update", c.UpdateSettings).Ability("ai:write")
 	routing.Get(r, "/operator/threads", "operator.threads.index", c.Index).Ability("conversations:read").Query(
@@ -53,6 +53,8 @@ func operatorRoutes(r *routing.Router, a *app.App) {
 		Ability("conversations:read").Status(fhttp.StatusNoContent)
 	routing.Post(r, "/operator/threads/{thread}/messages", "operator.threads.messages.store", c.Ask).
 		Ability("conversations:read").Status(fhttp.StatusOK)
+	routing.Post(r, "/operator/threads/{thread}/messages/{message}/reports", "operator.threads.messages.reports.store",
+		c.Report).Ability("conversations:read").Status(fhttp.StatusNoContent)
 	routing.Post(r, "/conversations/{conversation}/operator/brief", "conversations.operator.brief.store", c.Brief).
 		Ability("conversations:read").Status(fhttp.StatusOK)
 	usage := &v1.OperatorUsageController{Usage: acts.Usage}

@@ -1080,6 +1080,7 @@ ai:
   conversation_hourly_runs: 30  # DIMMI_AI__CONVERSATION_HOURLY_RUNS
   default_monthly_cap_usd: 25  # DIMMI_AI__DEFAULT_MONTHLY_CAP_USD
   knowledge_seed_path: database/seeders/knowledge  # DIMMI_AI__KNOWLEDGE_SEED_PATH
+  reports_to: ""  # DIMMI_AI__REPORTS_TO
 
 # ServicesConfig holds the credentials of the apps dimmi has registered at
 # other services. Slack is the shared Slack app, WhatsApp the Meta app

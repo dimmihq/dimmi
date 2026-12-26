@@ -57,6 +57,20 @@ type AskOperatorRequest struct {
 }
 
 /*
+ReportOperatorMessageRequest is the input of POST
+/operator/threads/{thread}/messages/{message}/reports: why the answer
+is reported, and what the teammate wrote about it.
+*/
+type ReportOperatorMessageRequest struct {
+	Thread  string `path:"thread"`
+	Message string `path:"message"`
+	Body    struct {
+		Reason  string `json:"reason"            validate:"required,oneof=offensive wrong private other"`
+		Details string `json:"details,omitempty" validate:"omitempty,max=2000"`
+	}
+}
+
+/*
 BriefConversationRequest is the input of POST
 /conversations/{conversation}/operator/brief: the thread to brief on,
 the latest when none is named, and whether to keep the brief on the

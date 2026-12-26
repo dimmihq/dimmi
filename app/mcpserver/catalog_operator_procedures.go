@@ -62,6 +62,19 @@ func operatorThreadDocs() map[string]Doc {
 			Risk:  new(RiskWrite),
 		},
 		"operator.threads.messages.store": askOperatorDoc(),
+		"operator.threads.messages.reports.store": {
+			Name:  "report_operator_answer",
+			Title: "Report an Operator answer",
+			Use: "Reports one of Operator's answers on your thread to whoever answers for the install: dimmi on " +
+				"dimmi Cloud, the server's operator or the workspace's owners elsewhere. Sends the answer, not the " +
+				"conversation. Use only when the person asks.",
+			Risk: new(RiskWrite),
+			Params: map[string]string{
+				"message": "Operator's answer (opm_...), from the thread's messages.",
+				"reason":  "offensive, wrong (or made up), private (shows private information) or other.",
+				"details": "What is wrong with the answer, in the person's words, up to 2000 characters.",
+			},
+		},
 		"operator.usage.show": {
 			Title: "Get Operator usage",
 			Use: "Reads one month of Operator's runs: cost, tokens, failures, by purpose, teammate and model, " +

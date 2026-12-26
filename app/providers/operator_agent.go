@@ -51,9 +51,13 @@ func bootOperatorAgent(a *app.App) error {
 	}
 	engine := newOperatorEngine(a)
 	a.Actions.OperatorAgent = &app.OperatorAgentActions{
-		Engine:     engine,
-		Settings:   &operatorchat.Settings{DB: a.DB, Clock: a.Clock},
-		Threads:    &operatorchat.Threads{DB: a.DB, Clock: a.Clock, Operator: engine, Limiter: a.Limiter},
+		Engine:   engine,
+		Settings: &operatorchat.Settings{DB: a.DB, Clock: a.Clock},
+		Threads:  &operatorchat.Threads{DB: a.DB, Clock: a.Clock, Operator: engine, Limiter: a.Limiter},
+		Reports: &operatorchat.Reports{
+			DB: a.DB, Clock: a.Clock, Mail: a.Mail, Limiter: a.Limiter, Edition: a.Config.App.Edition,
+			To: a.Config.AI.ReportsTo,
+		},
 		Changesets: &operatorchat.Changesets{DB: a.DB, Operator: engine},
 		Memories:   &operatorchat.Memories{DB: a.DB},
 		Usage:      &operatorchat.Usage{DB: a.DB, Clock: a.Clock},
@@ -63,6 +67,7 @@ func bootOperatorAgent(a *app.App) error {
 			Watch: engine.Watch,
 		},
 	}
+	appmail.RegisterOperatorReports(a.Mail)
 	events.Listen(a.Events, events.AfterCommit, func(ctx context.Context, e appevents.ConversationCreated) error {
 		return enqueueTriage(ctx, a, e)
 	})

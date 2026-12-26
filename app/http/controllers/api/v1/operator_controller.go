@@ -62,6 +62,7 @@ OperatorController serves Operator's settings, threads and questions.
 type OperatorController struct {
 	Settings *operatorchat.Settings
 	Threads  *operatorchat.Threads
+	Reports  *operatorchat.Reports
 	IDs      *ids.Registry
 }
 
@@ -203,6 +204,26 @@ func (c *OperatorController) viewing(req *requests.AskOperatorRequest) operator.
 		out.Step = *in.StepID
 	}
 	return out
+}
+
+/*
+Report sends the caller's report of an answer to whoever answers for the
+install.
+*/
+func (c *OperatorController) Report(ctx context.Context, in *requests.ReportOperatorMessageRequest,
+) (*struct{}, error) {
+	thread, err := c.decode(models.PrefixOperatorThread, in.Thread)
+	if err != nil {
+		return nil, err
+	}
+	message, err := c.decode(models.PrefixOperatorMessage, in.Message)
+	if err != nil {
+		return nil, err
+	}
+	return &struct{}{}, c.Reports.Handle(ctx, operatorchat.ReportInput{
+		Membership: membership(ctx), ThreadID: thread, MessageID: message,
+		Reason: in.Body.Reason, Details: in.Body.Details,
+	})
 }
 
 /*
