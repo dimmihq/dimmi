@@ -134,6 +134,11 @@ patches:
       - op: add
         path: /data/DIMMI_MALWARE__SCANNERS__CLAMAV__ADDRESS
         value: clamav.clamav.svc.cluster.local:3310
+      # Voice calls stay with OpenAI, the one voice provider the privacy
+      # policy names (site/src/legal/constants.ts).
+      - op: add
+        path: /data/DIMMI_AI__CALLS__PROVIDER
+        value: openai
   - target:
       kind: StatefulSet
       name: seaweedfs
