@@ -76,6 +76,24 @@ WHERE workspace_id = @workspace_id AND state IN ('running', 'paused')
   AND (ticket_id = ANY (@ticket_ids::uuid[]) OR conversation_id = ANY (@conversation_ids::uuid[]))
 ORDER BY due_at;
 
+-- name: ListConversationNextClocks :many
+-- ListConversationNextClocks returns, for each of the conversations, the
+-- one clock its row counts down to, its own or its customer ticket's: the
+-- soonest due of those that run, and of those that ran out while what
+-- they time is still owed. A reply is owed while the customer has waited
+-- since before the clock ran out, and a resolution until the ticket is
+-- resolved or the conversation closes. Paused clocks count nothing down, so they are left out.
+SELECT DISTINCT ON (c.id) c.id::uuid AS row_id, sqlc.embed(k)
+FROM conversations c
+LEFT JOIN tickets t ON t.workspace_id = c.workspace_id AND t.conversation_id = c.id AND t.deleted_at IS NULL
+JOIN sla_clocks k ON k.workspace_id = c.workspace_id AND (k.conversation_id = c.id OR k.ticket_id = t.id)
+WHERE c.workspace_id = @workspace_id AND c.id = ANY (@conversation_ids::uuid[])
+  AND (k.state = 'running'
+    OR (k.state = 'breached' AND k.target IN ('first_reply', 'next_reply') AND k.breached_at >= c.waiting_since)
+    OR (k.state = 'breached' AND k.target = 'resolution' AND c.status <> 'closed'
+        AND coalesce(t.state_group, '') <> 'resolved'))
+ORDER BY c.id, k.due_at, k.id;
+
 -- name: FindSLAClock :one
 -- FindSLAClock returns one clock.
 SELECT * FROM sla_clocks WHERE workspace_id = @workspace_id AND id = @id;

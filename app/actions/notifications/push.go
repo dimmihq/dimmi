@@ -15,6 +15,7 @@
 package notifications
 
 import (
+	"cmp"
 	"context"
 	"encoding/base64"
 	"fmt"
@@ -29,23 +30,27 @@ import (
 	"github.com/dimmihq/dimmi/framework/ids"
 
 	"github.com/dimmihq/dimmi/app/exceptions"
+	"github.com/dimmihq/dimmi/app/integrations/phonepush"
 	"github.com/dimmihq/dimmi/app/models"
 )
 
 /*
 Devices manages users' push subscriptions. PublicKey is the install's
-VAPID public key browsers subscribe with.
+VAPID public key browsers subscribe with, and RelayURL is where phones
+running the dimmi app are reached.
 */
 type Devices struct {
 	DB        *database.DB
 	Clock     clock.Clock
 	Keys      *encryption.Keys
 	PublicKey string
+	RelayURL  string
 }
 
 /*
 NewDevice is a browser's subscription: its push endpoint and keys, as
-the browser gives them, with a label for the device list.
+the browser gives them, with a label for the device list. A phone says
+what its subscription is for.
 */
 type NewDevice struct {
 	UserID    ids.UUID
@@ -55,7 +60,22 @@ type NewDevice struct {
 	Auth      string
 	Label     string
 	UserAgent string
+	Purpose   string
 }
+
+/*
+What a subscription is for. A phone has one for each; a browser only
+takes notifications.
+*/
+const (
+	PurposeNotifications = "notifications"
+	PurposeCalls         = "calls"
+)
+
+/*
+platformDimmi names phones reached through dimmi's relay.
+*/
+const platformDimmi = "dimmi"
 
 /*
 ErrPushEndpoint refuses an endpoint that is not a push service.
@@ -74,7 +94,7 @@ func (d *Devices) KeyID() string {
 Register stores the browser's subscription.
 */
 func (d *Devices) Register(ctx context.Context, in NewDevice) (models.PushSubscription, error) {
-	platform, err := checkSubscription(in)
+	platform, err := d.checkSubscription(in)
 	if err != nil {
 		return models.PushSubscription{}, err
 	}
@@ -87,7 +107,8 @@ func (d *Devices) Register(ctx context.Context, in NewDevice) (models.PushSubscr
 	}
 	row, err := models.New(d.DB).UpsertPushSubscription(ctx, models.UpsertPushSubscriptionParams{
 		UserID: in.UserID, SessionID: in.SessionID, Endpoint: in.Endpoint, EndpointHash: hash, P256dh: in.P256dh,
-		AuthSecretEncrypted: sealed, VapidKeyID: d.KeyID(), Platform: platform, UserAgent: clip(in.UserAgent, 512),
+		AuthSecretEncrypted: sealed, VapidKeyID: d.KeyID(), Platform: platform,
+		Purpose: cmp.Or(in.Purpose, PurposeNotifications), UserAgent: clip(in.UserAgent, 512),
 		DeviceLabel: clip(in.Label, 80), Now: d.Clock.Now(),
 	})
 	if err != nil {
@@ -100,7 +121,9 @@ func (d *Devices) Register(ctx context.Context, in NewDevice) (models.PushSubscr
 List returns the user's devices.
 */
 func (d *Devices) List(ctx context.Context, userID ids.UUID) ([]models.PushSubscription, error) {
-	rows, err := models.New(d.DB).ListUserPushSubscriptions(ctx, userID)
+	rows, err := models.New(d.DB).ListUserPushSubscriptions(ctx, models.ListUserPushSubscriptionsParams{
+		UserID: userID, Purpose: PurposeNotifications,
+	})
 	if err != nil {
 		return nil, fmt.Errorf("list push subscriptions: %w", err)
 	}
@@ -136,15 +159,19 @@ func (d *Devices) Gone(ctx context.Context, endpoint string) error {
 
 /*
 checkSubscription accepts only an https endpoint on a known push
-service, with keys of the right sizes, and names the platform.
+service or dimmi's relay for phones, with keys of the right sizes, and
+names the platform.
 */
-func checkSubscription(in NewDevice) (string, error) {
+func (d *Devices) checkSubscription(in NewDevice) (string, error) {
 	u, err := url.Parse(in.Endpoint)
 	if err != nil || u.Scheme != "https" || len(in.Endpoint) > 2048 {
 		return "", ErrPushEndpoint
 	}
 	platform, ok := pushPlatform(u.Hostname())
-	if !ok {
+	if d.RelayURL != "" && strings.HasPrefix(in.Endpoint, strings.TrimRight(d.RelayURL, "/")+phonepush.Path) {
+		platform, ok = platformDimmi, true
+	}
+	if !ok || (in.Purpose == PurposeCalls && platform != platformDimmi) {
 		return "", ErrPushEndpoint
 	}
 	if size(in.P256dh) != 65 || size(in.Auth) != 16 {

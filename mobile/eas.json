@@ -1,0 +1,18 @@
+{
+  "cli": { "version": ">=16.0.0", "appVersionSource": "remote", "requireCommit": true },
+  "build": {
+    "production": {
+      "autoIncrement": true,
+      "environment": "production",
+      "node": "24.11.0",
+      "pnpm": "11.22.0",
+      "ios": { "image": "macos-tahoe-26.6-xcode-27.2" }
+    }
+  },
+  "submit": {
+    "production": {
+      "ios": { "ascAppId": "6852302978", "groups": ["Team"] },
+      "android": { "track": "internal", "releaseStatus": "draft" }
+    }
+  }
+}

@@ -203,7 +203,14 @@ function Memories({ workspace }: { workspace: string }) {
  */
 function unsaved(settings: OperatorSettings, change: OperatorSettingsChange): OperatorSettingsChange {
   const result: OperatorSettingsChange = {};
-  for (const key of ["enabled", "brief_on_open", "triage_on_arrival", "instructions", "model"] as const) {
+  for (const key of [
+    "enabled",
+    "brief_on_open",
+    "triage_on_arrival",
+    "draft_on_open",
+    "instructions",
+    "model",
+  ] as const) {
     if (change[key] !== undefined && change[key] !== settings[key]) {
       Object.assign(result, { [key]: change[key] });
     }
@@ -337,6 +344,18 @@ function Sections({ workspace, canManage, draft, slack }: Held) {
                 isSelected={settings.brief_on_open}
                 isDisabled={!canManage || !settings.enabled}
                 onChange={(on) => draft.change({ brief_on_open: on })}
+              />
+            </Row>
+            <Row
+              label="Draft replies in the mobile app"
+              description="Operator drafts a reply when a teammate opens a conversation that waits for one on their phone. Spends tokens on each one."
+            >
+              <Switch
+                aria-label="Draft replies in the mobile app"
+                size="sm"
+                isSelected={settings.draft_on_open}
+                isDisabled={!canManage || !settings.enabled}
+                onChange={(on) => draft.change({ draft_on_open: on })}
               />
             </Row>
             <Row

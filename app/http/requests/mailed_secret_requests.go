@@ -14,13 +14,15 @@ package requests
 
 /*
 StoreMagicLinkRequest is the input of POST /magic-links. Name names the
-account when the address has none yet.
+account when the address has none yet. SignInOnly mails only an address
+that has an account, which needs no captcha.
 */
 type StoreMagicLinkRequest struct {
 	Body struct {
 		Email        string `json:"email,omitempty" validate:"required,email,max=254"`
 		Name         string `json:"name,omitempty"          validate:"omitempty,max=80"`
 		CaptchaToken string `json:"captcha_token,omitempty" validate:"omitempty,max=4096"`
+		SignInOnly   bool   `json:"sign_in_only,omitempty"`
 	}
 }
 

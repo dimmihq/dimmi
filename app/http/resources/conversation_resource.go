@@ -25,10 +25,12 @@ import (
 /*
 Conversation is one conversation with what is shown beside it. Viewers
 are the teammates viewing it, present only when the list asked for them
-and they arrived in time. AiPendingApprovals counts the agent's calls in
-it waiting for a teammate's approval. Company is the company the
-conversation is about: the contact's default company when it began, or
-another of their companies a teammate switched it to.
+and they arrived in time. Ticket is the conversation's customer ticket and
+SLAClock the service level clock to count down to, both present only when
+the list asked for them and there is one. AiPendingApprovals counts the
+agent's calls in it waiting for a teammate's approval. Company is the
+company the conversation is about: the contact's default company when it
+began, or another of their companies a teammate switched it to.
 */
 type Conversation struct {
 	ID                     string                           `json:"id"`
@@ -61,6 +63,8 @@ type Conversation struct {
 	LastMessage            *MessageSummary                  `json:"last_message"`
 	Tags                   []Tag                            `json:"tags"`
 	Viewers                *[]appbroadcasting.ViewerPayload `json:"viewers,omitempty"`
+	Ticket                 *ConversationTicket              `json:"ticket,omitempty"`
+	SLAClock               *SLAClock                        `json:"sla_clock,omitempty"`
 	CreatedAt              time.Time                        `json:"created_at"`
 	UpdatedAt              time.Time                        `json:"updated_at"`
 }

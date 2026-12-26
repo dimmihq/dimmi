@@ -1,0 +1,31 @@
+package accounts
+
+import "github.com/dimmihq/dimmi/framework/i18n"
+
+/*
+OperatorReportView is a reported answer written out: who reported it and
+why, what they wrote, and the answer a paragraph at a time.
+*/
+type OperatorReportView struct {
+	Subject, Intro, Reason, Details, Footer string
+	Answer                                  []string
+}
+
+/*
+OperatorReport is a teammate's report of one of Operator's answers.
+*/
+
+templ OperatorReport(v OperatorReportView) {
+	@layout(v.Subject) {
+		<p>{ v.Intro }</p>
+		<p style="margin: 8px 0; font-weight: 600; color: #111">{ v.Reason }</p>
+		if v.Details != "" {
+			<p style="margin: 8px 0">{ v.Details }</p>
+		}
+		<p style="margin: 20px 0 8px; font-weight: 600; color: #111">{ i18n.T(ctx, "mail.operator_report.answer", nil) }</p>
+		for _, line := range v.Answer {
+			<p style="margin: 8px 0; color: #555">{ line }</p>
+		}
+		<p style="color: #888; font-size: 13px">{ v.Footer }</p>
+	}
+}

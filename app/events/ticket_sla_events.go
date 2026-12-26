@@ -10,7 +10,11 @@
 
 package events
 
-import "github.com/dimmihq/dimmi/framework/ids"
+import (
+	"time"
+
+	"github.com/dimmihq/dimmi/framework/ids"
+)
 
 /*
 TicketSLAWarning says a ticket's service level target is about to be
@@ -43,6 +47,7 @@ type SLAClockAlerted struct {
 	ClockID  ids.UUID
 	PolicyID ids.UUID
 	Target   string
+	DueAt    time.Time
 	Breached bool
 }
 

@@ -45,6 +45,7 @@ func bootVoiceCalls(a *app.App) error {
 		DB: a.DB, Clock: a.Clock, Cache: a.Cache, Bus: a.PubSub, Events: a.Events, Realtime: a.Broadcast,
 		Directory: a.Actions.Widget.Directory, Agent: a.AI, Post: a.Actions.Widget.PostMessage, Key: key,
 		Config: a.Config.AI.Calls, Lines: a.CallLines, Relay: a.CallRelay,
+		Phones: a.Actions.Phones,
 	}
 	a.Actions.AI.Calls = calls
 	a.Actions.Widget.ShowConfig.Calls = calls.Offered

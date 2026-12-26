@@ -165,6 +165,8 @@ func schemaTextsFromOperatorRoutineTemplate() map[string]map[string]string {
 				"changes on its own.",
 			"brief_on_open": "True when Operator writes a brief of a conversation when a teammate " +
 				"opens it.",
+			"draft_on_open": "True when Operator drafts a reply in the mobile app when a teammate opens a " +
+				"conversation that waits for one.",
 			"enabled": "True when Operator is turned on for the workspace.",
 			"instructions": "The workspace's own standing instructions to Operator, up to 8000 " +
 				"characters. May be empty.",

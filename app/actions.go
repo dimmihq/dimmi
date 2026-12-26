@@ -99,6 +99,8 @@ type Actions struct {
 	ResetPassword           *auth.ResetPassword
 	SendMagicLink           *auth.SendMagicLink
 	ConsumeMagicLink        *auth.ConsumeMagicLink
+	StartAppSignIn          *auth.StartAppSignIn
+	CompleteAppSignIn       *auth.CompleteAppSignIn
 	ConfirmUser             *auth.ConfirmUser
 	CheckConfirmation       *auth.CheckConfirmation
 	SendConfirmCode         *auth.SendConfirmCode
@@ -140,6 +142,7 @@ type Actions struct {
 	NotificationDestinations   *notifications.ManageDestinations
 	NotificationUnsubscribes   *notifications.Unsubscribes
 	PushDevices                *notifications.Devices
+	Phones                     *notifications.Phones
 	IdentityVerifier           *identity.Verifier
 	IdentityKeySets            *identity.KeySets
 	IdentitySetup              *identity.Setup

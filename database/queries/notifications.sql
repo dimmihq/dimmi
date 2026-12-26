@@ -121,11 +121,11 @@ WHERE m.workspace_id = @workspace_id AND m.status = 'active'
 -- UpsertPushSubscription stores a browser's push subscription, taking it
 -- over when the same endpoint registers again.
 INSERT INTO push_subscriptions (
-    user_id, session_id, endpoint, endpoint_hash, p256dh, auth_secret_encrypted, vapid_key_id, platform, user_agent,
-    device_label, created_at, updated_at
+    user_id, session_id, endpoint, endpoint_hash, p256dh, auth_secret_encrypted, vapid_key_id, platform, purpose,
+    user_agent, device_label, created_at, updated_at
 ) VALUES (
     @user_id, @session_id, @endpoint, @endpoint_hash, @p256dh, @auth_secret_encrypted, @vapid_key_id, @platform,
-    @user_agent, @device_label, @now, @now
+    @purpose, @user_agent, @device_label, @now, @now
 )
 ON CONFLICT (endpoint_hash) DO UPDATE SET
     user_id = excluded.user_id, session_id = excluded.session_id, p256dh = excluded.p256dh,
@@ -135,12 +135,16 @@ ON CONFLICT (endpoint_hash) DO UPDATE SET
 RETURNING *;
 
 -- name: ListUserPushSubscriptions :many
--- ListUserPushSubscriptions returns a user's devices, newest first.
-SELECT * FROM push_subscriptions WHERE user_id = @user_id ORDER BY created_at DESC;
+-- ListUserPushSubscriptions returns a user's devices for one purpose,
+-- newest first.
+SELECT * FROM push_subscriptions WHERE user_id = @user_id AND purpose = @purpose ORDER BY created_at DESC;
 
 -- name: DeleteUserPushSubscription :execrows
--- DeleteUserPushSubscription removes one of the user's devices.
-DELETE FROM push_subscriptions WHERE user_id = @user_id AND id = @id;
+-- DeleteUserPushSubscription removes one of the user's devices. A phone
+-- stops ringing for calls too.
+DELETE FROM push_subscriptions p USING push_subscriptions d
+WHERE d.user_id = @user_id AND d.id = @id AND p.user_id = d.user_id
+  AND (p.id = d.id OR (d.platform = 'dimmi' AND p.platform = 'dimmi' AND p.session_id = d.session_id));
 
 -- name: DeletePushSubscriptionByEndpoint :exec
 -- DeletePushSubscriptionByEndpoint removes a subscription the push

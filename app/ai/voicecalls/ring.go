@@ -5,7 +5,8 @@
 |
 | When the agent passes a visitor to the team, the teammates who could
 | take the conversation, are set to online and have dimmi open hear the
-| call ring. The first to answer gets the call and the conversation.
+| call ring. So do those with dimmi's app on their phone, unless they
+| want quiet. The first to answer gets the call and the conversation.
 | When nobody can be rung or nobody answers, the visitor hears so and
 | the conversation goes on in the chat, already with the team.
 |
@@ -24,6 +25,7 @@ import (
 	"github.com/dimmihq/dimmi/framework/ids"
 	"github.com/dimmihq/dimmi/framework/log"
 
+	"github.com/dimmihq/dimmi/app/actions/notifications"
 	appbroadcasting "github.com/dimmihq/dimmi/app/broadcasting"
 	"github.com/dimmihq/dimmi/app/models"
 )
@@ -65,22 +67,29 @@ func (l *live) ring(ctx context.Context) bool {
 	if state != StateAgent {
 		return true
 	}
-	rung, conv, err := l.rung(ctx)
+	rung, err := l.rung(ctx)
 	if err != nil {
 		log.From(ctx).WarnContext(ctx, "ring team", log.Err(err))
 		return false
 	}
-	if len(rung.RungMemberIds) == 0 {
+	if len(rung.call.RungMemberIds) == 0 {
 		return false
 	}
 	l.become(StateRinging)
 	expires := l.calls.Clock.Now().Add(l.calls.Config.RingFor)
-	l.calls.ringOut(ctx, rung.RungMemberIds, broadcasting.Message{
+	name := l.visitorName(ctx)
+	l.calls.ringOut(ctx, rung.call.RungMemberIds, broadcasting.Message{
 		Event: eventRinging, Ephemeral: true, Data: map[string]any{
-			"call_id":         models.PublicID(models.PrefixVoiceCall, rung.ID),
-			"conversation_id": models.PublicID(models.PrefixConversation, conv.ID),
-			"visitor":         Person{Name: l.visitorName(ctx)}, "expires_at": expires,
+			"call_id":         models.PublicID(models.PrefixVoiceCall, rung.call.ID),
+			"conversation_id": models.PublicID(models.PrefixConversation, rung.conv.ID),
+			"visitor":         Person{Name: name}, "expires_at": expires,
 		},
+	})
+	go l.calls.Phones.Ring(context.WithoutCancel(ctx), rung.phones, notifications.PhoneCall{
+		CallID:         models.PublicID(models.PrefixVoiceCall, rung.call.ID),
+		ConversationID: models.PublicID(models.PrefixConversation, rung.conv.ID),
+		WorkspaceID:    models.PublicID(models.PrefixWorkspace, rung.conv.WorkspaceID),
+		Visitor:        name, ExpiresAt: expires,
 	})
 	l.show(ctx, says{Type: saysState, State: StateRinging})
 	l.rang <- ringing{wait: l.calls.Config.RingFor}
@@ -88,32 +97,42 @@ func (l *live) ring(ctx context.Context) bool {
 }
 
 /*
-rung picks who hears the call and marks it ringing for them. The call it
-returns rings nobody when nobody is there.
+rungCall is a call that rings, its conversation and the phones it rings
+on.
 */
-func (l *live) rung(ctx context.Context) (models.VoiceCall, models.Conversation, error) {
-	var call models.VoiceCall
-	var conv models.Conversation
+type rungCall struct {
+	call   models.VoiceCall
+	conv   models.Conversation
+	phones notifications.CallPhones
+}
+
+/*
+rung picks who hears the call, and on which phones, and marks it ringing
+for them. The call it returns rings nobody when nobody can be reached.
+*/
+func (l *live) rung(ctx context.Context) (rungCall, error) {
+	var out rungCall
 	if l.calls.Relay == nil || l.conversation == nil {
-		return call, conv, nil
+		return out, nil
 	}
 	ws := l.call.WorkspaceID
 	present, err := l.calls.present(ctx, ws)
-	if err != nil || len(present) == 0 {
-		return call, conv, err
+	if err != nil {
+		return out, err
 	}
 	err = l.calls.inWorkspace(ctx, ws, func(ctx context.Context, tx *database.Tx) error {
 		q := models.New(tx)
 		var err error
-		conv, err = q.FindConversation(ctx, models.FindConversationParams{WorkspaceID: ws, ID: *l.conversation})
+		out.conv, err = q.FindConversation(ctx, models.FindConversationParams{WorkspaceID: ws, ID: *l.conversation})
 		if err != nil {
 			return fmt.Errorf("find call conversation: %w", err)
 		}
-		members, err := l.calls.ringable(ctx, q, conv, present)
+		var members []ids.UUID
+		members, out.phones, err = l.calls.ringable(ctx, q, out.conv, present)
 		if err != nil || len(members) == 0 {
 			return err
 		}
-		call, err = q.RingVoiceCall(ctx, models.RingVoiceCallParams{
+		out.call, err = q.RingVoiceCall(ctx, models.RingVoiceCallParams{
 			MemberIds: members, Now: l.calls.Clock.Now(), WorkspaceID: ws, ID: l.call.ID,
 		})
 		if err != nil {
@@ -121,29 +140,37 @@ func (l *live) rung(ctx context.Context) (models.VoiceCall, models.Conversation,
 		}
 		return nil
 	})
-	return call, conv, err
+	return out, err
 }
 
 /*
-ringable are the members who could take the conversation, among the
-users present.
+ringable are the members who could take the conversation and are present
+or have a phone to ring, and those phones.
 */
 func (c *Calls) ringable(
 	ctx context.Context, q *models.Queries, conv models.Conversation, present map[string]bool,
-) ([]ids.UUID, error) {
+) ([]ids.UUID, notifications.CallPhones, error) {
 	able, err := q.ListRingableMembers(ctx, models.ListRingableMembersParams{
 		InboxID: conv.InboxID, WorkspaceID: conv.WorkspaceID, TeamID: conv.AssigneeTeamID, Since: c.oldestLive(),
 	})
 	if err != nil {
-		return nil, fmt.Errorf("list ringable members: %w", err)
+		return nil, nil, fmt.Errorf("list ringable members: %w", err)
+	}
+	all := make([]ids.UUID, len(able))
+	for i, m := range able {
+		all[i] = m.ID
+	}
+	phones, err := c.Phones.Of(ctx, q, conv.WorkspaceID, all)
+	if err != nil {
+		return nil, nil, fmt.Errorf("find phones to ring: %w", err)
 	}
 	var out []ids.UUID
 	for _, m := range able {
-		if present[models.PublicID(models.PrefixUser, m.UserID)] {
+		if present[models.PublicID(models.PrefixUser, m.UserID)] || len(phones[m.ID]) > 0 {
 			out = append(out, m.ID)
 		}
 	}
-	return out, nil
+	return out, phones, nil
 }
 
 /*

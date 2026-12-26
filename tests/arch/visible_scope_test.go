@@ -66,6 +66,7 @@ func unscopedQueries() map[string]string {
 		"FindWindowConversation":             "inbound routing: the chat thread decides the conversation",
 		"ListTrackerConversations":           "a tracker the member may read names the conversations reporting it",
 		"CountTrackerImpact":                 "a tracker's reach: numbers only, names no conversation",
+		"ListConversationNextClocks":         "SLA clocks of conversations the caller already sees, by their ids",
 		"ListTrackerReports":                 "a tracker's summary reads its reports, for who may read the tracker",
 	}
 }
@@ -77,23 +78,24 @@ the conversation rule: inbox, teammate and team decide who sees them.
 */
 func unscopedTicketQueries() map[string]string {
 	return map[string]string{
-		"FindTicket":                "one row by id: tickets.find checks it with the member's scope",
-		"FindTicketByNumber":        "one row by reference: tickets.find checks it with the member's scope",
-		"FindTicketByExternalID":    "a retried create finds its own ticket: the caller made it",
-		"FindConversationTicket":    "a conversation's own ticket: the conversation was checked first",
-		"ListTicketsByIDs":          "rows a checked link or conversation names: the caller checked them",
-		"ListConversationTickets":   "tickets of conversations the caller already sees",
-		"ListContactTickets":        "a customer's own tickets: the customer asks, not a member",
-		"CountTicketsByType":        "type totals for settings: numbers only, names no ticket",
-		"CountTicketImpact":         "totals written to a linked issue in the tracker: numbers only, names no ticket",
-		"CountTicketsInState":       "whether a state being removed is empty: names no ticket",
-		"ListWorkspaceTicketEvents": "the export cursor: refused to members whose access is restricted",
-		"ListStateEventsBetween":    "time-in-state reports: numbers only, names no ticket",
-		"ListTrackerConversations":  "the customer tickets beside a tracker's conversations, for who may read it",
-		"CountTicketsUsingType":     "undoing an import keeps a type tickets still use: numbers only",
-		"CountTicketsUsingState":    "undoing an import keeps a state tickets are in: numbers only",
-		"ListOpenTrackers":          "matching a new conversation to trackers: the system reads, names none",
-		"ListTrackerSuggestions":    "trackers suggested for a conversation the caller already sees",
+		"FindTicket":                 "one row by id: tickets.find checks it with the member's scope",
+		"FindTicketByNumber":         "one row by reference: tickets.find checks it with the member's scope",
+		"FindTicketByExternalID":     "a retried create finds its own ticket: the caller made it",
+		"FindConversationTicket":     "a conversation's own ticket: the conversation was checked first",
+		"ListTicketsByIDs":           "rows a checked link or conversation names: the caller checked them",
+		"ListConversationTickets":    "tickets of conversations the caller already sees",
+		"ListContactTickets":         "a customer's own tickets: the customer asks, not a member",
+		"CountTicketsByType":         "type totals for settings: numbers only, names no ticket",
+		"CountTicketImpact":          "totals written to a linked issue in the tracker: numbers only, names no ticket",
+		"CountTicketsInState":        "whether a state being removed is empty: names no ticket",
+		"ListWorkspaceTicketEvents":  "the export cursor: refused to members whose access is restricted",
+		"ListStateEventsBetween":     "time-in-state reports: numbers only, names no ticket",
+		"ListTrackerConversations":   "the customer tickets beside a tracker's conversations, for who may read it",
+		"CountTicketsUsingType":      "undoing an import keeps a type tickets still use: numbers only",
+		"CountTicketsUsingState":     "undoing an import keeps a state tickets are in: numbers only",
+		"ListOpenTrackers":           "matching a new conversation to trackers: the system reads, names none",
+		"ListConversationNextClocks": "SLA clocks of conversations the caller already sees, by their ids",
+		"ListTrackerSuggestions":     "trackers suggested for a conversation the caller already sees",
 	}
 }
 

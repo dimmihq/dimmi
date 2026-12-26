@@ -62,7 +62,7 @@ func newInboxControllers(a *app.App) inboxControllers {
 		conversations: &v1.ConversationController{
 			List: acts.ListConversations, Show: acts.ShowConversation, Create: acts.CreateConversation,
 			Apply: acts.ApplyChanges, Neighbors: acts.ShowNeighbors, Trash: acts.TrashConversation,
-			Restore: acts.RestoreConversation, Viewers: a.Viewers, IDs: a.IDs, Cursors: cursors,
+			Restore: acts.RestoreConversation, Viewers: a.Viewers, SLA: a.Actions.SLA, IDs: a.IDs, Cursors: cursors,
 		},
 		messages: &v1.ConversationMessageController{
 			List: acts.ListMessages, Reply: acts.Reply, Note: acts.AddNote, Relay: acts.AddContactMessage,

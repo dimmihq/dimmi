@@ -9,6 +9,8 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/dimmihq/dimmi/framework/clock"
+	"github.com/dimmihq/dimmi/framework/httpclient"
+	"github.com/dimmihq/dimmi/framework/httpclient/httpclienttest"
 	"github.com/dimmihq/dimmi/framework/testkit"
 
 	appbroadcasting "github.com/dimmihq/dimmi/app/broadcasting"
@@ -112,6 +114,34 @@ func TestNobodyPicksUpACall(t *testing.T) {
 		assert.Equal(t, "unanswered", visitor.until("closing").says.Reason)
 		visitor.send(`{"type":"hangup"}`)
 		assert.Equal(t, "unanswered", *d.ended().EndReason)
+	})
+
+	t.Run("a phone rings with dimmi closed, unless its owner paused notifications", func(t *testing.T) {
+		d := newCallDesk(t)
+		handoff(d)
+		api := httpclienttest.New(d.d.TC.App.HTTP).
+			Stub("https://trydimmi.com/push/v1/*", httpclient.Response{Status: 201})
+		k := testkit.BrowserPushKeys(t)
+		d.d.Owner.PostJSON("/api/v1/push-subscriptions", testkit.JSON{
+			"endpoint": "https://trydimmi.com/push/v1/phone", "purpose": "calls",
+			"keys": testkit.JSON{"p256dh": k.P256dh, "auth": k.Auth},
+		}).AssertCreated()
+		visitor, voice := d.start()
+		ask(voice, "Can I talk to a person?")
+		assert.Equal(t, "ringing", visitor.until("state").says.State)
+		require.Eventually(t, func() bool { return len(api.Sent()) == 1 }, callWait, 20*time.Millisecond)
+		assert.Equal(t, "high", api.Sent()[0].Header.Get("Urgency"))
+		assert.Equal(t, "30", api.Sent()[0].Header.Get("TTL"))
+		visitor.send(`{"type":"hangup"}`)
+		d.ended()
+
+		d.d.Owner.PatchJSON("/api/v1/notification-settings", testkit.JSON{
+			"paused_until": d.d.TC.Clock.Now().Add(time.Hour).Format(time.RFC3339),
+		}).AssertOK()
+		handoff(d)
+		_, voice = d.start()
+		ask(voice, "Can I talk to a person?")
+		assert.Contains(t, d.spoken(voice).Text, "Nobody on the team can take a call right now.")
 	})
 
 	t.Run("everyone declines", func(t *testing.T) {

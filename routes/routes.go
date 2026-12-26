@@ -27,4 +27,5 @@ func Register(a *app.App) {
 	MCP(a)
 	OAuth(a)
 	Integrations(a)
+	PhonePush(a)
 }

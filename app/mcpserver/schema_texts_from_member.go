@@ -282,7 +282,7 @@ func schemaTextsFromNotification() map[string]map[string]string {
 			"title": "Headline of the notification.",
 			"trigger": "What the notification is about: new_conversation, conversation_assigned, " +
 				"customer_replied, mentioned, ai_handoff_requested, ai_action_approval_requested, " +
-				"snooze_expired, team_joined or operator_routine_finished.",
+				"snooze_expired, sla_due_soon, team_joined or operator_routine_finished.",
 		},
 		"NotificationCell": {
 			"channel": "The channel this cell is for: in_app, email, push or slack.",

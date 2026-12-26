@@ -62,6 +62,19 @@ func operatorThreadDocs() map[string]Doc {
 			Risk:  new(RiskWrite),
 		},
 		"operator.threads.messages.store": askOperatorDoc(),
+		"operator.threads.messages.reports.store": {
+			Name:  "report_operator_answer",
+			Title: "Report an Operator answer",
+			Use: "Reports one of Operator's answers on your thread to whoever answers for the install: dimmi on " +
+				"dimmi Cloud, the server's operator or the workspace's owners elsewhere. Sends the answer, not the " +
+				"conversation. Use only when the person asks.",
+			Risk: new(RiskWrite),
+			Params: map[string]string{
+				"message": "Operator's answer (opm_...), from the thread's messages.",
+				"reason":  "offensive, wrong (or made up), private (shows private information) or other.",
+				"details": "What is wrong with the answer, in the person's words, up to 2000 characters.",
+			},
+		},
 		"operator.usage.show": {
 			Title: "Get Operator usage",
 			Use: "Reads one month of Operator's runs: cost, tokens, failures, by purpose, teammate and model, " +
@@ -141,7 +154,9 @@ func operatorSettingsDocs() map[string]Doc {
 				"policies": "Group to policy: groups are conversations, notes, contacts, articles, procedures " +
 					"and actions; policies are auto (apply at once), ask (wait for a teammate) or off. Articles, " +
 					"procedures and actions always ask.",
-				"brief_on_open":     "true has Operator brief a teammate when they open a conversation.",
+				"brief_on_open": "true has Operator brief a teammate when they open a conversation.",
+				"draft_on_open": "true has Operator draft a reply in the mobile app when a teammate opens a " +
+					"conversation that waits for one.",
 				"triage_on_arrival": "true has Operator triage new conversations as they arrive.",
 				"instructions":      "How the team wants Operator to work, up to 8000 characters.",
 				"model":             "A model the agent's provider key offers; empty uses the agent's own.",

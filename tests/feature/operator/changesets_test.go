@@ -173,3 +173,16 @@ func TestOperatorChangesets(t *testing.T) {
 		assert.Empty(t, k.llm.Sent())
 	})
 }
+
+func TestDraftOnOpenSetting(t *testing.T) {
+	t.Parallel()
+	k := newDesk(t)
+	k.d.Owner.GetJSON("/api/v1/operator/settings").AssertOK().AssertJSONPath("data.draft_on_open", true)
+
+	k.d.Owner.PatchJSON("/api/v1/operator/settings", testkit.JSON{"draft_on_open": false}).
+		AssertOK().AssertJSONPath("data.draft_on_open", false)
+
+	k.d.Owner.PatchJSON("/api/v1/operator/settings", testkit.JSON{"brief_on_open": false}).
+		AssertOK().AssertJSONPath("data.draft_on_open", false)
+	k.d.Owner.GetJSON("/api/v1/operator/settings").AssertOK().AssertJSONPath("data.draft_on_open", false)
+}

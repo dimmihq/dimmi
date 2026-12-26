@@ -93,7 +93,9 @@ func (q *Queries) DeletePushSubscriptionByEndpoint(ctx context.Context, endpoint
 }
 
 const deleteUserPushSubscription = `-- name: DeleteUserPushSubscription :execrows
-DELETE FROM push_subscriptions WHERE user_id = $1 AND id = $2
+DELETE FROM push_subscriptions p USING push_subscriptions d
+WHERE d.user_id = $1 AND d.id = $2 AND p.user_id = d.user_id
+  AND (p.id = d.id OR (d.platform = 'dimmi' AND p.platform = 'dimmi' AND p.session_id = d.session_id))
 `
 
 type DeleteUserPushSubscriptionParams struct {
@@ -101,7 +103,8 @@ type DeleteUserPushSubscriptionParams struct {
 	ID     ids.UUID `json:"id"`
 }
 
-// DeleteUserPushSubscription removes one of the user's devices.
+// DeleteUserPushSubscription removes one of the user's devices. A phone
+// stops ringing for calls too.
 func (q *Queries) DeleteUserPushSubscription(ctx context.Context, arg DeleteUserPushSubscriptionParams) (int64, error) {
 	result, err := q.db.Exec(ctx, deleteUserPushSubscription, arg.UserID, arg.ID)
 	if err != nil {
@@ -325,12 +328,18 @@ func (q *Queries) ListNotificationRecipients(ctx context.Context, arg ListNotifi
 }
 
 const listUserPushSubscriptions = `-- name: ListUserPushSubscriptions :many
-SELECT id, user_id, session_id, endpoint, endpoint_hash, p256dh, auth_secret_encrypted, vapid_key_id, platform, user_agent, device_label, last_success_at, last_failure_at, consecutive_failures, created_at, updated_at FROM push_subscriptions WHERE user_id = $1 ORDER BY created_at DESC
+SELECT id, user_id, session_id, endpoint, endpoint_hash, p256dh, auth_secret_encrypted, vapid_key_id, platform, user_agent, device_label, last_success_at, last_failure_at, consecutive_failures, created_at, updated_at, purpose FROM push_subscriptions WHERE user_id = $1 AND purpose = $2 ORDER BY created_at DESC
 `
 
-// ListUserPushSubscriptions returns a user's devices, newest first.
-func (q *Queries) ListUserPushSubscriptions(ctx context.Context, userID ids.UUID) ([]PushSubscription, error) {
-	rows, err := q.db.Query(ctx, listUserPushSubscriptions, userID)
+type ListUserPushSubscriptionsParams struct {
+	UserID  ids.UUID `json:"user_id"`
+	Purpose string   `json:"purpose"`
+}
+
+// ListUserPushSubscriptions returns a user's devices for one purpose,
+// newest first.
+func (q *Queries) ListUserPushSubscriptions(ctx context.Context, arg ListUserPushSubscriptionsParams) ([]PushSubscription, error) {
+	rows, err := q.db.Query(ctx, listUserPushSubscriptions, arg.UserID, arg.Purpose)
 	if err != nil {
 		return nil, err
 	}
@@ -355,6 +364,7 @@ func (q *Queries) ListUserPushSubscriptions(ctx context.Context, userID ids.UUID
 			&i.ConsecutiveFailures,
 			&i.CreatedAt,
 			&i.UpdatedAt,
+			&i.Purpose,
 		); err != nil {
 			return nil, err
 		}
@@ -708,18 +718,18 @@ func (q *Queries) UpsertNotificationSettings(ctx context.Context, arg UpsertNoti
 
 const upsertPushSubscription = `-- name: UpsertPushSubscription :one
 INSERT INTO push_subscriptions (
-    user_id, session_id, endpoint, endpoint_hash, p256dh, auth_secret_encrypted, vapid_key_id, platform, user_agent,
-    device_label, created_at, updated_at
+    user_id, session_id, endpoint, endpoint_hash, p256dh, auth_secret_encrypted, vapid_key_id, platform, purpose,
+    user_agent, device_label, created_at, updated_at
 ) VALUES (
     $1, $2, $3, $4, $5, $6, $7, $8,
-    $9, $10, $11, $11
+    $9, $10, $11, $12, $12
 )
 ON CONFLICT (endpoint_hash) DO UPDATE SET
     user_id = excluded.user_id, session_id = excluded.session_id, p256dh = excluded.p256dh,
     auth_secret_encrypted = excluded.auth_secret_encrypted, vapid_key_id = excluded.vapid_key_id,
     user_agent = excluded.user_agent, device_label = excluded.device_label, consecutive_failures = 0,
     updated_at = excluded.updated_at
-RETURNING id, user_id, session_id, endpoint, endpoint_hash, p256dh, auth_secret_encrypted, vapid_key_id, platform, user_agent, device_label, last_success_at, last_failure_at, consecutive_failures, created_at, updated_at
+RETURNING id, user_id, session_id, endpoint, endpoint_hash, p256dh, auth_secret_encrypted, vapid_key_id, platform, user_agent, device_label, last_success_at, last_failure_at, consecutive_failures, created_at, updated_at, purpose
 `
 
 type UpsertPushSubscriptionParams struct {
@@ -731,6 +741,7 @@ type UpsertPushSubscriptionParams struct {
 	AuthSecretEncrypted encryption.Sealed `json:"auth_secret_encrypted"`
 	VapidKeyID          string            `json:"vapid_key_id"`
 	Platform            string            `json:"platform"`
+	Purpose             string            `json:"purpose"`
 	UserAgent           *string           `json:"user_agent"`
 	DeviceLabel         *string           `json:"device_label"`
 	Now                 time.Time         `json:"now"`
@@ -748,6 +759,7 @@ func (q *Queries) UpsertPushSubscription(ctx context.Context, arg UpsertPushSubs
 		arg.AuthSecretEncrypted,
 		arg.VapidKeyID,
 		arg.Platform,
+		arg.Purpose,
 		arg.UserAgent,
 		arg.DeviceLabel,
 		arg.Now,
@@ -770,6 +782,7 @@ func (q *Queries) UpsertPushSubscription(ctx context.Context, arg UpsertPushSubs
 		&i.ConsecutiveFailures,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.Purpose,
 	)
 	return i, err
 }

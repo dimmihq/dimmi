@@ -40,9 +40,11 @@ func NewPushSubscription(s models.PushSubscription) PushSubscription {
 }
 
 /*
-PushConfig is what a browser subscribes with.
+PushConfig is what a browser subscribes with, and where the dimmi app
+gets its phone a push address.
 */
 type PushConfig struct {
 	VAPIDPublicKey string `json:"vapid_public_key"`
 	KeyID          string `json:"key_id"`
+	PhoneRelayURL  string `json:"phone_relay_url"`
 }

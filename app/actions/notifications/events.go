@@ -123,6 +123,20 @@ func FromUnsnoozed(e appevents.ConversationUnsnoozed) (Event, bool) {
 }
 
 /*
+FromSLAClock reads a service level clock that warns. One that breached
+is past warning about.
+*/
+func FromSLAClock(e appevents.SLAClockAlerted) (Event, bool) {
+	if e.Breached {
+		return Event{}, false
+	}
+	conv, due := e.ConversationID, e.DueAt
+	ev := base(TriggerSLADueSoon, e.Base, &conv)
+	ev.Target, ev.DueAt = e.Target, &due
+	return ev, true
+}
+
+/*
 FromTeamMemberAdded reads a member added to a team by someone else.
 */
 func FromTeamMemberAdded(e appevents.TeamMemberAdded, now time.Time) (Event, bool) {

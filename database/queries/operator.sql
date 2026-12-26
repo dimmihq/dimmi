@@ -5,14 +5,15 @@ SELECT * FROM operator_settings WHERE workspace_id = @workspace_id;
 -- name: SaveOperatorSettings :one
 -- SaveOperatorSettings writes the workspace's Operator settings whole.
 INSERT INTO operator_settings (
-    workspace_id, enabled, brief_on_open, triage_on_arrival, instructions, policies, model, created_at, updated_at
+    workspace_id, enabled, brief_on_open, triage_on_arrival, draft_on_open, instructions, policies, model, created_at,
+    updated_at
 ) VALUES (
-    @workspace_id, @enabled, @brief_on_open, @triage_on_arrival, @instructions, @policies, sqlc.narg('model'),
-    @now, @now
+    @workspace_id, @enabled, @brief_on_open, @triage_on_arrival, @draft_on_open, @instructions, @policies,
+    sqlc.narg('model'), @now, @now
 )
 ON CONFLICT (workspace_id) DO UPDATE SET
     enabled = EXCLUDED.enabled, brief_on_open = EXCLUDED.brief_on_open,
-    triage_on_arrival = EXCLUDED.triage_on_arrival, instructions = EXCLUDED.instructions,
+    triage_on_arrival = EXCLUDED.triage_on_arrival, draft_on_open = EXCLUDED.draft_on_open, instructions = EXCLUDED.instructions,
     policies = EXCLUDED.policies, model = EXCLUDED.model, updated_at = EXCLUDED.updated_at
 RETURNING *;
 

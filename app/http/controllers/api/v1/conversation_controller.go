@@ -24,6 +24,7 @@ import (
 
 	"github.com/dimmihq/dimmi/app/actions/contacts"
 	"github.com/dimmihq/dimmi/app/actions/conversations"
+	"github.com/dimmihq/dimmi/app/actions/sla"
 	appbroadcasting "github.com/dimmihq/dimmi/app/broadcasting"
 	"github.com/dimmihq/dimmi/app/enums"
 	"github.com/dimmihq/dimmi/app/exceptions"
@@ -80,6 +81,7 @@ type ConversationController struct {
 	Trash     *conversations.TrashConversation
 	Restore   *conversations.RestoreConversation
 	Viewers   *appbroadcasting.Viewers
+	SLA       *sla.SLA
 	IDs       *ids.Registry
 	Cursors   *pagination.Cursors
 }
@@ -126,8 +128,8 @@ func (c *ConversationController) Index(ctx context.Context, _ *requests.NoInput)
 	out := pagination.Page[resources.Conversation]{
 		Items: resources.NewConversations(page.Conversations), Limit: in.Limit,
 	}
-	if slices.Contains(query.Includes, "viewers") {
-		c.includeViewers(ctx, out.Items, page.Conversations)
+	if err := c.include(ctx, query.Includes, out.Items, page.Conversations); err != nil {
+		return nil, err
 	}
 
 	if page.More && page.Last != nil {
@@ -375,6 +377,19 @@ func mutationID(ctx context.Context) string {
 }
 
 /*
+include adds what the list asked to see beside each conversation.
+*/
+func (c *ConversationController) include(
+	ctx context.Context, includes []string, items []resources.Conversation, page []conversations.Loaded,
+) error {
+	if slices.Contains(includes, "viewers") {
+		c.includeViewers(ctx, items, page)
+	}
+
+	return c.includeWork(ctx, includes, items, page)
+}
+
+/*
 includeViewers adds who views each conversation of the page, the caller
 left out, when the workspace shows viewers. Viewers that do not arrive
 by the deadline are left out rather than holding the list back.
@@ -406,6 +421,39 @@ func (c *ConversationController) includeViewers(
 		})
 		items[i].Viewers = new(appbroadcasting.NewViewerPayloads(others))
 	}
+}
+
+/*
+includeWork adds each conversation's customer ticket and the service
+level clock its row counts down to, when the list asked for them.
+*/
+func (c *ConversationController) includeWork(
+	ctx context.Context, includes []string, items []resources.Conversation, page []conversations.Loaded,
+) error {
+	in := sla.RowsInput{
+		Membership: membership(ctx), Tickets: slices.Contains(includes, "ticket"),
+		Clocks: slices.Contains(includes, "sla_clock"),
+	}
+	for _, l := range page {
+		in.Conversations = append(in.Conversations, l.Conversation.ID)
+	}
+
+	rows, err := c.SLA.Rows(ctx, in)
+	if err != nil {
+		return err
+	}
+
+	for i, id := range in.Conversations {
+		if t, ok := rows.Tickets[id]; ok {
+			items[i].Ticket = new(resources.NewConversationTicket(t))
+		}
+
+		if k, ok := rows.Clocks[id]; ok {
+			items[i].SLAClock = new(resources.NewSLAClock(k))
+		}
+	}
+
+	return nil
 }
 
 /*
