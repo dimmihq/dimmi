@@ -83,3 +83,18 @@ it("stops a push that comes after somebody else picked up", () => {
   expect(events.rang).not.toHaveBeenCalled();
   expect(library.reportCallEnded).toHaveBeenCalledWith(session.id, "remoteEnded");
 });
+
+it("rings again when the same call comes back to the person", () => {
+  heard.added?.({ session });
+  phoneOver(`call-${number}`, "answeredElsewhere");
+  heard.ended?.({ session });
+  phoneOver(`call-${number}`, "answeredElsewhere");
+  heard.added?.({ session });
+  expect(events.rang).toHaveBeenCalledOnce();
+
+  session.incomingCallEvent.metadata.expires_at = "2026-12-25T20:01:00Z";
+  heard.added?.({ session });
+  expect(events.rang).toHaveBeenCalledTimes(2);
+  heard.ended?.({ session });
+  expect(events.ended).toHaveBeenCalledOnce();
+});

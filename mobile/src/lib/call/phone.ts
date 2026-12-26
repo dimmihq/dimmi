@@ -49,8 +49,14 @@ interface Known {
 
 const known = new Map<string, Known>();
 
-/* over are the calls done with, for what the phone still says about them. */
-const over = new Set<string>();
+/*
+ * over are the calls done with, for what the phone still says about them,
+ * and when their last ring would have ended. A call nobody picked up can
+ * ring here again later, and then ends later too.
+ */
+const over = new Map<string, number>();
+
+const endOf = ({ call }: PhoneCall) => Date.parse(call.expires_at);
 
 /*
  * payload is what a call's push carries.
@@ -89,10 +95,12 @@ export function listenToPhone(events: PhoneEvents) {
   }
   addCallSessionAddedListener(({ session }) => {
     const rang = learn(session);
-    if (rang && over.has(rang.ring.call.call_id)) {
+    const last = rang && over.get(rang.ring.call.call_id);
+    if (rang && last != null && endOf(rang.ring) <= last) {
       // Its push came late.
       phoneOver(rang.ring.call.call_id, "remoteEnded");
     } else if (rang) {
+      over.delete(rang.ring.call.call_id);
       events.rang(rang.ring);
     }
   });
@@ -112,7 +120,7 @@ export function listenToPhone(events: PhoneEvents) {
     if (ended && call) {
       known.delete(call);
       if (!over.has(call)) {
-        over.add(call);
+        over.set(call, endOf(ended.ring));
         events.ended(ended.ring);
       }
     }
@@ -162,8 +170,9 @@ export function phoneConnected(call: string) {
 export type PhoneEnding = CallEndedReason | "here";
 
 export function phoneOver(call: string, reason: PhoneEnding) {
-  over.add(call);
   const one = known.get(call);
+  // A call that ended before it rang here: whatever ring comes next is late.
+  over.set(call, one ? endOf(one.ring) : (over.get(call) ?? Number.POSITIVE_INFINITY));
   if (!one) {
     return;
   }
