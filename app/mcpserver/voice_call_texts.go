@@ -83,9 +83,10 @@ func voiceCallTexts() map[string]map[string]string {
 			"url": "The address of the call's WebSocket.",
 		},
 		"WaitingCall": {
-			"queued_at": "Since when the visitor waits for a teammate.",
-			"ringing":   "Whether the call rings for a teammate now.",
-			"visitor":   "The visitor's name. Null when they gave none.",
+			"conversation_id": "Id of the conversation the call goes on in, such as conv_8f3k2m.",
+			"queued_at":       "Since when the visitor waits for a teammate.",
+			"ringing":         "Whether the call rings for a teammate now.",
+			"visitor":         "The visitor's name. Null when they gave none.",
 		},
 		"WidgetCallEvent": {
 			"call_id":          "Id of the voice call, such as call_8f3k2m.",

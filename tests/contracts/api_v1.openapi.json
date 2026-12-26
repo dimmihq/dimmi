@@ -49761,6 +49761,7 @@
         "additionalProperties": false,
         "properties": {
           "conversation_id": {
+            "description": "Id of the conversation the call goes on in, such as conv_8f3k2m.",
             "type": "string"
           },
           "id": {
