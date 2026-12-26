@@ -65,6 +65,19 @@ func TestPhonePush(t *testing.T) {
 		d.TC.Table("push_subscriptions").AssertCount(0, nil)
 	})
 
+	t.Run("keeps only the newest address of a phone for each purpose", func(t *testing.T) {
+		t.Parallel()
+		d := newDesk(t)
+		d.phone(phoneEndpoint, "notifications").AssertCreated()
+		d.phone(phoneEndpoint+"-call", "calls").AssertCreated()
+		d.phone(phoneEndpoint+"-again", "notifications").AssertCreated()
+
+		table := d.TC.Table("push_subscriptions")
+		table.AssertCount(1, testkit.Row{"purpose": "calls"})
+		table.AssertCount(1, testkit.Row{"purpose": "notifications"})
+		table.AssertCount(1, testkit.Row{"endpoint": phoneEndpoint + "-again"})
+	})
+
 	t.Run("refuses a browser that asks for calls", func(t *testing.T) {
 		t.Parallel()
 		newDesk(t).phone(pushEndpoint, "calls").AssertStatus(fhttp.StatusUnprocessableEntity)

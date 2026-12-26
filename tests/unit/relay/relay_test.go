@@ -2,6 +2,8 @@ package relay_test
 
 import (
 	"encoding/json"
+	"io"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -61,4 +63,36 @@ func TestCloudflare(t *testing.T) {
 	status = fhttp.StatusForbidden
 	_, err = r.Servers(t.Context(), 15*time.Minute)
 	require.Error(t, err)
+}
+
+/*
+TestCloudflareAsksAgainWhenAnAnswerHangs proves one request that hangs
+or fails doesn't cost the call.
+*/
+func TestCloudflareAsksAgainWhenAnAnswerHangs(t *testing.T) {
+	t.Parallel()
+
+	var asked atomic.Int32
+	address := testkit.Serve(t, fhttp.HandlerFunc(func(w fhttp.ResponseWriter, r *fhttp.Request) {
+		switch asked.Add(1) {
+		case 1:
+			_, _ = io.Copy(io.Discard, r.Body)
+			<-r.Context().Done()
+		case 2:
+			w.WriteHeader(fhttp.StatusBadGateway)
+		default:
+			w.WriteHeader(fhttp.StatusCreated)
+			_, _ = w.Write([]byte(`{"iceServers":[{"urls":["turn:turn.example.com"],"username":"u"}]}`))
+		}
+	}))
+	client, err := httpclient.New(httpclient.Config{AllowPrivateNetworks: true})
+	require.NoError(t, err)
+	r := &relay.Cloudflare{
+		KeyID: "key1", APIToken: "secret", Address: address, Wait: 200 * time.Millisecond, HTTP: client,
+	}
+
+	servers, err := r.Servers(t.Context(), 15*time.Minute)
+	require.NoError(t, err)
+	assert.Len(t, servers, 1)
+	assert.Equal(t, int32(3), asked.Load())
 }
