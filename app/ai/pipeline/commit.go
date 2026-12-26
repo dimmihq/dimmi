@@ -181,7 +181,7 @@ func (r *Runner) writeAnswer(ctx context.Context, tx *database.Tx, st *run, d *d
 }
 
 /*
-writeUnknown posts the no-answer. A second no-answer in a row, an
+writeUnknown posts the no-answer. A second no-answer in a row off a call, an
 agent set to hand off, or a channel with no button to offer a person
 hands off, and the reply says a teammate is on the way; otherwise the
 customer is offered a person with a button.
@@ -197,7 +197,7 @@ func (r *Runner) writeUnknown(ctx context.Context, tx *database.Tx, st *run, d *
 
 	available := e.availability() != "unavailable"
 	switch {
-	case available && streak > 0:
+	case available && streak > 0 && !e.asksFirst("unknown"):
 		d.outcome, d.handoffReason = outcomeHandoff, "unknown_streak"
 		d.reply = r.reply(e, d) + "\n\n" + r.line(e, e.handoffKey())
 		return r.writeHandoff(ctx, tx, st, d)

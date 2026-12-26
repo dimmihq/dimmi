@@ -30,13 +30,13 @@ Say a customer calls to ask where order 1042 is:
 2. **The agent runs your order lookup action.** If that takes more than a moment, it says it is checking. The time to an answer depends on the work: a lookup is often faster than a help center search.
 3. **The agent speaks the answer.** It is written in the chat too, so the visitor can copy a tracking link later.
 
-Visitors can interrupt at any point, and the agent stops talking to listen. After a cough or a slammed door, it says the answer it was giving once more.
+Visitors can interrupt at any point, also while a teammate's phone rings, and the agent stops talking to listen. After a cough or a slammed door, it says the answer it was giving once more.
 
 When it can't make out what somebody said, it asks them to say it again. After 3 unclear tries in a row, it suggests typing in the chat.
 
-The call is a normal conversation in your inbox, with every spoken message written down. dimmi does not keep a recording of the sound.
+The call is a normal conversation in your inbox, with every spoken message written down. dimmi does not keep a recording of the sound. For 30 days it also keeps what the AI voice said out loud, so we can check that it matches the written answer.
 
-To write words down in the right language, dimmi looks at the visitor's browser language, your agent's languages and, for a teammate, the language set in their profile. A caller can still speak another one.
+To write words down in the right language, dimmi looks at the visitor's browser language, your agent's languages and, for a teammate, the language set in their profile. A caller can still speak another one. It also listens for your workspace's name and the product name in your agent's settings, so check that both are spelled right.
 
 ## What stays in the chat
 
@@ -53,7 +53,9 @@ A call the customer leaves while it still rings your team also counts as one nob
 
 ## Pick up a call
 
-When the agent [hands over](/ai/handover/) during a call, dimmi rings your team instead of ending it. A card appears in the corner of the dashboard, on whatever page you have open. Press **Pick up**, allow your microphone, and you are talking to the visitor.
+On a call the agent asks before it [hands over](/ai/handover/): "Shall I see if a teammate can pick up?" It skips the question when the visitor asked for a person, when somebody may be in danger, or when an account is under attack. If your agent is set to hand over every question it can't answer, it does so at once.
+
+When the visitor says yes, dimmi rings your team. A card appears in the corner of the dashboard, on whatever page you have open. Press **Pick up**, allow your microphone, and you are talking to the visitor.
 
 Calls take turns the way messages do. dimmi rings **one teammate at a time**, in the order your inbox [assigns conversations](/inbox/how-assignment-works/):
 

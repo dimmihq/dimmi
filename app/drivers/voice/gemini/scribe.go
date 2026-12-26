@@ -45,10 +45,10 @@ func (d *Driver) MicrosPerMinute() int64 {
 /*
 Listen starts a session.
 */
-func (d *Driver) Listen(ctx context.Context, languages []string) (contracts.ScribeSession, error) {
+func (d *Driver) Listen(ctx context.Context, expect contracts.VoiceExpectation) (contracts.ScribeSession, error) {
 	s, err := d.start(ctx, map[string]any{
 		"model": "models/" + scribeModel, "generationConfig": map[string]any{"responseModalities": []string{"TEXT"}},
-		"inputAudioTranscription": transcribing(languages),
+		"inputAudioTranscription": transcribing(expect.Languages),
 	})
 	if err != nil {
 		return nil, err

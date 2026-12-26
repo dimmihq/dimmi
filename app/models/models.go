@@ -3541,6 +3541,16 @@ type VoiceCall struct {
 	RangEveryone      bool       `json:"rang_everyone"`
 }
 
+type VoiceCallReading struct {
+	ID          ids.UUID  `json:"id"`
+	WorkspaceID ids.UUID  `json:"workspace_id"`
+	VoiceCallID ids.UUID  `json:"voice_call_id"`
+	Outcome     string    `json:"outcome"`
+	Script      string    `json:"script"`
+	Spoken      string    `json:"spoken"`
+	CreatedAt   time.Time `json:"created_at"`
+}
+
 type WebhookDelivery struct {
 	ID                 ids.UUID   `json:"id"`
 	WorkspaceID        ids.UUID   `json:"workspace_id"`

@@ -40,10 +40,10 @@ Scribe opens sessions with one provider.
 */
 type Scribe interface {
 	/*
-		Listen starts a session. Languages are the ones to
-		expect, as in [VoiceRequest].
+		Listen starts a session with someone who will likely say what is
+		expected.
 	*/
-	Listen(ctx context.Context, languages []string) (ScribeSession, error)
+	Listen(ctx context.Context, expect VoiceExpectation) (ScribeSession, error)
 
 	/*
 		MicrosPerMinute is what a minute of sound costs, in millionths of a

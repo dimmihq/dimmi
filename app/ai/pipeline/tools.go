@@ -384,6 +384,10 @@ func (r *Runner) requestHandoff(_ context.Context, st *run, args json.RawMessage
 	if !slices.Contains(handoffReasons(), in.Reason) {
 		in.Reason = "other"
 	}
+	if st.askFirst || st.env.asksFirst(in.Reason) {
+		st.askFirst = true
+		return askFirstResult, nil
+	}
 	st.handoff = &handoffRequest{reason: in.Reason, note: in.Note}
 	out, err := json.Marshal(map[string]any{"ok": true, "mode": st.env.availability()})
 	return string(out), err

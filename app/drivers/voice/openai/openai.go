@@ -22,7 +22,6 @@ import (
 	"encoding/base64"
 	"errors"
 	"net/url"
-	"strings"
 	"sync"
 
 	fhttp "github.com/dimmihq/dimmi/framework/http"
@@ -108,31 +107,35 @@ func voiceOf(style contracts.VoiceStyle) string {
 }
 
 /*
-session is one open call. Speaking says OpenAI is producing a turn, waiting
-that there are words to be spoken after it, and saying the turn asked for
-last, kept until OpenAI starts it.
+session is one open call. It holds two things apart: the conversation, in
+which OpenAI listens and asks the agent, and the reading of words, which
+knows nothing of it. Reader says how to read, language is what the
+customer speaks, now the reading going on and next the words after it.
 */
 type session struct {
-	conn         *wire.Conn
-	instructions string
+	conn   *wire.Conn
+	reader string
 
 	mu       sync.Mutex
-	speaking bool
-	waiting  bool
-	words    string
-	saying   string
+	language string
+	now      *reading
+	next     string
+	readings int
 }
 
 /*
 Open starts a call and waits until OpenAI accepted its settings.
 */
 func (d *Driver) Open(ctx context.Context, req contracts.VoiceRequest) (contracts.VoiceSession, error) {
-	s, err := d.start(ctx, "?model="+url.QueryEscape(d.opts.Model), req.Languages,
+	s, err := d.start(ctx, "?model="+url.QueryEscape(d.opts.Model), req.Expect,
 		func(transcription map[string]any) map[string]any { return settings(req, transcription) })
 	if err != nil {
 		return nil, err
 	}
-	s.instructions = req.Instructions
+	s.reader = req.Reading
+	if len(req.Expect.Languages) > 0 {
+		s.language = req.Expect.Languages[0]
+	}
 	return s, nil
 }
 
@@ -141,13 +144,16 @@ transcriptions are the ways to write down what is heard, the best first.
 The old model takes one language only, so it gets none when the speaker
 may use several.
 */
-func transcriptions(languages []string) []map[string]any {
+func transcriptions(expect contracts.VoiceExpectation) []map[string]any {
 	best, old := map[string]any{"model": transcribeModel}, map[string]any{"model": oldTranscribeModel}
-	if len(languages) > 0 {
-		best["languages"] = languages
+	if len(expect.Languages) > 0 {
+		best["languages"] = expect.Languages
 	}
-	if len(languages) == 1 {
-		old["language"] = languages[0]
+	if len(expect.Names) > 0 {
+		best["keywords"] = expect.Names
+	}
+	if len(expect.Languages) == 1 {
+		old["language"] = expect.Languages[0]
 	}
 	return []map[string]any{best, old}
 }
@@ -158,10 +164,11 @@ a language or a model it does not take, so a refused one is opened again
 with the next way to write down: a call matters more than its transcript.
 */
 func (d *Driver) start(
-	ctx context.Context, query string, languages []string, settings func(transcription map[string]any) map[string]any,
+	ctx context.Context, query string, expect contracts.VoiceExpectation,
+	settings func(transcription map[string]any) map[string]any,
 ) (*session, error) {
 	var refused error
-	for _, transcription := range transcriptions(languages) {
+	for _, transcription := range transcriptions(expect) {
 		s, err := d.connect(ctx, query, settings(transcription))
 		if !errors.Is(err, errVoice) {
 			return s, err
@@ -241,20 +248,6 @@ func (s *session) Hear(ctx context.Context, pcm []byte) error {
 }
 
 /*
-What the voice does now, put after the call's instructions for one turn:
-say the words that follow, say it is checking, or say it still is.
-*/
-const (
-	sayNow = "\n\n# Now\n\nSay these words to the customer, in the language they speak, and nothing else:\n\n"
-
-	holdNow = "\n\n# Now\n\nYour answer takes a moment. Say in two to five words that you are checking, in the " +
-		"language the customer speaks, and nothing else."
-
-	holdAgainNow = "\n\n# Now\n\nYour answer takes longer than usual. Thank the customer for waiting and say you are " +
-		"still on it, in one short sentence in the language they speak, in other words than before, and nothing else."
-)
-
-/*
 Reply answers the tool call the question came as, and has the voice
 say it now or as soon as it is silent.
 */
@@ -270,59 +263,6 @@ func (s *session) Reply(ctx context.Context, askID, text string) error {
 }
 
 /*
-Say reads the words out, now or as soon as the voice is silent.
-*/
-func (s *session) Say(ctx context.Context, text string) error {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	s.words = strings.TrimSpace(s.words + " " + text)
-	if s.speaking {
-		s.waiting = true
-		return nil
-	}
-	return s.speak(ctx)
-}
-
-/*
-Hold says that the reply is coming, unless the voice is speaking.
-*/
-func (s *session) Hold(ctx context.Context, said int) error {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	if s.speaking {
-		return nil
-	}
-	if said > 0 {
-		return s.turn(ctx, holdAgainNow)
-	}
-	return s.turn(ctx, holdNow)
-}
-
-/*
-speak reads the waiting words out. The caller holds the lock.
-*/
-func (s *session) speak(ctx context.Context) error {
-	words := s.words
-	s.waiting, s.words = false, ""
-	if err := s.turn(ctx, sayNow+words); err != nil {
-		return err
-	}
-	s.saying = words
-	return nil
-}
-
-/*
-turn has the voice speak once. A turn's instructions replace the call's,
-so they carry those too. The caller holds the lock.
-*/
-func (s *session) turn(ctx context.Context, now string) error {
-	s.speaking, s.saying = true, ""
-	return s.conn.Send(ctx, map[string]any{"type": "response.create", "response": map[string]any{
-		"instructions": s.instructions + now, "tool_choice": "none",
-	}})
-}
-
-/*
 Next waits for the next event.
 */
 func (s *session) Next(ctx context.Context) (contracts.VoiceEvent, error) {
@@ -331,51 +271,14 @@ func (s *session) Next(ctx context.Context) (contracts.VoiceEvent, error) {
 		if err := s.conn.Read(ctx, &m); err != nil {
 			return nil, err
 		}
-		if m.busy() {
-			s.putBack()
+		if m.late() {
 			return nil, nil
 		}
 		if err := m.failure(); err != nil {
 			return nil, err
 		}
-		if err := s.follow(ctx, m.Type); err != nil {
-			return nil, err
-		}
-		return m.events(), nil
+		return s.follow(ctx, m)
 	})
-}
-
-/*
-putBack keeps words OpenAI refused because the caller's own turn began
-at the same moment. They are said after it.
-*/
-func (s *session) putBack() {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	if s.saying == "" {
-		return
-	}
-	s.words = strings.TrimSpace(s.saying + " " + s.words)
-	s.speaking, s.waiting, s.saying = true, true, ""
-}
-
-/*
-follow keeps track of whether the voice is speaking, and lets a waiting
-reply go once it stopped.
-*/
-func (s *session) follow(ctx context.Context, kind string) error {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	switch kind {
-	case "response.created":
-		s.speaking = true
-	case "response.done":
-		s.speaking = false
-		if s.waiting {
-			return s.speak(ctx)
-		}
-	}
-	return nil
 }
 
 /*

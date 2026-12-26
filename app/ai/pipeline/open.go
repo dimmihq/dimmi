@@ -60,6 +60,7 @@ type run struct {
 	ahead          bool
 	lastSearch     searchTrace
 	handoff        *handoffRequest
+	askFirst       bool
 	transfer       *transferRequest
 	changes        changeSet
 	teamNotes      []string

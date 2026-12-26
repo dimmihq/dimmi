@@ -58,8 +58,7 @@ func (r *Runner) review(ctx context.Context, st *run, draft string) *decision {
 	text = readable.Format(capLength(text))
 
 	if st.handoff == nil && !st.actions.involved() && st.ticket == nil && r.claimsHandoff(ctx, st, text) {
-		st.handoff = &handoffRequest{reason: "other"}
-		st.flags = append(st.flags, "implied_handoff")
+		text = r.implied(st, text)
 	}
 	if enforceRules(st) {
 		text = strings.TrimSpace(text + "\n\n" + r.line(st.env, st.env.handoffKey()))
@@ -78,6 +77,19 @@ func (r *Runner) review(ctx context.Context, st *run, draft string) *decision {
 		return &decision{outcome: outcomeGreeted, reply: text}
 	}
 	return unknown(text)
+}
+
+/*
+implied hands off after a reply that says so though the agent never did,
+and returns the reply. A caller who was not asked is asked instead.
+*/
+func (r *Runner) implied(st *run, text string) string {
+	st.flags = append(st.flags, "implied_handoff")
+	if st.env.asksFirst("other") {
+		return r.line(st.env, "handoff_offer")
+	}
+	st.handoff = &handoffRequest{reason: "other"}
+	return text
 }
 
 /*

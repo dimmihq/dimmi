@@ -29,6 +29,7 @@ import (
 	"github.com/dimmihq/dimmi/app/actions/conversations"
 	"github.com/dimmihq/dimmi/app/actions/widget"
 	"github.com/dimmihq/dimmi/app/auth/authz"
+	"github.com/dimmihq/dimmi/app/contracts"
 	"github.com/dimmihq/dimmi/app/enums"
 	"github.com/dimmihq/dimmi/app/exceptions"
 	"github.com/dimmihq/dimmi/app/models"
@@ -148,7 +149,7 @@ func (l *live) handOver(ctx context.Context, member ids.UUID) {
 		l.fail(ctx, err)
 		return
 	}
-	writer := l.calls.startScribe(ctx, l.call, nil, func(ctx context.Context, text string) error {
+	writer := l.calls.startScribe(ctx, l.call, l.expects(ctx), func(ctx context.Context, text string) error {
 		_, err := l.save(ctx, text)
 		return err
 	})
@@ -193,7 +194,8 @@ func (c *Calls) serveTeammate(ctx context.Context, conn *websocket.Conn, call mo
 
 	name := c.memberName(ctx, call.WorkspaceID, member)
 	who := conversations.Actor{Type: string(enums.AuthorTypeMember), ID: member, Name: name}
-	writer := c.startScribe(ctx, call, &member, func(ctx context.Context, text string) error {
+	expects := contracts.VoiceExpectation{Languages: c.languages(ctx, call, &member), Names: c.names(ctx, call)}
+	writer := c.startScribe(ctx, call, expects, func(ctx context.Context, text string) error {
 		return c.appendMember(ctx, call, who, text)
 	})
 	var work sync.WaitGroup
