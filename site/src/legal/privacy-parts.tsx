@@ -238,7 +238,7 @@ export function PrivacySupportingParts() {
             [
               `v${PRIVACY_VERSION.version}`,
               PRIVACY_VERSION.effectiveDate,
-              "No new subprocessor. OpenAI also hears, speaks, and transcribes voice calls, and Cloudflare relays encrypted call sound.",
+              "Added PostShiba for email, in place of AWS. OpenAI also hears, speaks, and transcribes voice calls, and Cloudflare relays encrypted call sound.",
             ],
             [
               `v${LEGAL_VERSION.version}`,
@@ -338,7 +338,7 @@ export function PrivacySupportingParts() {
             <>
               <strong className="font-medium text-text-primary">No SOC 2 or ISO 27001 for dimmi yet:</strong>{" "}
               {LEGAL_ENTITY.name} does not currently hold a SOC 2 or ISO/IEC 27001 certificate. Data-center ISO/IEC
-              27001 certification belongs strictly to Hetzner Online GmbH (and AWS for email infrastructure).
+              27001 certification belongs strictly to Hetzner Online GmbH.
             </>,
             <>
               <strong className="font-medium text-text-primary">Encryption scope:</strong> Sensitive workspace
@@ -506,12 +506,12 @@ export function PrivacyDpaPart() {
         </p>
         <p>
           <strong className="font-medium text-text-primary">Transfers &amp; government access requests:</strong> Primary
-          hosting sits in Germany (Falkenstein and Nuremberg), email transits Germany (Frankfurt), optional AI inference
-          runs in the United States/Cloudflare edge, and dimmi personnel access systems from Nigeria. Cross-border
-          transfers are governed automatically by <LegalLink href="#annex-4">Annex 4</LegalLink>. If a government or law
-          enforcement authority compels disclosure (including under the Nigerian Cybercrimes Act 2015 as amended 2024),
-          dimmi redirects the authority to Customer where possible, notifies Customer unless prohibited by law,
-          challenges overbroad demands, and discloses only the required minimum.
+          hosting sits in Germany (Falkenstein and Nuremberg), email transits the United States (PostShiba), optional AI
+          inference runs in the United States/Cloudflare edge, and dimmi personnel access systems from Nigeria.
+          Cross-border transfers are governed automatically by <LegalLink href="#annex-4">Annex 4</LegalLink>. If a
+          government or law enforcement authority compels disclosure (including under the Nigerian Cybercrimes Act 2015
+          as amended 2024), dimmi redirects the authority to Customer where possible, notifies Customer unless
+          prohibited by law, challenges overbroad demands, and discloses only the required minimum.
         </p>
       </Clause>
 
@@ -568,7 +568,7 @@ export function PrivacyDpaPart() {
             ],
             [
               "Frequency & locations",
-              "Continuous during active Workspace use. Hosted in Germany (EU); email in Frankfurt (EU); optional AI in United States; dimmi team operations from Nigeria.",
+              "Continuous during active Workspace use. Hosted in Germany (EU); email in the United States; optional AI in United States; dimmi team operations from Nigeria.",
             ],
           ]}
         />
@@ -627,10 +627,10 @@ export function PrivacyDpaPart() {
 
         <SubHeading>3. Nigeria cross-border transfers (NDPA ss. 41 to 43)</SubHeading>
         <p>
-          For transfers from Nigeria to Germany (Hetzner, AWS Frankfurt) and the United States (Anthropic, OpenAI,
-          Voyage AI, Cloudflare), {LEGAL_ENTITY.name} relies on NDPA Section 41(1)(a): each recipient is bound by GDPR
-          or by enforceable contractual data protection clauses. We record the basis and our adequacy assessment for
-          each destination under NDPA Section 41(2). The NDPC has not yet issued adequacy decisions or approved standard
+          For transfers from Nigeria to Germany (Hetzner) and the United States (PostShiba, Anthropic, OpenAI, Voyage
+          AI, Cloudflare), {LEGAL_ENTITY.name} relies on NDPA Section 41(1)(a): each recipient is bound by GDPR or by
+          enforceable contractual data protection clauses. We record the basis and our adequacy assessment for each
+          destination under NDPA Section 41(2). The NDPC has not yet issued adequacy decisions or approved standard
           contractual clauses; we will adopt them when it does.
         </p>
       </Clause>

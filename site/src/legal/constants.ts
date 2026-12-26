@@ -59,18 +59,18 @@ export const SUBPROCESSORS: Subprocessor[] = [
     termsUrl: "https://www.hetzner.com/legal/terms-and-conditions/",
   },
   {
-    vendor: "Amazon Web Services",
-    entity: "Amazon Web Services EMEA SARL (Luxembourg)",
+    vendor: "PostShiba",
+    entity: "Backpack Internet Pty. Ltd., trading as Bento Software (Australia, ACN 618 553 129)",
     category: "Infrastructure & email",
-    purpose:
-      "Sending and receiving support email, broadcasts, series, and account notifications (Amazon SES, S3, and SNS).",
+    purpose: "Sending and receiving support email, broadcasts, series, and account notifications.",
     dataReceived:
       "Email headers, sender and recipient addresses, message bodies, attachments, and delivery, bounce, or complaint events.",
-    location: "Frankfurt, Germany (AWS Europe eu-central-1).",
+    location:
+      "United States (processing, stored mail, message details, and delivery events). Support and account email may leave from servers in Finland.",
     appliesWhen: "Email channel, broadcasts, series, and transactional account emails.",
     retentionAndTraining:
-      "No model training. AWS SES scans email in transit for spam and malware. Raw inbound email files in S3 expire after 31 days.",
-    termsUrl: "https://aws.amazon.com/agreement/",
+      "Keeps received email for 7 days by default. PostShiba checks the sender, domain, and content of outgoing email before sending it.",
+    termsUrl: "https://bentonow.com/legal/terms",
   },
   {
     vendor: "Cloudflare",
@@ -375,7 +375,7 @@ export const RETENTION_SCHEDULE: RetentionRow[] = [
   {
     category: "Raw inbound email files (.eml)",
     scope: "Processor",
-    period: "31 days in AWS S3; per Customer's raw email setting in dimmi",
+    period: "7 days at PostShiba by default; per Customer's raw email setting in dimmi",
     notes: "Unlinked ignored, failed, or quarantined email records are deleted with their file.",
   },
   {

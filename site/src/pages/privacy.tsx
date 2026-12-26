@@ -58,7 +58,7 @@ const parts: PartSummary[] = [
     id: "subprocessors",
     numeral: "IV",
     title: "Subprocessors",
-    description: "Hetzner, AWS Frankfurt, Cloudflare Clef, Anthropic, OpenAI, Voyage, Paystack.",
+    description: "Hetzner, PostShiba, Cloudflare Clef, Anthropic, OpenAI, Voyage, Paystack.",
     items: [
       { id: "sub-infra", label: "IV.1 Infrastructure & email" },
       { id: "sub-ai", label: "IV.2 AI & search (optional)" },
@@ -136,8 +136,8 @@ export function PrivacyPage() {
         <p>
           {LEGAL_ENTITY.name} ({LEGAL_ENTITY.rcNumber}, Lagos, Nigeria) operates dimmi Cloud. We collect only the
           account, security, and billing details needed to run your workspace and process USD payments through Paystack.
-          Your database, files, and backups live on Hetzner servers and object storage in Germany (EU), and
-          outbound/inbound email runs through AWS in Frankfurt, Germany. When a workspace enables built-in AI features,
+          Your database, files, and backups live on Hetzner servers and object storage in Germany (EU), and outbound and
+          inbound email runs through PostShiba in the United States. When a workspace enables built-in AI features,
           prompt text goes to US AI providers (Anthropic, OpenAI, Voyage AI, and Cloudflare for the Clef decision
           model). We never sell personal data, we set zero analytics or advertising cookies (trydimmi.com counts visits
           and clicks on our own Rustrak server without cookies or stored IP addresses), and no subprocessor trains AI
@@ -360,20 +360,19 @@ export function PrivacyPage() {
       <Clause anchor="sharing" number="08" title="Who we share personal data with">
         <p>
           We never sell personal data and never share it for cross-context behavioral advertising. We disclose data only
-          to: (a) listed subprocessors in <LegalLink href="#subprocessors">Part IV</LegalLink> (Hetzner, AWS Frankfurt,
-          Cloudflare, Paystack, and AI providers when enabled; AWS SES scans email in transit for spam and malware); (b)
-          independent services where triggered (Google/GitHub sign-in, Let's Encrypt for custom domains, browser push
-          relays, and Apple's and Google's push and speech services for the dimmi app); (c) competent legal authorities
-          under valid process; or (d) an affiliate or successor entity upon corporate reorganization or asset transfer
-          with notice.
+          to: (a) listed subprocessors in <LegalLink href="#subprocessors">Part IV</LegalLink> (Hetzner, PostShiba,
+          Cloudflare, Paystack, and AI providers when enabled); (b) independent services where triggered (Google/GitHub
+          sign-in, Let's Encrypt for custom domains, browser push relays, and Apple's and Google's push and speech
+          services for the dimmi app); (c) competent legal authorities under valid process; or (d) an affiliate or
+          successor entity upon corporate reorganization or asset transfer with notice.
         </p>
       </Clause>
 
       <Clause anchor="transfers" number="09" title="Where data is stored and international transfers">
         <p>
           All primary databases, files, and backups sit on Hetzner servers and object storage in Germany (EU). Raw
-          inbound email is held at AWS in Frankfurt for up to 31 days. No US AI vendor holds a copy of our database.
-          Here is the exact geography of every data flow:
+          inbound email is also held at PostShiba in the United States, for 7 days by default. No US AI vendor holds a
+          copy of our database. Here is the exact geography of every data flow:
         </p>
         <LegalTable
           caption="Data storage locations and cross-border transfers"
@@ -392,10 +391,10 @@ export function PrivacyPage() {
               "EU GDPR processor under Hetzner DPA; NDPA s.41 contractual basis.",
             ],
             [
-              "Outbound & inbound email (SES, S3, SNS)",
-              "Germany (Frankfurt, AWS eu-central-1, EU)",
-              "Amazon Web Services EMEA SARL",
-              "AWS GDPR DPA with EU SCCs and EU-US Data Privacy Framework; NDPA s.41 contractual basis.",
+              "Outbound & inbound email",
+              "United States (sending servers in the United States or Finland)",
+              "PostShiba (Backpack Internet Pty. Ltd., Australia)",
+              "Vendor data processing agreement; NDPA s.41 contractual basis.",
             ],
             [
               "Built-in AI inference, embeddings & Clef checks (only when AI is on)",
@@ -605,7 +604,7 @@ export function PrivacyPage() {
             [
               `v${PRIVACY_VERSION.version}`,
               PRIVACY_VERSION.effectiveDate,
-              "Added the dimmi mobile app, phone notifications, dictation, and voice calls in the messenger. Added Apple and Google as independent services for the app, and extended what OpenAI and Cloudflare do to voice calls.",
+              "Added the dimmi mobile app, phone notifications, dictation, and voice calls in the messenger. Named PostShiba as the email provider in place of AWS. Added Apple and Google as independent services for the app, and extended what OpenAI and Cloudflare do to voice calls.",
             ],
             [
               `v${LEGAL_VERSION.version}`,
