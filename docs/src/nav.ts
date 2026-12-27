@@ -247,6 +247,7 @@ export const sidebar: Group[] = [
     items: [
       { label: "Requirements", link: "/self-hosting/" },
       { label: "Install", link: "/self-hosting/install/" },
+      { label: "Hosting platforms", link: "/self-hosting/hosting-platforms/" },
     ],
   },
   {

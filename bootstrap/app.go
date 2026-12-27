@@ -82,6 +82,8 @@ func Application() (*app.App, foundation.Options) {
 		WebPushGone: application.PushGone,
 		Domains:     application.AuthorizeDomain,
 		Commands:    commands.All(application),
+		Extensions:  []string{"vector"},
+		Install:     commands.Install(application),
 		Module:      Module,
 		GateExcept:  gateExcept(),
 		GatePage:    true,

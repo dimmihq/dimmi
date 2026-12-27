@@ -208,6 +208,20 @@ func TestLoad(t *testing.T) {
 		require.ErrorContains(t, err, "read "+missing)
 	})
 
+	t.Run("skips the default file in a directory this user may not look into", func(t *testing.T) {
+		t.Parallel()
+
+		if os.Geteuid() == 0 {
+			t.Skip("root may look into every directory")
+		}
+
+		locked := filepath.Join(t.TempDir(), "locked")
+		require.NoError(t, os.Mkdir(locked, 0o000))
+
+		_, err := config.Load[appConfig](t.Context(), config.LoadOptions{Name: filepath.Join(locked, "app")})
+		require.NoError(t, err)
+	})
+
 	t.Run("reports a file that is not yaml", func(t *testing.T) {
 		t.Parallel()
 		broken := writeFile(t, "broken.yaml", "port: [unclosed\n")

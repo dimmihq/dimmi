@@ -6,6 +6,7 @@ import (
 	"encoding/binary"
 	"encoding/json"
 	"math"
+	"slices"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -93,6 +94,20 @@ func TestGuessedFollowsThePauses(t *testing.T) {
 	assert.InDelta(t, 1.2, out[2].End, 0.03)
 	assert.InDelta(t, 1.5, out[3].Start, 0.03)
 	assert.InDelta(t, 3.5, out[7].Start, 0.03)
+}
+
+func TestALineKeepsTheSoftSoundItEndsWith(t *testing.T) {
+	t.Parallel()
+
+	soft := sound(0.3)
+	for i := 0; i < len(soft); i += sampleBytes {
+		v := int16(binary.LittleEndian.Uint16(soft[i:])) / 40 //nolint:gosec // The bits of a sample.
+		binary.LittleEndian.PutUint16(soft[i:], uint16(v))
+	}
+
+	_, pcm := silences(slices.Concat(sound(1), soft, sound(-1)))
+
+	assert.InDelta(t, 1.38, seconds(pcm), 0.02, "an s is far quieter than a vowel, and still heard")
 }
 
 func TestToldPutsChunksOnOneClock(t *testing.T) {
