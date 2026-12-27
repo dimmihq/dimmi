@@ -21,6 +21,19 @@ Written to `/opt/dimmi/.env` during installation:
 | `DIMMI_GATE__ENABLED` | `false` | Locks the entire instance behind one shared password. |
 | `DIMMI_GATE__PASSWORD` | Empty | Password used when the gate is enabled. |
 
+## First install
+
+Prefix every variable below with `DIMMI_INSTALL__`. Only the `install` command reads them, on [hosting platforms](/self-hosting/hosting-platforms/) without a terminal. `dimmictl` does this work for you.
+
+| Variable | Default | Description |
+| --- | --- | --- |
+| `DATABASE_ADMIN_URL` | Empty | Postgres address of a role that can create databases, roles, and extensions. When empty, the database must exist already. |
+| `WAIT` | `2m` | How long to wait for Postgres and Valkey to start, together. |
+| `OWNER__EMAIL` | Empty | Email of the first Owner account. When empty, no account is created. |
+| `OWNER__PASSWORD` | Empty | Password of that account, at least `10` characters. |
+| `OWNER__NAME` | `Owner` | Full name on the account. |
+| `OWNER__WORKSPACE` | `My workspace` | Name of the first workspace. |
+
 ## Sign-up and sign-in
 
 Prefix every variable below with `DIMMI_AUTH__`. For Google and GitHub login, see [Sign-in providers](/self-hosting/sign-in-providers/).

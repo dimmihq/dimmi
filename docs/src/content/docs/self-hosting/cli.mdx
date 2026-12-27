@@ -52,6 +52,7 @@ Every `/dimmi` command accepts `--help` and `--no-interaction` (`-n`, which acce
 | Command | What it does |
 | --- | --- |
 | `serve` | Starts the app (`--roles web,worker,scheduler`, `--no-migrate`). Managed automatically by Compose. |
+| `install` | Prepares the database, runs migrations, and creates the first Owner account from `DIMMI_INSTALL__*` settings. Safe to repeat. See [Hosting platforms](/self-hosting/hosting-platforms/). |
 | `health` | Exits `0` if ready, `1` otherwise. |
 | `config:show` | Prints active settings with secrets redacted. |
 | `down` | Enables maintenance mode (`--message <text>`, `--force`). |
