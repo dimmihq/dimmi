@@ -356,6 +356,11 @@ func bootMailedSecrets(a *app.App) {
 		ClaimAccount: claim,
 	}
 
+	acts.StartAppSignIn = &auth.StartAppSignIn{Tokens: a.Secrets}
+	acts.CompleteAppSignIn = &auth.CompleteAppSignIn{
+		DB: a.DB, Limiter: a.Limiter, Tokens: a.Secrets, StartSession: acts.StartSession, LoadMe: acts.LoadMe,
+	}
+
 	acts.SendConfirmCode = &auth.SendConfirmCode{DB: a.DB, Mail: a.Mail, Limiter: a.Limiter, Tokens: a.Secrets}
 }
 

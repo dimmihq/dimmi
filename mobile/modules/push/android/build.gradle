@@ -1,0 +1,28 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'com.trydimmi.push'
+version = '1.0.0'
+
+android {
+  namespace "com.trydimmi.push"
+  defaultConfig {
+    versionCode 1
+    versionName "1.0.0"
+  }
+}
+
+dependencies {
+  implementation "com.google.firebase:firebase-messaging:24.1.0"
+  compileOnly project(":expo-callkit-telecom")
+
+  // Expo includes its modules as projects or as prebuilt artifacts.
+  def notifications = rootProject.findProject(":expo-notifications")
+  if (notifications != null) {
+    compileOnly notifications
+  } else {
+    compileOnly "host.exp.exponent:expo.modules.notifications:+"
+  }
+}

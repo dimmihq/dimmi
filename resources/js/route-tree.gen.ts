@@ -35,6 +35,7 @@ import { Route as DReportsRouteImport } from './routes/d/reports'
 import { Route as DShortcutsRouteImport } from './routes/d/shortcuts'
 import { Route as DWhatsappReturnRouteImport } from './routes/d_.whatsapp-return'
 import { Route as AuthEmailConfirmRouteImport } from './routes/_auth/email.confirm'
+import { Route as AuthLoginAppRouteImport } from './routes/_auth/login_.app'
 import { Route as AuthLoginMagicRouteImport } from './routes/_auth/login_.magic'
 import { Route as AuthLoginTwoFactorRouteImport } from './routes/_auth/login_.two-factor'
 import { Route as AuthOauthAuthorizeRouteImport } from './routes/_auth/oauth.authorize'
@@ -231,6 +232,11 @@ const DWhatsappReturnRoute = DWhatsappReturnRouteImport.update({
 const AuthEmailConfirmRoute = AuthEmailConfirmRouteImport.update({
   id: '/email/confirm',
   path: '/email/confirm',
+  getParentRoute: () => AuthRoute,
+} as any)
+const AuthLoginAppRoute = AuthLoginAppRouteImport.update({
+  id: '/login_/app',
+  path: '/login/app',
   getParentRoute: () => AuthRoute,
 } as any)
 const AuthLoginMagicRoute = AuthLoginMagicRouteImport.update({
@@ -624,6 +630,7 @@ export interface FileRoutesByFullPath {
   '/d/': typeof DIndexRoute
   '/d/inbox/$view': typeof DInboxViewRouteRouteWithChildren
   '/email/confirm': typeof AuthEmailConfirmRoute
+  '/login/app': typeof AuthLoginAppRoute
   '/login/magic': typeof AuthLoginMagicRoute
   '/login/two-factor': typeof AuthLoginTwoFactorRoute
   '/oauth/authorize': typeof AuthOauthAuthorizeRoute
@@ -712,6 +719,7 @@ export interface FileRoutesByTo {
   '/d/whatsapp-return': typeof DWhatsappReturnRoute
   '/d': typeof DIndexRoute
   '/email/confirm': typeof AuthEmailConfirmRoute
+  '/login/app': typeof AuthLoginAppRoute
   '/login/magic': typeof AuthLoginMagicRoute
   '/login/two-factor': typeof AuthLoginTwoFactorRoute
   '/oauth/authorize': typeof AuthOauthAuthorizeRoute
@@ -807,6 +815,7 @@ export interface FileRoutesById {
   '/d/': typeof DIndexRoute
   '/d/inbox/$view': typeof DInboxViewRouteRouteWithChildren
   '/_auth/email/confirm': typeof AuthEmailConfirmRoute
+  '/_auth/login_/app': typeof AuthLoginAppRoute
   '/_auth/login_/magic': typeof AuthLoginMagicRoute
   '/_auth/login_/two-factor': typeof AuthLoginTwoFactorRoute
   '/_auth/oauth/authorize': typeof AuthOauthAuthorizeRoute
@@ -905,6 +914,7 @@ export interface FileRouteTypes {
     | '/d/'
     | '/d/inbox/$view'
     | '/email/confirm'
+    | '/login/app'
     | '/login/magic'
     | '/login/two-factor'
     | '/oauth/authorize'
@@ -993,6 +1003,7 @@ export interface FileRouteTypes {
     | '/d/whatsapp-return'
     | '/d'
     | '/email/confirm'
+    | '/login/app'
     | '/login/magic'
     | '/login/two-factor'
     | '/oauth/authorize'
@@ -1087,6 +1098,7 @@ export interface FileRouteTypes {
     | '/d/'
     | '/d/inbox/$view'
     | '/_auth/email/confirm'
+    | '/_auth/login_/app'
     | '/_auth/login_/magic'
     | '/_auth/login_/two-factor'
     | '/_auth/oauth/authorize'
@@ -1346,6 +1358,13 @@ declare module '@tanstack/react-router' {
       path: '/email/confirm'
       fullPath: '/email/confirm'
       preLoaderRoute: typeof AuthEmailConfirmRouteImport
+      parentRoute: typeof AuthRoute
+    }
+    '/_auth/login_/app': {
+      id: '/_auth/login_/app'
+      path: '/login/app'
+      fullPath: '/login/app'
+      preLoaderRoute: typeof AuthLoginAppRouteImport
       parentRoute: typeof AuthRoute
     }
     '/_auth/login_/magic': {
@@ -2081,6 +2100,7 @@ interface AuthRouteChildren {
   AuthVerifyEmailRoute: typeof AuthVerifyEmailRoute
   AuthWaitingRoute: typeof AuthWaitingRoute
   AuthEmailConfirmRoute: typeof AuthEmailConfirmRoute
+  AuthLoginAppRoute: typeof AuthLoginAppRoute
   AuthLoginMagicRoute: typeof AuthLoginMagicRoute
   AuthLoginTwoFactorRoute: typeof AuthLoginTwoFactorRoute
   AuthOauthAuthorizeRoute: typeof AuthOauthAuthorizeRoute
@@ -2099,6 +2119,7 @@ const AuthRouteChildren: AuthRouteChildren = {
   AuthVerifyEmailRoute: AuthVerifyEmailRoute,
   AuthWaitingRoute: AuthWaitingRoute,
   AuthEmailConfirmRoute: AuthEmailConfirmRoute,
+  AuthLoginAppRoute: AuthLoginAppRoute,
   AuthLoginMagicRoute: AuthLoginMagicRoute,
   AuthLoginTwoFactorRoute: AuthLoginTwoFactorRoute,
   AuthOauthAuthorizeRoute: AuthOauthAuthorizeRoute,

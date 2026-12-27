@@ -4,7 +4,7 @@
 |--------------------------------------------------------------------------
 |
 | What the process holding one side of a call must learn from another:
-| that a teammate answered or everyone declined, that the agent wrote
+| that a teammate answered or where the visitor stands in the queue, that the agent wrote
 | something outside a turn, what the other browser says about the
 | connection they are setting up, and that the call is over. A lost
 | notice costs at most a call that rings to its end.
@@ -30,7 +30,7 @@ The kinds of notice.
 */
 const (
 	noticeAnswered = "answered"
-	noticeDeclined = "declined"
+	noticeStanding = "standing"
 	noticeJoined   = "joined"
 	noticeSignal   = "signal"
 	noticeMessage  = "message"
@@ -39,12 +39,14 @@ const (
 
 /*
 notice is one thing another process says. Data is a browser's signal,
-passed on unread, and ID the message or member it is about.
+passed on unread, ID the message or member it is about, and Standing
+where the visitor stands in the queue.
 */
 type notice struct {
-	Kind string          `json:"kind"`
-	ID   ids.UUID        `json:"id"`
-	Data json.RawMessage `json:"data,omitempty"`
+	Kind     string          `json:"kind"`
+	ID       ids.UUID        `json:"id"`
+	Data     json.RawMessage `json:"data,omitempty"`
+	Standing *standing       `json:"standing,omitempty"`
 }
 
 /*

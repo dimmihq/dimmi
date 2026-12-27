@@ -11,11 +11,14 @@
 package providers
 
 import (
+	"context"
 	"fmt"
 
 	"github.com/dimmihq/dimmi/framework/events"
+	"github.com/dimmihq/dimmi/framework/ids"
 
 	"github.com/dimmihq/dimmi/app"
+	"github.com/dimmihq/dimmi/app/actions/assignment"
 	"github.com/dimmihq/dimmi/app/ai/voicecalls"
 	"github.com/dimmihq/dimmi/app/contracts"
 	"github.com/dimmihq/dimmi/app/drivers/relay"
@@ -45,10 +48,17 @@ func bootVoiceCalls(a *app.App) error {
 		DB: a.DB, Clock: a.Clock, Cache: a.Cache, Bus: a.PubSub, Events: a.Events, Realtime: a.Broadcast,
 		Directory: a.Actions.Widget.Directory, Agent: a.AI, Post: a.Actions.Widget.PostMessage, Key: key,
 		Config: a.Config.AI.Calls, Lines: a.CallLines, Relay: a.CallRelay,
+		Phones: a.Actions.Phones,
+		Assign: func(ctx context.Context, ws, conversation ids.UUID) error {
+			_, err := a.Actions.Assignment.Arrival.Handle(ctx, assignment.ArrivalInput{
+				WorkspaceID: ws, ConversationID: conversation, Reason: assignment.ReasonArrival,
+			})
+			return err
+		},
 	}
 	a.Actions.AI.Calls = calls
 	a.Actions.Widget.ShowConfig.Calls = calls.Offered
-	a.Actions.Widget.ShowSettings.CallsAvailable = calls.Available
+	a.Actions.Widget.ShowSettings.Calls = calls.Access
 	events.Listen(a.Events, events.AfterCommit, calls.AgentWrote)
 	return nil
 }

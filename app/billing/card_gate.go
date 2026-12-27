@@ -40,29 +40,33 @@ func (b *Billing) CardRequired(ctx context.Context, workspaceID ids.UUID) (bool,
 }
 
 /*
-RequireCard returns nil when the workspace has a card. Without one it
-closes the dashboard until a card is added, tells the owners and
-admins, and returns [exceptions.ErrCardRequired].
+HasCard reports whether the workspace has a card on file.
 */
-func (b *Billing) RequireCard(ctx context.Context, workspaceID ids.UUID) error {
+func (b *Billing) HasCard(ctx context.Context, workspaceID ids.UUID) (bool, error) {
 	var cards int
 
 	err := b.inWorkspace(ctx, workspaceID, func(ctx context.Context, q *models.Queries) error {
-		if _, err := b.ensure(ctx, q, workspaceID); err != nil {
-			return err
-		}
-
 		saved, err := q.ListBillingPaymentMethods(ctx, workspaceID)
 		cards = len(saved)
 
 		return err
 	})
 	if err != nil {
-		return fmt.Errorf("list cards: %w", err)
+		return false, fmt.Errorf("list cards: %w", err)
 	}
 
-	if cards > 0 {
-		return nil
+	return cards > 0, nil
+}
+
+/*
+RequireCard returns nil when the workspace has a card. Without one it
+closes the dashboard until a card is added, tells the owners and
+admins, and returns [exceptions.ErrCardRequired].
+*/
+func (b *Billing) RequireCard(ctx context.Context, workspaceID ids.UUID) error {
+	has, err := b.HasCard(ctx, workspaceID)
+	if err != nil || has {
+		return err
 	}
 
 	if err := b.closeDashboard(ctx, workspaceID); err != nil {

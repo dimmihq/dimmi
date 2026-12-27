@@ -250,6 +250,17 @@ func (s *Session) Login(userID ids.UUID, methods ...string) {
 }
 
 /*
+Continue makes a session that was just logged in carry on an earlier one
+of the same user: it counts as signed in and confirmed when that one was,
+and ends when that one ends. It suits a sign-in handed from a browser to
+an app, which proves nothing new.
+*/
+func (s *Session) Continue(authenticatedAt, confirmedAt, expiresAt time.Time) {
+	s.record.AuthenticatedAt, s.record.ConfirmedAt, s.record.ExpiresAt = authenticatedAt, confirmedAt, expiresAt
+	s.dirty = true
+}
+
+/*
 Confirm records that the user just proved their identity again with the
 method, such as by entering their password before a sensitive change.
 It is not a new login, so AuthenticatedAt and AuthMethod stay as they

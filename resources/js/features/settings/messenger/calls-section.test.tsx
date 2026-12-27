@@ -1,13 +1,21 @@
 import { fireEvent, render, screen } from "@testing-library/react";
+import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
 
 import type { WidgetSettings } from "@/lib/api/widget-settings";
 
 import { CallsSection } from "./calls-section";
 
+vi.mock("@tanstack/react-router", () => ({
+  Link: ({ children, params }: { children: ReactNode; params: { section: string } }) => (
+    <a href={`/d/settings/${params.section}`}>{children}</a>
+  ),
+}));
+
 function settings(change: Partial<WidgetSettings>): WidgetSettings {
   return {
     calls_available: true,
+    calls_need_card: false,
     calls_enabled: false,
     calls_voice: "warm",
     ...change,
@@ -31,6 +39,21 @@ describe("messenger calls", () => {
 
     expect(toggle().disabled).toBe(true);
     expect(screen.getByText(/turned off for this workspace/)).toBeTruthy();
+  });
+
+  it("asks for a card and links to where one is added", () => {
+    render(
+      <CallsSection
+        value={settings({ calls_available: false, calls_need_card: true, calls_enabled: true })}
+        set={vi.fn()}
+        locked={false}
+        cloud
+      />,
+    );
+
+    expect(toggle().disabled).toBe(true);
+    expect(toggle().checked).toBe(false);
+    expect(screen.getByRole<HTMLAnchorElement>("link", { name: "Add a card" }).href).toContain("/d/settings/billing");
   });
 
   it("says what an install without a voice is missing", () => {

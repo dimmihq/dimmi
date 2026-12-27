@@ -225,7 +225,7 @@ func moreNestedTextsFromUpdateNotificationPreferences() map[string]map[string]st
 			"preferences.enabled": "true turns this trigger on for this channel, false turns it off.",
 			"preferences.trigger": "Event the setting is for: new_conversation, conversation_assigned, " +
 				"customer_replied, mentioned, ai_handoff_requested, ai_action_approval_requested, " +
-				"snooze_expired, team_joined or operator_routine_finished.",
+				"snooze_expired, sla_due_soon, team_joined or operator_routine_finished.",
 		},
 		"update_operator_routine": {
 			"delivery.email_member_ids": "Ids of up to 100 teammates emailed about the routine's runs, each " +

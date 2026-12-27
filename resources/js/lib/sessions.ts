@@ -6,10 +6,13 @@
  * knows who is signed in and in which workspace. It names the teammate by
  * workspace and user id, as "ws_1:usr_42", so each workspace's recordings
  * stand apart, and learns the workspace's name: never the teammate's name
- * or email, never anything about customers. Its project's rules mask every character
- * of text and every input in the browser before anything is sent. Signing
- * out stops it.
+ * or email, never anything about customers. What text and inputs it masks
+ * is set in its project. Signing out stops it.
+ *
+ * The recorder also learns what the teammate does, by name alone, such as
+ * "reply_sent" (./activity), and where a sign-up came from (./origin).
  */
+import { takeOrigin } from "./origin";
 
 export type Recorder = { host: string; key: string };
 
@@ -21,7 +24,11 @@ export type Teammate = {
 
 type Traits = { [key: string]: unknown };
 
-type Kimmi = { identify(id: string, traits?: Traits): void; stop(): void };
+type Kimmi = {
+  identify(id: string, traits?: Traits): void;
+  track?(name: string, props?: Traits): void;
+  stop(): void;
+};
 
 declare global {
   interface Window {
@@ -54,6 +61,12 @@ let member: Teammate | null = null;
 /** Who the running recorder last named, so a repeat names no one twice. */
 let named = "";
 
+/** What happened before the recorder had loaded, oldest first. */
+const waiting: { name: string; props?: Traits }[] = [];
+
+/** How many events wait for the recorder at most; later ones are dropped. */
+const longestWait = 50;
+
 function identify(kimmi: Kimmi, teammate: Teammate): void {
   const { id, workspace } = teammate;
   const key = JSON.stringify([id, workspace.id, workspace.name]);
@@ -61,7 +74,32 @@ function identify(kimmi: Kimmi, teammate: Teammate): void {
     return;
   }
   named = key;
-  kimmi.identify(`${workspace.id}:${id}`, { workspaceId: workspace.id, workspaceName: workspace.name });
+  kimmi.identify(`${workspace.id}:${id}`, {
+    userId: id,
+    workspaceId: workspace.id,
+    workspaceName: workspace.name,
+  });
+
+  const origin = takeOrigin();
+  if (origin) {
+    kimmi.track?.("signed_up", origin);
+  }
+  for (const event of waiting.splice(0)) {
+    kimmi.track?.(event.name, event.props);
+  }
+}
+
+/**
+ * Tells the recorder the signed-in teammate did something. Names and plain
+ * settings only: never a person, a customer or anything they wrote. Without
+ * a recorder nothing happens.
+ */
+export function trackSession(name: string, props?: Traits, win: Window = window, doc: Document = document): void {
+  if (win.kimmi && named) {
+    win.kimmi.track?.(name, props);
+  } else if (readRecorder(doc) && waiting.length < longestWait) {
+    waiting.push({ name, props });
+  }
 }
 
 /**
@@ -111,5 +149,6 @@ export function recordSession(teammate: Teammate, doc: Document = document, win:
 export function stopRecording(win: Window = window): void {
   member = null;
   named = "";
+  waiting.length = 0;
   win.kimmi?.stop();
 }

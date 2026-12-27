@@ -1,11 +1,13 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, redirect } from "@tanstack/react-router";
+import { useEffect } from "react";
 
 import { LoginForm } from "@/features/auth/login-form";
 import { oauthError } from "@/features/auth/oauth-errors";
 import { useSignedIn } from "@/features/auth/use-signed-in";
 import { authConfigQuery } from "@/lib/api/auth";
 import { safeRedirect } from "@/lib/location";
+import { forgetOrigin } from "@/lib/origin";
 import { currentUser } from "@/lib/session";
 
 interface LoginSearch {
@@ -32,6 +34,8 @@ function LoginPage() {
   const search = Route.useSearch();
   const { data: config } = useSuspenseQuery(authConfigQuery);
   const target = safeRedirect(search.redirect);
+  // Someone who came by the sign-up page but already had an account did not sign up.
+  useEffect(() => forgetOrigin(), []);
 
   return (
     <LoginForm

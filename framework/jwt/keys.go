@@ -59,6 +59,24 @@ func ParsePublicKeyPEM(data []byte) (crypto.PublicKey, error) {
 }
 
 /*
+ParsePrivateKeyPEM reads a PKCS #8 private key from PEM, as Apple and
+Google hand them out. Anything else gets ErrUnsupportedKey.
+*/
+func ParsePrivateKeyPEM(data []byte) (crypto.PrivateKey, error) {
+	block, _ := pem.Decode(data)
+	if block == nil {
+		return nil, ErrUnsupportedKey
+	}
+
+	key, err := x509.ParsePKCS8PrivateKey(block.Bytes)
+	if err != nil {
+		return nil, fmt.Errorf("%w: %w", ErrUnsupportedKey, err)
+	}
+
+	return key, nil
+}
+
+/*
 ParseJWKS reads the signing keys of a JWKS document. Keys for other uses,
 symmetric keys and keys of unsupported types or strength are skipped.
 A key without alg is pinned to the one algorithm its type allows.

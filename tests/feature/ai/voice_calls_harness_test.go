@@ -36,6 +36,7 @@ voice, with a visitor in it.
 type callDesk struct {
 	*harness
 	voice   *fake.Voice
+	scribes chan contracts.VoiceExpectation
 	visitor *testkit.Client
 	widget  string
 	url     string
@@ -46,15 +47,25 @@ newCallDesk boots the desk with calls turned on.
 */
 func newCallDesk(t *testing.T) *callDesk {
 	t.Helper()
-	voice := fake.New()
+	voice, scribes := fake.New(), make(chan contracts.VoiceExpectation, 8)
 	h := newHarness(t, func(p *models.UpdateAgentParams) {
 		p.EnabledChannels = []string{"widget"}
 	}, tests.Before(func(a *app.App) {
-		a.CallLines = voicecalls.Shared{Line: voicecalls.Line{Voice: voice, Scribe: fake.Scribe{}}}
+		a.CallLines = voicecalls.Shared{Line: voicecalls.Line{Voice: voice, Scribe: fake.Scribe{Asked: scribes}}}
 		a.CallRelay = &relay.SharedSecret{
 			URLs: []string{"turn:relay.example.com"}, Secret: "s3cret", Clock: clock.System(),
 		}
 	}))
+	d := openCallDesk(h, voice)
+	d.scribes = scribes
+	return d
+}
+
+/*
+openCallDesk turns calls on in the harness and lets a visitor in.
+*/
+func openCallDesk(h *harness, voice *fake.Voice) *callDesk {
+	h.t.Helper()
 	d := &callDesk{harness: h, voice: voice, url: h.d.TC.URL()}
 	d.widget = h.d.Owner.GetJSON("/api/v1/widget-settings").AssertOK().String("data.0.id")
 	d.setCalls(testkit.JSON{"calls_enabled": true, "calls_voice": "calm"}).AssertOK()
@@ -86,13 +97,16 @@ callFrame is a frame from the server: sound, or a message.
 type callFrame struct {
 	sound string
 	says  struct {
-		Type         string                `json:"type"`
-		State        string                `json:"state"`
-		Reason       string                `json:"reason"`
-		Conversation string                `json:"conversation_id"`
-		Teammate     *voicecalls.Person    `json:"teammate"`
-		Servers      []contracts.IceServer `json:"ice_servers"`
-		Data         map[string]any        `json:"data"`
+		Type         string                  `json:"type"`
+		State        string                  `json:"state"`
+		Reason       string                  `json:"reason"`
+		Conversation string                  `json:"conversation_id"`
+		Place        int                     `json:"place"`
+		Voice        string                  `json:"voice"`
+		Wait         *struct{ Min, Max int } `json:"wait"`
+		Teammate     *voicecalls.Person      `json:"teammate"`
+		Servers      []contracts.IceServer   `json:"ice_servers"`
+		Data         map[string]any          `json:"data"`
 	}
 }
 
@@ -277,4 +291,40 @@ func (d *callDesk) rings(screen *testkit.Realtime) string {
 		require.NoError(d.t, json.Unmarshal(p.Data, &data))
 		return data.ID
 	}
+}
+
+/*
+callEvents are what a visitor's chat says of the calls in it.
+*/
+type callEvents []struct {
+	Name            string `json:"name"`
+	Missed          bool   `json:"missed"`
+	DurationSeconds *int64 `json:"duration_seconds"`
+	Teammate        *struct {
+		Name string `json:"name"`
+	} `json:"teammate"`
+}
+
+/*
+names lists the events by name.
+*/
+func (e callEvents) names() []string {
+	out := make([]string, len(e))
+	for i := range e {
+		out[i] = e[i].Name
+	}
+	return out
+}
+
+/*
+callEvents reads the conversation's calls as its visitor.
+*/
+func (d *callDesk) callEvents(conv string) callEvents {
+	d.t.Helper()
+	res := d.visitor.GetJSON("/widget/v1/conversations/" + conv + "/call-events").AssertOK()
+	var out struct {
+		Data callEvents `json:"data"`
+	}
+	res.Decode(&out)
+	return out.Data
 }

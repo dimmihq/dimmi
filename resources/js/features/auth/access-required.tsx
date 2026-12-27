@@ -35,11 +35,18 @@ const actions: Record<string, string> = {
   two_factor: "Open security settings",
 };
 
+const usagePage = "/d/settings/usage";
+
 /*
  * meets reports whether the page on screen is where the requirement is
- * met, or one of its own pages, such as an invoice under billing.
+ * met, or one of its own pages, such as an invoice under billing. A
+ * workspace that waits for a card can also read what it owes.
  */
-function meets(actionUrl: string | null, path: string): boolean {
+function meets({ requirement, actionUrl }: AccessRequirement, path: string): boolean {
+  if (requirement === "card_required" && path === usagePage) {
+    return true;
+  }
+
   return actionUrl !== null && (path === actionUrl || path.startsWith(`${actionUrl}/`));
 }
 
@@ -84,7 +91,7 @@ export function AccessRequired({ children }: { children: ReactNode }) {
     return () => reportAccessRequirement(null);
   }, [path]);
 
-  if (!required || meets(required.actionUrl, path)) {
+  if (!required || meets(required, path)) {
     return <>{children}</>;
   }
 

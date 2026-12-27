@@ -26,6 +26,7 @@ const (
 	OneTimePurposeEmailChange        OneTimePurpose = "email_change"
 	OneTimePurposeConfirmCode        OneTimePurpose = "confirm_code"
 	OneTimePurposeTwoFactorReset     OneTimePurpose = "two_factor_reset"
+	OneTimePurposeAppSignIn          OneTimePurpose = "app_sign_in"
 )
 
 /*
@@ -36,6 +37,7 @@ func OneTimePurposes() []OneTimePurpose {
 	return []OneTimePurpose{
 		OneTimePurposeMagicLink, OneTimePurposeTwoFactorChallenge, OneTimePurposeEmailVerification,
 		OneTimePurposeEmailChange, OneTimePurposeConfirmCode, OneTimePurposeTwoFactorReset,
+		OneTimePurposeAppSignIn,
 	}
 }
 
@@ -45,7 +47,8 @@ Valid reports whether the purpose is one of the purposes.
 func (p OneTimePurpose) Valid() bool {
 	switch p {
 	case OneTimePurposeMagicLink, OneTimePurposeTwoFactorChallenge, OneTimePurposeEmailVerification,
-		OneTimePurposeEmailChange, OneTimePurposeConfirmCode, OneTimePurposeTwoFactorReset:
+		OneTimePurposeEmailChange, OneTimePurposeConfirmCode, OneTimePurposeTwoFactorReset,
+		OneTimePurposeAppSignIn:
 		return true
 	}
 

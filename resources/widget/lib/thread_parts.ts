@@ -11,6 +11,9 @@ import { playFilms } from "./films";
 export { Film } from "../components/film";
 export { ActionBlock, Delivery, Said, Thread, Typing } from "../components/thread";
 
+export { readCalls, withCalls } from "./call_lines";
+export { delivery } from "./delivery";
+
 const styled = new WeakSet<ShadowRoot>();
 
 export function adopt(root: ShadowRoot) {

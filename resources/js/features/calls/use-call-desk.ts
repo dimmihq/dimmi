@@ -1,15 +1,16 @@
 /*
  * The person's side of voice calls: the ones ringing for them, announced on
- * their own channel, and the one they are on. Picking up opens the
+ * their own channel, the callers waiting in the queue, and the one they are
+ * on. Picking up opens the
  * microphone and the conversation the call is about. A call stops ringing
  * when somebody took it, the visitor left or its time ran out.
  */
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 
 import { toast } from "@/components/base/toast/toast";
-import { answerCall, declineCall, type RingingCall } from "@/lib/api/calls";
+import { answerCall, declineCall, type RingingCall, type WaitingCall, waitingCallsQuery } from "@/lib/api/calls";
 import { callerQuery } from "@/lib/api/workspace";
 import type { Envelope } from "@/lib/realtime/bridge";
 import { channels } from "@/lib/realtime/keys";
@@ -18,8 +19,13 @@ import { useChannel } from "@/lib/realtime/use-channel";
 import { Line, type LineUpdate } from "../../../widget/lib/call/line";
 import { ring } from "../../../widget/lib/call/ringing";
 
+/*
+ * AnsweredCall is what the desk needs to know of a call to take it.
+ */
+export type AnsweredCall = Pick<RingingCall, "call_id" | "conversation_id" | "visitor">;
+
 export interface CurrentCall {
-  call: RingingCall;
+  call: AnsweredCall;
   state: LineUpdate["state"];
   muted: boolean;
   /* since is when the two were put through, in milliseconds. */
@@ -32,7 +38,7 @@ export interface CurrentCall {
  */
 const troubles: Record<string, string> = {
   blocked: "Allow the microphone in your browser to take calls",
-  call_taken: "The call is no longer ringing",
+  call_taken: "Someone else took the call, or the caller left",
   lost: "The call dropped",
   failed: "The call could not be connected",
 };
@@ -73,6 +79,31 @@ function useRinging(workspace: string) {
 }
 
 /*
+ * useWaiting keeps the callers in the queue. The workspace's channel says
+ * when they changed, and coming back after a lost connection asks again.
+ */
+function useWaiting(workspace: string): WaitingCall[] {
+  const client = useQueryClient();
+  const query = waitingCallsQuery(workspace);
+  const { data } = useQuery(query);
+  const refresh = () => void client.invalidateQueries({ queryKey: query.queryKey });
+  useChannel(channels.workspace(workspace), {
+    onEnvelope: ({ event }: Envelope) => {
+      if (event === "call.queue") {
+        refresh();
+      }
+    },
+    onSubscribed: (_, wasRecovering) => {
+      if (wasRecovering) {
+        refresh();
+      }
+    },
+  });
+
+  return data ?? [];
+}
+
+/*
  * useRingtone rings while there is a call to pick up. A browser keeps it
  * silent until the person has clicked something on the page.
  */
@@ -93,12 +124,13 @@ function useRingtone(on: boolean) {
 export function useCallDesk(workspace: string) {
   const navigate = useNavigate();
   const { first, drop } = useRinging(workspace);
+  const waiting = useWaiting(workspace);
   const [current, setCurrent] = useState<CurrentCall | null>(null);
   const line = useRef<Line | null>(null);
   useRingtone(Boolean(first) && !current);
   useEffect(() => () => line.current?.hangUp(), []);
 
-  const update = (call: RingingCall, { state, reason }: LineUpdate) => {
+  const update = (call: AnsweredCall, { state, reason }: LineUpdate) => {
     if (state !== "ended") {
       const since = state === "teammate" ? Date.now() : null;
       setCurrent((before) => ({ call, state, muted: before?.muted ?? false, since: before?.since ?? since }));
@@ -111,7 +143,7 @@ export function useCallDesk(workspace: string) {
     }
   };
 
-  const answer = (call: RingingCall) => {
+  const answer = (call: AnsweredCall) => {
     line.current = new Line({
       offers: false,
       ticket: () => answerCall(workspace, call.call_id),
@@ -128,8 +160,11 @@ export function useCallDesk(workspace: string) {
 
   return {
     ringing: current ? undefined : first,
+    waiting: waiting.filter((call) => call.id !== first?.call_id && call.id !== current?.call.call_id),
     current,
     answer,
+    pick: ({ id, conversation_id, visitor }: WaitingCall) =>
+      answer({ call_id: id, conversation_id, visitor: { name: visitor ?? "" } }),
     decline: (call: RingingCall) => {
       drop(call.call_id);
       void declineCall(workspace, call.call_id).catch(() => undefined);

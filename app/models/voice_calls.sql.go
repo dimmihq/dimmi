@@ -38,8 +38,9 @@ func (q *Queries) AddVoiceCallCost(ctx context.Context, arg AddVoiceCallCostPara
 const answerVoiceCall = `-- name: AnswerVoiceCall :one
 UPDATE voice_calls SET
     state = 'teammate', member_id = $1::uuid, answered_at = $2::timestamptz, updated_at = $2::timestamptz
-WHERE workspace_id = $3 AND id = $4 AND state = 'ringing' AND $1::uuid = ANY (rung_member_ids)
-RETURNING id, workspace_id, widget_id, contact_id, session_id, conversation_id, state, provider, model, own_key, rung_member_ids, member_id, cost_micros, started_at, rang_at, answered_at, ended_at, end_reason, created_at, updated_at
+WHERE workspace_id = $3 AND id = $4 AND state IN ('waiting', 'ringing') AND away_at IS NULL
+  AND seen_at > $5::timestamptz
+RETURNING id, workspace_id, widget_id, contact_id, session_id, conversation_id, state, provider, model, own_key, rung_member_ids, member_id, cost_micros, started_at, rang_at, answered_at, ended_at, end_reason, created_at, updated_at, queued_at, seen_at, away_at, holder_id, missed_member_ids, declined_member_ids, rang_everyone
 `
 
 type AnswerVoiceCallParams struct {
@@ -47,16 +48,18 @@ type AnswerVoiceCallParams struct {
 	Now         time.Time `json:"now"`
 	WorkspaceID ids.UUID  `json:"workspace_id"`
 	ID          ids.UUID  `json:"id"`
+	SeenSince   time.Time `json:"seen_since"`
 }
 
-// AnswerVoiceCall gives a ringing call to one of the members it rings.
-// Of two who answer at once only the first gets it.
+// AnswerVoiceCall gives a waiting or ringing call to a member. Of two who
+// answer at once only the first gets it.
 func (q *Queries) AnswerVoiceCall(ctx context.Context, arg AnswerVoiceCallParams) (VoiceCall, error) {
 	row := q.db.QueryRow(ctx, answerVoiceCall,
 		arg.MemberID,
 		arg.Now,
 		arg.WorkspaceID,
 		arg.ID,
+		arg.SeenSince,
 	)
 	var i VoiceCall
 	err := row.Scan(
@@ -80,6 +83,13 @@ func (q *Queries) AnswerVoiceCall(ctx context.Context, arg AnswerVoiceCallParams
 		&i.EndReason,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.QueuedAt,
+		&i.SeenAt,
+		&i.AwayAt,
+		&i.HolderID,
+		&i.MissedMemberIds,
+		&i.DeclinedMemberIds,
+		&i.RangEveryone,
 	)
 	return i, err
 }
@@ -111,10 +121,36 @@ func (q *Queries) BillingVoiceCallUsage(ctx context.Context, arg BillingVoiceCal
 	return i, err
 }
 
+const conversationHasLiveCall = `-- name: ConversationHasLiveCall :one
+SELECT EXISTS (
+    SELECT 1 FROM voice_calls
+    WHERE workspace_id = $1 AND conversation_id = $2 AND state <> 'ended'
+      AND greatest(started_at, answered_at, seen_at) > $3::timestamptz
+)::boolean AS live
+`
+
+type ConversationHasLiveCallParams struct {
+	WorkspaceID    ids.UUID  `json:"workspace_id"`
+	ConversationID *ids.UUID `json:"conversation_id"`
+	Since          time.Time `json:"since"`
+}
+
+// ConversationHasLiveCall says whether a call goes on in the conversation,
+// so its caller decides who takes it.
+func (q *Queries) ConversationHasLiveCall(ctx context.Context, arg ConversationHasLiveCallParams) (bool, error) {
+	row := q.db.QueryRow(ctx, conversationHasLiveCall, arg.WorkspaceID, arg.ConversationID, arg.Since)
+	var live bool
+	err := row.Scan(&live)
+	return live, err
+}
+
 const countLiveVoiceCalls = `-- name: CountLiveVoiceCalls :one
-SELECT count(*)::bigint AS workspace, count(*) FILTER (WHERE contact_id = $1)::bigint AS visitor
+SELECT count(*) FILTER (WHERE state NOT IN ('waiting', 'ringing') OR queued_at IS NULL)::bigint AS workspace,
+    count(*) FILTER (WHERE state IN ('waiting', 'ringing') AND queued_at IS NOT NULL)::bigint AS queued,
+    count(*) FILTER (WHERE contact_id = $1)::bigint AS visitor
 FROM voice_calls
-WHERE workspace_id = $2 AND state <> 'ended' AND started_at > $3::timestamptz
+WHERE workspace_id = $2 AND state <> 'ended'
+  AND greatest(started_at, answered_at, seen_at) > $3::timestamptz
 `
 
 type CountLiveVoiceCallsParams struct {
@@ -125,15 +161,18 @@ type CountLiveVoiceCallsParams struct {
 
 type CountLiveVoiceCallsRow struct {
 	Workspace int64 `json:"workspace"`
+	Queued    int64 `json:"queued"`
 	Visitor   int64 `json:"visitor"`
 }
 
 // CountLiveVoiceCalls counts the calls going on since a time, for the whole
-// workspace and for one visitor. Older ones lost their server.
+// workspace, waiting in its queue and for one visitor. Older ones lost their
+// server. A caller who waits takes no line, so the workspace's count leaves
+// them out.
 func (q *Queries) CountLiveVoiceCalls(ctx context.Context, arg CountLiveVoiceCallsParams) (CountLiveVoiceCallsRow, error) {
 	row := q.db.QueryRow(ctx, countLiveVoiceCalls, arg.ContactID, arg.WorkspaceID, arg.Since)
 	var i CountLiveVoiceCallsRow
-	err := row.Scan(&i.Workspace, &i.Visitor)
+	err := row.Scan(&i.Workspace, &i.Queued, &i.Visitor)
 	return i, err
 }
 
@@ -145,7 +184,7 @@ INSERT INTO voice_calls (
     $1, $2, $3, $4, $5, $6, $7, $8,
     $9::timestamptz, $9::timestamptz, $9::timestamptz
 )
-RETURNING id, workspace_id, widget_id, contact_id, session_id, conversation_id, state, provider, model, own_key, rung_member_ids, member_id, cost_micros, started_at, rang_at, answered_at, ended_at, end_reason, created_at, updated_at
+RETURNING id, workspace_id, widget_id, contact_id, session_id, conversation_id, state, provider, model, own_key, rung_member_ids, member_id, cost_micros, started_at, rang_at, answered_at, ended_at, end_reason, created_at, updated_at, queued_at, seen_at, away_at, holder_id, missed_member_ids, declined_member_ids, rang_everyone
 `
 
 type CreateVoiceCallParams struct {
@@ -195,15 +234,25 @@ func (q *Queries) CreateVoiceCall(ctx context.Context, arg CreateVoiceCallParams
 		&i.EndReason,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.QueuedAt,
+		&i.SeenAt,
+		&i.AwayAt,
+		&i.HolderID,
+		&i.MissedMemberIds,
+		&i.DeclinedMemberIds,
+		&i.RangEveryone,
 	)
 	return i, err
 }
 
 const declineVoiceCall = `-- name: DeclineVoiceCall :one
 UPDATE voice_calls SET
-    rung_member_ids = array_remove(rung_member_ids, $1::uuid), updated_at = $2::timestamptz
+    rung_member_ids = array_remove(rung_member_ids, $1::uuid),
+    declined_member_ids = array_append(declined_member_ids, $1::uuid),
+    state = CASE WHEN array_remove(rung_member_ids, $1::uuid) = '{}' THEN 'waiting' ELSE state END,
+    updated_at = $2::timestamptz
 WHERE workspace_id = $3 AND id = $4 AND state = 'ringing' AND $1::uuid = ANY (rung_member_ids)
-RETURNING id, workspace_id, widget_id, contact_id, session_id, conversation_id, state, provider, model, own_key, rung_member_ids, member_id, cost_micros, started_at, rang_at, answered_at, ended_at, end_reason, created_at, updated_at
+RETURNING id, workspace_id, widget_id, contact_id, session_id, conversation_id, state, provider, model, own_key, rung_member_ids, member_id, cost_micros, started_at, rang_at, answered_at, ended_at, end_reason, created_at, updated_at, queued_at, seen_at, away_at, holder_id, missed_member_ids, declined_member_ids, rang_everyone
 `
 
 type DeclineVoiceCallParams struct {
@@ -213,7 +262,8 @@ type DeclineVoiceCallParams struct {
 	ID          ids.UUID  `json:"id"`
 }
 
-// DeclineVoiceCall stops the call ringing for one member.
+// DeclineVoiceCall stops the call ringing for one member for good. The
+// caller waits on once it rings for nobody.
 func (q *Queries) DeclineVoiceCall(ctx context.Context, arg DeclineVoiceCallParams) (VoiceCall, error) {
 	row := q.db.QueryRow(ctx, declineVoiceCall,
 		arg.MemberID,
@@ -243,6 +293,13 @@ func (q *Queries) DeclineVoiceCall(ctx context.Context, arg DeclineVoiceCallPara
 		&i.EndReason,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.QueuedAt,
+		&i.SeenAt,
+		&i.AwayAt,
+		&i.HolderID,
+		&i.MissedMemberIds,
+		&i.DeclinedMemberIds,
+		&i.RangEveryone,
 	)
 	return i, err
 }
@@ -251,7 +308,7 @@ const endVoiceCall = `-- name: EndVoiceCall :one
 UPDATE voice_calls SET
     state = 'ended', ended_at = $1::timestamptz, end_reason = $2, updated_at = $1::timestamptz
 WHERE workspace_id = $3 AND id = $4 AND state <> 'ended'
-RETURNING id, workspace_id, widget_id, contact_id, session_id, conversation_id, state, provider, model, own_key, rung_member_ids, member_id, cost_micros, started_at, rang_at, answered_at, ended_at, end_reason, created_at, updated_at
+RETURNING id, workspace_id, widget_id, contact_id, session_id, conversation_id, state, provider, model, own_key, rung_member_ids, member_id, cost_micros, started_at, rang_at, answered_at, ended_at, end_reason, created_at, updated_at, queued_at, seen_at, away_at, holder_id, missed_member_ids, declined_member_ids, rang_everyone
 `
 
 type EndVoiceCallParams struct {
@@ -291,12 +348,19 @@ func (q *Queries) EndVoiceCall(ctx context.Context, arg EndVoiceCallParams) (Voi
 		&i.EndReason,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.QueuedAt,
+		&i.SeenAt,
+		&i.AwayAt,
+		&i.HolderID,
+		&i.MissedMemberIds,
+		&i.DeclinedMemberIds,
+		&i.RangEveryone,
 	)
 	return i, err
 }
 
 const findVoiceCall = `-- name: FindVoiceCall :one
-SELECT id, workspace_id, widget_id, contact_id, session_id, conversation_id, state, provider, model, own_key, rung_member_ids, member_id, cost_micros, started_at, rang_at, answered_at, ended_at, end_reason, created_at, updated_at FROM voice_calls WHERE workspace_id = $1 AND id = $2
+SELECT id, workspace_id, widget_id, contact_id, session_id, conversation_id, state, provider, model, own_key, rung_member_ids, member_id, cost_micros, started_at, rang_at, answered_at, ended_at, end_reason, created_at, updated_at, queued_at, seen_at, away_at, holder_id, missed_member_ids, declined_member_ids, rang_everyone FROM voice_calls WHERE workspace_id = $1 AND id = $2
 `
 
 type FindVoiceCallParams struct {
@@ -329,17 +393,135 @@ func (q *Queries) FindVoiceCall(ctx context.Context, arg FindVoiceCallParams) (V
 		&i.EndReason,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.QueuedAt,
+		&i.SeenAt,
+		&i.AwayAt,
+		&i.HolderID,
+		&i.MissedMemberIds,
+		&i.DeclinedMemberIds,
+		&i.RangEveryone,
 	)
 	return i, err
 }
 
-const listRingableMembers = `-- name: ListRingableMembers :many
-SELECT m.id, m.user_id FROM workspace_members m
-JOIN inboxes i ON i.workspace_id = m.workspace_id AND i.id = $1
-WHERE m.workspace_id = $2 AND m.status = 'active' AND m.availability = 'online'
-  AND ($3::uuid IS NULL OR EXISTS (
+const holdVoiceCallPlace = `-- name: HoldVoiceCallPlace :one
+UPDATE voice_calls SET seen_at = $1::timestamptz, updated_at = $1::timestamptz
+WHERE workspace_id = $2 AND id = $3 AND state IN ('waiting', 'ringing')
+  AND holder_id = $4::uuid
+RETURNING id, workspace_id, widget_id, contact_id, session_id, conversation_id, state, provider, model, own_key, rung_member_ids, member_id, cost_micros, started_at, rang_at, answered_at, ended_at, end_reason, created_at, updated_at, queued_at, seen_at, away_at, holder_id, missed_member_ids, declined_member_ids, rang_everyone
+`
+
+type HoldVoiceCallPlaceParams struct {
+	Now         time.Time `json:"now"`
+	WorkspaceID ids.UUID  `json:"workspace_id"`
+	ID          ids.UUID  `json:"id"`
+	HolderID    ids.UUID  `json:"holder_id"`
+}
+
+// HoldVoiceCallPlace notes that a server still holds the caller's socket.
+func (q *Queries) HoldVoiceCallPlace(ctx context.Context, arg HoldVoiceCallPlaceParams) (VoiceCall, error) {
+	row := q.db.QueryRow(ctx, holdVoiceCallPlace,
+		arg.Now,
+		arg.WorkspaceID,
+		arg.ID,
+		arg.HolderID,
+	)
+	var i VoiceCall
+	err := row.Scan(
+		&i.ID,
+		&i.WorkspaceID,
+		&i.WidgetID,
+		&i.ContactID,
+		&i.SessionID,
+		&i.ConversationID,
+		&i.State,
+		&i.Provider,
+		&i.Model,
+		&i.OwnKey,
+		&i.RungMemberIds,
+		&i.MemberID,
+		&i.CostMicros,
+		&i.StartedAt,
+		&i.RangAt,
+		&i.AnsweredAt,
+		&i.EndedAt,
+		&i.EndReason,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.QueuedAt,
+		&i.SeenAt,
+		&i.AwayAt,
+		&i.HolderID,
+		&i.MissedMemberIds,
+		&i.DeclinedMemberIds,
+		&i.RangEveryone,
+	)
+	return i, err
+}
+
+const leaveVoiceCallQueue = `-- name: LeaveVoiceCallQueue :one
+UPDATE voice_calls SET state = 'agent', updated_at = $1::timestamptz
+WHERE workspace_id = $2 AND id = $3 AND state IN ('waiting', 'ringing')
+RETURNING id, workspace_id, widget_id, contact_id, session_id, conversation_id, state, provider, model, own_key, rung_member_ids, member_id, cost_micros, started_at, rang_at, answered_at, ended_at, end_reason, created_at, updated_at, queued_at, seen_at, away_at, holder_id, missed_member_ids, declined_member_ids, rang_everyone
+`
+
+type LeaveVoiceCallQueueParams struct {
+	Now         time.Time `json:"now"`
+	WorkspaceID ids.UUID  `json:"workspace_id"`
+	ID          ids.UUID  `json:"id"`
+}
+
+// LeaveVoiceCallQueue gives a caller nobody can take back to the agent.
+func (q *Queries) LeaveVoiceCallQueue(ctx context.Context, arg LeaveVoiceCallQueueParams) (VoiceCall, error) {
+	row := q.db.QueryRow(ctx, leaveVoiceCallQueue, arg.Now, arg.WorkspaceID, arg.ID)
+	var i VoiceCall
+	err := row.Scan(
+		&i.ID,
+		&i.WorkspaceID,
+		&i.WidgetID,
+		&i.ContactID,
+		&i.SessionID,
+		&i.ConversationID,
+		&i.State,
+		&i.Provider,
+		&i.Model,
+		&i.OwnKey,
+		&i.RungMemberIds,
+		&i.MemberID,
+		&i.CostMicros,
+		&i.StartedAt,
+		&i.RangAt,
+		&i.AnsweredAt,
+		&i.EndedAt,
+		&i.EndReason,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.QueuedAt,
+		&i.SeenAt,
+		&i.AwayAt,
+		&i.HolderID,
+		&i.MissedMemberIds,
+		&i.DeclinedMemberIds,
+		&i.RangEveryone,
+	)
+	return i, err
+}
+
+const listCallMembers = `-- name: ListCallMembers :many
+SELECT m.id, m.user_id, EXISTS (
+    SELECT 1 FROM voice_calls c
+    WHERE c.workspace_id = m.workspace_id AND (
+        (c.state = 'teammate' AND c.member_id = m.id AND c.answered_at > $1::timestamptz)
+        OR (c.state = 'ringing' AND m.id = ANY (c.rung_member_ids) AND c.rang_at > $2::timestamptz)
+        OR (c.state = 'ended' AND c.member_id = m.id AND c.ended_at > $3::timestamptz)
+    )
+)::boolean AS busy
+FROM workspace_members m
+JOIN inboxes i ON i.workspace_id = m.workspace_id AND i.id = $4
+WHERE m.workspace_id = $5 AND m.status = 'active' AND m.availability = 'online'
+  AND ($6::uuid IS NULL OR EXISTS (
       SELECT 1 FROM team_members t
-      WHERE t.workspace_id = m.workspace_id AND t.workspace_member_id = m.id AND t.team_id = $3::uuid
+      WHERE t.workspace_id = m.workspace_id AND t.workspace_member_id = m.id AND t.team_id = $6::uuid
   ))
   AND (i.access = 'everyone' OR EXISTS (
       SELECT 1 FROM inbox_access a
@@ -349,44 +531,45 @@ WHERE m.workspace_id = $2 AND m.status = 'active' AND m.availability = 'online'
             WHERE tm.workspace_id = m.workspace_id AND tm.workspace_member_id = m.id
         ))
   ))
-  AND NOT EXISTS (
-      SELECT 1 FROM voice_calls c
-      WHERE c.workspace_id = m.workspace_id AND c.member_id = m.id AND c.state = 'teammate'
-        AND c.started_at > $4::timestamptz
-  )
 ORDER BY m.id
-LIMIT 50
+LIMIT 200
 `
 
-type ListRingableMembersParams struct {
-	InboxID     ids.UUID  `json:"inbox_id"`
-	WorkspaceID ids.UUID  `json:"workspace_id"`
-	TeamID      *ids.UUID `json:"team_id"`
-	Since       time.Time `json:"since"`
+type ListCallMembersParams struct {
+	TalkingSince time.Time `json:"talking_since"`
+	RingingSince time.Time `json:"ringing_since"`
+	EndedSince   time.Time `json:"ended_since"`
+	InboxID      ids.UUID  `json:"inbox_id"`
+	WorkspaceID  ids.UUID  `json:"workspace_id"`
+	TeamID       *ids.UUID `json:"team_id"`
 }
 
-type ListRingableMembersRow struct {
+type ListCallMembersRow struct {
 	ID     ids.UUID `json:"id"`
 	UserID ids.UUID `json:"user_id"`
+	Busy   bool     `json:"busy"`
 }
 
-// ListRingableMembers returns the active members set to online who may
-// answer the inbox and are on no call, of one team when it is given.
-func (q *Queries) ListRingableMembers(ctx context.Context, arg ListRingableMembersParams) ([]ListRingableMembersRow, error) {
-	rows, err := q.db.Query(ctx, listRingableMembers,
+// ListCallMembers returns the active members set to online who may answer
+// the inbox, of one team when it is given, and whether each is busy: on a
+// call, rung for another one, or just off one.
+func (q *Queries) ListCallMembers(ctx context.Context, arg ListCallMembersParams) ([]ListCallMembersRow, error) {
+	rows, err := q.db.Query(ctx, listCallMembers,
+		arg.TalkingSince,
+		arg.RingingSince,
+		arg.EndedSince,
 		arg.InboxID,
 		arg.WorkspaceID,
 		arg.TeamID,
-		arg.Since,
 	)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	var items []ListRingableMembersRow
+	var items []ListCallMembersRow
 	for rows.Next() {
-		var i ListRingableMembersRow
-		if err := rows.Scan(&i.ID, &i.UserID); err != nil {
+		var i ListCallMembersRow
+		if err := rows.Scan(&i.ID, &i.UserID, &i.Busy); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
@@ -397,24 +580,262 @@ func (q *Queries) ListRingableMembers(ctx context.Context, arg ListRingableMembe
 	return items, nil
 }
 
-const ringVoiceCall = `-- name: RingVoiceCall :one
-UPDATE voice_calls SET
-    state = 'ringing', rung_member_ids = $1::uuid[], rang_at = $2::timestamptz, updated_at = $2::timestamptz
-WHERE workspace_id = $3 AND id = $4 AND state = 'agent'
-RETURNING id, workspace_id, widget_id, contact_id, session_id, conversation_id, state, provider, model, own_key, rung_member_ids, member_id, cost_micros, started_at, rang_at, answered_at, ended_at, end_reason, created_at, updated_at
+const listQueuedVoiceCalls = `-- name: ListQueuedVoiceCalls :many
+SELECT c.id, c.workspace_id, c.widget_id, c.contact_id, c.session_id, c.conversation_id, c.state, c.provider, c.model, c.own_key, c.rung_member_ids, c.member_id, c.cost_micros, c.started_at, c.rang_at, c.answered_at, c.ended_at, c.end_reason, c.created_at, c.updated_at, c.queued_at, c.seen_at, c.away_at, c.holder_id, c.missed_member_ids, c.declined_member_ids, c.rang_everyone, v.id, v.workspace_id, v.number, v.inbox_id, v.channel_connection_id, v.contact_id, v.subject, v.status, v.spam, v.assignee_member_id, v.assignee_team_id, v.ai_state, v.snoozed_until, v.external_thread_key, v.source, v.first_customer_message_at, v.last_customer_message_at, v.first_reply_at, v.last_reply_at, v.last_message_at, v.closed_at, v.message_count, v.deleted_at, v.created_at, v.updated_at, v.ai_reply_count, v.ai_cost_micros, v.ai_language, v.ai_handed_off_at, v.ai_handoff_reason, v.merged_into_id, v.is_test, v.previous_conversation_id, v.assignment_wait_reason, v.assignment_waiting_since, v.waiting_since, v.last_activity_at, v.last_message_id, v.search, v.priority, v.workflow_run_id, v.ai_mode, v.ai_memory, v.ai_agent_id, v.ai_transferred_from_ids, v.company_id, ct.name AS visitor
+FROM voice_calls c
+JOIN conversations v ON v.workspace_id = c.workspace_id AND v.id = c.conversation_id
+JOIN contacts ct ON ct.workspace_id = c.workspace_id AND ct.id = c.contact_id
+WHERE c.workspace_id = $1 AND c.state IN ('waiting', 'ringing') AND c.queued_at IS NOT NULL
+  AND c.seen_at > $2::timestamptz
+ORDER BY c.queued_at, c.id
+LIMIT 200
 `
 
-type RingVoiceCallParams struct {
-	MemberIds   []ids.UUID `json:"member_ids"`
-	Now         time.Time  `json:"now"`
-	WorkspaceID ids.UUID   `json:"workspace_id"`
-	ID          ids.UUID   `json:"id"`
+type ListQueuedVoiceCallsParams struct {
+	WorkspaceID ids.UUID  `json:"workspace_id"`
+	SeenSince   time.Time `json:"seen_since"`
 }
 
-// RingVoiceCall rings the members for a call the agent holds.
-func (q *Queries) RingVoiceCall(ctx context.Context, arg RingVoiceCallParams) (VoiceCall, error) {
-	row := q.db.QueryRow(ctx, ringVoiceCall,
-		arg.MemberIds,
+type ListQueuedVoiceCallsRow struct {
+	VoiceCall    VoiceCall    `json:"voice_call"`
+	Conversation Conversation `json:"conversation"`
+	Visitor      *string      `json:"visitor"`
+}
+
+// ListQueuedVoiceCalls returns the callers waiting for a teammate, the one
+// who waited longest first. One nobody saw lately lost their server.
+func (q *Queries) ListQueuedVoiceCalls(ctx context.Context, arg ListQueuedVoiceCallsParams) ([]ListQueuedVoiceCallsRow, error) {
+	rows, err := q.db.Query(ctx, listQueuedVoiceCalls, arg.WorkspaceID, arg.SeenSince)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListQueuedVoiceCallsRow
+	for rows.Next() {
+		var i ListQueuedVoiceCallsRow
+		if err := rows.Scan(
+			&i.VoiceCall.ID,
+			&i.VoiceCall.WorkspaceID,
+			&i.VoiceCall.WidgetID,
+			&i.VoiceCall.ContactID,
+			&i.VoiceCall.SessionID,
+			&i.VoiceCall.ConversationID,
+			&i.VoiceCall.State,
+			&i.VoiceCall.Provider,
+			&i.VoiceCall.Model,
+			&i.VoiceCall.OwnKey,
+			&i.VoiceCall.RungMemberIds,
+			&i.VoiceCall.MemberID,
+			&i.VoiceCall.CostMicros,
+			&i.VoiceCall.StartedAt,
+			&i.VoiceCall.RangAt,
+			&i.VoiceCall.AnsweredAt,
+			&i.VoiceCall.EndedAt,
+			&i.VoiceCall.EndReason,
+			&i.VoiceCall.CreatedAt,
+			&i.VoiceCall.UpdatedAt,
+			&i.VoiceCall.QueuedAt,
+			&i.VoiceCall.SeenAt,
+			&i.VoiceCall.AwayAt,
+			&i.VoiceCall.HolderID,
+			&i.VoiceCall.MissedMemberIds,
+			&i.VoiceCall.DeclinedMemberIds,
+			&i.VoiceCall.RangEveryone,
+			&i.Conversation.ID,
+			&i.Conversation.WorkspaceID,
+			&i.Conversation.Number,
+			&i.Conversation.InboxID,
+			&i.Conversation.ChannelConnectionID,
+			&i.Conversation.ContactID,
+			&i.Conversation.Subject,
+			&i.Conversation.Status,
+			&i.Conversation.Spam,
+			&i.Conversation.AssigneeMemberID,
+			&i.Conversation.AssigneeTeamID,
+			&i.Conversation.AiState,
+			&i.Conversation.SnoozedUntil,
+			&i.Conversation.ExternalThreadKey,
+			&i.Conversation.Source,
+			&i.Conversation.FirstCustomerMessageAt,
+			&i.Conversation.LastCustomerMessageAt,
+			&i.Conversation.FirstReplyAt,
+			&i.Conversation.LastReplyAt,
+			&i.Conversation.LastMessageAt,
+			&i.Conversation.ClosedAt,
+			&i.Conversation.MessageCount,
+			&i.Conversation.DeletedAt,
+			&i.Conversation.CreatedAt,
+			&i.Conversation.UpdatedAt,
+			&i.Conversation.AiReplyCount,
+			&i.Conversation.AiCostMicros,
+			&i.Conversation.AiLanguage,
+			&i.Conversation.AiHandedOffAt,
+			&i.Conversation.AiHandoffReason,
+			&i.Conversation.MergedIntoID,
+			&i.Conversation.IsTest,
+			&i.Conversation.PreviousConversationID,
+			&i.Conversation.AssignmentWaitReason,
+			&i.Conversation.AssignmentWaitingSince,
+			&i.Conversation.WaitingSince,
+			&i.Conversation.LastActivityAt,
+			&i.Conversation.LastMessageID,
+			&i.Conversation.Search,
+			&i.Conversation.Priority,
+			&i.Conversation.WorkflowRunID,
+			&i.Conversation.AiMode,
+			&i.Conversation.AiMemory,
+			&i.Conversation.AiAgentID,
+			&i.Conversation.AiTransferredFromIds,
+			&i.Conversation.CompanyID,
+			&i.Visitor,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const lockVoiceCallQueue = `-- name: LockVoiceCallQueue :exec
+SELECT pg_advisory_xact_lock(hashtext('voice_call_queue:' || $1::text))
+`
+
+// LockVoiceCallQueue has one process at a time hand out a workspace's calls.
+func (q *Queries) LockVoiceCallQueue(ctx context.Context, workspaceID string) error {
+	_, err := q.db.Exec(ctx, lockVoiceCallQueue, workspaceID)
+	return err
+}
+
+const loseVoiceCall = `-- name: LoseVoiceCall :one
+UPDATE voice_calls SET
+    state = 'waiting', away_at = $1::timestamptz, seen_at = $1::timestamptz, updated_at = $1::timestamptz
+WHERE workspace_id = $2 AND id = $3 AND state IN ('waiting', 'ringing')
+  AND holder_id = $4::uuid
+RETURNING id, workspace_id, widget_id, contact_id, session_id, conversation_id, state, provider, model, own_key, rung_member_ids, member_id, cost_micros, started_at, rang_at, answered_at, ended_at, end_reason, created_at, updated_at, queued_at, seen_at, away_at, holder_id, missed_member_ids, declined_member_ids, rang_everyone
+`
+
+type LoseVoiceCallParams struct {
+	Now         time.Time `json:"now"`
+	WorkspaceID ids.UUID  `json:"workspace_id"`
+	ID          ids.UUID  `json:"id"`
+	HolderID    ids.UUID  `json:"holder_id"`
+}
+
+// LoseVoiceCall keeps the place of a caller whose connection broke. The
+// call rings for nobody meanwhile.
+func (q *Queries) LoseVoiceCall(ctx context.Context, arg LoseVoiceCallParams) (VoiceCall, error) {
+	row := q.db.QueryRow(ctx, loseVoiceCall,
+		arg.Now,
+		arg.WorkspaceID,
+		arg.ID,
+		arg.HolderID,
+	)
+	var i VoiceCall
+	err := row.Scan(
+		&i.ID,
+		&i.WorkspaceID,
+		&i.WidgetID,
+		&i.ContactID,
+		&i.SessionID,
+		&i.ConversationID,
+		&i.State,
+		&i.Provider,
+		&i.Model,
+		&i.OwnKey,
+		&i.RungMemberIds,
+		&i.MemberID,
+		&i.CostMicros,
+		&i.StartedAt,
+		&i.RangAt,
+		&i.AnsweredAt,
+		&i.EndedAt,
+		&i.EndReason,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.QueuedAt,
+		&i.SeenAt,
+		&i.AwayAt,
+		&i.HolderID,
+		&i.MissedMemberIds,
+		&i.DeclinedMemberIds,
+		&i.RangEveryone,
+	)
+	return i, err
+}
+
+const missVoiceCall = `-- name: MissVoiceCall :one
+UPDATE voice_calls SET
+    state = 'waiting', missed_member_ids = missed_member_ids || rung_member_ids, rung_member_ids = '{}',
+    updated_at = $1::timestamptz
+WHERE workspace_id = $2 AND id = $3 AND state = 'ringing'
+RETURNING id, workspace_id, widget_id, contact_id, session_id, conversation_id, state, provider, model, own_key, rung_member_ids, member_id, cost_micros, started_at, rang_at, answered_at, ended_at, end_reason, created_at, updated_at, queued_at, seen_at, away_at, holder_id, missed_member_ids, declined_member_ids, rang_everyone
+`
+
+type MissVoiceCallParams struct {
+	Now         time.Time `json:"now"`
+	WorkspaceID ids.UUID  `json:"workspace_id"`
+	ID          ids.UUID  `json:"id"`
+}
+
+// MissVoiceCall puts a caller nobody picked up for back at their place.
+func (q *Queries) MissVoiceCall(ctx context.Context, arg MissVoiceCallParams) (VoiceCall, error) {
+	row := q.db.QueryRow(ctx, missVoiceCall, arg.Now, arg.WorkspaceID, arg.ID)
+	var i VoiceCall
+	err := row.Scan(
+		&i.ID,
+		&i.WorkspaceID,
+		&i.WidgetID,
+		&i.ContactID,
+		&i.SessionID,
+		&i.ConversationID,
+		&i.State,
+		&i.Provider,
+		&i.Model,
+		&i.OwnKey,
+		&i.RungMemberIds,
+		&i.MemberID,
+		&i.CostMicros,
+		&i.StartedAt,
+		&i.RangAt,
+		&i.AnsweredAt,
+		&i.EndedAt,
+		&i.EndReason,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.QueuedAt,
+		&i.SeenAt,
+		&i.AwayAt,
+		&i.HolderID,
+		&i.MissedMemberIds,
+		&i.DeclinedMemberIds,
+		&i.RangEveryone,
+	)
+	return i, err
+}
+
+const queueVoiceCall = `-- name: QueueVoiceCall :one
+UPDATE voice_calls SET
+    state = 'waiting', holder_id = $1::uuid, queued_at = $2::timestamptz,
+    seen_at = $2::timestamptz, rung_member_ids = '{}',
+    missed_member_ids = '{}', declined_member_ids = '{}', rang_everyone = false, updated_at = $2::timestamptz
+WHERE workspace_id = $3 AND id = $4 AND state = 'agent'
+RETURNING id, workspace_id, widget_id, contact_id, session_id, conversation_id, state, provider, model, own_key, rung_member_ids, member_id, cost_micros, started_at, rang_at, answered_at, ended_at, end_reason, created_at, updated_at, queued_at, seen_at, away_at, holder_id, missed_member_ids, declined_member_ids, rang_everyone
+`
+
+type QueueVoiceCallParams struct {
+	HolderID    ids.UUID  `json:"holder_id"`
+	Now         time.Time `json:"now"`
+	WorkspaceID ids.UUID  `json:"workspace_id"`
+	ID          ids.UUID  `json:"id"`
+}
+
+// QueueVoiceCall puts a caller the agent holds at the end of the queue.
+func (q *Queries) QueueVoiceCall(ctx context.Context, arg QueueVoiceCallParams) (VoiceCall, error) {
+	row := q.db.QueryRow(ctx, queueVoiceCall,
+		arg.HolderID,
 		arg.Now,
 		arg.WorkspaceID,
 		arg.ID,
@@ -441,6 +862,130 @@ func (q *Queries) RingVoiceCall(ctx context.Context, arg RingVoiceCallParams) (V
 		&i.EndReason,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.QueuedAt,
+		&i.SeenAt,
+		&i.AwayAt,
+		&i.HolderID,
+		&i.MissedMemberIds,
+		&i.DeclinedMemberIds,
+		&i.RangEveryone,
+	)
+	return i, err
+}
+
+const resumeVoiceCall = `-- name: ResumeVoiceCall :one
+UPDATE voice_calls SET
+    state = 'waiting', holder_id = $1::uuid, rung_member_ids = '{}', away_at = NULL,
+    seen_at = $2::timestamptz, updated_at = $2::timestamptz
+WHERE workspace_id = $3 AND id = $4 AND state IN ('waiting', 'ringing')
+  AND seen_at > $5::timestamptz
+RETURNING id, workspace_id, widget_id, contact_id, session_id, conversation_id, state, provider, model, own_key, rung_member_ids, member_id, cost_micros, started_at, rang_at, answered_at, ended_at, end_reason, created_at, updated_at, queued_at, seen_at, away_at, holder_id, missed_member_ids, declined_member_ids, rang_everyone
+`
+
+type ResumeVoiceCallParams struct {
+	HolderID    ids.UUID  `json:"holder_id"`
+	Now         time.Time `json:"now"`
+	WorkspaceID ids.UUID  `json:"workspace_id"`
+	ID          ids.UUID  `json:"id"`
+	SeenSince   time.Time `json:"seen_since"`
+}
+
+// ResumeVoiceCall gives a caller who came back their place.
+func (q *Queries) ResumeVoiceCall(ctx context.Context, arg ResumeVoiceCallParams) (VoiceCall, error) {
+	row := q.db.QueryRow(ctx, resumeVoiceCall,
+		arg.HolderID,
+		arg.Now,
+		arg.WorkspaceID,
+		arg.ID,
+		arg.SeenSince,
+	)
+	var i VoiceCall
+	err := row.Scan(
+		&i.ID,
+		&i.WorkspaceID,
+		&i.WidgetID,
+		&i.ContactID,
+		&i.SessionID,
+		&i.ConversationID,
+		&i.State,
+		&i.Provider,
+		&i.Model,
+		&i.OwnKey,
+		&i.RungMemberIds,
+		&i.MemberID,
+		&i.CostMicros,
+		&i.StartedAt,
+		&i.RangAt,
+		&i.AnsweredAt,
+		&i.EndedAt,
+		&i.EndReason,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.QueuedAt,
+		&i.SeenAt,
+		&i.AwayAt,
+		&i.HolderID,
+		&i.MissedMemberIds,
+		&i.DeclinedMemberIds,
+		&i.RangEveryone,
+	)
+	return i, err
+}
+
+const ringVoiceCall = `-- name: RingVoiceCall :one
+UPDATE voice_calls SET
+    state = 'ringing', rung_member_ids = $1::uuid[], rang_at = $2::timestamptz,
+    rang_everyone = $3, updated_at = $2::timestamptz
+WHERE workspace_id = $4 AND id = $5 AND state = 'waiting'
+RETURNING id, workspace_id, widget_id, contact_id, session_id, conversation_id, state, provider, model, own_key, rung_member_ids, member_id, cost_micros, started_at, rang_at, answered_at, ended_at, end_reason, created_at, updated_at, queued_at, seen_at, away_at, holder_id, missed_member_ids, declined_member_ids, rang_everyone
+`
+
+type RingVoiceCallParams struct {
+	MemberIds   []ids.UUID `json:"member_ids"`
+	Now         time.Time  `json:"now"`
+	Everyone    bool       `json:"everyone"`
+	WorkspaceID ids.UUID   `json:"workspace_id"`
+	ID          ids.UUID   `json:"id"`
+}
+
+// RingVoiceCall rings the members for a caller whose turn it is.
+func (q *Queries) RingVoiceCall(ctx context.Context, arg RingVoiceCallParams) (VoiceCall, error) {
+	row := q.db.QueryRow(ctx, ringVoiceCall,
+		arg.MemberIds,
+		arg.Now,
+		arg.Everyone,
+		arg.WorkspaceID,
+		arg.ID,
+	)
+	var i VoiceCall
+	err := row.Scan(
+		&i.ID,
+		&i.WorkspaceID,
+		&i.WidgetID,
+		&i.ContactID,
+		&i.SessionID,
+		&i.ConversationID,
+		&i.State,
+		&i.Provider,
+		&i.Model,
+		&i.OwnKey,
+		&i.RungMemberIds,
+		&i.MemberID,
+		&i.CostMicros,
+		&i.StartedAt,
+		&i.RangAt,
+		&i.AnsweredAt,
+		&i.EndedAt,
+		&i.EndReason,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.QueuedAt,
+		&i.SeenAt,
+		&i.AwayAt,
+		&i.HolderID,
+		&i.MissedMemberIds,
+		&i.DeclinedMemberIds,
+		&i.RangEveryone,
 	)
 	return i, err
 }
@@ -468,44 +1013,31 @@ func (q *Queries) SetVoiceCallConversation(ctx context.Context, arg SetVoiceCall
 	return err
 }
 
-const stopRingingVoiceCall = `-- name: StopRingingVoiceCall :one
-UPDATE voice_calls SET state = 'agent', updated_at = $1::timestamptz
-WHERE workspace_id = $2 AND id = $3 AND state = 'ringing'
-RETURNING id, workspace_id, widget_id, contact_id, session_id, conversation_id, state, provider, model, own_key, rung_member_ids, member_id, cost_micros, started_at, rang_at, answered_at, ended_at, end_reason, created_at, updated_at
+const voiceCallTalkTime = `-- name: VoiceCallTalkTime :one
+SELECT count(*)::bigint AS calls,
+    coalesce(percentile_cont(0.5) WITHIN GROUP (ORDER BY extract(epoch FROM ended_at - answered_at)), 0)::float8
+        AS seconds
+FROM voice_calls
+WHERE workspace_id = $1 AND started_at > $2::timestamptz AND state = 'ended'
+  AND answered_at IS NOT NULL
 `
 
-type StopRingingVoiceCallParams struct {
-	Now         time.Time `json:"now"`
+type VoiceCallTalkTimeParams struct {
 	WorkspaceID ids.UUID  `json:"workspace_id"`
-	ID          ids.UUID  `json:"id"`
+	Since       time.Time `json:"since"`
 }
 
-// StopRingingVoiceCall gives a call nobody answered back to the agent.
-func (q *Queries) StopRingingVoiceCall(ctx context.Context, arg StopRingingVoiceCallParams) (VoiceCall, error) {
-	row := q.db.QueryRow(ctx, stopRingingVoiceCall, arg.Now, arg.WorkspaceID, arg.ID)
-	var i VoiceCall
-	err := row.Scan(
-		&i.ID,
-		&i.WorkspaceID,
-		&i.WidgetID,
-		&i.ContactID,
-		&i.SessionID,
-		&i.ConversationID,
-		&i.State,
-		&i.Provider,
-		&i.Model,
-		&i.OwnKey,
-		&i.RungMemberIds,
-		&i.MemberID,
-		&i.CostMicros,
-		&i.StartedAt,
-		&i.RangAt,
-		&i.AnsweredAt,
-		&i.EndedAt,
-		&i.EndReason,
-		&i.CreatedAt,
-		&i.UpdatedAt,
-	)
+type VoiceCallTalkTimeRow struct {
+	Calls   int64   `json:"calls"`
+	Seconds float64 `json:"seconds"`
+}
+
+// VoiceCallTalkTime returns how many calls teammates finished since a time
+// and how long, in seconds, half of them stayed under.
+func (q *Queries) VoiceCallTalkTime(ctx context.Context, arg VoiceCallTalkTimeParams) (VoiceCallTalkTimeRow, error) {
+	row := q.db.QueryRow(ctx, voiceCallTalkTime, arg.WorkspaceID, arg.Since)
+	var i VoiceCallTalkTimeRow
+	err := row.Scan(&i.Calls, &i.Seconds)
 	return i, err
 }
 

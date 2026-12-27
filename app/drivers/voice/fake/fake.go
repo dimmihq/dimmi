@@ -72,7 +72,8 @@ func (v *Voice) Open(_ context.Context, req contracts.VoiceRequest) (contracts.V
 	}
 	c := &Call{
 		Request: req, Events: make(chan contracts.VoiceEvent, buffer),
-		Heard: make(chan []byte, buffer), Replies: make(chan Reply, buffer), closed: make(chan struct{}),
+		Heard: make(chan []byte, buffer), Replies: make(chan Reply, buffer), Holds: make(chan int, buffer),
+		closed: make(chan struct{}),
 	}
 	v.Calls <- c
 	return c, nil
@@ -87,6 +88,7 @@ type Call struct {
 	Events  chan contracts.VoiceEvent
 	Heard   chan []byte
 	Replies chan Reply
+	Holds   chan int
 
 	once   sync.Once
 	closed chan struct{}
@@ -121,6 +123,18 @@ Say keeps the words as a reply to no question.
 */
 func (c *Call) Say(ctx context.Context, text string) error {
 	return c.Reply(ctx, "", text)
+}
+
+/*
+Hold keeps how often the voice had said that it is checking.
+*/
+func (c *Call) Hold(ctx context.Context, said int) error {
+	select {
+	case c.Holds <- said:
+		return nil
+	case <-ctx.Done():
+		return ctx.Err()
+	}
 }
 
 /*

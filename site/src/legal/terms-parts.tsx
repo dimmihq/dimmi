@@ -129,18 +129,18 @@ export function TermsProductSchedule() {
             </>,
             <>
               <strong className="font-medium text-text-primary">Automated reputation pauses:</strong> To protect shared
-              email deliverability and comply with Amazon SES enforcement limits, dimmi automatically pauses bulk email
-              sending (broadcasts, series, and satisfaction-rating emails) for a Workspace if, over any rolling 7-day
-              window with at least 100 emails sent, its hard bounce rate reaches 5% or its spam complaint rate reaches
-              0.1%. An individual broadcast also pauses automatically if its spam complaint rate reaches 0.3%. Direct
-              support replies from teammates and agents continue during a bulk sending pause. A Workspace Owner may
-              resume bulk sending after remediating list quality.
+              email deliverability and comply with our email provider's enforcement limits, dimmi automatically pauses
+              bulk email sending (broadcasts, series, and satisfaction-rating emails) for a Workspace if, over any
+              rolling 7-day window with at least 100 emails sent, its hard bounce rate reaches 5% or its spam complaint
+              rate reaches 0.1%. An individual broadcast also pauses automatically if its spam complaint rate reaches
+              0.3%. Direct support replies from teammates and agents continue during a bulk sending pause. A Workspace
+              Owner may resume bulk sending after remediating list quality.
             </>,
             <>
               <strong className="font-medium text-text-primary">External email infrastructure and scanning:</strong>{" "}
-              Email sent and received through dimmi Cloud transits Amazon Web Services (AWS SES, S3, and SNS in
-              Frankfurt, Germany, eu-central-1), which scans email in transit for spam, phishing, and malware. dimmi
-              does not guarantee inbox placement or delivery to any recipient mailbox.
+              Email sent and received through dimmi Cloud transits PostShiba in the United States, which checks the
+              sender, domain, and content of outgoing email. dimmi does not guarantee inbox placement or delivery to any
+              recipient mailbox.
             </>,
           ]}
         />
@@ -277,7 +277,7 @@ export function TermsAupAndSelfHosting() {
         numeral="III"
         title="Acceptable Use Policy (AUP)"
         binding="Incorporated in Terms of Service"
-        subtitle="Permitted and prohibited uses of dimmi Cloud, protecting end users, shared email reputation, and mandatory rules from Hetzner, AWS, Meta, Slack, Anthropic, OpenAI, and Cloudflare."
+        subtitle="Permitted and prohibited uses of dimmi Cloud, protecting end users, shared email reputation, and mandatory rules from Hetzner, PostShiba, Meta, Slack, Anthropic, OpenAI, and Cloudflare."
       />
 
       <Clause anchor="aup-security" number="III.1" title="Unlawful content and security abuse">
@@ -324,7 +324,7 @@ export function TermsAupAndSelfHosting() {
           Where practical, we notify Customer of a suspected AUP violation and give a reasonable window to cure it. We
           may immediately remove offending content, pause bulk sending, or suspend a Channel or Workspace without prior
           notice for active security threats, illegal content, severe deliverability harm, or a binding demand from an
-          upstream provider (such as Meta, AWS, or Hetzner).
+          upstream provider (such as Meta, PostShiba, or Hetzner).
         </p>
         <p>
           To report spam, phishing, infringement, illegal content, or other abuse originating from a dimmi Cloud

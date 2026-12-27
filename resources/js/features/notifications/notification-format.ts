@@ -14,6 +14,7 @@ import {
   RiShieldCheckLine,
   RiTeamLine,
   RiTimeLine,
+  RiTimerFlashLine,
   RiUserReceived2Line,
 } from "@remixicon/react";
 
@@ -34,6 +35,7 @@ const visuals: Record<string, Visual> = {
   ai_handoff_requested: { icon: RiRobot2Line, status: "error" },
   ai_action_approval_requested: { icon: RiShieldCheckLine, status: "error" },
   snooze_expired: { icon: RiTimeLine, status: "neutral" },
+  sla_due_soon: { icon: RiTimerFlashLine, status: "error" },
   team_joined: { icon: RiTeamLine, status: "success" },
   operator_routine_finished: { icon: RiCalendarScheduleLine, status: "information" },
 };

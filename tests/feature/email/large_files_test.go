@@ -6,6 +6,7 @@ import (
 	"io"
 	"net/url"
 	"regexp"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -87,7 +88,12 @@ func TestLargeReplyFiles(t *testing.T) {
 		tc.Client().GetJSON(u.RequestURI()).AssertStatus(fhttp.StatusFound)
 
 		q := u.Query()
-		q.Set("signature", "00"+q.Get("signature")[2:])
+		// One signature in 256 already starts with 00.
+		forged := "00"
+		if strings.HasPrefix(q.Get("signature"), forged) {
+			forged = "11"
+		}
+		q.Set("signature", forged+q.Get("signature")[2:])
 		u.RawQuery = q.Encode()
 		assert.NotEqual(t, fhttp.StatusFound, tc.Client().GetJSON(u.RequestURI()).Status)
 	})

@@ -8,7 +8,9 @@
  * nothing per request, and a sha384 integrity hash. Files the previous
  * build listed stay one more build, so a visitor whose page still runs the
  * old core can fetch its lazy parts after a deploy. manifest.json records
- * all of it, and the server reads it to fill in the loader.
+ * all of it, and the server reads it to fill in the loader. The recorded
+ * lines a waiting caller hears are copied beside them, in a directory
+ * named after what is in it.
  *
  * The widget must stay small on every customer's page: the build fails
  * when the loader, the core or a lazy chunk grows past its budget in
@@ -22,6 +24,8 @@ import { fileURLToPath } from "node:url";
 import { brotliCompressSync, constants, gzipSync } from "node:zlib";
 
 import { build } from "vite";
+
+import { lines, recordings } from "../vite.widget.config.ts";
 
 interface Chunk {
   fileName: string;
@@ -103,7 +107,7 @@ function previousFiles(): string[] {
 function prune(keep: Set<string>) {
   for (const name of fs.readdirSync(assets)) {
     if (!keep.has(name.replace(/\.(gz|br)$/, ""))) {
-      fs.rmSync(path.join(assets, name));
+      fs.rmSync(path.join(assets, name), { recursive: true });
     }
   }
 }
@@ -145,7 +149,8 @@ fs.mkdirSync(assets, { recursive: true });
 const files = chunks.map((chunk) => writeAsset(chunk.fileName, Buffer.from(chunk.code)));
 const current = new Set(files.map((file) => file.name));
 const kept = previous.filter((name) => !current.has(name) && fs.existsSync(path.join(assets, name)));
-prune(new Set([...current, ...kept]));
+prune(new Set([...current, ...kept, lines]));
+fs.cpSync(recordings, path.join(assets, lines), { recursive: true });
 
 fs.writeFileSync(path.join(out, "loader.js"), loaderCode);
 const { integrity: _, ...loaderSizes } = measure("loader.js", loaderCode);

@@ -909,6 +909,48 @@ func (q *Queries) ListWorkspaceMembers(ctx context.Context, arg ListWorkspaceMem
 	return items, nil
 }
 
+const listWorkspaceSignups = `-- name: ListWorkspaceSignups :many
+SELECT m.user_id, m.role, coalesce(m.joined_via, '')::text AS joined_via, u.created_at AS signed_up_at
+FROM workspace_members m
+JOIN users u ON u.id = m.user_id
+WHERE m.workspace_id = $1 AND m.status = 'active'
+ORDER BY m.created_at, m.id
+`
+
+type ListWorkspaceSignupsRow struct {
+	UserID     ids.UUID  `json:"user_id"`
+	Role       string    `json:"role"`
+	JoinedVia  string    `json:"joined_via"`
+	SignedUpAt time.Time `json:"signed_up_at"`
+}
+
+// ListWorkspaceSignups returns when each active member of the workspace
+// made their account, and how they joined it. It names no one.
+func (q *Queries) ListWorkspaceSignups(ctx context.Context, workspaceID ids.UUID) ([]ListWorkspaceSignupsRow, error) {
+	rows, err := q.db.Query(ctx, listWorkspaceSignups, workspaceID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListWorkspaceSignupsRow
+	for rows.Next() {
+		var i ListWorkspaceSignupsRow
+		if err := rows.Scan(
+			&i.UserID,
+			&i.Role,
+			&i.JoinedVia,
+			&i.SignedUpAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const lockWorkspaceMember = `-- name: LockWorkspaceMember :one
 SELECT id, workspace_id, user_id, role, availability, status, created_at, updated_at, last_accessed_at, deactivated_at, deactivated_by_member_id, joined_via, conversation_access, conversation_access_unassigned, away_reassign, away_since, availability_source, away_reason_id, assign_on_reply, conversation_capacity, capacity_by_channel, last_assigned_at, undo_send_seconds, custom_role_id, import_source, import_role, import_team_ids, import_pending, import_invited_at, import_arrived_at FROM workspace_members WHERE workspace_id = $1 AND id = $2 FOR UPDATE
 `

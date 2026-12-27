@@ -6,7 +6,7 @@
 {%- endcomment -%}
 {%- if collection.children.size > 0 or collection.articles.size > 0 -%}
 <section aria-label="{{ collection.title }}">
-<h2 class="px-1 pb-2 text-caption-1-medium text-text-tertiary"><a href="{{ collection.url }}" class="hover:text-text-primary">{{ collection.title }}</a></h2>
+<h2 class="px-1 pb-2 text-caption-1-medium text-text-tertiary">{% if collection.url != "" %}<a href="{{ collection.url }}" class="hover:text-text-primary">{{ collection.title }}</a>{% else %}{{ collection.title }}{% endif %}</h2>
 <div class="overflow-hidden rounded-xl border border-border-button-default bg-background-primary-default">
 {%- for sub in collection.children %}
 <details data-accordion class="group/row border-separator-border [&+*]:border-t"{% if sub.slugs contains current %} open{% endif %}>
