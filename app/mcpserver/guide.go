@@ -73,9 +73,10 @@ func jobsGuide() string {
 }
 
 /*
-guideTopics are the guide's chapters, by name.
+guideTopics are the guide's chapters, by name, around the one on common
+jobs.
 */
-func guideTopics() map[string]string {
+func guideTopics(jobs string) map[string]string {
 	return map[string]string{
 		"overview": `dimmi, the parts and how they connect:
 	- Workspace: everything belongs to one. Teammates (members, mem_) have roles (rol_) that decide what
@@ -96,7 +97,7 @@ func guideTopics() map[string]string {
 	- Automation: workflows (wf_) run steps when something happens, such as a conversation arriving.
 	- Settings: email addresses and domains, signatures, the messenger, office hours (sch_), redaction
    rules, notifications, members, invitations, roles, the audit log.`,
-		"jobs": jobsGuide(),
+		"jobs": jobs,
 		"safety": `Staying safe:
 	- You act as the person who connected you; the API refuses what their role does not allow. Do not try
    another route around a refusal.
@@ -136,9 +137,11 @@ func (g guideOutput) Text() string {
 }
 
 /*
-addGuide registers the guide tool.
+addGuide registers the guide tool, with its chapter on common jobs.
 */
-func addGuide(s *mcp.Server) error {
+func addGuide(s *mcp.Server, jobs string) error {
+	topics := guideTopics(jobs)
+
 	return mcp.Tool(s, mcp.ToolDef{
 		Name:  toolPrefix + "guide",
 		Title: "How to use dimmi",
@@ -146,13 +149,13 @@ func addGuide(s *mcp.Server) error {
 			"stay safe and how lists page. Call it first when new to dimmi or unsure which tool fits. Read-only.",
 		ReadOnly: true, Idempotent: true,
 	}, func(_ context.Context, in guideInput) (guideOutput, error) {
-		if text, ok := guideTopics()[in.Topic]; ok {
+		if text, ok := topics[in.Topic]; ok {
 			return guideOutput{Topic: in.Topic, Guide: text}, nil
 		}
 
-		chapters := make([]string, 0, len(guideTopics()))
+		chapters := make([]string, 0, len(topics))
 		for _, name := range []string{"overview", "jobs", "safety", "paging"} {
-			chapters = append(chapters, guideTopics()[name])
+			chapters = append(chapters, topics[name])
 		}
 
 		return guideOutput{Topic: "all", Guide: strings.Join(chapters, "\n\n")}, nil

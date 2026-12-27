@@ -192,7 +192,7 @@ guide and the instructions that are not tools.
 */
 func unknownReferences(docs map[string]Doc, known map[string]bool) []string {
 	texts := map[string]string{"instructions": instructions}
-	for topic, text := range guideTopics() {
+	for topic, text := range guideTopics(jobsGuide()) {
 		texts["guide "+topic] = text
 	}
 

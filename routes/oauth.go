@@ -24,12 +24,19 @@ import (
 	"github.com/dimmihq/dimmi/app/actions/oauthapps"
 	appauth "github.com/dimmihq/dimmi/app/auth"
 	v1 "github.com/dimmihq/dimmi/app/http/controllers/api/v1"
+	"github.com/dimmihq/dimmi/app/mcpserver"
 )
 
 /*
 mcpResourcePath is where the protected resource metadata of /mcp lives.
 */
-const mcpResourcePath = "/.well-known/oauth-protected-resource/mcp"
+const mcpResourcePath = "/.well-known/oauth-protected-resource" + mcpPath
+
+/*
+mcpSupportResourcePath is where the protected resource metadata of
+/mcp/support lives. It asks for the scopes its tools need and no more.
+*/
+const mcpSupportResourcePath = "/.well-known/oauth-protected-resource" + mcpSupportPath
 
 /*
 OAuth declares the OAuth server's endpoints and the protected resource
@@ -38,20 +45,18 @@ metadata.
 func OAuth(a *app.App) {
 	a.Authorizer.Routes(a.Router)
 
+	support := mcp.ProtectedResourceHandler(mcp.ResourceMetadata{
+		Resource: a.Application.Config.App.URL + mcpSupportPath, AuthorizationServer: a.Authorizer.Issuer(),
+		Scopes: append(mcpserver.Support().Scopes, appauth.OfflineAccess), Name: "dimmi",
+	})
+	a.Router.Handle(fhttp.MethodGet, mcpSupportResourcePath, "oauth.resource.mcp-support", support)
+
 	resource := mcp.ProtectedResourceHandler(mcp.ResourceMetadata{
-		Resource: a.Application.Config.App.URL + "/mcp", AuthorizationServer: a.Authorizer.Issuer(),
+		Resource: a.Application.Config.App.URL + mcpPath, AuthorizationServer: a.Authorizer.Issuer(),
 		Scopes: appauth.OAuthScopes(), Name: "dimmi",
 	})
 	a.Router.Handle(fhttp.MethodGet, mcpResourcePath, "oauth.resource.mcp", resource)
 	a.Router.Handle(fhttp.MethodGet, "/.well-known/oauth-protected-resource", "oauth.resource", resource)
-}
-
-/*
-mcpResourceURL is the protected resource metadata URL /mcp names in its
-challenges.
-*/
-func mcpResourceURL(a *app.App) string {
-	return a.Application.Config.App.URL + mcpResourcePath
 }
 
 /*

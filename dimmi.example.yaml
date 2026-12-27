@@ -1208,3 +1208,9 @@ phone_push:
     service_account: ""  # DIMMI_PHONE_PUSH__GOOGLE__SERVICE_ACCOUNT (secret; or DIMMI_PHONE_PUSH__GOOGLE__SERVICE_ACCOUNT_FILE naming a file)
     app_id: com.trydimmi.app  # DIMMI_PHONE_PUSH__GOOGLE__APP_ID
     certificates: []  # DIMMI_PHONE_PUSH__GOOGLE__CERTIFICATES
+
+# PluginsConfig proves this server to plugin stores. OpenAIChallenge is the
+# token OpenAI gives while a plugin is submitted, served as it is at
+# /.well-known/openai-apps-challenge.
+plugins:
+  openai_challenge: ""  # DIMMI_PLUGINS__OPENAI_CHALLENGE

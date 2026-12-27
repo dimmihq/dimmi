@@ -49,6 +49,16 @@ If your client cannot open a browser for OAuth, pass an [API token](/developers/
 - **Procedure testing tools:** assistants with `ai:read` and `ai:write` can preview [procedure](/ai/procedures/) turns, create and run saved simulations, compare or restore versions, and inspect procedure metrics.
 - **Excluded operations:** endpoints that upload files, require password confirmation, or need browser sign-in are omitted.
 
+## Only the support tools
+
+`https://trydimmi.com/mcp/support` offers about 45 tools for daily support work, for assistants that struggle with the full list.
+
+- **Included:** conversations, contacts, companies, tickets, help articles, knowledge search, and reports.
+- **Left out:** deleting anything, settings, members' access, keys, workflows, imports, calls, and videos.
+- **Fewer scopes:** sign-in asks only for the access these tools need.
+
+Connect it the same way as `/mcp`. Use one or the other, so your assistant doesn't see the same tools twice.
+
 ## Tool arguments
 
 A tool takes the same arguments as its REST endpoint, under the same names: path parameters, query parameters, and body fields side by side.

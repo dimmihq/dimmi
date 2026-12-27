@@ -38,6 +38,8 @@ var ErrUndocumented = errors.New("mcpserver: operation has no catalog entry")
 Options are what the server is built from: the router whose API it
 offers, the handler that serves that API, the sealer of confirmation
 tokens, the clock, the error renderer and the version it reports.
+Selection keeps the server to part of the API; without it every
+callable operation is a tool.
 */
 type Options struct {
 	Router  *routing.Router
@@ -46,6 +48,8 @@ type Options struct {
 	Clock   clock.Clock
 	Errors  fhttp.Errors
 	Version string
+
+	Selection *Selection
 }
 
 /*
@@ -70,21 +74,25 @@ func New(opts Options) (*mcp.Server, error) {
 
 	docs := catalog()
 	titles := map[string]string{}
+	tools := toolsByEndpoint(ops, docs)
+	offer := opts.Selection
+
+	if ops, err = offer.keep(ops, docs); err != nil {
+		return nil, err
+	}
 
 	for _, op := range ops {
 		titles[toolName(op, docs[op.ID])] = docs[op.ID].Title
 	}
 
 	s := mcp.New(mcp.ServerOptions{
-		Name: "dimmi", Title: "dimmi", Version: opts.Version, Instructions: instructions, Errors: opts.Errors,
+		Name: "dimmi", Title: "dimmi", Version: opts.Version, Instructions: offer.instructions(), Errors: opts.Errors,
 		Confirm: approvals{sealer: opts.Sealer, clock: opts.Clock, titles: titles}.decide,
 	})
 
-	if err := addGuide(s); err != nil {
+	if err := addGuide(s, offer.jobs()); err != nil {
 		return nil, err
 	}
-
-	tools := toolsByEndpoint(ops, docs)
 
 	for _, op := range ops {
 		doc, ok := docs[op.ID]
@@ -92,7 +100,7 @@ func New(opts Options) (*mcp.Server, error) {
 			return nil, fmt.Errorf("%w: %s", ErrUndocumented, op.ID)
 		}
 
-		if err := register(s, api, build(op, doc, tools)); err != nil {
+		if err := register(s, api, offer.trim(build(op, offer.trimDoc(doc), tools))); err != nil {
 			return nil, err
 		}
 	}

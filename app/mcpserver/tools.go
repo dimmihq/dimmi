@@ -96,8 +96,8 @@ func (r Risk) caution() string {
 /*
 built is one operation as a tool: its catalog entry, its definition,
 how its arguments are named, the schema the model fills, the texts
-written for its arguments and the tool that stands for each endpoint
-the API document names.
+written for its arguments, the tool that stands for each endpoint the
+API document names, and the selection it is offered in, if any.
 */
 type built struct {
 	op      mcp.Operation
@@ -107,6 +107,7 @@ type built struct {
 	schema  map[string]any
 	written map[string]string
 	tools   map[string]string
+	offer   *Selection
 }
 
 /*
