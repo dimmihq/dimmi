@@ -53,6 +53,11 @@ type AIConfig struct {
 	DefaultMonthlyCapUSD   float64 `default:"25" koanf:"default_monthly_cap_usd"`
 
 	KnowledgeSeedPath string `koanf:"knowledge_seed_path"`
+
+	// ReportsTo is the address that gets teammates' reports of Operator's
+	// answers. Empty sends them to dimmi on dimmi cloud, and to the
+	// workspace's owners on a self-hosted server.
+	ReportsTo string `koanf:"reports_to"`
 }
 
 /*

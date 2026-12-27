@@ -53,7 +53,8 @@ var errNoSession = errors.New("start session: no session in context")
 StartSessionInput is who signed in, with which methods in order, and
 from which client. Reauth marks a fresh sign-in on an existing session.
 Context says where the sign-in came from when an outside service vouched
-for it.
+for it. Continues is the session a sign-in was handed over from, which
+the new one takes its times from, nil for a sign-in of its own.
 */
 type StartSessionInput struct {
 	User    models.User
@@ -61,6 +62,18 @@ type StartSessionInput struct {
 	Client  appauth.Client
 	Reauth  bool
 	Context SignInContext
+
+	Continues *HandedOver
+}
+
+/*
+HandedOver holds the times of a session that is handed over: when its
+user signed in, when they last confirmed who they are, and when it ends.
+*/
+type HandedOver struct {
+	AuthenticatedAt time.Time `json:"authenticated_at"`
+	ConfirmedAt     time.Time `json:"confirmed_at"`
+	ExpiresAt       time.Time `json:"expires_at"`
 }
 
 /*
@@ -130,6 +143,11 @@ func (a *StartSession) Handle(ctx context.Context, in StartSessionInput) (Starte
 	s.SetDevice(in.Client.DeviceID(), a.Devices.Label(in.Client.UserAgent))
 	s.SetSignInContext(in.Context.ConnectionID, in.Context.Domain)
 	appauth.MarkWorked(s, a.Clock.Now())
+
+	if from := in.Continues; from != nil {
+		s.Continue(from.AuthenticatedAt, from.ConfirmedAt, from.ExpiresAt)
+	}
+
 	signIn := appauth.SignInOf(s)
 
 	if err := a.record(ctx, s, in); err != nil {

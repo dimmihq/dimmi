@@ -60,6 +60,7 @@ type WidgetSettings struct {
 	IntercomShim            bool                         `json:"intercom_shim"`
 	ShowBranding            *bool                        `json:"show_branding"`
 	CallsAvailable          bool                         `json:"calls_available"`
+	CallsNeedCard           bool                         `json:"calls_need_card"`
 	CallsEnabled            bool                         `json:"calls_enabled"`
 	CallsVoice              string                       `json:"calls_voice"`
 	HomeLinks               []widget.ConfigHomeLink      `json:"home_links"`
@@ -95,7 +96,7 @@ func NewWidgetSettings(row widget.SettingsRow, base string) WidgetSettings {
 		HelpCenterID:   helpCenterID(w.HelpCenterID),
 		HelpTabEnabled: w.HelpTabEnabled, ChangelogTabEnabled: w.ChangelogTabEnabled, IntercomShim: w.IntercomShim,
 		ShowBranding: w.ShowBranding, HomeLinks: widget.HomeLinks(w), Audiences: w.Audiences, Branding: row.Branding,
-		CallsAvailable: row.CallsAvailable, CallsEnabled: w.CallsEnabled,
+		CallsAvailable: row.Calls.Available, CallsNeedCard: row.Calls.NeedsCard, CallsEnabled: w.CallsEnabled,
 		CallsVoice:    string(widget.CallsVoice(w)),
 		ConfigVersion: w.ConfigVersion, LastBootAt: w.LastBootAt,
 		LastBootOrigin: w.LastBootOrigin, CreatedAt: w.CreatedAt, UpdatedAt: w.UpdatedAt,

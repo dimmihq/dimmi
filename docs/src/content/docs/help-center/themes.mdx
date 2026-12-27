@@ -87,7 +87,12 @@ Here is a home page that greets readers with your own banner and keeps the searc
 {% for col in collections %}
   {% render 'collection_group', collection: col, current: "", article: "" %}
 {% endfor %}
+{% if other_articles %}
+  {% render 'collection_group', collection: other_articles, current: "", article: "" %}
+{% endif %}
 ```
+
+`other_articles` holds the articles in no collection. Without it, readers can find them only by search or a direct link.
 
 `help_center`, `popular` and `collections` are variables dimmi hands the home page. [Theme variables](/help-center/theme-variables/) lists every variable of every page.
 

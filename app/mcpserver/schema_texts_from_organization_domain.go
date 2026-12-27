@@ -295,6 +295,8 @@ func schemaTextsFromProvider() map[string]map[string]string {
 		"PushConfig": {
 			"key_id": "Id naming the server's push key now in use, the one new subscriptions are made " +
 				"with.",
+			"phone_relay_url": "Where dimmi's mobile app registers its phone for push. The relay passes " +
+				"on what this server encrypts for the phone.",
 			"vapid_public_key": "The server's public VAPID key a browser subscribes to push with.",
 		},
 		"PushKeysBody": {
@@ -308,8 +310,8 @@ func schemaTextsFromProvider() map[string]map[string]string {
 				"unknown.",
 			"endpoint":        "The push service address the browser gave for this device.",
 			"last_success_at": "When a push last reached this device. Null when none has yet.",
-			"platform": "Which push service the device uses: apple, google, mozilla, microsoft or " +
-				"other.",
+			"platform": "Which push service the device uses: apple, google, mozilla, microsoft, dimmi " +
+				"for a phone with the mobile app, or other.",
 		},
 	}
 }

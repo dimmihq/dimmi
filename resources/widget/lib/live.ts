@@ -637,6 +637,10 @@ export class Live {
       return;
     }
     void this.markRead(open);
+    const parts = await loadThread(this.host.root);
+    if (await parts.readCalls(this.http, open)) {
+      this.drawThread();
+    }
   }
 
   /*
@@ -1088,6 +1092,9 @@ export class Live {
   private event(event: string, data: Record<string, unknown>) {
     this.store.apply(event, data);
     const asked = data.conversation_id;
+    if (event === "call.updated" && asked === this.open) {
+      void this.openConversation(this.open);
+    }
     if ((event === "conversation.rating_requested" || event === "conversation.reopened") && typeof asked === "string") {
       this.ratings?.forget(asked);
       if (this.open === asked) {
@@ -1290,15 +1297,20 @@ export class Live {
     const messages = this.content().thread.map((m) => this.withDecision(m));
     const typing = open ? this.store.typingIn(open) : undefined;
     const last = messages.at(-1);
-    const delivery = this.delivery(open, last?.at);
+    const key = open ?? "";
+    const stored = this.store.messages.get(key) ?? [];
+    const entries = t.withCalls(messages, stored, open, this.browser.now());
+    const words = texts as unknown as Record<string, string>;
+    const delivery = t.delivery(entries, stored, this.store.seen.get(key), words);
     const parts = [
       String(
         t.Thread({
-          messages,
+          messages: entries,
           texts: this.actionTexts(),
           team: this.content().company,
           ai: this.aiTexts(),
           delivered: delivery !== "",
+          calls: words,
         }),
       ),
     ];
@@ -1322,7 +1334,7 @@ export class Live {
 
     this.locked = choicesOnly(last) || (waiting && this.locked);
     this.lockComposer(this.locked);
-    place({ thread, loaded, open: open ?? "", shown: messages.length }, parts.join(""));
+    place({ thread, loaded, open: key, shown: entries.length }, parts.join(""));
     this.host.root.dispatchEvent(new CustomEvent("dimmi:connect"));
     this.watchCalls(messages);
   }
@@ -1336,33 +1348,6 @@ export class Live {
     if (panel) {
       panel.toggleAttribute("data-choices-only", locked);
     }
-  }
-
-  /*
-   * delivery says where the visitor's latest message stands, under it:
-   * sending, not delivered with a way to send it again, seen once a
-   * teammate read it, or else sent. A conversation the team spoke in last
-   * needs no line. One refused for want of an email asks for the email
-   * instead.
-   */
-  private delivery(open: string | undefined, when?: string): string {
-    const mine = open ? (this.store.messages.get(open) ?? []) : [];
-    const last = mine.at(-1);
-    if (last?.author.type !== "contact" || last.failed === "email_required") {
-      return "";
-    }
-    const t = threadParts();
-    const texts = this.host.options().texts as unknown as Record<string, string>;
-    const seen = open ? this.store.seen.get(open) : undefined;
-    const state = last.sending
-      ? "sending"
-      : last.failed
-        ? "failed"
-        : seen && Date.parse(seen.at) >= Date.parse(last.created_at)
-          ? "seen"
-          : "sent";
-
-    return String(t?.Delivery({ state, texts, retry: last.client_id ?? undefined, when }) ?? "");
   }
 
   /*

@@ -148,6 +148,7 @@ func widgetConversationRoutes(visitor *routing.Router, a *app.App, one string) {
 	routing.Post(visitor, "/openers", "widget.openers.store", conv.Opener).Middleware("idempotent")
 	routing.Get(visitor, one, "widget.conversations.show", conv.Show)
 	routing.Get(visitor, one+"/messages", "widget.conversations.messages.index", conv.Messages)
+	routing.Get(visitor, one+"/call-events", "widget.conversations.call-events.index", conv.CallEvents)
 	routing.Post(visitor, one+"/messages", "widget.conversations.messages.store", conv.Send).Middleware("idempotent")
 }
 

@@ -164,6 +164,7 @@ jobs:
       matrix:
         include:
           - { name: lint go, run: make lint-go GOLANGCI_LINT=./bin/golangci-lint, cache: lint, save: true, golangci: true, minutes: 30 }
+          - { name: mobile app, run: make mobile-check, cache: infra, install: true }
           - { name: browser app and infrastructure, run: make lint-web test-web infra-check, cache: infra, save: true, install: true }
           - { name: go tests (1/8), run: make test-cloud SHARD=1/8, cache: cloud, save: true, warm: go build -race -tags cloud ./... && make warm-arch, services: true }
           - { name: go tests (2/8), run: make test-cloud SHARD=2/8, cache: cloud, services: true }

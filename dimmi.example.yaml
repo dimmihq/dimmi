@@ -127,6 +127,23 @@ migrations:
   auto: true  # DIMMI_MIGRATIONS__AUTO
   lock_timeout: 10m  # DIMMI_MIGRATIONS__LOCK_TIMEOUT
 
+# InstallConfig configures the install command. DatabaseAdminURL connects
+# to PostgreSQL as a role that may create databases and roles; install
+# then creates the user and database that database.url names, with the
+# tables owned by a role the application cannot act as. Empty, both must
+# exist already. Wait bounds the wait for the database and Valkey to start.
+install:
+  database_admin_url: ""  # DIMMI_INSTALL__DATABASE_ADMIN_URL
+  wait: 2m  # DIMMI_INSTALL__WAIT
+  # InstallOwnerConfig is the first account: the email and password it signs
+  # in with, the person's name, and the workspace it owns. Without an email
+  # no account is created.
+  owner:
+    email: ""  # DIMMI_INSTALL__OWNER__EMAIL
+    password: ""  # DIMMI_INSTALL__OWNER__PASSWORD (secret; or DIMMI_INSTALL__OWNER__PASSWORD_FILE naming a file)
+    name: Owner  # DIMMI_INSTALL__OWNER__NAME
+    workspace: My workspace  # DIMMI_INSTALL__OWNER__WORKSPACE
+
 # Config describes how to reach Valkey.
 #
 # The URL carries address, credentials, TLS (rediss://) and database. Addrs
@@ -493,10 +510,10 @@ tokens:
 # https://sessions.example.com, and SessionsKey the public key of its
 # project; both empty to record nothing. SessionsProjectID is the id of
 # that project and SessionsToken a write API token of the recorder, which
-# the server uses to erase a purged workspace's recordings; either empty
-# to erase nothing there. SupportMessenger is the app id, wgt_..., of the
-# messenger on this server the browser app shows its signed-in teammates,
-# empty to show none.
+# the server uses to erase a purged workspace's recordings and to list its
+# users with their sign-up dates; either empty to do neither.
+# SupportMessenger is the app id, wgt_..., of the messenger on this server
+# the browser app shows its signed-in teammates, empty to show none.
 frontend:
   hot_path: public/hot  # DIMMI_FRONTEND__HOT_PATH
   errors_dsn: ""  # DIMMI_FRONTEND__ERRORS_DSN
@@ -1042,8 +1059,10 @@ ai:
   # AICallsConfig configures voice calls. Calls run on the install's and the
   # workspaces' keys for Google and OpenAI. Provider keeps them on one of
   # the two, gemini or openai; empty asks Gemini first. MaxLength ends a
-  # call, RingFor is how long teammates have to answer, and MaxAtOnce caps a
-  # workspace's calls going on together.
+  # call, RingFor is how long each teammate has to answer, and MaxAtOnce caps
+  # a workspace's calls going on together. MaxWait is the longest a caller
+  # waits for a teammate and MaxWaiting how many may wait together; they
+  # don't count to MaxAtOnce.
   calls:
     provider: ""  # DIMMI_AI__CALLS__PROVIDER
     # AIVoiceConfig is one voice provider: its model and address when they
@@ -1067,6 +1086,8 @@ ai:
     max_length: 15m  # DIMMI_AI__CALLS__MAX_LENGTH
     ring_for: 30s  # DIMMI_AI__CALLS__RING_FOR
     max_at_once: 20  # DIMMI_AI__CALLS__MAX_AT_ONCE
+    max_wait: 15m  # DIMMI_AI__CALLS__MAX_WAIT
+    max_waiting: 50  # DIMMI_AI__CALLS__MAX_WAITING
   answer_effort: low  # DIMMI_AI__ANSWER_EFFORT
   traces_retention_days: 30  # DIMMI_AI__TRACES_RETENTION_DAYS
   runs_retention_days: 400  # DIMMI_AI__RUNS_RETENTION_DAYS
@@ -1080,6 +1101,7 @@ ai:
   conversation_hourly_runs: 30  # DIMMI_AI__CONVERSATION_HOURLY_RUNS
   default_monthly_cap_usd: 25  # DIMMI_AI__DEFAULT_MONTHLY_CAP_USD
   knowledge_seed_path: database/seeders/knowledge  # DIMMI_AI__KNOWLEDGE_SEED_PATH
+  reports_to: ""  # DIMMI_AI__REPORTS_TO
 
 # ServicesConfig holds the credentials of the apps dimmi has registered at
 # other services. Slack is the shared Slack app, WhatsApp the Meta app
@@ -1184,3 +1206,22 @@ billing:
     secret_key: ""  # DIMMI_BILLING__PAYSTACK__SECRET_KEY (secret; or DIMMI_BILLING__PAYSTACK__SECRET_KEY_FILE naming a file)
     webhook_secret: ""  # DIMMI_BILLING__PAYSTACK__WEBHOOK_SECRET (secret; or DIMMI_BILLING__PAYSTACK__WEBHOOK_SECRET_FILE naming a file)
     url: https://api.paystack.co  # DIMMI_BILLING__PAYSTACK__URL
+
+# PhonePushConfig is the relay phones are reached through, and the keys of
+# the install that runs it.
+phone_push:
+  relay_url: https://trydimmi.com  # DIMMI_PHONE_PUSH__RELAY_URL
+  # ApplePushConfig signs in to Apple's push service: the .p8 key's text, its
+  # id, the team it belongs to and the app it speaks for.
+  apple:
+    key: ""  # DIMMI_PHONE_PUSH__APPLE__KEY (secret; or DIMMI_PHONE_PUSH__APPLE__KEY_FILE naming a file)
+    key_id: ""  # DIMMI_PHONE_PUSH__APPLE__KEY_ID
+    team_id: ""  # DIMMI_PHONE_PUSH__APPLE__TEAM_ID
+    app_id: com.trydimmi.app  # DIMMI_PHONE_PUSH__APPLE__APP_ID
+  # GoogleCloudPushConfig signs in to Firebase Cloud Messaging with a service
+  # account's JSON key. AppID and Certificates, the SHA-256 fingerprints it is
+  # signed with, name the Android app that may open links to this server.
+  google:
+    service_account: ""  # DIMMI_PHONE_PUSH__GOOGLE__SERVICE_ACCOUNT (secret; or DIMMI_PHONE_PUSH__GOOGLE__SERVICE_ACCOUNT_FILE naming a file)
+    app_id: com.trydimmi.app  # DIMMI_PHONE_PUSH__GOOGLE__APP_ID
+    certificates: []  # DIMMI_PHONE_PUSH__GOOGLE__CERTIFICATES

@@ -76,6 +76,7 @@ func bootWorkspaceLifecycle(a *app.App) {
 /*
 registerWorkspaceJobs registers the workers of the workspace jobs,
 among them the erase of a purged workspace's session recordings, the
+hourly list of users the recorder counts sign-ups from, the
 release of a thawed workspace's held chat deliveries
 and the daily prune of kept ones; the console routes schedule the
 daily rounds.
@@ -98,6 +99,9 @@ func registerWorkspaceJobs(a *app.App) error {
 		}),
 		queue.Register(a.Queue, &jobs.EraseSessionRecordings{
 			HTTP: a.HTTP, URL: recorder.SessionsEraseURL(), Token: recorder.SessionsToken, Log: a.Log,
+		}),
+		queue.Register(a.Queue, &jobs.SyncRecorderPeople{
+			DB: a.DB, HTTP: a.HTTP, URL: recorder.SessionsPeopleURL(), Token: recorder.SessionsToken, Log: a.Log,
 		}),
 		queue.Register(a.Queue, &jobs.ScheduleWorkspacePurges{DB: a.DB, Clock: a.Clock, Queue: a.Queue}),
 		queue.Register(a.Queue, &jobs.SendWorkspaceDeletionReminders{DB: a.DB, Clock: a.Clock, Mail: a.Mail}),

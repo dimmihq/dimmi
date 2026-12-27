@@ -27,6 +27,7 @@
       "!resources/js/utils",
       "site/**",
       "docs/**",
+      "mobile/**",
       "!docs/.astro",
       "!docs/public",
       "!docs/**/*.astro",
@@ -119,6 +120,24 @@
     }
   },
   "overrides": [
+    {
+      "includes": ["mobile/**"],
+      "linter": {
+        "rules": {
+          "correctness": {
+            "noReactNativeRawText": {
+              "level": "error",
+              "options": {
+                "skip": ["GroupTitle"]
+              }
+            }
+          },
+          "style": {
+            "useComponentExportOnlyModules": "off"
+          }
+        }
+      }
+    },
     {
       "includes": ["resources/widget/lib/report.ts"],
       "linter": {

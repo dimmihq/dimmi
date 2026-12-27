@@ -1,4 +1,5 @@
-import { readRecorder, recordSession, stopRecording } from "./sessions";
+import { rememberOrigin } from "./origin";
+import { readRecorder, recordSession, stopRecording, trackSession } from "./sessions";
 
 function page(meta: Record<string, string>): Document {
   const doc = document.implementation.createHTMLDocument();
@@ -21,7 +22,7 @@ const ada = {
   email: "ada@example.com",
   workspace: { id: "ws_1", name: "Acme" },
 };
-const adaTraits = { workspaceId: "ws_1", workspaceName: "Acme" };
+const adaTraits = { userId: "usr_42", workspaceId: "ws_1", workspaceName: "Acme" };
 
 function recorderScripts(doc: Document): HTMLScriptElement[] {
   return [...doc.querySelectorAll<HTMLScriptElement>("script[data-dimmi-sessions]")];
@@ -30,6 +31,7 @@ function recorderScripts(doc: Document): HTMLScriptElement[] {
 afterEach(() => {
   stopRecording();
   delete window.kimmi;
+  window.sessionStorage.clear();
 });
 
 describe("readRecorder", () => {
@@ -130,8 +132,8 @@ describe("recordSession", () => {
 
     expect(identify.mock.calls).toEqual([
       ["ws_1:usr_42", adaTraits],
-      ["ws_1:usr_42", { workspaceId: "ws_1", workspaceName: "Acme Inc" }],
-      ["ws_2:usr_42", { workspaceId: "ws_2", workspaceName: "Globex" }],
+      ["ws_1:usr_42", { ...adaTraits, workspaceName: "Acme Inc" }],
+      ["ws_2:usr_42", { ...adaTraits, workspaceId: "ws_2", workspaceName: "Globex" }],
     ]);
   });
 
@@ -146,6 +148,63 @@ describe("recordSession", () => {
 
     expect(kimmi.identify).not.toHaveBeenCalled();
     expect(kimmi.stop).toHaveBeenCalled();
+  });
+});
+
+describe("trackSession", () => {
+  it("does nothing when the page names no recorder", () => {
+    const track = vi.fn();
+    trackSession("reply_sent", undefined, window, page({}));
+
+    window.kimmi = { identify: vi.fn(), track, stop: vi.fn() };
+    recordSession(ada, page(named));
+
+    expect(track).not.toHaveBeenCalled();
+  });
+
+  it("keeps what happens before the recorder knows the member, and tells it after naming them", () => {
+    const doc = page(named);
+    const calls: string[] = [];
+    trackSession("workspace_created", undefined, window, doc);
+    window.kimmi = {
+      identify: () => calls.push("identify"),
+      track: (name) => calls.push(name),
+      stop: vi.fn(),
+    };
+
+    recordSession(ada, doc);
+    trackSession("reply_sent", undefined, window, doc);
+
+    expect(calls).toEqual(["identify", "workspace_created", "reply_sent"]);
+  });
+
+  it("forgets what waited when the member signs out", () => {
+    const doc = page(named);
+    const track = vi.fn();
+    trackSession("reply_sent", undefined, window, doc);
+    stopRecording();
+
+    window.kimmi = { identify: vi.fn(), track, stop: vi.fn() };
+    recordSession(ada, doc);
+
+    expect(track).not.toHaveBeenCalled();
+  });
+
+  it("tells a sign-up once, with where it came from", () => {
+    const doc = page(named);
+    const track = vi.fn();
+    window.kimmi = { identify: vi.fn(), track, stop: vi.fn() };
+    const elsewhere = page({});
+    Object.defineProperty(elsewhere, "referrer", { value: "https://www.example.org/a/private/page?q=1" });
+    rememberOrigin(elsewhere);
+
+    recordSession(ada, doc);
+    recordSession({ ...ada, workspace: { id: "ws_2", name: "Globex" } }, doc);
+
+    expect(track).toHaveBeenCalledExactlyOnceWith(
+      "signed_up",
+      expect.objectContaining({ source: "example.org", landing: window.location.pathname }),
+    );
   });
 });
 

@@ -18,17 +18,21 @@ import "time"
 AICallsConfig configures voice calls. Calls run on the install's and the
 workspaces' keys for Google and OpenAI. Provider keeps them on one of
 the two, gemini or openai; empty asks Gemini first. MaxLength ends a
-call, RingFor is how long teammates have to answer, and MaxAtOnce caps a
-workspace's calls going on together.
+call, RingFor is how long each teammate has to answer, and MaxAtOnce caps
+a workspace's calls going on together. MaxWait is the longest a caller
+waits for a teammate and MaxWaiting how many may wait together; they
+don't count to MaxAtOnce.
 */
 type AICallsConfig struct {
-	Provider  string            `koanf:"provider"`
-	Gemini    AIVoiceConfig     `koanf:"gemini"`
-	OpenAI    AIVoiceConfig     `koanf:"openai"`
-	Relay     AICallRelayConfig `koanf:"relay"`
-	MaxLength time.Duration     `default:"15m" koanf:"max_length"`
-	RingFor   time.Duration     `default:"30s" koanf:"ring_for"`
-	MaxAtOnce int64             `default:"20"  koanf:"max_at_once"`
+	Provider   string            `koanf:"provider"`
+	Gemini     AIVoiceConfig     `koanf:"gemini"`
+	OpenAI     AIVoiceConfig     `koanf:"openai"`
+	Relay      AICallRelayConfig `koanf:"relay"`
+	MaxLength  time.Duration     `default:"15m" koanf:"max_length"`
+	RingFor    time.Duration     `default:"20s" koanf:"ring_for"`
+	MaxAtOnce  int64             `default:"20"  koanf:"max_at_once"`
+	MaxWait    time.Duration     `default:"15m" koanf:"max_wait"`
+	MaxWaiting int               `default:"50" koanf:"max_waiting"`
 }
 
 /*

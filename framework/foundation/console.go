@@ -59,6 +59,7 @@ commands returns every command of this build.
 func (k *kernel) commands() []console.Command {
 	commands := []console.Command{
 		k.serveCommand(),
+		k.installCommand(),
 		k.migrateCommand(),
 		k.migrateStatusCommand(),
 		k.migratePlanCommand(),

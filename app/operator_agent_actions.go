@@ -24,6 +24,7 @@ type OperatorAgentActions struct {
 	Engine     *operator.Engine
 	Settings   *operatorchat.Settings
 	Threads    *operatorchat.Threads
+	Reports    *operatorchat.Reports
 	Changesets *operatorchat.Changesets
 	Memories   *operatorchat.Memories
 	Usage      *operatorchat.Usage

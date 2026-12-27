@@ -334,5 +334,15 @@
     "suggestions": "Waiting for your review",
     "action": "Review in dimmi",
     "footer": "You get this because an admin added you to this routine's email list."
+  },
+  "operator_report": {
+    "subject": "An Operator answer was reported in {{.workspace}}",
+    "intro": "{{.name}} ({{.email}}) reported an answer Operator wrote in {{.workspace}}.",
+    "reason_offensive": "Reason: harmful or offensive",
+    "reason_wrong": "Reason: wrong or made up",
+    "reason_private": "Reason: shows private information",
+    "reason_other": "Reason: something else",
+    "answer": "What Operator wrote",
+    "footer": "Reply to this email to reach them. The answer's id is {{.id}}."
   }
 }

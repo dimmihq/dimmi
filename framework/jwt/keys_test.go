@@ -107,6 +107,22 @@ func TestParsePublicKeyPEM(t *testing.T) {
 	})
 }
 
+func TestParsePrivateKeyPEM(t *testing.T) {
+	t.Parallel()
+	ec := ecKey(t, elliptic.P256())
+	der, err := x509.MarshalPKCS8PrivateKey(ec)
+	require.NoError(t, err)
+
+	key, err := jwt.ParsePrivateKeyPEM(pem.EncodeToMemory(&pem.Block{Type: "PRIVATE KEY", Bytes: der}))
+	require.NoError(t, err)
+	assert.Equal(t, ec, key)
+
+	_, err = jwt.ParsePrivateKeyPEM([]byte("not pem"))
+	require.ErrorIs(t, err, jwt.ErrUnsupportedKey)
+	_, err = jwt.ParsePrivateKeyPEM(pem.EncodeToMemory(&pem.Block{Type: "PRIVATE KEY", Bytes: []byte{1}}))
+	require.ErrorIs(t, err, jwt.ErrUnsupportedKey)
+}
+
 /*
 keySet is a provider's signing keys and its published JWKS.
 */

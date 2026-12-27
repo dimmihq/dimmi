@@ -33,6 +33,7 @@ import (
 	"github.com/dimmihq/dimmi/framework/pubsub"
 	"github.com/dimmihq/dimmi/framework/tenancy"
 
+	"github.com/dimmihq/dimmi/app/actions/notifications"
 	"github.com/dimmihq/dimmi/app/actions/widget"
 	"github.com/dimmihq/dimmi/app/ai/agents"
 	"github.com/dimmihq/dimmi/app/ai/pipeline"
@@ -47,6 +48,7 @@ The states of a call.
 */
 const (
 	StateAgent    = "agent"
+	StateWaiting  = "waiting"
 	StateRinging  = "ringing"
 	StateTeammate = "teammate"
 	StateEnded    = "ended"
@@ -100,9 +102,27 @@ type Realtime interface {
 }
 
 /*
+Phones rings members who have dimmi's app, open or not.
+*/
+type Phones interface {
+	/*
+		Of returns the phones that may ring now, by member.
+	*/
+	Of(ctx context.Context, q *models.Queries, ws ids.UUID, members []ids.UUID) (notifications.CallPhones, error)
+
+	/*
+		Ring rings the phones for the call.
+	*/
+	Ring(ctx context.Context, phones notifications.CallPhones, call notifications.PhoneCall)
+}
+
+/*
 Calls runs voice calls. Lines finds who hears and speaks for a
 workspace. Without a Relay a call never rings the team. Key signs the
-tokens that open a call's sockets.
+tokens that open a call's sockets. Assign finds an assignee for the
+conversation of a call no teammate answered. Cards says which workspaces
+have a card on file; without it, as on an install that does not bill,
+none needs one.
 */
 type Calls struct {
 	DB        *database.DB
@@ -118,6 +138,9 @@ type Calls struct {
 	Config    config.AICallsConfig
 	Lines     Lines
 	Relay     contracts.CallRelay
+	Phones    Phones
+	Assign    func(ctx context.Context, ws, conversation ids.UUID) error
+	Cards     contracts.CardGate
 }
 
 /*
@@ -135,17 +158,21 @@ func (c *Calls) Offered(ctx context.Context, w models.WidgetSetting) (bool, erro
 	if !w.CallsEnabled {
 		return false, nil
 	}
-	return c.Available(ctx, w.WorkspaceID)
+	access, err := c.Access(ctx, w.WorkspaceID)
+	return access.Available, err
 }
 
 /*
-Available reports whether the workspace may turn calls on: a key gives
-it a voice, and dimmi did not block its calls by hand in the database.
+Access says whether the workspace may turn calls on: a key gives it a
+voice, dimmi did not block its calls by hand in the database, and it has
+a card on file when dimmi pays for the voice. A workspace on its own key
+needs no card, since its provider bills it.
 */
-func (c *Calls) Available(ctx context.Context, ws ids.UUID) (bool, error) {
+func (c *Calls) Access(ctx context.Context, ws ids.UUID) (widget.CallsAccess, error) {
+	var none widget.CallsAccess
 	line, err := c.Lines.For(ctx, ws)
 	if err != nil || line.Voice == nil {
-		return false, err
+		return none, err
 	}
 	var blocked bool
 	err = c.inWorkspace(ctx, ws, func(ctx context.Context, tx *database.Tx) error {
@@ -153,9 +180,19 @@ func (c *Calls) Available(ctx context.Context, ws ids.UUID) (bool, error) {
 		return err
 	})
 	if err != nil {
-		return false, fmt.Errorf("read calls block: %w", err)
+		return none, fmt.Errorf("read calls block: %w", err)
 	}
-	return !blocked, nil
+	if blocked {
+		return none, nil
+	}
+	if c.Cards == nil || line.Own {
+		return widget.CallsAccess{Available: true}, nil
+	}
+	has, err := c.Cards.HasCard(ctx, ws)
+	if err != nil {
+		return none, err
+	}
+	return widget.CallsAccess{Available: has, NeedsCard: !has}, nil
 }
 
 /*

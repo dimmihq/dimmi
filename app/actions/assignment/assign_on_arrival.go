@@ -121,7 +121,7 @@ wait.
 func (a *AssignOnArrival) assign(
 	ctx context.Context, w *conversations.Writer, c models.Conversation, reason string,
 ) (PickResult, error) {
-	ok, err := assignable(ctx, w.Q, c)
+	ok, err := assignable(ctx, w.Q, c, w.Now)
 	if err != nil {
 		return PickResult{}, err
 	}
@@ -160,11 +160,22 @@ func (a *AssignOnArrival) assign(
 /*
 assignable reports whether the conversation is one to assign: live,
 open, held by nobody, not spam, not with the AI agent or a workflow,
-and of a contact not blocked.
+of a contact not blocked, and with no call going on, since whoever
+picks that up gets the conversation.
 */
-func assignable(ctx context.Context, q *models.Queries, c models.Conversation) (bool, error) {
+func assignable(ctx context.Context, q *models.Queries, c models.Conversation, now time.Time) (bool, error) {
 	if c.AssigneeMemberID != nil || c.Spam || c.DeletedAt != nil || c.WorkflowRunID != nil ||
 		c.Status != string(enums.ConversationStatusOpen) || c.AiState == "active" {
+		return false, nil
+	}
+
+	calling, err := q.ConversationHasLiveCall(ctx, models.ConversationHasLiveCallParams{
+		WorkspaceID: c.WorkspaceID, ConversationID: &c.ID, Since: now.Add(-callLeft),
+	})
+	if err != nil {
+		return false, fmt.Errorf("find live call: %w", err)
+	}
+	if calling {
 		return false, nil
 	}
 
@@ -187,9 +198,6 @@ func pickInput(ctx context.Context, q *models.Queries, c models.Conversation, no
 	}
 
 	settings := inbox.ReadSettings().Assignment
-	if settings.Mode == models.AssignmentManual {
-		return PickInput{}, true, nil
-	}
 
 	conn, err := q.FindChannelConnection(ctx, models.FindChannelConnectionParams{
 		WorkspaceID: c.WorkspaceID, ID: c.ChannelConnectionID,
@@ -206,7 +214,7 @@ func pickInput(ctx context.Context, q *models.Queries, c models.Conversation, no
 	return PickInput{
 		WorkspaceID: c.WorkspaceID, InboxID: c.InboxID, TeamID: team, Settings: settings,
 		ChannelType: enums.ChannelType(conn.Type), Now: now,
-	}, false, nil
+	}, settings.Mode == models.AssignmentManual, nil
 }
 
 /*

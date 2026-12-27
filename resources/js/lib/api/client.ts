@@ -6,6 +6,7 @@
  * the reader's language: every request names the language the app reads
  * in, so the server writes its messages in the same one.
  */
+import { recordActivity } from "@/lib/activity";
 import { activeLocale, i18n } from "@/lib/i18n";
 
 import { reportAccessRequirement } from "./access-required";
@@ -193,6 +194,10 @@ export async function requestBody<T>(
     keepalive: options.keepalive,
     signal: options.signal,
   });
+
+  if (response.ok) {
+    recordActivity(method, path);
+  }
 
   if (response.status === 204) {
     return undefined as T;

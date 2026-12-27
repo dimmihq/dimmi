@@ -57,7 +57,7 @@ func ConversationListing() pagination.Allow {
 			"assignment_waiting", "ai", "where",
 		},
 		Sorts:    []string{"last_message_at", "created_at", "waiting_since", "priority", "snoozed_until"},
-		Includes: []string{"viewers"},
+		Includes: []string{"viewers", "ticket", "sla_clock"},
 	}
 }
 

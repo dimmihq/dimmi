@@ -168,7 +168,7 @@ func (l *LLM) Chat(ctx context.Context, req contracts.ChatRequest) (*contracts.C
 /*
 Stream serves the next step as a stream of deltas.
 */
-func (l *LLM) Stream(_ context.Context, req contracts.ChatRequest) (contracts.ChatStream, error) {
+func (l *LLM) Stream(ctx context.Context, req contracts.ChatRequest) (contracts.ChatStream, error) {
 	if !testing.Testing() {
 		return nil, ErrOutsideTests
 	}
@@ -176,6 +176,12 @@ func (l *LLM) Stream(_ context.Context, req contracts.ChatRequest) (contracts.Ch
 		return nil, err
 	}
 	step := l.next(req)
+
+	if step.Delay > 0 {
+		if err := sleep(ctx, step.Delay); err != nil {
+			return nil, &contracts.LLMError{Kind: contracts.LLMErrorCanceled, Message: err.Error()}
+		}
+	}
 
 	if step.Err != nil {
 		return nil, step.Err

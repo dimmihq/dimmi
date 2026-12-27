@@ -1,0 +1,53 @@
+---
+title: "Run dimmi on a hosting platform"
+description: "Run dimmi with one Docker Compose file on a platform that already handles HTTPS, and create the first Owner account without a terminal."
+---
+import { Callout } from "~docs/components/mdx";
+
+Already have a platform that runs Docker Compose files and handles HTTPS for you? Run dimmi there with one short file. You need no terminal: dimmi sets up its own database and creates your account on the first start.
+
+Have a plain Linux server instead? Use the [installer](/self-hosting/install/), which also sets up HTTPS and a firewall.
+
+## Start the stack
+
+Add [`compose.yaml`](https://github.com/dimmihq/dimmi/blob/main/deploy/platforms/compose.yaml) to your platform and set these variables:
+
+```bash title=".env"
+APP_URL=https://support.example.com
+OWNER_EMAIL=ada@example.com
+OWNER_PASSWORD=<owner_password>
+POSTGRES_PASSWORD=<postgres_password>
+APP_DB_PASSWORD=<app_db_password>
+VALKEY_PASSWORD=<valkey_password>
+```
+
+Use 10 characters or more for `<owner_password>`. For the other 3, use letters and digits only, because they become part of a URL.
+
+Send your domain to the `dimmi` service on port `8080`. Then open `APP_URL`, sign in with the Owner email and password, and change the password.
+
+## What happens on the first start
+
+The `install` service runs before the app and then exits:
+
+1. **Prepares Postgres:** creates the `dimmi` database and a separate `dimmi_app` role for the app.
+2. **Runs migrations:** creates or updates every table.
+3. **Creates your Owner account:** only when nobody has an account yet.
+
+`install` is safe to repeat, so it runs on every start and does only what is missing. Changing `OWNER_PASSWORD` later does not reset your password.
+
+## Use your own Postgres
+
+dimmi needs Postgres 18 with the `pgvector` extension available. Point the `install` command at it with an administrator address, and give the app an address of its own:
+
+| Variable | Value |
+| --- | --- |
+| `DIMMI_INSTALL__DATABASE_ADMIN_URL` | A role that can create databases, roles, and extensions. Only `install` reads it. |
+| `DIMMI_DATABASE__URL` | The app's address. `install` creates the user, password, and database it names. |
+
+<Callout type="caution">
+  Never use the administrator in `DIMMI_DATABASE__URL`. Postgres does not apply row-level security to it, and that is what keeps workspaces apart. `install` stops with an error if you try.
+</Callout>
+
+## Back up two things
+
+Back up the `postgres` and `files` volumes together. `files` holds your uploads and `storage/app.key`, the key that encrypts secrets in the database. Without that key, those secrets cannot be read again.

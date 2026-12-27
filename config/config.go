@@ -36,6 +36,8 @@ type Config struct {
 	HTTP HTTPConfig `koanf:"http"`
 	Auth AuthConfig `koanf:"auth"`
 
+	Install InstallConfig `koanf:"install"`
+
 	OAuthServer OAuthServerConfig `koanf:"oauth_server"`
 
 	Workspaces  WorkspacesConfig  `koanf:"workspaces"`
@@ -61,6 +63,7 @@ type Config struct {
 	Services     ServicesConfig     `koanf:"services"`
 	Integrations IntegrationsConfig `koanf:"integrations"`
 	Billing      BillingConfig      `koanf:"billing"`
+	PhonePush    PhonePushConfig    `koanf:"phone_push"`
 }
 
 /*

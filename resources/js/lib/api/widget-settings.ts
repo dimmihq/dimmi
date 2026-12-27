@@ -142,6 +142,8 @@ export interface WidgetSettings extends WidgetSummary {
   changelog_tab_enabled: boolean;
   /* calls_available says the workspace may turn calls on. */
   calls_available: boolean;
+  /* calls_need_card says a card on file is all that is missing. */
+  calls_need_card: boolean;
   calls_enabled: boolean;
   calls_voice: "warm" | "bright" | "calm" | "deep";
   intercom_shim: boolean;
@@ -156,7 +158,10 @@ export interface WidgetSettings extends WidgetSummary {
  * the words merged over what the messenger has.
  */
 export type WidgetChange = Partial<
-  Omit<WidgetSettings, "id" | "inbox" | "appearance" | "calls_available" | "last_boot_at" | "last_boot_origin">
+  Omit<
+    WidgetSettings,
+    "id" | "inbox" | "appearance" | "calls_available" | "calls_need_card" | "last_boot_at" | "last_boot_origin"
+  >
 > & {
   appearance?: Partial<Omit<WidgetAppearance, "launcher" | "background">> & {
     launcher?: Partial<WidgetAppearance["launcher"]>;

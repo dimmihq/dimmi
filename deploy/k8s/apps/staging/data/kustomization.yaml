@@ -60,8 +60,9 @@ patches:
         value: km_pub_78e91f486fbaa2a4
       # A purged workspace's recordings are erased there too, once this names
       # staging's project id on the recorder and dimmi-secrets holds
-      # DIMMI_FRONTEND__SESSIONS_TOKEN, a write token of the recorder. Empty
-      # erases nothing.
+      # DIMMI_FRONTEND__SESSIONS_TOKEN, a write token of the recorder. The
+      # server then also lists its users there every hour, for the count of
+      # sign-ups. Empty does neither.
       - op: add
         path: /data/DIMMI_FRONTEND__SESSIONS_PROJECT_ID
         value: 01a21c12-58c9-748c-9354-d534387ed2ee
