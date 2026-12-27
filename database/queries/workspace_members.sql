@@ -163,6 +163,15 @@ JOIN users u ON u.id = m.user_id
 WHERE m.workspace_id = @workspace_id AND m.role = 'owner' AND m.status = 'active'
 ORDER BY m.created_at, m.id;
 
+-- name: ListWorkspaceSignups :many
+-- ListWorkspaceSignups returns when each active member of the workspace
+-- made their account, and how they joined it. It names no one.
+SELECT m.user_id, m.role, coalesce(m.joined_via, '')::text AS joined_via, u.created_at AS signed_up_at
+FROM workspace_members m
+JOIN users u ON u.id = m.user_id
+WHERE m.workspace_id = @workspace_id AND m.status = 'active'
+ORDER BY m.created_at, m.id;
+
 -- name: FindOldestActiveMember :one
 -- FindOldestActiveMember returns the workspace's longest-standing active
 -- member of the role.

@@ -303,6 +303,13 @@ export const RETENTION_SCHEDULE: RetentionRow[] = [
       "Masked in the browser and kept on dimmi's own servers in the EU. Deleted automatically after 30 days, and sooner when the workspace is purged.",
   },
   {
+    category: "Sign-up date, sign-up source, and teammate IDs on our session recorder",
+    scope: "Controller",
+    period: "Until we purge the workspace",
+    notes:
+      "Kept on dimmi's own servers in the EU without names or email addresses. The visits and activity behind them are deleted after 365 days at most.",
+  },
+  {
     category: "Website and docs session recordings (visitors)",
     scope: "Controller",
     period: "30 days",
@@ -524,6 +531,14 @@ export const COOKIES_AND_STORAGE: CookieEntry[] = [
     category: "Diagnostics",
   },
   {
+    surface: "dimmi Cloud sign-up",
+    name: "dimmi_origin",
+    mechanism: "Session Storage",
+    purpose: "Remembers the site or campaign link that led to the sign-up page. Never the full address.",
+    lifetime: "Until you finish signing up or the tab closes",
+    category: "Diagnostics",
+  },
+  {
     surface: "Customer help center",
     name: "dimmi_help_reader",
     mechanism: "HTTP Cookie",
@@ -560,7 +575,8 @@ export const COOKIES_AND_STORAGE: CookieEntry[] = [
     surface: "trydimmi.com website & docs",
     name: "kimmi.anonymousId",
     mechanism: "Local Storage",
-    purpose: "Holds the recorder's random browser ID, which names no one.",
+    purpose:
+      "Holds the recorder's random browser ID, which names no one. If you sign up in the same browser, it links your earlier visits to your dimmi user ID.",
     lifetime: "Persistent until cleared",
     category: "Diagnostics",
   },

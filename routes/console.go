@@ -28,7 +28,8 @@
 | Every minute the conversations whose snooze ran out open again.
 | Report facts are refreshed every few seconds, each workspace's backlog
 | is counted hourly once its day ends, and report digests go out every
-| five minutes as they come due.
+| five minutes as they come due. On a server with a session recorder, the
+| recorder is told every hour who the users are and when they signed up.
 |
 */
 
@@ -91,14 +92,25 @@ func scheduleRetention(a *app.App) {
 }
 
 /*
-scheduleWork runs the monthly billing close, the notification digests
-and the sweeps of imports and tickets.
+scheduleWork runs the monthly billing close, the notification digests,
+the sweeps of imports and tickets, and the recorder's list of users.
 */
 func scheduleWork(a *app.App) {
 	scheduleBilling(a)
 	scheduleNotifications(a)
 	scheduleImports(a)
 	scheduleTickets(a)
+	scheduleRecorder(a)
+}
+
+/*
+scheduleRecorder tells the session recorder every hour who the users are,
+on a server that names one with a token.
+*/
+func scheduleRecorder(a *app.App) {
+	if a.Config.Frontend.SessionsPeopleURL() != "" {
+		a.Schedule.Job(jobs.SyncRecorderPeopleArgs{}).Hourly()
+	}
 }
 
 /*
