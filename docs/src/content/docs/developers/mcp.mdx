@@ -42,25 +42,26 @@ If your client cannot open a browser for OAuth, pass an [API token](/developers/
 
 ## Available tools
 
-`/mcp` offers about 65 tools, picked so your assistant can do a team's daily work without you opening dimmi.
+`/mcp` offers 66 tools, picked so your assistant can do a team's daily work without you opening dimmi.
 
 | Work | What your assistant can do |
 | --- | --- |
-| Inbox | List, search, and read conversations, then assign, tag, snooze, note, draft, and reply. |
-| Customers and tickets | Find and save contacts and companies, and create or move tickets. |
-| Help center and changelog | Search, write, translate, publish, and unpublish articles, write changelog entries, and manage feature requests. |
+| Inbox | List, search, and read conversations, then assign, tag, snooze, merge, note, draft, and reply. |
+| Customers and tickets | Find, save, and merge contacts, keep notes on people and companies, and create, move, note, or link tickets. |
+| Help center and changelog | Search, write, translate, publish, and unpublish articles, write changelog entries, and post, comment on, or vote for feature requests. |
 | AI agent | Set up and publish agents and [procedures](/ai/procedures/), test them, and see why the agent answered as it did. |
 | Workflows | Build, test, publish, and pause [workflows](/workflows/build-a-workflow/). |
-| Broadcasts and series | Write a message or a whole series, choose the audience, count who it reaches, send a test, and send it. |
+| Broadcasts and series | Write a message or a whole series, choose the audience, count who it reaches, send a test, send it, and pause it on the way. |
 | Operator | Ask Operator, review and apply its suggestions, and set up or run [routines](/operator/routines/). |
-| Reports | Read any report and the conversations behind each number. |
+| Reports | Read any report and the conversations behind each number, and how an article, workflow, or broadcast is doing. |
 
 - **One tool per job:** `dimmi_save_article` creates a draft without `article` and changes one with it. `dimmi_get_record` opens any record by its id.
 - **Named for what they do:** verb first, like `dimmi_list_conversations` or `dimmi_publish_content`.
 - **Scoped to you:** every call runs through the REST API with your role and the token's [abilities](/developers/api/abilities/), inside one workspace.
 - **Drafts first:** saving a workflow, broadcast, series, or AI agent never puts it live. `dimmi_publish_content` and `dimmi_send_broadcast` do, and both ask you.
 - **Built-in guide:** `dimmi_guide` teaches your assistant dimmi's data model and common jobs, and every trigger and step a workflow or series can have.
-- **Left out:** deleting records, settings such as office hours and ticket types, AI actions, members, channels, keys, and imports.
+- **Long work goes on:** when Operator or a test run needs more than 45 seconds, the tool says where to read the answer later. Closing the chat does not stop it.
+- **Left out:** deleting records, uploading files, WhatsApp templates, calls, broadcast topics, building AI actions, imports, and settings such as office hours, ticket types, members, channels, and keys.
 
 ## Cards in Claude and ChatGPT
 

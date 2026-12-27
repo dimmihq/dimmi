@@ -43,6 +43,18 @@ cardPage is the page that draws every card.
 var cardPage string
 
 /*
+CardFontPath is where the cards' page loads dimmi's typeface from: the
+sandbox a client shows it in reaches no other file of the app.
+*/
+const CardFontPath = "/mcp/inter.woff2"
+
+/*
+CardFont is that typeface, Inter, under the license beside it.
+*/
+//go:embed fonts/inter-latin.woff2
+var CardFont []byte
+
+/*
 cardTools names the tools whose results show as a card: those a person
 reads at a glance, decides on, or looks over before going on.
 */
@@ -76,8 +88,9 @@ func (s *Selection) addCards(server *mcp.Server, url string) error {
 		return nil
 	}
 
-	page := strings.ReplaceAll(cardPage, "__DIMMI_URL__", strings.TrimRight(url, "/"))
-	none := []string{}
+	url = strings.TrimRight(url, "/")
+	page := strings.NewReplacer("__DIMMI_URL__", url, "__DIMMI_FONT__", CardFontPath).Replace(cardPage)
+	none, own := []string{}, []string{url}
 
 	err := mcp.Resource(server, mcp.ResourceDef{
 		URI: cardURI, Name: "dimmi-card", Title: "dimmi card", MIMEType: cardType,
@@ -85,11 +98,11 @@ func (s *Selection) addCards(server *mcp.Server, url string) error {
 		Meta: map[string]any{
 			"ui": map[string]any{
 				"prefersBorder": true,
-				"csp":           map[string]any{"connectDomains": none, "resourceDomains": none},
+				"csp":           map[string]any{"connectDomains": none, "resourceDomains": own},
 			},
 			"openai/widgetDomain": url,
 			"openai/widgetCSP": map[string]any{
-				"connect_domains": none, "resource_domains": none, "redirect_domains": []string{url},
+				"connect_domains": none, "resource_domains": own, "redirect_domains": own,
 			},
 			"openai/widgetDescription": "A card with the result of the dimmi tool. Do not repeat what it shows; " +
 				"add only what the person needs next.",

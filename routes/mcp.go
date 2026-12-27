@@ -60,6 +60,9 @@ func MCP(a *app.App) {
 	a.Router.Handle(http.MethodPost, mcpPath, "mcp.store", mcpHandler(a, mcpResourcePath, mcpserver.Everyday()))
 	a.Router.Handle(http.MethodPost, mcpAllPath, "mcp.all.store", mcpHandler(a, mcpAllResourcePath, nil))
 
+	font := &web.CardFontController{Font: mcpserver.CardFont}
+	a.Router.Handle(http.MethodGet, mcpserver.CardFontPath, "mcp.font", http.HandlerFunc(font.Show))
+
 	challenge := &web.PluginChallengeController{Token: a.Config.Plugins.OpenAIChallenge}
 	a.Router.Handle(http.MethodGet, openAIChallengePath, "plugins.openai-challenge", http.HandlerFunc(challenge.Show))
 }

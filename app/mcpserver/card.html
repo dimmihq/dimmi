@@ -5,61 +5,107 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>dimmi</title>
 <style>
-  :root { color-scheme: light dark; }
+  /*
+   * dimmi's own look, as in the dashboard: the values are the tokens of
+   * resources/js/styles/theme.css and base.css, written out because this
+   * page loads nothing from the app. The client only says light or dark.
+   */
+  @font-face {
+    font-family: Inter; font-weight: 100 900; font-display: swap;
+    src: url("__DIMMI_URL____DIMMI_FONT__") format("woff2");
+  }
+  :root {
+    color-scheme: light dark;
+    --ground: light-dark(#fff, #121212);
+    --surface: light-dark(#f7f7f7, #1e1e1e);
+    --raised: light-dark(#fff, #262626);
+    --hover: light-dark(#f7f7f7, #2f2f2f);
+    --text: light-dark(#0a0a0a, #fafafa);
+    --quiet: light-dark(#737373, #a1a1a1);
+    --line: light-dark(#ebebeb, #262626);
+    --edge: light-dark(#ebebeb, #404040);
+    --edge-hover: light-dark(#d4d4d4, #737373);
+    --accent-400: #00d492;
+    --accent-500: #00bc7d;
+    --accent-600: #009966;
+    --accent-700: #007a55;
+    --error: light-dark(#e7000b, #ff6467);
+  }
   * { box-sizing: border-box; margin: 0; }
   body {
-    font: 14px/1.45 var(--font-sans, system-ui, sans-serif);
-    color: var(--color-text-primary, light-dark(#171717, #fafafa));
-    background: transparent;
+    font: 400 14px/20px Inter, ui-sans-serif, system-ui, sans-serif; color: var(--text); background: var(--ground);
+    -webkit-font-smoothing: antialiased;
   }
   main { padding: 16px; display: grid; gap: 12px; }
-  header { display: flex; align-items: center; gap: 8px; }
-  header svg { width: 16px; height: 16px; fill: currentColor; flex: none; }
-  h1 { font-size: 14px; font-weight: 600; flex: 1; min-width: 0; }
-  h2 { font-size: 15px; font-weight: 600; overflow-wrap: anywhere; }
-  .muted { color: var(--color-text-secondary, light-dark(#5f5f5f, #a8a8a8)); }
-  .small { font-size: 12px; }
+  header { display: flex; align-items: center; gap: 10px; }
+  .mark {
+    display: grid; place-items: center; width: 28px; height: 28px; flex: none; border-radius: 8px; color: #fff;
+    background: linear-gradient(180deg, var(--accent-500), var(--accent-600));
+    box-shadow: inset 0 1px 0 0 rgb(255 255 255 / .25);
+  }
+  .mark svg { width: 16px; height: 16px; fill: currentColor; }
+  h1 { font-size: 14px; line-height: 20px; font-weight: 600; flex: 1; min-width: 0; }
+  h2 { font-size: 16px; line-height: 22px; font-weight: 600; overflow-wrap: anywhere; }
+  .muted { color: var(--quiet); }
+  .small { font-size: 12px; line-height: 16px; }
+  .bad { color: var(--error); }
   .chip {
-    display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 12px; white-space: nowrap;
-    background: var(--color-background-secondary, light-dark(#f1f1f1, #2c2c2c));
+    display: inline-flex; padding: 4px 6px; border-radius: 6px; font-size: 12px; line-height: 16px; font-weight: 500;
+    letter-spacing: .15px; white-space: nowrap; background: var(--surface); color: var(--text);
   }
-  .good { color: var(--color-text-success, light-dark(#14713d, #6fd69a)); }
-  .bad { color: var(--color-text-danger, light-dark(#b3261e, #ff9b93)); }
-  .warn { color: var(--color-text-warning, light-dark(#855300, #f1bd6c)); }
+  .chip.lime { background: light-dark(#d8f999, #192e0399); color: light-dark(#3c6300, #7ccf00); }
+  .chip.orange { background: light-dark(#ffd6a7, #44130699); color: light-dark(#9f2d00, #ff6900); }
+  .chip.yellow { background: light-dark(#fff085, #43200499); color: light-dark(#894b00, #efb100); }
+  .chip.rose { background: light-dark(#ffccd3, #4d021899); color: light-dark(#a50036, #ff637e); }
+  .chip.blue { background: light-dark(#bedbff, #16245699); color: light-dark(#193cb8, #8ec5ff); }
   ul { list-style: none; padding: 0; }
-  li + li { border-top: 1px solid var(--color-border-tertiary, light-dark(#e6e6e6, #3a3a3a)); }
+  .people { margin: 0 -8px; }
   .row {
-    display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; width: 100%; min-height: 44px;
-    padding: 8px 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer;
+    display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; align-items: center; column-gap: 12px; width: 100%;
+    padding: 8px; border: 0; border-radius: 16px; background: none; color: inherit; font: inherit; text-align: start;
+    cursor: pointer;
   }
-  .row > :nth-child(even) { text-align: right; }
-  .row:hover .name { text-decoration: underline; }
+  .row:hover { background: var(--surface); }
+  .row .end { display: grid; justify-items: end; gap: 2px; }
+  .face {
+    display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; font-size: 18px; line-height: 24px;
+    font-weight: 600; background: light-dark(#d4d4d4, #262626); color: var(--quiet);
+  }
+  .face.blue { background: #8ec5ff; color: #1c398e; }
+  .face.lime { background: #d8f999; color: #497d00; }
+  .face.pink { background: #fccee8; color: #f6339a; }
   .name { font-weight: 500; }
-  .cut { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+  .cut { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; display: block; }
   .text {
     white-space: pre-wrap; overflow-wrap: anywhere; overflow: hidden; display: -webkit-box;
     -webkit-box-orient: vertical; -webkit-line-clamp: 8;
   }
-  .quote {
-    padding: 10px 12px; border-radius: var(--border-radius-md, 8px);
-    background: var(--color-background-secondary, light-dark(#f6f6f6, #262626));
-  }
-  .numbers { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 12px; }
-  .value { font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .quote { display: grid; gap: 4px; padding: 12px 14px; border-radius: 16px; background: var(--surface); }
+  .changes { border: 1px solid var(--line); border-radius: 12px; }
+  .changes li { padding: 10px 12px; }
+  .changes li + li { border-top: 1px solid var(--line); }
+  .numbers { display: grid; grid-template-columns: repeat(auto-fit, minmax(128px, 1fr)); gap: 8px; }
+  .number { display: grid; grid-template-rows: 1fr auto auto; gap: 4px; padding: 12px; border-radius: 12px; background: var(--surface); }
+  .value { font-size: 24px; line-height: 34px; font-weight: 600; font-variant-numeric: tabular-nums; }
   .actions { display: flex; flex-wrap: wrap; gap: 8px; }
   button.act {
-    min-height: 44px; padding: 0 16px; border-radius: var(--border-radius-md, 8px); font: inherit; font-weight: 500;
-    cursor: pointer; border: 1px solid var(--color-border-secondary, light-dark(#d0d0d0, #4a4a4a));
-    background: transparent; color: inherit;
+    height: 36px; padding: 0 12px; border-radius: 10px; font: inherit; font-weight: 500; cursor: pointer;
+    border: 1px solid var(--edge); background: var(--raised); color: var(--text);
+    box-shadow: 0 1px 2px 0 rgb(0 0 0 / .05); transition: transform .15s;
   }
+  button.act:hover { background: var(--hover); border-color: var(--edge-hover); }
+  button.act:active { transform: scale(.98); }
   button.first {
-    background: var(--color-background-inverse, light-dark(#171717, #fafafa));
-    color: var(--color-text-inverse, light-dark(#ffffff, #171717)); border-color: transparent;
+    border: 0; color: #fff; background: linear-gradient(180deg, var(--accent-500), var(--accent-600));
   }
+  button.first:hover { background: linear-gradient(180deg, var(--accent-400), var(--accent-500)); }
+  button.first:active { background: linear-gradient(180deg, var(--accent-600), var(--accent-700)); }
   button:disabled { opacity: .5; cursor: default; }
-  :focus-visible { outline: 2px solid var(--color-ring-primary, light-dark(#2563eb, #8ab4ff)); outline-offset: 2px; }
-  svg.chart { width: 100%; height: 72px; display: block; }
-  .bone { height: 14px; border-radius: 4px; background: var(--color-background-secondary, light-dark(#eee, #2c2c2c)); }
+  :focus-visible { outline: 2px solid var(--accent-500); outline-offset: 2px; }
+  svg.chart { width: 100%; height: 88px; display: block; margin-top: 8px; }
+  .bone { height: 14px; border-radius: 6px; background: var(--surface); }
+  @media (pointer: coarse) { button.act { height: 44px; } }
+  @media (prefers-reduced-motion: reduce) { button.act { transition: none; } button.act:active { transform: none; } }
 </style>
 </head>
 <body>
@@ -128,9 +174,6 @@ window.addEventListener("message", (event) => {
 function dress(context) {
   if (context.toolInfo?.tool?.name) state.tool = context.toolInfo.tool.name;
   if (context.theme) document.documentElement.style.colorScheme = context.theme;
-  for (const [name, value] of Object.entries(context.styles?.variables ?? {})) {
-    if (name.startsWith("--") && value) document.documentElement.style.setProperty(name, value);
-  }
   const inset = context.safeAreaInsets;
   if (inset) {
     card.style.padding = ["top", "right", "bottom", "left"].map((side) => `${16 + (inset[side] ?? 0)}px`).join(" ");
@@ -174,7 +217,20 @@ function heading(text, ...chips) {
     path.setAttribute("d", d);
     mark.append(path);
   }
-  node.append(mark, el("h1", "cut", text), ...chips.filter(Boolean));
+  const tile = el("span", "mark");
+  tile.append(mark);
+  node.append(tile, el("h1", "cut", text), ...chips.filter(Boolean));
+  return node;
+}
+
+/*
+ * face is a person's initial on the tint their name has in the dashboard.
+ */
+function face(name) {
+  let sum = 0;
+  for (const letter of name) sum = (sum * 31 + letter.codePointAt(0)) % 997;
+  const node = el("span", `face ${["blue", "lime", "pink", ""][sum % 4]}`, [...name.trim()][0]?.toUpperCase() ?? "?");
+  node.setAttribute("aria-hidden", "true");
   return node;
 }
 
@@ -295,6 +351,12 @@ const QUESTIONS = {
   dimmi_apply_operator_suggestion: ["Apply this suggestion?", "Apply", "Applied"],
 };
 
+/* What is asked about a broadcast that is going out. */
+const STEERING = {
+  pause: ["Pause this broadcast?", "Pause", "Paused"],
+  resume: ["Resume this broadcast?", "Resume", "On its way"],
+};
+
 /* The arguments that name the record an approval is about. */
 const SUBJECTS = ["article", "entry", "procedure", "agent", "workflow", "series", "broadcast"];
 
@@ -307,8 +369,8 @@ function subject(args) {
  * the call as it was shown, with its token.
  */
 function approval(token) {
-  const [question, yes, done] = QUESTIONS[state.tool] ?? ["Allow this?", "Allow", "Done"];
   const args = state.args;
+  const [question, yes, done] = STEERING[args.action] ?? QUESTIONS[state.tool] ?? ["Allow this?", "Allow", "Done"];
   const about = args.conversation ? `Conversation ${args.conversation}` : "";
   const what = box("quote", el("p", "text", args.body ?? subject(args) ?? args.changeset));
   const extra = [
@@ -316,14 +378,14 @@ function approval(token) {
     args.notify && "Emails every subscriber",
     args.locale && `Translation: ${args.locale}`,
     args.acknowledge_warnings && "Goes live despite its warnings",
-    state.tool === "dimmi_send_broadcast" && "This cannot be taken back",
+    state.tool === "dimmi_send_broadcast" && args.action !== "pause" && "This cannot be taken back",
   ].filter(Boolean).join(" · ");
 
   draw(
     heading(question),
     about && el("p", "muted small", about),
     what,
-    extra && el("p", "warn small", extra),
+    extra && box("", chip(extra, "orange")),
     canAct()
       ? box("actions",
         button(yes, true, press(state.tool, { ...args, confirmation_token: token }, (data) => {
@@ -364,19 +426,20 @@ async function look(args) {
 
 function conversations(page) {
   const items = page.data ?? [];
-  const list = el("ul");
+  const list = el("ul", "people");
   for (const item of items.slice(0, 6)) {
     const row = el("button", "row");
     row.type = "button";
     const person = item.contact?.name || item.contact?.email || "Someone";
-    const late = item.sla_clock?.state === "breached";
-    row.append(
+    const urgency = item.sla_clock?.state === "breached"
+      ? chip("Late", "rose")
+      : { urgent: chip("Urgent", "orange"), high: chip("High", "yellow") }[item.priority];
+    const words = box("",
       el("span", "name cut", person),
-      el("span", "muted small", ago(item.last_message_at ?? item.created_at)),
-      el("span", "muted cut", item.subject || item.last_message?.excerpt || `#${item.number}`),
-      late ? el("span", "bad small", "Late") : el("span", item.priority === "urgent" ? "warn small" : "muted small",
-        ["urgent", "high"].includes(item.priority) ? words(item.priority) : words(item.status)),
-    );
+      el("span", "muted cut", item.subject || item.last_message?.excerpt || `#${item.number}`));
+    words.style.minWidth = "0";
+    row.append(face(person), words,
+      box("end", el("span", "muted small", ago(item.last_message_at ?? item.created_at)), urgency));
     row.addEventListener("click", () => visit(`/d/inbox/all/${item.id}`));
     const line = el("li");
     line.append(row);
@@ -398,11 +461,9 @@ function suggestions(items) {
     draw(heading("Operator's suggestions"), el("p", "muted", "Nothing is waiting for your review."));
     return;
   }
-  const changes = el("ul");
+  const changes = el("ul", "changes");
   for (const change of (item.operations ?? []).slice(0, 5)) {
-    const line = el("li", "", change.label ?? words(change.kind ?? "change"));
-    line.style.padding = "8px 0";
-    changes.append(line);
+    changes.append(el("li", "", change.label ?? words(change.kind ?? "change")));
   }
   const decided = (how) => () => {
     tell(`The person ${how} Operator's suggestion ${item.id} on the card.`);
@@ -435,7 +496,7 @@ function record(item) {
   const text = item.summary || item.description || plain(item.body_markdown ?? "");
   draw(
     heading(words(item.object), chip(live && item.has_unpublished_changes ? "Unpublished changes" : item.status,
-      live && !item.has_unpublished_changes ? "good" : "")),
+      { draft: "", scheduled: "blue" }[item.status] ?? (item.has_unpublished_changes ? "orange" : "lime"))),
     el("h2", "", item.title ?? item.name ?? item.subject ?? item.id),
     text && el("p", "muted text", text),
     item.word_count > 0 && el("p", "muted small", `${item.word_count} words`),
@@ -468,7 +529,7 @@ function report(result) {
   const numbers = box("numbers");
   for (const metric of (result.metrics ?? []).slice(0, 4)) {
     const change = metric.previous ? Math.round(((metric.value - metric.previous) / metric.previous) * 100) : null;
-    numbers.append(box("",
+    numbers.append(box("number",
       el("p", "muted small", metric.label),
       el("p", "value", amount(metric.value, metric.unit)),
       change !== null && metric.value !== null && el("p", "muted small",
@@ -503,11 +564,10 @@ function chart(one) {
   points.forEach((point, at) => {
     const height = ((point.y ?? 0) / top) * 70;
     const bar = document.createElementNS("http://www.w3.org/2000/svg", "rect");
-    for (const [name, value] of Object.entries({ x: at * 10 + 1, y: 72 - height, width: 8, height, rx: 1 })) {
+    for (const [name, value] of Object.entries({ x: at * 10 + 1, y: 72 - height, width: 8, height, rx: 1.5 })) {
       bar.setAttribute(name, value);
     }
-    bar.setAttribute("fill", "currentColor");
-    bar.setAttribute("opacity", ".75");
+    bar.setAttribute("fill", "var(--accent-500)");
     const title = document.createElementNS("http://www.w3.org/2000/svg", "title");
     title.textContent = `${point.x}: ${amount(point.y, one.unit)}`;
     bar.append(title);

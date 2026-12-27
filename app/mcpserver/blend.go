@@ -36,11 +36,13 @@ var ErrMixedBlend = errors.New("mcpserver: blend mixes reads and writes")
 Blend is one tool over several operations. Doc describes it. By names
 the argument that picks the operation, and Params explains arguments in
 words that fit every pick. Without By, the first pick whose own argument
-was sent is the one.
+was sent is the one. Later marks work that may take minutes, and tells an
+assistant that stopped waiting where to read what came of it.
 */
 type Blend struct {
 	Doc
 	By    string
+	Later string
 	Picks []Pick
 }
 
@@ -83,6 +85,7 @@ blended is a blend as a tool.
 type blended struct {
 	built
 	by    string
+	later string
 	picks []picked
 }
 
@@ -99,7 +102,7 @@ type picked struct {
 blend makes the tool of a blend from the API's own tools, by name.
 */
 func (s *Selection) blend(b Blend, tools map[string]built) (blended, error) {
-	out := blended{by: b.By}
+	out := blended{by: b.By, later: b.Later}
 	name := toolPrefix + b.Name
 
 	for _, pick := range b.Picks {
@@ -555,7 +558,13 @@ func (b blended) run(ctx context.Context, api fhttp.Handler, args map[string]any
 		inner[p.First.Into] = id
 	}
 
-	return p.run(ctx, api, inner)
+	if b.later == "" {
+		return p.run(ctx, api, inner)
+	}
+
+	return patiently(ctx, working(b.later, inner), func(ctx context.Context) (any, error) {
+		return p.run(ctx, api, inner)
+	})
 }
 
 /*

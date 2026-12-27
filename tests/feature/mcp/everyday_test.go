@@ -4,7 +4,6 @@ import (
 	"encoding/json"
 	"maps"
 	"regexp"
-	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -22,7 +21,7 @@ import (
 maxEverydayTools is how many tools an assistant is asked to choose from.
 Raising it is a decision, not a side effect of a new endpoint.
 */
-const maxEverydayTools = 65
+const maxEverydayTools = 66
 
 /*
 run calls a tool that must succeed and returns its structured result.
@@ -66,7 +65,7 @@ func record(t *testing.T, result map[string]any) map[string]any {
 }
 
 /*
-kinds are the kinds a blend picks between.
+kinds are the kinds a blend picks between without the id of a record.
 */
 func kinds(blend string) []string {
 	var out []string
@@ -77,7 +76,9 @@ func kinds(blend string) []string {
 		}
 
 		for _, pick := range b.Picks {
-			out = append(out, pick.Kind)
+			if len(pick.Keep) == 0 || pick.Keep[0] == "q" {
+				out = append(out, pick.Kind)
+			}
 		}
 	}
 
@@ -235,10 +236,6 @@ func TestEverydayWork(t *testing.T) {
 		c := everyday(t, d)
 
 		for _, kind := range kinds("list_workspace_items") {
-			if strings.HasSuffix(kind, "_tests") {
-				continue
-			}
-
 			run(t, c, "dimmi_list_workspace_items", map[string]any{"kind": kind})
 		}
 	})
@@ -339,9 +336,20 @@ func TestCards(t *testing.T) {
 		page := list(t, read["contents"])[0]
 		assert.Equal(t, "text/html;profile=mcp-app", page["mimeType"])
 		assert.Contains(t, page["text"], d.TC.App.Application.Config.App.URL)
-		assert.NotContains(t, page["text"], "__DIMMI_URL__")
+		assert.NotContains(t, page["text"], "__DIMMI_")
 		assert.NotRegexp(t, `(src|href)="https?:`, page["text"])
 		assert.Contains(t, page["_meta"], "ui")
+		assert.Contains(t, page["text"], mcpserver.CardFontPath)
+	})
+
+	t.Run("lets the sandbox a card runs in load dimmi's typeface", func(t *testing.T) {
+		t.Parallel()
+		d := tests.NewDesk(t)
+
+		res := d.TC.Client().GetJSON(mcpserver.CardFontPath).AssertOK().
+			AssertHeader("Content-Type", "font/woff2").AssertHeader("Access-Control-Allow-Origin", "*")
+
+		assert.Equal(t, mcpserver.CardFont, res.Body)
 	})
 }
 

@@ -21,6 +21,7 @@ func automationBlends() []Blend {
 		saveWorkflow(),
 		saveSeries(),
 		saveBroadcast(),
+		sendBroadcast(),
 		saveAIAgent(),
 		saveWorkspaceItem(),
 		saveTest(),
@@ -124,6 +125,32 @@ func saveBroadcast() Blend {
 }
 
 /*
+sendBroadcast is the tool dimmi_send_broadcast.
+*/
+func sendBroadcast() Blend {
+	return Blend{
+		Doc: Doc{
+			Name: "send_broadcast", Title: "Send a broadcast",
+			Use: "Sends a broadcast now or holds it for its schedule, after checking everything it needs. It " +
+				"reaches real people and cannot be taken back. While it is going out, action=pause holds " +
+				"everyone still queued and action=resume sends it on. Show the person the message and the count " +
+				"from dimmi_estimate_broadcast first.",
+			Returns: "the broadcast with its new status.",
+			Params: map[string]string{
+				"broadcast": "Id of the broadcast (bcst_...).",
+				"action":    "send, or pause or resume one that is going out.",
+			},
+		},
+		By: "action",
+		Picks: []Pick{
+			{Tool: "send_broadcast", Kind: "send"},
+			{Tool: "pause_broadcast", Kind: "pause"},
+			{Tool: "resume_broadcast", Kind: "resume"},
+		},
+	}
+}
+
+/*
 saveAIAgent is the tool dimmi_save_ai_agent.
 */
 func saveAIAgent() Blend {
@@ -158,13 +185,15 @@ func saveWorkspaceItem() Blend {
 		Doc: Doc{
 			Name: "save_workspace_item", Title: "Save a workspace item",
 			Use: "Adds one of the smaller things a team keeps, or changes one: a company, an audience, a saved " +
-				"inbox view, a tag or a changelog label. To change one, send its id in the " +
-				"argument named after it; without an id it adds one. Tags and changelog labels can only be " +
-				"added. Everything that uses an audience follows a change at once.",
+				"inbox view, a tag, a changelog label, or an internal note on a customer or company. To change " +
+				"one, send its id in the argument named after it; without an id it adds one. Tags, changelog " +
+				"labels and notes can only be added. Everything that uses an audience follows a change at once.",
 			Returns: "the item with its id.",
 			Params: map[string]string{
-				"kind":        "The kind of item to save.",
-				"company":     "Id of the company to change (cmp_...). Leave out to add one.",
+				"kind": "The kind of item to save.",
+				"company": "Id of the company to change (cmp_...), or the note is about. Leave out to add a " +
+					"company.",
+				"contact":     "Id of the customer the note is about (ctc_...).",
 				"audience":    "Id of the audience to change (audn_...). Leave out to add one.",
 				"view":        "Id of the saved view to change (cvw_...). Leave out to add one.",
 				"help_center": "Id of the help center (hc_...) whose changelog gets the label.",
@@ -184,6 +213,8 @@ func saveWorkspaceItem() Blend {
 			{Tool: "create_conversation_view", Kind: "saved_view"},
 			{Tool: "create_tag", Kind: "tag"},
 			{Tool: "create_help_center_changelog_label", Kind: "changelog_label"},
+			{Tool: "create_contact_note", Kind: "customer_note"},
+			{Tool: "create_company_note", Kind: "company_note"},
 		},
 	}
 }
@@ -238,6 +269,9 @@ func runTests() Blend {
 				"simulation_ids": "For an agent or a workflow: the tests to run; leave out for all of them.",
 			},
 		},
+		Later: "The tests are still running and go on by themselves. Do not start them again. Read their " +
+			"verdicts in a few minutes with dimmi_list_workspace_items: kind procedure_tests, " +
+			"ai_agent_test_runs or workflow_test_runs.",
 		Picks: []Pick{
 			{Tool: "run_procedure_test_case", With: "procedure", Keep: []string{"test_case_ids"}},
 			{Tool: "run_ai_agent_simulations", With: "agent", Keep: []string{"simulation_ids", "version"}},

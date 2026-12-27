@@ -435,7 +435,8 @@ func writeText(b *strings.Builder, label, value string, from source) {
 
 /*
 writeItems writes a list field: short values on one line, records one
-line each.
+line each. A thread's messages come oldest first, so its latest are the
+ones shown.
 */
 func writeItems(b *strings.Builder, f field, items []any, from source) {
 	if len(items) == 0 {
@@ -456,6 +457,11 @@ func writeItems(b *strings.Builder, f field, items []any, from source) {
 
 	fmt.Fprintf(b, "%s%s (%d):\n", indent, f.key, len(items))
 
+	if older := len(items) - maxNested; f.key == "messages" && older > 0 {
+		fmt.Fprintf(b, "%s  [%d earlier]\n", indent, older)
+		items = items[older:]
+	}
+
 	for i, item := range items {
 		if i == maxNested {
 			fmt.Fprintf(b, "%s  [%d more]\n", indent, len(items)-maxNested)
@@ -471,6 +477,10 @@ func writeItems(b *strings.Builder, f field, items []any, from source) {
 		}
 
 		fmt.Fprintf(b, "%s  - %s\n", indent, line(record, item))
+
+		if said, ok := record["body"].(string); ok && strings.TrimSpace(said) != "" {
+			fmt.Fprintf(b, "%s    %s\n", indent, clipLong(said))
+		}
 	}
 }
 

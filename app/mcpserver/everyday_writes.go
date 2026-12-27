@@ -213,15 +213,19 @@ func saveTicket() Blend {
 		Doc: Doc{
 			Name: "save_ticket", Title: "Save a ticket",
 			Use: "Creates a ticket, or changes one. With ticket it changes that one: state, fields, " +
-				"assignee, priority; without it, it creates one from type_id and title. Find types and " +
-				"states with dimmi_list_workspace_items.",
-			Returns: "the ticket with its reference, such as T-482.",
+				"assignee, priority; with ticket and body it writes an internal note on it instead, and with " +
+				"ticket and kind it links it to another ticket or a conversation. Without ticket it creates " +
+				"one from type_id and title; send conversation_id to open it for a conversation. Find types " +
+				"and states with dimmi_list_workspace_items.",
+			Returns: "the ticket with its reference, such as T-482, or the note or link.",
 			Params: map[string]string{
 				"ticket":  "Id or reference of the ticket to change (tkt_... or T-482). Leave out to create one.",
 				"type_id": "Id of the ticket type (tktt_...). A new ticket needs one.",
 			},
 		},
 		Picks: []Pick{
+			{Tool: "create_ticket_note", With: "ticket", And: "body"},
+			{Tool: "create_ticket_link", With: "ticket", And: "kind"},
 			{Tool: "update_ticket", With: "ticket"},
 			{Tool: "create_ticket"},
 		},
@@ -303,12 +307,14 @@ func askOperator() Blend {
 		Doc: Doc{
 			Name: "ask_operator", Title: "Ask Operator",
 			Use: "Asks Operator, the team's own agent inside dimmi, a question or gives it a task, and waits " +
-				"for its answer. It can dig through conversations, reports, connected code and knowledge, " +
+				"for its answer; long work goes on by itself and the result says where to read it. It " +
+				"can dig through conversations, reports, connected code and knowledge, " +
 				"and propose changes for review. Without thread it goes on with your latest thread, or the " +
 				"one about conversation_id. Every question spends the workspace's AI budget, so answer from " +
 				"the other tools when they are enough.",
 			Returns: "Operator's answer and the suggestions it made.",
 			Next: []string{
+				"dimmi_ask_operator: send the thread back with a follow-up, and it remembers the rest",
 				"dimmi_list_operator_suggestions: review what it proposed",
 			},
 			Params: map[string]string{
@@ -316,6 +322,9 @@ func askOperator() Blend {
 				"fresh":  "true starts a new thread instead of going on with the latest.",
 			},
 		},
+		Later: "Operator is still working and goes on by itself. Do not ask again. Read its answer in a minute with " +
+			"dimmi_get_record and the thread's id; it is there once the last message is Operator's. Without the id, " +
+			"dimmi_list_workspace_items with kind=operator_threads lists the latest thread first.",
 		Picks: []Pick{
 			{Tool: "ask_operator", With: "thread"},
 			{Tool: "ask_operator", First: &First{
@@ -332,20 +341,75 @@ func saveFeatureRequest() Blend {
 	return Blend{
 		Doc: Doc{
 			Name: "save_feature_request", Title: "Save a feature request",
-			Use: "Posts a feature request on the public board, or changes one: its status, board, text or " +
-				"moderation, or merges it into another. With post it changes that one; without it, it posts one " +
-				"in help_center. There is no draft: people see it at once. Look for the same request first with " +
-				"dimmi_list_help_center_content.",
-			Returns: "the feature request.",
+			Use: "Posts a feature request on the public board, or works on one. With post it changes that one: " +
+				"its status, board, text or moderation, or merges it into another; with post and body it " +
+				"comments on it, and with post and contact_id it votes for a customer. With conversation it " +
+				"records what that customer asked for, on an existing request (post_id) or a new one. With " +
+				"help_center it posts a new one. There is no draft: people see it at once. Look for the same " +
+				"request first with dimmi_list_help_center_content.",
+			Returns: "the feature request, or the comment, vote or link.",
 			Params: map[string]string{
 				"post": "Id of the feature request to change (fbp_...). Leave out to post one.",
 				"help_center": "Id of the help center (hc_...) for a new request. Leave out when changing " +
 					"one.",
+				"conversation": "Id or number of the conversation the customer asked in (conv_... or 1042).",
 			},
 		},
 		Picks: []Pick{
+			{Tool: "create_conversation_feedback_post", With: "conversation"},
+			{Tool: "create_feedback_post_comment", With: "post", And: "body"},
+			{Tool: "create_feedback_post_vote", With: "post", And: "contact_id"},
 			{Tool: "update_feedback_post", With: "post"},
 			{Tool: "create_help_center_feedback_post"},
+		},
+	}
+}
+
+/*
+updateConversation is the tool dimmi_update_conversation.
+*/
+func updateConversation() Blend {
+	return Blend{
+		Doc: Doc{
+			Name: "update_conversation", Title: "Update a conversation",
+			Use: "Changes several things on a conversation in one step: status (close, reopen, snooze), assignee, " +
+				"team, priority, subject, inbox, tags, spam and your unread mark. With values it sets the " +
+				"conversation's attributes instead. Fields left out stay; if one fails nothing changes. Nothing " +
+				"here reaches the customer: to answer them use dimmi_reply_to_conversation.",
+			Returns: "the conversation as it is now, and meta.changed with the fields that changed.",
+			Params: map[string]string{
+				"values": "The conversation's attributes to set, by key; null clears one. Send them on their own. " +
+					"dimmi_list_workspace_items with kind=conversation_attributes lists the keys.",
+			},
+		},
+		Picks: []Pick{
+			{Tool: "set_conversation_attribute_values", With: "conversation", And: "values"},
+			{Tool: "update_conversation"},
+		},
+	}
+}
+
+/*
+mergeRecords is the tool dimmi_merge_records.
+*/
+func mergeRecords() Blend {
+	return Blend{
+		Doc: Doc{
+			Name: "merge_records", Title: "Merge duplicates",
+			Use: "Folds doubles into one: the customer source_id into contact, or the conversations source_ids " +
+				"into conversation. What the doubles held moves over, and it cannot be undone, so show the " +
+				"person which one stays. dimmi_list_workspace_items with kind=customer_duplicates finds " +
+				"customers who may be the same.",
+			Returns: "the record that stays.",
+			Params: map[string]string{
+				"contact":      "Id of the customer who stays (ctc_...).",
+				"source_id":    "Id of the double to fold into that customer (ctc_...).",
+				"conversation": "Id or number of the conversation that stays (conv_... or 1042).",
+			},
+		},
+		Picks: []Pick{
+			{Tool: "merge_contact", With: "contact"},
+			{Tool: "merge_conversation", With: "conversation"},
 		},
 	}
 }

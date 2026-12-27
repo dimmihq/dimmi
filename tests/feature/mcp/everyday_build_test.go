@@ -105,7 +105,7 @@ func TestEverydayAutomations(t *testing.T) {
 		assert.Equal(t, "draft", saved["status"])
 
 		run(t, c, "dimmi_estimate_broadcast", map[string]any{"broadcast": id})
-		held := run(t, c, "dimmi_send_broadcast", map[string]any{"broadcast": id})
+		held := run(t, c, "dimmi_send_broadcast", map[string]any{"broadcast": id, "action": "send"})
 		assert.Equal(t, "approval_required", held["status"])
 		assert.Equal(t, "draft", record(t, run(t, c, "dimmi_get_record", map[string]any{"id": id}))["status"])
 	})

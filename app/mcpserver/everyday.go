@@ -50,14 +50,14 @@ func everydayTools() []string {
 
 		"dimmi_list_conversations", "dimmi_list_conversation_counts", "dimmi_search_conversations_and_contacts",
 		"dimmi_get_conversation_by_id_or_number", "dimmi_list_conversation_messages",
-		"dimmi_list_conversation_ai_runs", "dimmi_update_conversation", "dimmi_add_conversation_note",
+		"dimmi_list_conversation_ai_runs", "dimmi_add_conversation_note",
 		"dimmi_create_draft", "dimmi_reply_to_conversation", "dimmi_create_conversation",
 
 		"dimmi_list_contacts", "dimmi_list_companies", "dimmi_list_tickets",
 
 		"dimmi_search_knowledge",
 
-		"dimmi_estimate_broadcast", "dimmi_test_broadcast", "dimmi_send_broadcast",
+		"dimmi_estimate_broadcast", "dimmi_test_broadcast",
 
 		"dimmi_simulate_procedure", "dimmi_preview_ai_agent",
 
@@ -81,7 +81,7 @@ func readBlends() []Blend {
 		getRecord(),
 		listWorkspaceItems(),
 		listHelpCenterContent(),
-		getHelpCenterInsights(),
+		getResults(),
 	}
 }
 
@@ -106,6 +106,8 @@ that talks to Operator.
 */
 func recordBlends() []Blend {
 	return []Blend{
+		updateConversation(),
+		mergeRecords(),
 		saveTicket(),
 		saveFeatureRequest(),
 		saveContact(),
@@ -174,8 +176,6 @@ func recordPicks() []Pick {
 listWorkspaceItems is the tool dimmi_list_workspace_items.
 */
 func listWorkspaceItems() Blend {
-	page := []string{"q", "cursor", "limit"}
-
 	return Blend{
 		Doc: Doc{
 			Name: "list_workspace_items", Title: "List what the workspace has",
@@ -183,44 +183,96 @@ func listWorkspaceItems() Blend {
 				"is set up: teammates, teams, tags, inboxes, saved replies, ticket types and states, help " +
 				"centers, AI agents and their actions, procedures, workflows, Operator routines and threads, " +
 				"broadcasts and their topics, series, audiences, the fields and events an audience rule may " +
-				"read, saved views, office hours, or the tests of one procedure, AI agent or workflow.",
+				"read, saved views, office hours, the attributes a conversation can carry and the statuses of " +
+				"feature requests. Also what belongs to one record: the notes on a customer or company, a company's " +
+				"people, a customer's possible duplicates, a conversation's tickets, a ticket's history and " +
+				"links, a feature request's comments and voters, an article's translations, a workflow's " +
+				"recent and failed runs, or the tests of a procedure, AI agent or workflow and how they " +
+				"went.",
 			Returns: "the items with their ids and status.",
 			Params: map[string]string{
-				"kind":      "The kind of item to list.",
-				"q":         "Only items whose name or title matches this text.",
-				"procedure": "Id of the procedure (prc_...) whose tests to list.",
-				"agent":     "Id of the AI agent (aia_...) whose tests to list.",
-				"workflow":  "Id of the workflow (wf_...) whose tests to list.",
+				"kind":         "The kind of item to list.",
+				"q":            "Only items whose name or title matches this text.",
+				"procedure":    "Id of the procedure (prc_...) whose tests to list.",
+				"agent":        "Id of the AI agent (aia_...) whose tests to list.",
+				"workflow":     "Id of the workflow (wf_...) whose tests or runs to list.",
+				"simulation":   "Id of the AI agent's or workflow's test whose runs to list.",
+				"contact":      "Id of the customer (ctc_...) whose notes or duplicates to list.",
+				"company":      "Id of the company (cmp_...) whose notes or people to list.",
+				"conversation": "Id or number of the conversation (conv_... or 1042) whose tickets to list.",
+				"ticket":       "Id or reference of the ticket (tkt_... or T-482) whose history or links to list.",
+				"post":         "Id of the feature request (fbp_...) whose comments or voters to list.",
+				"article":      "Id of the article (art_...) whose translations to list.",
 			},
 		},
-		By: "kind",
-		Picks: []Pick{
-			{Tool: "list_members", Kind: "teammates", Keep: page},
-			{Tool: "list_teams", Kind: "teams", Keep: page},
-			{Tool: "list_tags", Kind: "tags", Keep: page},
-			{Tool: "list_inboxes", Kind: "inboxes", Keep: page},
-			{Tool: "list_saved_replies", Kind: "saved_replies", Keep: page},
-			{Tool: "list_ticket_types", Kind: "ticket_types", Keep: page},
-			{Tool: "list_ticket_states", Kind: "ticket_states", Keep: page},
-			{Tool: "list_help_centers", Kind: "help_centers", Keep: page},
-			{Tool: "list_ai_agents", Kind: "ai_agents", Keep: page},
-			{Tool: "list_procedures", Kind: "procedures", Keep: page},
-			{Tool: "list_workflows", Kind: "workflows", Keep: page},
-			{Tool: "list_operator_routines", Kind: "routines", Keep: page},
-			{Tool: "list_operator_threads", Kind: "operator_threads", Keep: page},
-			{Tool: "list_broadcasts", Kind: "broadcasts", Keep: page},
-			{Tool: "list_series", Kind: "series", Keep: page},
-			{Tool: "list_broadcast_topics", Kind: "broadcast_topics", Keep: page},
-			{Tool: "list_audiences", Kind: "audiences", Keep: page},
-			{Tool: "list_audience_fields", Kind: "audience_fields", Keep: page},
-			{Tool: "list_event_definitions", Kind: "events", Keep: page},
-			{Tool: "list_conversation_views", Kind: "saved_views", Keep: page},
-			{Tool: "list_schedules", Kind: "office_hours", Keep: page},
-			{Tool: "list_ai_actions", Kind: "ai_actions", Keep: page},
-			{Tool: "list_procedure_test_cases", Kind: "procedure_tests", Keep: []string{"procedure"}},
-			{Tool: "list_ai_agent_simulations", Kind: "ai_agent_tests", Keep: []string{"agent"}},
-			{Tool: "list_workflow_simulations", Kind: "workflow_tests", Keep: []string{"workflow"}},
+		By:    "kind",
+		Picks: slices.Concat(workspacePicks(), recordPartPicks()),
+	}
+}
+
+/*
+workspacePicks are the kinds of thing a whole workspace has.
+*/
+func workspacePicks() []Pick {
+	page := []string{"q", "cursor", "limit"}
+
+	return []Pick{
+		{Tool: "list_members", Kind: "teammates", Keep: page},
+		{Tool: "list_teams", Kind: "teams", Keep: page},
+		{Tool: "list_tags", Kind: "tags", Keep: page},
+		{Tool: "list_inboxes", Kind: "inboxes", Keep: page},
+		{Tool: "list_saved_replies", Kind: "saved_replies", Keep: page},
+		{Tool: "list_ticket_types", Kind: "ticket_types", Keep: page},
+		{Tool: "list_ticket_states", Kind: "ticket_states", Keep: page},
+		{Tool: "list_help_centers", Kind: "help_centers", Keep: page},
+		{Tool: "list_ai_agents", Kind: "ai_agents", Keep: page},
+		{Tool: "list_procedures", Kind: "procedures", Keep: page},
+		{Tool: "list_workflows", Kind: "workflows", Keep: page},
+		{Tool: "list_operator_routines", Kind: "routines", Keep: page},
+		{Tool: "list_operator_threads", Kind: "operator_threads", Keep: page},
+		{Tool: "list_broadcasts", Kind: "broadcasts", Keep: page},
+		{Tool: "list_series", Kind: "series", Keep: page},
+		{Tool: "list_broadcast_topics", Kind: "broadcast_topics", Keep: page},
+		{Tool: "list_audiences", Kind: "audiences", Keep: page},
+		{Tool: "list_audience_fields", Kind: "audience_fields", Keep: page},
+		{Tool: "list_event_definitions", Kind: "events", Keep: page},
+		{Tool: "list_conversation_views", Kind: "saved_views", Keep: page},
+		{Tool: "list_schedules", Kind: "office_hours", Keep: page},
+		{Tool: "list_ai_actions", Kind: "ai_actions", Keep: page},
+		{Tool: "list_conversation_attributes", Kind: "conversation_attributes"},
+		{Tool: "list_feedback_statuses", Kind: "feature_request_statuses"},
+	}
+}
+
+/*
+recordPartPicks are the kinds of thing that belong to one record, which
+the call names.
+*/
+func recordPartPicks() []Pick {
+	return []Pick{
+		{Tool: "list_contact_notes", Kind: "customer_notes", Keep: []string{"contact"}},
+		{Tool: "list_contact_duplicates", Kind: "customer_duplicates", Keep: []string{"contact"}},
+		{Tool: "list_company_notes", Kind: "company_notes", Keep: []string{"company"}},
+		{Tool: "list_company_contacts", Kind: "company_people", Keep: []string{"company", "q", "cursor", "limit"}},
+		{Tool: "list_conversation_tickets", Kind: "conversation_tickets", Keep: []string{"conversation"}},
+		{Tool: "list_ticket_events", Kind: "ticket_history", Keep: []string{"ticket", "cursor"}},
+		{Tool: "list_ticket_links", Kind: "ticket_links", Keep: []string{"ticket"}},
+		{Tool: "list_feedback_post_comments", Kind: "feature_request_comments", Keep: []string{"post"}},
+		{Tool: "list_feedback_post_votes", Kind: "feature_request_voters", Keep: []string{"post"}},
+		{Tool: "list_article_translations", Kind: "article_translations", Keep: []string{"article"}},
+		{Tool: "list_workflow_runs", Kind: "workflow_runs", Keep: []string{"workflow", "limit"}},
+		{Tool: "list_workflow_failures", Kind: "workflow_failures", Keep: []string{"workflow", "limit"}},
+		{Tool: "list_procedure_test_cases", Kind: "procedure_tests", Keep: []string{"procedure"}},
+		{Tool: "list_ai_agent_simulations", Kind: "ai_agent_tests", Keep: []string{"agent"}},
+		{
+			Tool: "list_ai_agent_simulation_runs", Kind: "ai_agent_test_runs",
+			Keep: []string{"agent", "simulation"},
 		},
+		{
+			Tool: "list_workflow_simulation_runs", Kind: "workflow_test_runs",
+			Keep: []string{"workflow", "simulation"},
+		},
+		{Tool: "list_workflow_simulations", Kind: "workflow_tests", Keep: []string{"workflow"}},
 	}
 }
 
@@ -256,20 +308,34 @@ func listHelpCenterContent() Blend {
 }
 
 /*
-getHelpCenterInsights is the tool dimmi_get_help_center_insights.
+getResults is the tool dimmi_get_results.
 */
-func getHelpCenterInsights() Blend {
+func getResults() Blend {
 	return Blend{
 		Doc: Doc{
-			Name: "get_help_center_insights", Title: "See how help content does",
-			Use: "Reads how help content does with readers. With article, what readers said about that " +
-				"article. With help_center, its views a day, its most read articles and the searches that " +
-				"found nothing, which are articles worth writing.",
-			Returns: "the counts, and the latest notes or searches.",
+			Name: "get_results", Title: "See how something does",
+			Use: "Reads how one thing the team made is doing. Send exactly one id. With article, what readers " +
+				"said about it. With help_center, its views a day, its most read articles and the searches " +
+				"that found nothing, which are articles worth writing. With broadcast or series, who got it, " +
+				"opened it, clicked and replied. With workflow or procedure, how often it ran and how that " +
+				"ended.",
+			Returns: "the counts, and the latest notes or searches for help content.",
+			Params: map[string]string{
+				"article":     "Id of the article (art_...).",
+				"help_center": "Id of the help center (hc_...).",
+				"broadcast":   "Id of the broadcast (bcst_...).",
+				"series":      "Id of the series (srs_...).",
+				"workflow":    "Id of the workflow (wf_...).",
+				"procedure":   "Id of the procedure (prc_...).",
+			},
 		},
 		Picks: []Pick{
 			{Tool: "get_article_feedback", With: "article"},
 			{Tool: "get_help_center_analytics", With: "help_center"},
+			{Tool: "get_broadcast_report", With: "broadcast"},
+			{Tool: "get_series_report", With: "series"},
+			{Tool: "get_workflow_metrics", With: "workflow"},
+			{Tool: "get_procedure_metrics", With: "procedure"},
 		},
 	}
 }
@@ -287,6 +353,8 @@ const everydayJobs = `How common jobs are done:
    internal note use dimmi_add_conversation_note.
 	- Find a customer: dimmi_list_contacts with q, dimmi_get_record for one, and dimmi_list_conversations with
    filter[contact] for their history.
+	- Tidy up doubles: dimmi_list_workspace_items with kind=customer_duplicates, then dimmi_merge_records (needs
+   approval, cannot be undone).
 	- Write help content: dimmi_search_knowledge for what is there, dimmi_save_article for the draft, show the
    person the text, then dimmi_publish_content (needs approval). dimmi_unpublish_content takes it down.
 	- Suggest help content for a teammate to review instead: dimmi_list_recent_suggestions, then
@@ -299,6 +367,7 @@ const everydayJobs = `How common jobs are done:
    says publishing would refuse, dimmi_save_test and dimmi_run_tests to try it, then dimmi_publish_content.
 	- Send a broadcast: dimmi_save_broadcast with a name and channel, again with its id for the message and who gets
    it, dimmi_estimate_broadcast, dimmi_test_broadcast, then dimmi_send_broadcast (needs approval).
+   dimmi_send_broadcast with action=pause holds one that is going out. dimmi_get_results says how it did.
 	- Build a series: dimmi_guide with topic series, dimmi_save_series with a spec, show the person every message,
    then dimmi_publish_content.
 	- Choose who gets something: dimmi_list_workspace_items with kind=audience_fields, then
