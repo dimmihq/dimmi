@@ -48,7 +48,9 @@ should be left alone.
 
 Migrations holds the application's own SQL migrations. Providers
 register and boot the application's services, and Commands add its
-console commands. Language holds the translation files, one directory
+console commands. Extensions names the PostgreSQL extensions only a
+superuser may install, and Install is the application's own part of the
+install command. Language holds the translation files, one directory
 per locale, loaded over the framework's own English messages.
 LocalePreference returns the locale the user or tenant behind a request
 picked; it may be nil, and requests then follow Accept-Language.
@@ -82,6 +84,8 @@ type Options struct {
 	Migrations        fs.FS
 	Providers         []Provider
 	Commands          []Command
+	Extensions        []string
+	Install           InstallFunc
 	Language          fs.FS
 	LocalePreference  middleware.LocalePreference
 	Broadcast         broadcasting.Resolver

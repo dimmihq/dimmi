@@ -36,6 +36,8 @@ type Config struct {
 	HTTP HTTPConfig `koanf:"http"`
 	Auth AuthConfig `koanf:"auth"`
 
+	Install InstallConfig `koanf:"install"`
+
 	OAuthServer OAuthServerConfig `koanf:"oauth_server"`
 
 	Workspaces  WorkspacesConfig  `koanf:"workspaces"`

@@ -127,6 +127,23 @@ migrations:
   auto: true  # DIMMI_MIGRATIONS__AUTO
   lock_timeout: 10m  # DIMMI_MIGRATIONS__LOCK_TIMEOUT
 
+# InstallConfig configures the install command. DatabaseAdminURL connects
+# to PostgreSQL as a role that may create databases and roles; install
+# then creates the user and database that database.url names, with the
+# tables owned by a role the application cannot act as. Empty, both must
+# exist already. Wait bounds the wait for the database and Valkey to start.
+install:
+  database_admin_url: ""  # DIMMI_INSTALL__DATABASE_ADMIN_URL
+  wait: 2m  # DIMMI_INSTALL__WAIT
+  # InstallOwnerConfig is the first account: the email and password it signs
+  # in with, the person's name, and the workspace it owns. Without an email
+  # no account is created.
+  owner:
+    email: ""  # DIMMI_INSTALL__OWNER__EMAIL
+    password: ""  # DIMMI_INSTALL__OWNER__PASSWORD (secret; or DIMMI_INSTALL__OWNER__PASSWORD_FILE naming a file)
+    name: Owner  # DIMMI_INSTALL__OWNER__NAME
+    workspace: My workspace  # DIMMI_INSTALL__OWNER__WORKSPACE
+
 # Config describes how to reach Valkey.
 #
 # The URL carries address, credentials, TLS (rediss://) and database. Addrs

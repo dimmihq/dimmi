@@ -20,6 +20,7 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"os"
 	"reflect"
 
 	"github.com/knadh/koanf/parsers/yaml"
@@ -147,7 +148,9 @@ func (o LoadOptions) merge(ctx context.Context) (*koanf.Koanf, error) {
 /*
 loadFiles reads the listed files, or the default Name.yaml when none are
 listed. Only the default file may be missing, so an environment-only
-deployment needs no file while a mistyped path still fails.
+deployment needs no file while a mistyped path still fails. A working
+directory this user may not look into, as when a container runs as
+another user than its image's, holds no default file either.
 */
 func (o LoadOptions) loadFiles(k *koanf.Koanf) error {
 	paths, optional := o.Files, false
@@ -156,17 +159,27 @@ func (o LoadOptions) loadFiles(k *koanf.Koanf) error {
 	}
 
 	for _, path := range paths {
-		err := k.Load(file.Provider(path), yaml.Parser())
-		if optional && errors.Is(err, fs.ErrNotExist) {
+		if optional && !visible(path) {
 			continue
 		}
 
-		if err != nil {
+		if err := k.Load(file.Provider(path), yaml.Parser()); err != nil {
 			return fmt.Errorf("read %s: %w", path, err)
 		}
 	}
 
 	return nil
+}
+
+/*
+visible reports whether there is a file at the path as far as this user
+can tell. One that is there but unreadable is visible, so reading it
+still fails.
+*/
+func visible(path string) bool {
+	_, err := os.Stat(path)
+
+	return !errors.Is(err, fs.ErrNotExist) && !errors.Is(err, fs.ErrPermission)
 }
 
 func (o LoadOptions) loadRuntime(ctx context.Context, k *koanf.Koanf) error {
