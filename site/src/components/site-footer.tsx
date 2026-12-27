@@ -26,6 +26,7 @@ const pages = new Map<string, string>([
   ["Self-host", "/self-host"],
   ["dimmi Cloud", `${APP_URL}/signup`],
   ["Docs", "/docs"],
+  ["Support", "/support"],
   ["API reference", "/docs/api-reference"],
   ["SDKs", "/docs/developers/sdks/typescript"],
   ["Webhooks", "/docs/developers/webhooks/events"],
@@ -68,7 +69,7 @@ const columns = [
   { title: "Developers", links: ["Docs", "API reference", "SDKs", "Webhooks", "GitHub"] },
   {
     title: "Company & Legal",
-    links: ["Pricing", "Terms", "Acceptable Use", "Privacy", "DPA", "Subprocessors", "Cookies"],
+    links: ["Pricing", "Support", "Terms", "Acceptable Use", "Privacy", "DPA", "Subprocessors", "Cookies"],
   },
 ];
 

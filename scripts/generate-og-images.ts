@@ -214,6 +214,9 @@ function formatEyebrow(routePath: string): string {
   if (routePath === "/terms" || routePath === "/privacy") {
     return "LEGAL";
   }
+  if (routePath === "/support") {
+    return "SUPPORT";
+  }
   return "PRODUCT";
 }
 
