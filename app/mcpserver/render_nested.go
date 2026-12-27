@@ -87,19 +87,27 @@ func writeItems(b *strings.Builder, f field, items []any, from source) {
 			break
 		}
 
-		record := asMap(item)
-		if from == fromOutside || sourceOf(record) == fromOutside {
-			fmt.Fprintf(b, "%s  - %s\n", indent, untrustedLine(record))
+		writeItem(b, f, item, from)
+	}
+}
 
-			continue
-		}
+/*
+writeItem writes one record of a list field, with the lists inside it
+and what it says below its line.
+*/
+func writeItem(b *strings.Builder, f field, item any, from source) {
+	indent, record := strings.Repeat("  ", f.depth), asMap(item)
+	if from == fromOutside || sourceOf(record) == fromOutside {
+		fmt.Fprintf(b, "%s  - %s\n", indent, untrustedLine(record))
 
-		fmt.Fprintf(b, "%s  - %s\n", indent, nestedLine(record, item))
-		writeInner(b, f.depth+2, record)
+		return
+	}
 
-		if said, ok := record["body"].(string); ok && strings.TrimSpace(said) != "" {
-			fmt.Fprintf(b, "%s    %s\n", indent, clipLong(said, maxValue))
-		}
+	fmt.Fprintf(b, "%s  - %s\n", indent, nestedLine(record, item))
+	writeInner(b, f.depth+2, record)
+
+	if said, ok := record["body"].(string); ok && strings.TrimSpace(said) != "" {
+		fmt.Fprintf(b, "%s    %s\n", indent, clipLong(said, maxValue))
 	}
 }
 
