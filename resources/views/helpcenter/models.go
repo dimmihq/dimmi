@@ -42,7 +42,8 @@ empty for English; Languages are the languages a reader may switch to,
 none when the help center speaks one, and Alternates are this page's
 addresses in the other languages it exists in, for search engines.
 Lang holds the help center's words in every language, and Theming
-says which theme its pages wear and what that theme may do.
+says which theme its pages wear and what that theme may do. Uncollected
+are the articles in no collection, listed after the collections.
 */
 type Center struct {
 	Name       string
@@ -81,6 +82,8 @@ type Center struct {
 	Lang       *i18n.Translator
 
 	Theming Theming
+
+	Uncollected []Summary
 }
 
 /*

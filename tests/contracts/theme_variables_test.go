@@ -53,6 +53,10 @@ func everyPage() []themeVariable {
 		{"reader", "PersonVars", "The signed-in reader of the sample help center, nil otherwise."},
 		{"locale", "LocaleVars", "The page's language and the others it is in."},
 		{"page", "PageVars", "What the page says about itself."},
+		{
+			"other_articles", "CollectionVars",
+			"The articles in no collection, as one group to list, nil for none.",
+		},
 		{"settings", "map", "The theme's settings by id: the team's values, else the defaults in theme.json."},
 		{"translations", "map", "Every word of the help center in the page's language, by key."},
 		{
