@@ -72,6 +72,7 @@ func logTables() map[string]string {
 		"audit_logs":                "log: the audit log has its own export",
 		"ai_runs":                   "trace: one row per AI run, for debugging",
 		"ai_run_steps":              "trace: AI debug steps with provider requests",
+		"voice_call_readings":       "trace: what the voice of a call said; the words are in the messages",
 		"ai_action_calls":           "trace: requests AI actions sent, which may carry credentials",
 		"ai_agent_test_case_runs":   "trace: results of test runs",
 		"channel_inbound_events":    "raw channel webhook payloads",

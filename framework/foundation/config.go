@@ -66,6 +66,7 @@ type Config struct {
 	Telemetry     telemetry.Config     `koanf:"telemetry"`
 	Database      database.Config      `koanf:"database"`
 	Migrations    MigrationsConfig     `koanf:"migrations"`
+	Install       InstallConfig        `koanf:"install"`
 	Redis         redis.Config         `koanf:"redis"`
 	Cache         cache.Options        `koanf:"cache"`
 	RateLimit     ratelimit.Options    `koanf:"rate_limit"`

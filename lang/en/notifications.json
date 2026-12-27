@@ -7,6 +7,7 @@
   "ai_handoff_requested": "The agent handed over {{.name}}'s conversation",
   "ai_action_approval_requested": "Approve {{.action}} for {{.name}}?",
   "snooze_expired": "{{.name}}'s conversation is back from snooze",
+  "sla_due_soon": "{{.name}}'s conversation is about to miss its SLA",
   "team_joined": "{{.actor}} added you to {{.team}}",
   "operator_routine_finished_findings": "{{.routine}} has suggestions for you",
   "operator_routine_finished_noop": "{{.routine}} found nothing to change",

@@ -38,6 +38,7 @@ A paused clock freezes its remaining time. When it resumes, dimmi shifts the due
 dimmi checks active clocks once per minute, so warnings and breaches can fire up to 1 minute after the exact timestamp. Each clock warns once and breaches once.
 
 - **Warning time:** fires at the due time minus **Warn before a breach**. Targets shorter than the warning window never warn.
+- **Notifications:** a warning on a conversation notifies whoever holds it, or the team when nobody does. Each teammate can turn this off in **Settings → Notifications**.
 - **Webhooks:** ticket clocks send `ticket.sla_warning` on warning and `ticket.sla_breached` on breach. See [webhook events](/developers/webhooks/events/).
 - **Workflows:** both warnings and breaches start workflows using the matching SLA trigger.
 - **Breach actions:** breaching runs the policy's **On breach** actions automatically.

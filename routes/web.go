@@ -324,6 +324,7 @@ func authPages() map[string]string {
 		"login":               "/login",
 		"login.magic":         "/login/magic",
 		"login.two-factor":    "/login/two-factor",
+		"login.app":           "/login/app",
 		"signup":              "/signup",
 		"forgot-password":     "/forgot-password",
 		"reset-password":      "/reset-password",

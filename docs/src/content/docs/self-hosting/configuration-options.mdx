@@ -21,6 +21,19 @@ Written to `/opt/dimmi/.env` during installation:
 | `DIMMI_GATE__ENABLED` | `false` | Locks the entire instance behind one shared password. |
 | `DIMMI_GATE__PASSWORD` | Empty | Password used when the gate is enabled. |
 
+## First install
+
+Prefix every variable below with `DIMMI_INSTALL__`. Only the `install` command reads them, on [hosting platforms](/self-hosting/hosting-platforms/) without a terminal. `dimmictl` does this work for you.
+
+| Variable | Default | Description |
+| --- | --- | --- |
+| `DATABASE_ADMIN_URL` | Empty | Postgres address of a role that can create databases, roles, and extensions. When empty, the database must exist already. |
+| `WAIT` | `2m` | How long to wait for Postgres and Valkey to start, together. |
+| `OWNER__EMAIL` | Empty | Email of the first Owner account. When empty, no account is created. |
+| `OWNER__PASSWORD` | Empty | Password of that account, at least `10` characters. |
+| `OWNER__NAME` | `Owner` | Full name on the account. |
+| `OWNER__WORKSPACE` | `My workspace` | Name of the first workspace. |
+
 ## Sign-up and sign-in
 
 Prefix every variable below with `DIMMI_AUTH__`. For Google and GitHub login, see [Sign-in providers](/self-hosting/sign-in-providers/).
@@ -76,6 +89,7 @@ Prefix every variable below with `DIMMI_AI__`. See [Add AI provider keys](/self-
 | `TRACES_STORE_PAYLOADS` | `true` | Store prompts and responses for each agent run. |
 | `TRACES_RETENTION_DAYS` | `30` | Days to retain stored trace payloads. |
 | `RUNS_RETENTION_DAYS` | `400` | Days to retain agent run metadata (`0` keeps forever). |
+| `REPORTS_TO` | empty | Email address that gets reports about Operator's answers. When empty, reports go to the workspace's owners. They never go to dimmi. |
 
 ## Voice calls
 
@@ -90,8 +104,10 @@ Prefix every variable below with `DIMMI_AI__CALLS__`. See [Voice calls](/self-ho
 | `RELAY__URLS` | Empty | Addresses of your own TURN server, separated by commas. |
 | `RELAY__SECRET` | Empty | Shared secret of your own TURN server. |
 | `MAX_LENGTH` | `15m` | Longest a call may last. |
-| `RING_FOR` | `30s` | How long a call rings your team. |
-| `MAX_AT_ONCE` | `20` | Calls going on at once in a workspace. |
+| `RING_FOR` | `20s` | How long a call rings each teammate. |
+| `MAX_AT_ONCE` | `20` | Calls going on at once in a workspace, without the callers waiting. |
+| `MAX_WAIT` | `15m` | Longest a caller waits for a teammate. |
+| `MAX_WAITING` | `50` | Callers waiting at once in a workspace. |
 
 ## Limits
 

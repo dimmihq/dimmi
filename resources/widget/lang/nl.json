@@ -105,6 +105,16 @@
   "call_connecting": "Verbinden…",
   "call_listening": "Luistert",
   "call_ringing": "We zoeken een teamlid…",
+  "call_waiting": "Wachten op een teamlid",
+  "call_next": "Je bent als volgende aan de beurt",
+  "call_place": "Je bent nummer {place} in de wachtrij",
+  "call_wait": "Ongeveer {min} tot {max} minuten",
+  "call_wait_short": "Minder dan {max} minuten",
+  "call_notice_wait": "Je microfoon staat uit tot een teamlid erbij komt. Houd deze pagina open.",
+  "call_music_off": "Muziek uitzetten",
+  "call_music_on": "Muziek aanzetten",
+  "call_chat": "Antwoord me liever in de chat",
+  "call_will_reply": "Het team heeft je vraag en antwoordt hier.",
   "call_on_line": "Aan de lijn",
   "call_notice_ai": "Een AI-agent neemt op. Het gesprek wordt in deze chat uitgeschreven.",
   "call_notice": "Het gesprek wordt in deze chat uitgeschreven.",
@@ -115,5 +125,9 @@
   "call_unanswered": "Er kon nu niemand opnemen. Ga hier verder in de chat.",
   "call_blocked": "Sta de microfoon toe in je browser en probeer het opnieuw.",
   "call_busy": "Alle lijnen zijn bezet. Probeer het over een paar minuten opnieuw.",
-  "call_lost": "Het gesprek is weggevallen. Ga hier verder in de chat."
+  "call_lost": "Het gesprek is weggevallen. Ga hier verder in de chat.",
+  "call_started": "Gesprek gestart",
+  "call_joined": "{name} neemt deel aan het gesprek",
+  "call_missed": "Niemand nam op",
+  "call_waited": "Wachttijd: {time}"
 }

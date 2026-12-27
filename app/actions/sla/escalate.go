@@ -103,7 +103,8 @@ announceConversation starts the SLA workflows of the conversation.
 func (a *alarm) announceConversation(ctx context.Context, conv ids.UUID) error {
 	return a.writer.Dispatch(ctx, appevents.SLAClockAlerted{
 		Base: a.writer.Base(a.clock.WorkspaceID), ConversationRef: appevents.ConversationRef{ConversationID: conv},
-		ClockID: a.clock.ID, PolicyID: a.clock.PolicyID, Target: a.clock.Target, Breached: a.breached,
+		ClockID: a.clock.ID, PolicyID: a.clock.PolicyID, Target: a.clock.Target,
+		DueAt: a.clock.DueAt, Breached: a.breached,
 	})
 }
 

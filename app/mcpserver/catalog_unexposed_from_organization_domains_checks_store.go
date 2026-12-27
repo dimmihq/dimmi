@@ -116,6 +116,16 @@ func unexposedDocsFromPasswordResetsUpdate() map[string]Doc {
 					"delete the reset.",
 			},
 		},
+		"app-sign-ins.store": {
+			Title: "Hand a sign-in to the mobile app",
+			Use: "Gives the mobile app the sign-in of the browser it opened, for companies that sign in " +
+				"with their own identity provider. Only a signed-in person's browser can call it.",
+			Returns: "the address that takes the person back to the app.",
+			Params: map[string]string{
+				"challenge": "The SHA-256 of a secret only the app knows, in base64url, 43 characters.",
+				"state":     "A value the app made and checks when the browser returns, up to 128 characters.",
+			},
+		},
 		"push-config.show": {
 			Title: "Read the push key",
 			Use: "Reads the public key a browser needs to subscribe to push notifications from this dimmi " +
@@ -160,6 +170,8 @@ func unexposedDocsFromPushSubscriptionsIndex() map[string]Doc {
 				"keys":        "The subscription's two keys, as the browser gave them.",
 				"keys.auth":   "The subscription's auth secret in base64url, up to 100 characters.",
 				"keys.p256dh": "The subscription's public key in base64url, up to 200 characters.",
+				"purpose": "What the subscription is for: notifications, the default, or calls for a phone " +
+					"with the mobile app that rings when a visitor calls.",
 			},
 		},
 		"roles.destroy": {

@@ -36,7 +36,8 @@ type VoiceEventKind string
 The voice events. Audio is sound to play. Heard is words the caller
 said, and Said words the voice spoke. Asked means the caller finished
 and the voice waits for a reply. Interrupted means the caller spoke over
-the voice, so sound not played yet must be dropped. TurnDone means the
+the voice, so sound not played yet must be dropped. Read means the voice
+finished reading words it was given, or was stopped. TurnDone means the
 voice has nothing left to say. Used counts what a turn spent.
 */
 const (
@@ -45,6 +46,7 @@ const (
 	VoiceEventSaid        VoiceEventKind = "said"
 	VoiceEventAsked       VoiceEventKind = "asked"
 	VoiceEventInterrupted VoiceEventKind = "interrupted"
+	VoiceEventRead        VoiceEventKind = "read"
 	VoiceEventTurnDone    VoiceEventKind = "turn_done"
 	VoiceEventUsed        VoiceEventKind = "used"
 )
@@ -67,26 +69,77 @@ const (
 )
 
 /*
-VoiceRequest opens a call. Instructions say how to speak, never what is true:
-facts come from the agent's replies alone.
+VoiceRequest opens a call. Instructions say how to listen and speak, never
+what is true: facts come from the agent's replies alone. Reading says how
+to read a reply out, for a provider that reads apart from listening.
+Expect is what the caller will likely say.
 */
 type VoiceRequest struct {
 	Style        VoiceStyle
 	Instructions string
+	Reading      string
+	Expect       VoiceExpectation
 }
 
 /*
+VoiceExpectation helps to write speech down. Languages are the ones the
+speaker most likely uses, likeliest first, as ISO 639-1 codes: a short
+word fits many languages, and they settle which it was. Names are words a
+dictionary lacks, such as the company's name.
+*/
+type VoiceExpectation struct {
+	Languages []string
+	Names     []string
+}
+
+/*
+VoiceHearing is how well the voice heard what it asks about.
+*/
+type VoiceHearing string
+
+/*
+The ways a voice hears. Unclear means the caller spoke and could not be
+understood, and Nothing that nobody spoke to the voice. Anything else is
+clear.
+*/
+const (
+	VoiceHearingClear   VoiceHearing = "clear"
+	VoiceHearingUnclear VoiceHearing = "unclear"
+	VoiceHearingNothing VoiceHearing = "nothing"
+)
+
+/*
+VoiceReadEnd is how the reading of words ended.
+*/
+type VoiceReadEnd string
+
+/*
+The ends of a reading. Strayed means that the voice was stopped because it
+said something else than its words, and Interrupted that the caller spoke.
+*/
+const (
+	VoiceReadWhole       VoiceReadEnd = "whole"
+	VoiceReadInterrupted VoiceReadEnd = "interrupted"
+	VoiceReadStrayed     VoiceReadEnd = "strayed"
+)
+
+/*
 VoiceEvent is one thing that happened on a call. Audio carries sound.
-Text carries words for Heard and Said, and for Asked the voice's own
+Text carries words for Heard, Said and Read, and for Asked the voice's own
 account of what the caller wants, which is less exact than the words
-Heard. AskID names the question a reply answers. Usage is set for Used.
+Heard. Hearing is set for Asked too. AskID names the question a reply
+answers. Script is the words that were to be read and End how that went,
+both for Read. Usage is set for Used.
 */
 type VoiceEvent struct {
-	Kind  VoiceEventKind
-	Audio []byte
-	Text  string
-	AskID string
-	Usage VoiceUsage
+	Kind    VoiceEventKind
+	Audio   []byte
+	Text    string
+	Hearing VoiceHearing
+	AskID   string
+	Script  string
+	End     VoiceReadEnd
+	Usage   VoiceUsage
 }
 
 /*
@@ -135,7 +188,8 @@ type VoiceSession interface {
 	Hear(ctx context.Context, pcm []byte) error
 
 	/*
-		Reply gives the voice the reply to speak for a question.
+		Reply gives the voice the reply to speak for a question, empty when
+		there is nothing to say.
 	*/
 	Reply(ctx context.Context, askID, text string) error
 
@@ -155,6 +209,18 @@ type VoiceSession interface {
 		Close ends the call.
 	*/
 	Close() error
+}
+
+/*
+VoiceHolder is a session that says the reply is coming when told to. One
+that is not says so by itself.
+*/
+type VoiceHolder interface {
+	/*
+		Hold has the voice say it is checking. Said is how often it did so
+		for this question. A voice that is speaking does nothing.
+	*/
+	Hold(ctx context.Context, said int) error
 }
 
 /*

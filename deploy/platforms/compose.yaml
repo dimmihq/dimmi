@@ -1,0 +1,74 @@
+# dimmi for hosting platforms that run a Compose file: Easypanel, TrueNAS and
+# others like them. The platform serves HTTPS and sends requests to `dimmi` on
+# port 8080, so there is no proxy here, and uploads live on a volume, so there
+# is no storage service. On a server of your own use deploy/selfhost instead.
+#
+# `install` runs before every start and does only what is missing: it creates
+# the database and its two roles, migrates, and creates the first account.
+# The app connects as dimmi_app, which row-level security holds back. Never
+# point it at the postgres user: that one sees every workspace's data.
+#
+# Settings: APP_URL, OWNER_EMAIL, OWNER_PASSWORD (10 characters or more),
+# POSTGRES_PASSWORD, APP_DB_PASSWORD and VALKEY_PASSWORD (letters and digits).
+
+x-dimmi: &dimmi
+  image: ${IMAGE:-ghcr.io/dimmihq/dimmi:latest}
+  environment: &env
+    DIMMI_APP__ENV: production
+    DIMMI_APP__URL: ${APP_URL:?the address people open, such as https://support.example.com}
+    # The key that encrypts secrets in the database is made once, in the
+    # volume. Back the volume up together with the database.
+    DIMMI_APP__DATA_DIR: /home/nonroot/storage
+    DIMMI_APP__KEY_AUTO_GENERATE: "true"
+    DIMMI_HTTP__ADMIN_ADDR: ":9090"
+    # The platform's proxy, on a private network.
+    DIMMI_HTTP__TRUSTED_PROXIES: ${TRUSTED_PROXIES:-10.0.0.0/8,172.16.0.0/12,192.168.0.0/16}
+    DIMMI_MIGRATIONS__AUTO: "false"
+    DIMMI_DATABASE__URL: postgres://dimmi_app:${APP_DB_PASSWORD:?}@postgres:5432/dimmi?sslmode=disable
+    DIMMI_REDIS__URL: redis://:${VALKEY_PASSWORD:?}@valkey:6379
+    DIMMI_ENCRYPTION__KEK: local
+  volumes:
+    # The image's user owns this directory, and a new volume copies that.
+    - files:/home/nonroot
+
+services:
+  install:
+    <<: *dimmi
+    command: [install]
+    restart: on-failure
+    environment:
+      <<: *env
+      DIMMI_INSTALL__DATABASE_ADMIN_URL: postgres://postgres:${POSTGRES_PASSWORD:?}@postgres:5432/postgres?sslmode=disable
+      DIMMI_INSTALL__OWNER__EMAIL: ${OWNER_EMAIL:?}
+      DIMMI_INSTALL__OWNER__PASSWORD: ${OWNER_PASSWORD:?}
+
+  dimmi:
+    <<: *dimmi
+    restart: unless-stopped
+    depends_on:
+      install: { condition: service_completed_successfully }
+    ports: ["${PORT:-8080}:8080"]
+    healthcheck:
+      test: [CMD, /dimmi, health]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 30s
+
+  postgres:
+    image: pgvector/pgvector:pg18
+    restart: unless-stopped
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+    volumes: [postgres:/var/lib/postgresql]
+
+  valkey:
+    image: valkey/valkey:8
+    restart: unless-stopped
+    command: [valkey-server, --requirepass, "${VALKEY_PASSWORD:?}"]
+    volumes: [valkey:/data]
+
+volumes:
+  files:
+  postgres:
+  valkey:

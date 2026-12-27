@@ -16,7 +16,7 @@ A handover happens in any of these cases:
 
   | Option | What happens |
   | --- | --- |
-  | **Offer a teammate** | The agent says it does not know and offers a teammate. A second unanswered question in a row hands over. On email the first one hands over. |
+  | **Offer a teammate** | The agent says it does not know and offers a teammate. A second unanswered question in a row hands over. On email the first one hands over. On a [voice call](/channels/voice-calls/) it asks every time. |
   | **Hand over straight away** | The first unanswered question hands over right away. |
   | **Just say it doesn't know** | An unanswered question never hands over. |
 
@@ -54,6 +54,6 @@ The moment a handover triggers, dimmi runs five steps in order:
 4. **Briefs your team:** the agent leaves an internal note with a summary, and dimmi notifies teammates.
 5. **Steps back:** the agent stops replying in that conversation.
 
-On a [voice call](/channels/voice-calls/), dimmi rings the teammates who are online before the visitor goes back to the chat.
+On a [voice call](/channels/voice-calls/), dimmi rings your online teammates one at a time. When all of them are on a call, the visitor waits in a queue with music.
 
 A handover also fires any workflow with the **dimmi hands over** [trigger](/workflows/triggers-and-steps/) and sends the `ai.handoff_requested` [webhook event](/developers/webhooks/events/).

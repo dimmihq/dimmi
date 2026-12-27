@@ -1,0 +1,51 @@
+# Builds the Android app when something native changes: its settings, its
+# packages, or the code in mobile/modules. main.yml checks everything else
+# about the app. The iPhone app needs a Mac and is built by hand.
+
+name: mobile android
+
+on:
+  pull_request:
+    paths:
+      - .github/workflows/mobile-android.yml
+      - mobile/app.json
+      - mobile/package.json
+      - mobile/pnpm-lock.yaml
+      - mobile/modules/**
+      - mobile/patches/**
+  workflow_dispatch:
+
+concurrency:
+  group: mobile-android-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: mobile/package.json
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec expo prebuild --platform android --no-install
+        env:
+          CI: 1
+      # One kind of processor is enough to know it compiles.
+      - run: ./gradlew :app:assembleDebug -PreactNativeArchitectures=x86_64 --console=plain
+        working-directory: mobile/android

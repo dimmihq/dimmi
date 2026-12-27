@@ -1,4 +1,4 @@
-import { CLAUSE_ANCHORS, LEGAL_CONTACTS, LEGAL_ENTITY, LEGAL_VERSION } from "../legal/constants";
+import { CLAUSE_ANCHORS, FIRST_LEGAL_VERSION, LEGAL_CONTACTS, LEGAL_ENTITY, LEGAL_VERSION } from "../legal/constants";
 import {
   Clause,
   LegalDocument,
@@ -795,8 +795,8 @@ export function TermsPage() {
           spam complaints over 7 days once 100 emails are sent, or 0.3% complaints on an individual broadcast), while
           teammate and agent replies continue; or (c) immediately, with prompt notice where lawful, if necessary to stop
           an active security threat, illegal content, material AUP breach, or a mandatory takedown or cutoff demand from
-          an upstream provider such as Meta or AWS. We will narrow any suspension to the affected Channel or feature
-          where practical and restore access promptly once the issue is resolved.
+          an upstream provider such as Meta or PostShiba. We will narrow any suspension to the affected Channel or
+          feature where practical and restore access promptly once the issue is resolved.
         </p>
       </Clause>
 
@@ -966,6 +966,11 @@ export function TermsPage() {
             [
               `v${LEGAL_VERSION.version}`,
               LEGAL_VERSION.effectiveDate,
+              "Named PostShiba as the email provider in place of AWS.",
+            ],
+            [
+              `v${FIRST_LEGAL_VERSION.version}`,
+              FIRST_LEGAL_VERSION.effectiveDate,
               "Initial release of dimmi Cloud Terms of Service, Product-Specific Terms, Acceptable Use Policy, and Self-Hosting Notice.",
             ],
           ]}

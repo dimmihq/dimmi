@@ -6,8 +6,8 @@
 | A workspace on dimmi Cloud that starts owing money needs a card. Until
 | it adds one, its dashboard shows only the add-card screen, while the
 | messenger, the AI agent and everything else customers see keep
-| running. The dashboard and broadcasts ask here; an install without
-| billing has no gate.
+| running. The dashboard, broadcasts and voice calls ask here; an
+| install without billing has no gate.
 |
 */
 
@@ -28,6 +28,11 @@ type CardGate interface {
 		card.
 	*/
 	CardRequired(ctx context.Context, workspaceID ids.UUID) (bool, error)
+
+	/*
+		HasCard reports whether the workspace has a card on file.
+	*/
+	HasCard(ctx context.Context, workspaceID ids.UUID) (bool, error)
 
 	/*
 		RequireCard returns nil when the workspace has a card. Without one

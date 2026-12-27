@@ -45,7 +45,7 @@ func TestFrontendSessionRecorder(t *testing.T) {
 		assert.Equal(t, "https://sessions.example.com", cfg.Frontend.SessionsOrigin())
 	})
 
-	t.Run("erases recordings only with a recorder, a project id and a token", func(t *testing.T) {
+	t.Run("erases recordings and lists users only with a recorder, a project id and a token", func(t *testing.T) {
 		t.Parallel()
 
 		recorder := settings{
@@ -60,6 +60,9 @@ func TestFrontendSessionRecorder(t *testing.T) {
 		assert.Equal(t,
 			"https://sessions.example.com/api/v1/projects/0193a0b1-0000-7000-8000-000000000001/visitors/erase",
 			cfg.Frontend.SessionsEraseURL())
+		assert.Equal(t,
+			"https://sessions.example.com/api/v1/projects/0193a0b1-0000-7000-8000-000000000001/people",
+			cfg.Frontend.SessionsPeopleURL())
 
 		for _, missing := range []string{"frontend.sessions_project_id", "frontend.sessions_token"} {
 			partial := settings{}
@@ -72,6 +75,7 @@ func TestFrontendSessionRecorder(t *testing.T) {
 			cfg, err := load(t, partial)
 			require.NoError(t, err, missing)
 			assert.Empty(t, cfg.Frontend.SessionsEraseURL(), missing)
+			assert.Empty(t, cfg.Frontend.SessionsPeopleURL(), missing)
 		}
 
 		cfg, err = load(t, settings{"frontend.sessions_project_id": "p", "frontend.sessions_token": "km_sec_0123abcd"})

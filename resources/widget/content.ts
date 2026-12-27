@@ -196,16 +196,30 @@ export interface ArticleCard {
 }
 
 /*
+ * CallLine is what happened on a voice call: it started, a teammate
+ * joined, or it ended after so many seconds, missed when nobody picked
+ * up, with how long the visitor waited for somebody when they did.
+ */
+export interface CallLine {
+  step: "started" | "answered" | "ended";
+  seconds?: number;
+  waited?: number;
+  missed?: boolean;
+}
+
+/*
  * Message is one thing said in a thread. choices are the answers a
  * workflow's question offers, which the visitor taps instead of typing;
  * choicesOnly means they are the only way on, so the composer waits;
- * and article a help article it answered with.
+ * and article a help article it answered with. From is "call" for a line
+ * about a voice call, which call then describes.
  */
 export interface Message {
   id?: string;
   key?: string;
   state?: "sending" | "failed";
-  from: "visitor" | "team" | "agent";
+  from: "visitor" | "team" | "agent" | "call";
+  call?: CallLine;
   author?: string;
   avatar?: string;
   outcome?: string;

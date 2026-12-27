@@ -238,8 +238,10 @@ func schemaTextsFromWidgetPreviewConfig() map[string]map[string]string {
 			"attachments_enabled": "True when customers can send files in the messenger.",
 			"audiences": "Audience rules for who sees the launcher, who may start a conversation and " +
 				"who sees each tab. An empty object means everyone.",
-			"calls_available": "True when calls can be turned on: a Google or OpenAI key is set up and calls are not " +
-				"blocked for the workspace.",
+			"calls_available": "True when calls can be turned on: a Google or OpenAI key is set up, calls are not " +
+				"blocked for the workspace, and calls_need_card is false.",
+			"calls_need_card": "True when a card on file is all the workspace needs before it can turn calls on. " +
+				"Always false on a self-hosted server or with the workspace's own voice key.",
 			"calls_enabled": "True when visitors may start a voice call with the AI agent.",
 			"calls_voice":   "How the voice on calls sounds: warm, bright, calm or deep.",
 			"changelog_tab_enabled": "True when the messenger's What's new tab is turned on; it shows " +

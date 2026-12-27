@@ -23,6 +23,16 @@ function note(context: AudioContext, hertz: number, after: number, loudness: num
 }
 
 /*
+ * chime is the short rise a visitor hears as somebody joins them after a
+ * wait.
+ */
+export function chime(context: AudioContext, loudness: number): void {
+  note(context, 523, 0, loudness);
+  note(context, 659, 0.12, loudness);
+  note(context, 784, 0.24, loudness);
+}
+
+/*
  * ring rings until the function it returns is called.
  */
 export function ring(context: AudioContext, loudness: number): () => void {

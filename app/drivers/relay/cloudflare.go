@@ -31,18 +31,30 @@ cloudflareAddress is the service's public API.
 const cloudflareAddress = "https://rtc.live.cloudflare.com/v1"
 
 /*
+A person waits on the line while credentials are minted, so one request
+gets little time and another is tried at once. All tries together take
+less than a call waits for the teammate who picked it up.
+*/
+const (
+	mintTries = 3
+	mintWait  = 4 * time.Second
+)
+
+/*
 errRefused means Cloudflare gave no credentials.
 */
 var errRefused = errors.New("cloudflare relay refused")
 
 /*
 Cloudflare hands out credentials of one TURN key. Address is
-Cloudflare's own when empty.
+Cloudflare's own when empty, and Wait, how long one request may take, 4
+seconds.
 */
 type Cloudflare struct {
 	KeyID    string
 	APIToken string
 	Address  string
+	Wait     time.Duration
 	HTTP     *httpclient.Client
 }
 
@@ -50,10 +62,14 @@ type Cloudflare struct {
 Servers mints credentials that work for the time given.
 */
 func (c *Cloudflare) Servers(ctx context.Context, ttl time.Duration) ([]contracts.IceServer, error) {
-	address := cmp.Or(c.Address, cloudflareAddress) + "/turn/keys/" + url.PathEscape(c.KeyID) +
-		"/credentials/generate-ice-servers"
-	res, err := c.HTTP.New().WithToken(c.APIToken).
-		Post(ctx, address, map[string]any{"ttl": int(ttl.Seconds())})
+	var res *httpclient.Response
+	var err error
+	for range mintTries {
+		res, err = c.mint(ctx, ttl)
+		if ctx.Err() != nil || err == nil && res.Status < fhttp.StatusInternalServerError {
+			break
+		}
+	}
 	if err != nil {
 		return nil, fmt.Errorf("mint relay credentials: %w", err)
 	}
@@ -67,4 +83,14 @@ func (c *Cloudflare) Servers(ctx context.Context, ttl time.Duration) ([]contract
 		return nil, fmt.Errorf("read relay credentials: %w", err)
 	}
 	return out.Servers, nil
+}
+
+/*
+mint asks Cloudflare once.
+*/
+func (c *Cloudflare) mint(ctx context.Context, ttl time.Duration) (*httpclient.Response, error) {
+	address := cmp.Or(c.Address, cloudflareAddress) + "/turn/keys/" + url.PathEscape(c.KeyID) +
+		"/credentials/generate-ice-servers"
+	return c.HTTP.New().WithToken(c.APIToken).Timeout(cmp.Or(c.Wait, mintWait)).
+		Post(ctx, address, map[string]any{"ttl": int(ttl.Seconds())})
 }

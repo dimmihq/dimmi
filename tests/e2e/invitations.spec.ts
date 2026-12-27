@@ -119,6 +119,8 @@ it.describe("invitations", () => {
     const pending = page.getByRole("region", { name: "Pending invitations" });
     await expect(pending.getByText(invitee.email)).toBeVisible();
     await expect(pending.getByText(/^Expires /)).toBeVisible();
+    // Two mails sent at once can land in either order, and only the later link says it was revoked.
+    await mailedLink(invitee.email, "invited you");
 
     const manage = pending.getByRole("button", { name: `Manage invitation for ${invitee.email}` });
     await manage.click();

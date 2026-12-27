@@ -72,6 +72,7 @@ Omit `since` on your first `/updates` call. Each response gives you `meta.cursor
 | `GET /conversations/{conversation}` | Fetches one conversation. |
 | `GET /conversations/{conversation}/messages` | Lists messages oldest first (`before`, `after`, `limit` up to 100). |
 | `POST /conversations/{conversation}/messages` | Sends a message (`client_id`, `body`, up to 10 `attachment_ids`, or `choice` for reply buttons). |
+| `GET /conversations/{conversation}/call-events` | Lists what happened on the conversation's [voice calls](#what-happened-on-a-call), up to the latest 100 entries, oldest first. |
 | `PATCH /conversations/{conversation}/read-state` | Marks messages read up to `last_read_message_id`. |
 | `POST /conversations/{conversation}/typing-indicators` | Sends a customer typing indicator. |
 | `GET`, `PATCH /conversations/{conversation}/action-calls/{call}` | Reads or resolves a pending [action](/ai/actions/) confirmation (`status`: `confirmed` or `canceled`). |
@@ -110,6 +111,33 @@ Binary frames carry sound both ways: 16-bit little-endian PCM, mono, 24 kHz. Tex
 | `hangup` | You | Ends the call. |
 
 When `state` becomes `teammate`, sound moves to a WebRTC connection through the relay in `ice_servers`. A workspace that does not offer calls returns `503` with `calls_unavailable`. Too many calls at once returns `429` with `calls_busy`.
+
+
+### What happened on a call
+
+`GET /conversations/{conversation}/call-events` returns the entries to show between the messages:
+
+```json
+{
+  "id": "msg_...",
+  "object": "call_event",
+  "conversation_id": "conv_...",
+  "call_id": "call_...",
+  "name": "call.ended",
+  "teammate": null,
+  "duration_seconds": 245,
+  "waited_seconds": null,
+  "missed": false,
+  "created_at": "2026-12-26T10:16:05Z"
+}
+```
+
+- **`name`** is `call.started`, `call.answered`, or `call.ended`.
+- **`teammate`** is who picked up, on `call.answered`.
+- **`duration_seconds`** is set on `call.ended`.
+- **`missed`** is `true` when the visitor asked for a teammate and nobody picked up.
+
+On the realtime stream, a `call.updated` event with the `conversation_id` tells you to read the list again.
 
 ## Errors, CORS, and rate limits
 

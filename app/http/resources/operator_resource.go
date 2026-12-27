@@ -31,6 +31,7 @@ type OperatorSettings struct {
 	Enabled         bool              `json:"enabled"`
 	BriefOnOpen     bool              `json:"brief_on_open"`
 	TriageOnArrival bool              `json:"triage_on_arrival"`
+	DraftOnOpen     bool              `json:"draft_on_open"`
 	Instructions    string            `json:"instructions"`
 	Policies        map[string]string `json:"policies"`
 	AutoGroups      []string          `json:"auto_groups"`
@@ -43,7 +44,8 @@ NewOperatorSettings shapes the settings.
 func NewOperatorSettings(s operator.Settings) OperatorSettings {
 	out := OperatorSettings{
 		Object: "operator_settings", Enabled: s.Enabled, BriefOnOpen: s.BriefOnOpen,
-		TriageOnArrival: s.TriageOnArrival, Instructions: s.Instructions, Policies: map[string]string{},
+		TriageOnArrival: s.TriageOnArrival, DraftOnOpen: s.DraftOnOpen, Instructions: s.Instructions,
+		Policies:   map[string]string{},
 		AutoGroups: []string{}, Model: optionalText(s.Model),
 	}
 	for _, g := range operator.Groups() {

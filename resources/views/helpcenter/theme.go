@@ -124,6 +124,7 @@ func (c Center) globals(ctx context.Context, name string, m Meta) map[string]any
 		"reader":            liquid.Value(c.readerVars()),
 		"locale":            liquid.Value(c.localeVars()),
 		"page":              liquid.Value(page),
+		"other_articles":    liquid.Value(c.otherArticles()),
 		"translations":      c.translations(),
 		"settings":          liquid.Value(c.Theming.Theme.Manifest.SettingValues(c.Theming.Settings)),
 		"platform_assets":   liquid.HTML(platform.String()),

@@ -146,6 +146,8 @@ func unexposedDocsFromMagicLinksStore() map[string]Doc {
 				"email": "The address to mail the link and code to, such as ada@example.com. Required.",
 				"name": "The person's name, up to 80 characters, used for the new account when the " +
 					"address has none yet.",
+				"sign_in_only": "True mails only an address that already has an account, and needs no captcha. " +
+					"For apps that can't show a captcha.",
 			},
 		},
 		"member-imports.store": {

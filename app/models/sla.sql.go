@@ -322,6 +322,73 @@ func (q *Queries) ListClocksBetween(ctx context.Context, arg ListClocksBetweenPa
 	return items, nil
 }
 
+const listConversationNextClocks = `-- name: ListConversationNextClocks :many
+SELECT DISTINCT ON (c.id) c.id::uuid AS row_id, k.id, k.workspace_id, k.policy_id, k.ticket_id, k.conversation_id, k.target, k.state, k.started_at, k.due_at, k.warn_at, k.paused_at, k.warned_at, k.breached_at, k.stopped_at, k.created_at, k.updated_at
+FROM conversations c
+LEFT JOIN tickets t ON t.workspace_id = c.workspace_id AND t.conversation_id = c.id AND t.deleted_at IS NULL
+JOIN sla_clocks k ON k.workspace_id = c.workspace_id AND (k.conversation_id = c.id OR k.ticket_id = t.id)
+WHERE c.workspace_id = $1 AND c.id = ANY ($2::uuid[])
+  AND (k.state = 'running'
+    OR (k.state = 'breached' AND k.target IN ('first_reply', 'next_reply') AND k.breached_at >= c.waiting_since)
+    OR (k.state = 'breached' AND k.target = 'resolution' AND c.status <> 'closed'
+        AND coalesce(t.state_group, '') <> 'resolved'))
+ORDER BY c.id, k.due_at, k.id
+`
+
+type ListConversationNextClocksParams struct {
+	WorkspaceID     ids.UUID   `json:"workspace_id"`
+	ConversationIds []ids.UUID `json:"conversation_ids"`
+}
+
+type ListConversationNextClocksRow struct {
+	RowID    ids.UUID `json:"row_id"`
+	SlaClock SlaClock `json:"sla_clock"`
+}
+
+// ListConversationNextClocks returns, for each of the conversations, the
+// one clock its row counts down to, its own or its customer ticket's: the
+// soonest due of those that run, and of those that ran out while what
+// they time is still owed. A reply is owed while the customer has waited
+// since before the clock ran out, and a resolution until the ticket is
+// resolved or the conversation closes. Paused clocks count nothing down, so they are left out.
+func (q *Queries) ListConversationNextClocks(ctx context.Context, arg ListConversationNextClocksParams) ([]ListConversationNextClocksRow, error) {
+	rows, err := q.db.Query(ctx, listConversationNextClocks, arg.WorkspaceID, arg.ConversationIds)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListConversationNextClocksRow
+	for rows.Next() {
+		var i ListConversationNextClocksRow
+		if err := rows.Scan(
+			&i.RowID,
+			&i.SlaClock.ID,
+			&i.SlaClock.WorkspaceID,
+			&i.SlaClock.PolicyID,
+			&i.SlaClock.TicketID,
+			&i.SlaClock.ConversationID,
+			&i.SlaClock.Target,
+			&i.SlaClock.State,
+			&i.SlaClock.StartedAt,
+			&i.SlaClock.DueAt,
+			&i.SlaClock.WarnAt,
+			&i.SlaClock.PausedAt,
+			&i.SlaClock.WarnedAt,
+			&i.SlaClock.BreachedAt,
+			&i.SlaClock.StoppedAt,
+			&i.SlaClock.CreatedAt,
+			&i.SlaClock.UpdatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listOpenClocksOfSubjects = `-- name: ListOpenClocksOfSubjects :many
 SELECT id, workspace_id, policy_id, ticket_id, conversation_id, target, state, started_at, due_at, warn_at, paused_at, warned_at, breached_at, stopped_at, created_at, updated_at FROM sla_clocks
 WHERE workspace_id = $1 AND state IN ('running', 'paused')

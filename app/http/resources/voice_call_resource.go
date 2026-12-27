@@ -4,7 +4,7 @@
 |--------------------------------------------------------------------------
 |
 | A call as the browser that joins it needs it: where its socket is and
-| the token that opens it once.
+| the token that opens it once, and a caller who waits for a teammate.
 |
 */
 
@@ -12,6 +12,7 @@ package resources
 
 import (
 	"strings"
+	"time"
 
 	"github.com/dimmihq/dimmi/app/ai/voicecalls"
 	"github.com/dimmihq/dimmi/app/models"
@@ -44,4 +45,29 @@ func NewVoiceCall(s voicecalls.Started, base string) VoiceCall {
 		out.ConversationID = &id
 	}
 	return out
+}
+
+/*
+WaitingCall is a caller waiting for a teammate since QueuedAt. Ringing
+says that it rings for someone now.
+*/
+type WaitingCall struct {
+	ID             string    `json:"id"`
+	Object         string    `json:"object"`
+	ConversationID string    `json:"conversation_id"`
+	Visitor        *string   `json:"visitor"`
+	Ringing        bool      `json:"ringing"`
+	QueuedAt       time.Time `json:"queued_at"`
+}
+
+/*
+NewWaitingCall shapes a caller who waits.
+*/
+func NewWaitingCall(row models.ListQueuedVoiceCallsRow) WaitingCall {
+	return WaitingCall{
+		ID: models.PublicID(models.PrefixVoiceCall, row.VoiceCall.ID), Object: "waiting_call",
+		ConversationID: models.PublicID(models.PrefixConversation, row.Conversation.ID),
+		Visitor:        row.Visitor, Ringing: row.VoiceCall.State == voicecalls.StateRinging,
+		QueuedAt: *row.VoiceCall.QueuedAt,
+	}
 }

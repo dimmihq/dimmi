@@ -40,7 +40,7 @@ func TestSelfHostEdition(t *testing.T) {
 			}).
 			AssertJSONPath("data.magic_link", true).
 			AssertJSONPath("data.terms", nil).
-			AssertJSONPath("data.capabilities", []string{"magic_link", "email_code"}).
+			AssertJSONPath("data.capabilities", []string{"app_sign_in", "magic_link", "email_code"}).
 			AssertJSONPath("data.min_client_versions", testkit.JSON{"ios": nil, "android": nil, "cli": nil})
 	})
 

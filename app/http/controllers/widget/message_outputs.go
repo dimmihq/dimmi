@@ -40,6 +40,13 @@ type PostedMessageOutput struct {
 }
 
 /*
+CallEventsOutput is what happened on a conversation's voice calls.
+*/
+type CallEventsOutput struct {
+	Body fhttp.Collection[resources.WidgetCallEvent]
+}
+
+/*
 MessagesOutput is a page of a conversation's messages.
 */
 type MessagesOutput struct {

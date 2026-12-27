@@ -83,6 +83,7 @@ Effort is how hard each model call thinks.
 type Settings struct {
 	Enabled         bool
 	BriefOnOpen     bool
+	DraftOnOpen     bool
 	TriageOnArrival bool
 	Instructions    string
 	Policies        map[Group]Policy
@@ -97,7 +98,7 @@ DefaultSettings are the settings of a workspace that saved none.
 */
 func DefaultSettings() Settings {
 	return Settings{
-		Enabled: true, Policies: map[Group]Policy{}, ToolLayer: true, CompactResults: true,
+		Enabled: true, DraftOnOpen: true, Policies: map[Group]Policy{}, ToolLayer: true, CompactResults: true,
 		Effort: contracts.EffortMedium,
 	}
 }
@@ -194,6 +195,7 @@ SettingsOf reads a stored settings row.
 func SettingsOf(row models.OperatorSetting) Settings {
 	s := Settings{
 		Enabled: row.Enabled, BriefOnOpen: row.BriefOnOpen, TriageOnArrival: row.TriageOnArrival,
+		DraftOnOpen:  row.DraftOnOpen,
 		Instructions: row.Instructions, Policies: map[Group]Policy{}, Model: deref(row.Model),
 		ToolLayer: row.ToolLayer, CompactResults: row.CompactResults, Effort: contracts.Effort(row.Effort),
 	}

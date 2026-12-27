@@ -46,12 +46,14 @@ const magicLinksLive = 3
 
 /*
 SendMagicLinkInput is the email typed, the name to give a new account,
-and the client asking.
+and the client asking. SignInOnly is for an app that has no way to show
+a captcha and opens no accounts.
 */
 type SendMagicLinkInput struct {
 	Email        string
 	Name         string
 	CaptchaToken string
+	SignInOnly   bool
 	Client       appauth.Client
 }
 
@@ -63,6 +65,8 @@ Rules:
   - The login policy for the address is asked first; an address blocked
     for guessing passwords across accounts is refused, and so is a
     wrong captcha answer when the server asks one.
+  - With SignInOnly no captcha is asked and only an existing account
+    gets mail, as with a password reset.
   - Three requests per ten minutes per email, twenty an hour per
     address; more are dropped silently.
   - An existing account gets a link; an unknown address gets one only
@@ -108,8 +112,10 @@ func (a *SendMagicLink) Handle(ctx context.Context, in SendMagicLinkInput) error
 		return err
 	}
 
-	if err := appauth.CheckCaptcha(ctx, a.Captcha, in.CaptchaToken, in.Client.IP); err != nil {
-		return err
+	if !in.SignInOnly {
+		if err := appauth.CheckCaptcha(ctx, a.Captcha, in.CaptchaToken, in.Client.IP); err != nil {
+			return err
+		}
 	}
 
 	allowed, err := appauth.Within(ctx, a.Limiter,
@@ -121,6 +127,10 @@ func (a *SendMagicLink) Handle(ctx context.Context, in SendMagicLinkInput) error
 	}
 
 	user, err := models.New(a.DB).FindUserByEmail(ctx, email)
+	if errors.Is(err, database.ErrNotFound) && in.SignInOnly {
+		return nil
+	}
+
 	if errors.Is(err, database.ErrNotFound) {
 		return a.sendToNewcomer(ctx, email, in)
 	}

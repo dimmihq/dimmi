@@ -1,7 +1,8 @@
 {%- comment -%}
   The front page, one calm column: the logo and name, a greeting, one
   box to ask anything, then the collections in their groups, each
-  opening in place. The latest changes close it.
+  opening in place, and the articles in no collection. The latest
+  changes close it.
 {%- endcomment -%}
 {%- capture sidebar %}{% render 'help_sidebar', current: "", article: "" %}{% endcapture -%}
 <div class="mx-auto w-full max-w-[42rem] px-5 pt-14 md:pt-20">
@@ -20,6 +21,9 @@
 {%- for col in collections %}
 {% render 'collection_group', collection: col, current: "", article: "" %}
 {%- endfor %}
+{%- if other_articles %}
+{% render 'collection_group', collection: other_articles, current: "", article: "" %}
+{%- endif %}
 </div>
 {%- if updates.size > 0 %}
 <div class="mt-14">{% render 'latest_updates' %}</div>

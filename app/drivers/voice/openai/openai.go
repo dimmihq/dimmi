@@ -6,9 +6,11 @@
 | A call is one Realtime socket. OpenAI greets it, the driver sends the
 | call's settings, and sound flows once they are accepted.
 |
+| The voice must call its tool on every turn of the caller, so it can't
+| answer by itself, and is then told word for word what to say.
+|
 | OpenAI refuses to start speaking while it already is, so a reply that
-| arrives during the voice's own "let me check" waits until that is
-| over.
+| arrives during the voice's "let me check" waits until that is over.
 |
 */
 
@@ -18,12 +20,13 @@ import (
 	"cmp"
 	"context"
 	"encoding/base64"
+	"errors"
 	"net/url"
-	"strings"
 	"sync"
 
 	fhttp "github.com/dimmihq/dimmi/framework/http"
 	"github.com/dimmihq/dimmi/framework/httpclient"
+	"github.com/dimmihq/dimmi/framework/log"
 
 	"github.com/dimmihq/dimmi/app/contracts"
 	"github.com/dimmihq/dimmi/app/drivers/voice/wire"
@@ -35,12 +38,14 @@ DefaultAddress is OpenAI's public Realtime API.
 const DefaultAddress = "wss://api.openai.com/v1/realtime"
 
 /*
-The model of a driver configured without one, and the model that writes
-down what the caller says.
+The model of a driver configured without one, the model that writes down
+what the caller says, and the one before it, which OpenAI shuts down on
+2027-02-26.
 */
 const (
-	DefaultModel    = "gpt-realtime-2.1-mini"
-	transcribeModel = "gpt-4o-mini-transcribe"
+	DefaultModel       = "gpt-realtime-2.1-mini"
+	transcribeModel    = "gpt-transcribe"
+	oldTranscribeModel = "gpt-4o-mini-transcribe"
 )
 
 /*
@@ -102,34 +107,83 @@ func voiceOf(style contracts.VoiceStyle) string {
 }
 
 /*
-session is one open call. Speaking says OpenAI is producing a turn, waiting
-that a reply is ready to be spoken after it, and words are what to read
-out then, though the caller asked nothing.
+session is one open call. It holds two things apart: the conversation, in
+which OpenAI listens and asks the agent, and the reading of words, which
+knows nothing of it. Reader says how to read, language is what the
+customer speaks, now the reading going on and next the words after it.
 */
 type session struct {
-	conn *wire.Conn
+	conn   *wire.Conn
+	reader string
 
 	mu       sync.Mutex
-	speaking bool
-	waiting  bool
-	words    string
+	language string
+	now      *reading
+	next     string
+	readings int
 }
 
 /*
 Open starts a call and waits until OpenAI accepted its settings.
 */
 func (d *Driver) Open(ctx context.Context, req contracts.VoiceRequest) (contracts.VoiceSession, error) {
-	s, err := d.start(ctx, "?model="+url.QueryEscape(d.opts.Model), settings(req))
+	s, err := d.start(ctx, "?model="+url.QueryEscape(d.opts.Model), req.Expect,
+		func(transcription map[string]any) map[string]any { return settings(req, transcription) })
 	if err != nil {
 		return nil, err
+	}
+	s.reader = req.Reading
+	if len(req.Expect.Languages) > 0 {
+		s.language = req.Expect.Languages[0]
 	}
 	return s, nil
 }
 
 /*
-start opens a socket and sets it up.
+transcriptions are the ways to write down what is heard, the best first.
+The old model takes one language only, so it gets none when the speaker
+may use several.
 */
-func (d *Driver) start(ctx context.Context, query string, settings map[string]any) (*session, error) {
+func transcriptions(expect contracts.VoiceExpectation) []map[string]any {
+	best, old := map[string]any{"model": transcribeModel}, map[string]any{"model": oldTranscribeModel}
+	if len(expect.Languages) > 0 {
+		best["languages"] = expect.Languages
+	}
+	if len(expect.Names) > 0 {
+		best["keywords"] = expect.Names
+	}
+	if len(expect.Languages) == 1 {
+		old["language"] = expect.Languages[0]
+	}
+	return []map[string]any{best, old}
+}
+
+/*
+start opens a socket and sets it up. OpenAI refuses the whole session over
+a language or a model it does not take, so a refused one is opened again
+with the next way to write down: a call matters more than its transcript.
+*/
+func (d *Driver) start(
+	ctx context.Context, query string, expect contracts.VoiceExpectation,
+	settings func(transcription map[string]any) map[string]any,
+) (*session, error) {
+	var refused error
+	for _, transcription := range transcriptions(expect) {
+		s, err := d.connect(ctx, query, settings(transcription))
+		if !errors.Is(err, errVoice) {
+			return s, err
+		}
+		log.From(ctx).WarnContext(ctx, "openai refused a session",
+			log.Any("transcription", transcription), log.Err(err))
+		refused = err
+	}
+	return nil, refused
+}
+
+/*
+connect opens a socket with the settings.
+*/
+func (d *Driver) connect(ctx context.Context, query string, settings map[string]any) (*session, error) {
 	address := d.opts.Address + query
 	conn, err := wire.Dial(ctx, address, fhttp.Header{"Authorization": {"Bearer " + d.opts.APIKey}}, d.opts.HTTP)
 	if err != nil {
@@ -167,17 +221,18 @@ func (s *session) setUp(ctx context.Context, settings map[string]any) error {
 /*
 settings describe the call.
 */
-func settings(req contracts.VoiceRequest) map[string]any {
+func settings(req contracts.VoiceRequest, transcription map[string]any) map[string]any {
 	format := map[string]any{"type": "audio/pcm", "rate": contracts.VoiceSampleRate}
 	return map[string]any{
 		"type":         "realtime",
 		"instructions": req.Instructions,
+		"tool_choice":  "required",
 		"tools": []any{map[string]any{
 			"type": "function", "name": wire.AskTool, "description": wire.AskDescription,
 			"parameters": wire.AskSchema(),
 		}},
 		"audio": map[string]any{
-			"input":  map[string]any{"format": format, "transcription": map[string]any{"model": transcribeModel}},
+			"input":  map[string]any{"format": format, "transcription": transcription},
 			"output": map[string]any{"format": format, "voice": voiceOf(req.Style)},
 		},
 	}
@@ -194,49 +249,17 @@ func (s *session) Hear(ctx context.Context, pcm []byte) error {
 
 /*
 Reply answers the tool call the question came as, and has the voice
-speak now or as soon as it is silent.
+say it now or as soon as it is silent.
 */
 func (s *session) Reply(ctx context.Context, askID, text string) error {
-	item := map[string]any{"type": "function_call_output", "call_id": askID, "output": text}
+	item := map[string]any{"type": "function_call_output", "call_id": askID, "output": cmp.Or(text, wire.NothingToSay)}
 	if err := s.conn.Send(ctx, map[string]any{"type": "conversation.item.create", "item": item}); err != nil {
 		return err
 	}
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	if s.speaking {
-		s.waiting = true
+	if text == "" {
 		return nil
 	}
-	return s.speak(ctx)
-}
-
-/*
-speak has the voice take its turn. The caller holds the lock.
-*/
-func (s *session) speak(ctx context.Context) error {
-	next := map[string]any{"type": "response.create"}
-	if s.words != "" {
-		next["response"] = map[string]any{
-			"instructions": "Say this to the customer in the language they speak, and add nothing: " + s.words,
-			"tool_choice":  "none",
-		}
-	}
-	s.speaking, s.waiting, s.words = true, false, ""
-	return s.conn.Send(ctx, next)
-}
-
-/*
-Say reads the words out, now or as soon as the voice is silent.
-*/
-func (s *session) Say(ctx context.Context, text string) error {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	s.words = strings.TrimSpace(s.words + " " + text)
-	if s.speaking {
-		s.waiting = true
-		return nil
-	}
-	return s.speak(ctx)
+	return s.Say(ctx, text)
 }
 
 /*
@@ -248,33 +271,14 @@ func (s *session) Next(ctx context.Context) (contracts.VoiceEvent, error) {
 		if err := s.conn.Read(ctx, &m); err != nil {
 			return nil, err
 		}
+		if m.late() {
+			return nil, nil
+		}
 		if err := m.failure(); err != nil {
 			return nil, err
 		}
-		if err := s.follow(ctx, m.Type); err != nil {
-			return nil, err
-		}
-		return m.events(), nil
+		return s.follow(ctx, m)
 	})
-}
-
-/*
-follow keeps track of whether the voice is speaking, and lets a waiting
-reply go once it stopped.
-*/
-func (s *session) follow(ctx context.Context, kind string) error {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	switch kind {
-	case "response.created":
-		s.speaking = true
-	case "response.done":
-		s.speaking = false
-		if s.waiting {
-			return s.speak(ctx)
-		}
-	}
-	return nil
 }
 
 /*

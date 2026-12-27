@@ -59,7 +59,7 @@ Config returns the install's push key.
 */
 func (c *PushSubscriptionController) Config(context.Context, *requests.NoInput) (*PushConfigOutput, error) {
 	return &PushConfigOutput{Body: fhttp.NewResource(resources.PushConfig{
-		VAPIDPublicKey: c.Devices.PublicKey, KeyID: c.Devices.KeyID(),
+		VAPIDPublicKey: c.Devices.PublicKey, KeyID: c.Devices.KeyID(), PhoneRelayURL: c.Devices.RelayURL,
 	})}, nil
 }
 
@@ -88,7 +88,7 @@ func (c *PushSubscriptionController) Store(ctx context.Context, in *requests.Sto
 	p, r := caller(ctx), requestOf(ctx)
 	device := notifications.NewDevice{
 		UserID: p.User.ID, Endpoint: in.Body.Endpoint, P256dh: in.Body.Keys.P256dh, Auth: in.Body.Keys.Auth,
-		Label: in.Body.DeviceLabel,
+		Label: in.Body.DeviceLabel, Purpose: in.Body.Purpose,
 	}
 	if p.Kind == "session" {
 		device.SessionID = &p.CredentialID

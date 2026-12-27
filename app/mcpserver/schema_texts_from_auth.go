@@ -14,14 +14,18 @@ schemaTextsFromAuth returns the texts from Auth on.
 */
 func schemaTextsFromAuth() map[string]map[string]string {
 	return map[string]map[string]string{
+		"AppSignIn": {
+			"redirect_to": "The address that takes the person back to the mobile app, with a code the app " +
+				"trades for its sign-in.",
+		},
 		"Auth": {
 			"type": "The kind of credential making the request: session, personal_access_token or " +
 				"oauth_access_token.",
 		},
 		"AuthConfig": {
 			"api_version": "The version of the API this server speaks.",
-			"capabilities": "Optional sign-in features this server serves: magic_link and email_code " +
-				"while mailed sign-in is on, otherwise empty.",
+			"capabilities": "Optional sign-in features this server serves: app_sign_in when dimmi's mobile app " +
+				"can sign in, and magic_link and email_code while mailed sign-in is on.",
 			"edition": "The kind of install: cloud or self_host.",
 			"factors": "The second-factor types people may enroll, each with its type and name.",
 			"locales": "The languages people may pick, the default first, each with its code and its " +

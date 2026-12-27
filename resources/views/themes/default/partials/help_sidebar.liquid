@@ -1,6 +1,9 @@
-{%- comment -%}What the drawer lists on help pages: every collection as a group, the one holding the page open.{%- endcomment -%}
+{%- comment -%}What the drawer lists on help pages: every collection as a group, the one holding the page open, then the articles in no collection.{%- endcomment -%}
 <nav aria-label="{{ 'collections' | t }}" class="flex flex-col gap-5">
 {%- for col in collections %}
 {% render 'collection_group', collection: col, current: current, article: article %}
 {%- endfor %}
+{%- if other_articles %}
+{% render 'collection_group', collection: other_articles, current: "", article: article %}
+{%- endif %}
 </nav>

@@ -100,6 +100,15 @@ warm-arch:
 test-web:
 	pnpm test
 
+# The mobile app has its own packages and lockfile. pnpm lint covers its
+# style with the rest.
+.PHONY: mobile-check
+mobile-check:
+	cd mobile && pnpm install --frozen-lockfile
+	cd mobile && pnpm typecheck
+	cd mobile && pnpm test
+	cd mobile && EXPO_OFFLINE=1 CI=1 pnpm exec expo export --platform ios --platform android --output-dir dist
+
 test-dev:
 	$(WITH_ENV) go test -race -tags dev ./framework/foundation/...
 

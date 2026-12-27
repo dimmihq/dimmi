@@ -6,7 +6,9 @@ import { SignupForm } from "@/features/auth/signup-form";
 import { useSignedIn } from "@/features/auth/use-signed-in";
 import { authConfigQuery } from "@/lib/api/auth";
 import { safeRedirect } from "@/lib/location";
+import { rememberOrigin } from "@/lib/origin";
 import { currentUser } from "@/lib/session";
+import { readRecorder } from "@/lib/sessions";
 import { trackSignupStarted } from "@/lib/traffic";
 
 interface SignupSearch {
@@ -31,6 +33,11 @@ function SignupPage() {
   const target = safeRedirect(search.redirect);
   const tracked = useRef(false);
 
+  useEffect(() => {
+    if (readRecorder()) {
+      rememberOrigin();
+    }
+  }, []);
   useEffect(() => {
     if (!tracked.current && config.signup_mode === "open") {
       tracked.current = true;

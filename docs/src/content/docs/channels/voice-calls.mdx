@@ -9,6 +9,8 @@ Calls run in the browser. There is no phone number to buy, and the visitor pays 
 
 ## Turn on calls
 
+On dimmi Cloud, first add a card in **Settings → Billing**. Calls cost money from the first minute, so they stay off until a card is saved. You can skip this if you use your own OpenAI key.
+
 1. Open your messenger in **Settings → Messengers** and find **Calls**.
 2. Turn on **Voice calls**, pick a **Voice**, and save.
 
@@ -16,7 +18,8 @@ The call button now shows on the messenger's home screen and at the top of each 
 
 If **Voice calls** is greyed out, the note beside it says why:
 
-- **On dimmi Cloud,** we turned calls off for your workspace. The voice provider does not allow calls on sites for under-18s, or calls that give medical advice, so we review businesses and turn calls off where they do not fit. Contact support if we got yours wrong.
+- **On dimmi Cloud without a card,** press **Add a card** beside it.
+- **On dimmi Cloud with a card,** we turned calls off for your workspace. The voice provider does not allow calls on sites for under-18s, or calls that give medical advice, so we review businesses and turn calls off where they do not fit. Contact support if we got yours wrong.
 - **On your own server,** you need a Google or OpenAI key, on [the server](/self-hosting/ai-providers/#voice-calls) or in **Settings → AI providers**.
 
 ## What a call looks like
@@ -24,38 +27,91 @@ If **Voice calls** is greyed out, the note beside it says why:
 Say a customer calls to ask where order 1042 is:
 
 1. **The visitor asks out loud.** Their words appear in the chat as a normal message.
-2. **The agent says it is checking,** then runs your order lookup action. The time to an answer depends on the work: a lookup is often faster than a help center search.
+2. **The agent runs your order lookup action.** If that takes more than a moment, it says it is checking. The time to an answer depends on the work: a lookup is often faster than a help center search.
 3. **The agent speaks the answer.** It is written in the chat too, so the visitor can copy a tracking link later.
 
-Visitors can interrupt at any point, and the agent stops talking to listen.
+Visitors can interrupt at any point, also while a teammate's phone rings, and the agent stops talking to listen. After a cough or a slammed door, it says the answer it was giving once more.
 
-The call is a normal conversation in your inbox, with every spoken message written down. dimmi does not keep a recording of the sound.
+When it can't make out what somebody said, it asks them to say it again. After 3 unclear tries in a row, it suggests typing in the chat.
+
+The call is a normal conversation in your inbox, with every spoken message written down. dimmi does not keep a recording of the sound. For 30 days it also keeps what the AI voice said out loud, so we can check that it matches the written answer.
+
+To write words down in the right language, dimmi looks at the visitor's browser language, your agent's languages and, for a teammate, the language set in their profile. A caller can still speak another one. It also listens for your workspace's name and the product name in your agent's settings, so check that both are spelled right.
+
+## What stays in the chat
+
+The customer's chat and your inbox both show what happened on the call, in between the messages:
+
+| When | The customer sees | Your team sees |
+| --- | --- | --- |
+| The call starts | Call started · 10:12 | Ada started a call |
+| A teammate picks up | Maya joined the call | Maya picked up the call |
+| The call ends | Call ended · 4:05 | Call ended after 4:05 |
+| Nobody picks up | Call ended · 0:45 · Nobody picked up | Call ended after 0:45. Nobody picked up |
+
+A call the customer leaves while it still rings your team also counts as one nobody picked up.
 
 ## Pick up a call
 
-When the agent [hands over](/ai/handover/) during a call, dimmi rings your team instead of ending it. A card appears in the corner of the dashboard, on whatever page you have open. Press **Pick up**, allow your microphone, and you are talking to the visitor.
+On a call the agent asks before it [hands over](/ai/handover/): "Shall I see if a teammate can pick up?" It skips the question when the visitor asked for a person, when somebody may be in danger, or when an account is under attack. If your agent is set to hand over every question it can't answer, it does so at once.
 
-dimmi rings a teammate who:
+When the visitor says yes, dimmi rings your team. A card appears in the corner of the dashboard, on whatever page you have open. Press **Pick up**, allow your microphone, and you are talking to the visitor.
 
-- **Has dimmi open** and is set to online.
-- **Can take the conversation:** when the agent hands to a team, only that team rings.
-- **Is free,** with no other call going on.
+Calls take turns the way messages do. dimmi rings **one teammate at a time**, in the order your inbox [assigns conversations](/inbox/how-assignment-works/):
 
-The first person to press **Pick up** gets the call, and the conversation is assigned to them. The visitor sees that teammate's first name.
+- **Round robin** rings the next teammate in line. A call uses up their turn, so their next message goes to someone else.
+- **Balanced** rings whoever has the fewest open conversations.
+- **An inbox you assign by hand** takes turns for calls too, because a caller can't wait for someone to look.
+
+A teammate already assigned to the conversation rings first. dimmi rings a teammate who:
+
+- **Has dimmi open** and is set to online, or has dimmi's app on their phone.
+- **Can take the conversation:** when the agent hands to a team, only that team rings, then the inbox's overflow team.
+- **Is free,** with no other call going on. Each teammate gets 15 seconds to finish up between two calls.
+
+The conversation is assigned to whoever presses **Pick up**. The visitor sees that teammate's first name.
+
+## When everyone is on a call
+
+The visitor waits in a queue. Say three people call your two support teammates on a Monday morning:
+
+1. **The first two talk.** The agent tells the third that everyone is on another call, then disconnects. You pay nothing for the voice while they wait.
+2. **Music plays,** and the messenger shows their place: **You are next in the queue**. A fourth caller sees **You are number 2 in the queue**. Their microphone is off, and a button turns the music off.
+3. **A teammate hangs up.** 15 seconds later their dashboard rings with the third caller, and the music stops when they pick up.
+
+Callers whose browser is in English also **hear their place** over the music, in the voice you chose for calls, even with the music off. The messenger says it when they start to wait and as they move up, and asks them to stay on the line every minute in between. These lines are recordings, so they cost you nothing. Callers in other languages hear the music and read their place.
+
+The messenger adds an estimate such as **About 5 to 10 minutes** once your team has finished 20 calls in the last 30 days. dimmi works it out from how long half of those calls took and how many teammates take calls now.
+
+After 5 minutes the visitor can press **Reply to me in the chat instead**. If their connection drops, they have a minute to get their place back, and the messenger reconnects by itself.
+
+### See who is waiting
+
+A button such as **2 callers waiting** appears in the corner of the dashboard while someone waits. Open it to see each name and how long they have waited. Press **Pick up** beside a caller to take them before their turn.
 
 ## When nobody picks up
 
-The call rings for **30 seconds**. If nobody answers, or nobody is online, the agent tells the visitor and ends the call. The conversation stays in your inbox, already handed over, and you can reply in the chat.
+Each teammate has **20 seconds** to answer. Then the next one rings:
+
+- **After three teammates miss it,** the call rings everyone who is free, once.
+- **If you press Decline,** that call does not ring you again.
+- **When nobody is left to ring,** the visitor learns that nobody could pick up, and the call ends.
+
+The conversation stays in your inbox, already handed over, and your assignment rules find someone to reply in the chat.
 
 ## Costs and limits
 
-You pay the voice provider's price for the minutes, with no markup. With your own Google or OpenAI key in **Settings → AI providers**, the provider bills you directly. Expect about 2 cents a minute, on top of the AI use for each answer. Both count toward your [monthly cap](/ai/providers/#set-the-monthly-cap), and new calls stop when you reach it.
+You pay the voice provider's price for the minutes, with no markup. With your own OpenAI key in **Settings → AI providers**, OpenAI bills you directly. On your own server, a Google key works too. Expect about 2 cents a minute, on top of the AI use for each answer. Both count toward your [monthly cap](/ai/providers/#set-the-monthly-cap), and new calls stop when you reach it.
 
 | Limit | Value |
 | --- | --- |
 | Length of one call | 15 minutes |
 | Calls at the same time in a workspace | 20 |
-| Time a call rings your team | 30 seconds |
+| Time a call rings each teammate | 20 seconds |
+| Longest wait in the queue | 15 minutes |
+| Callers waiting at the same time in a workspace | 50 |
+
+Time in the queue does not count toward the length of a call, and waiting callers do not count toward calls at the same time. When the estimate is longer than the longest wait, the agent tells the visitor that the team will reply in the chat.
 
 Self-hosted servers can [change these limits](/self-hosting/configuration-options/#voice-calls).
 

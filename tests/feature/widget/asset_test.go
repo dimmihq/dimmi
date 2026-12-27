@@ -170,6 +170,21 @@ func TestWidgetAssetFiles(t *testing.T) {
 		assertPublic(t, plain.Header)
 	})
 
+	t.Run("serves the recorded lines a waiting caller hears", func(t *testing.T) {
+		t.Parallel()
+		tc := tests.New(t, withWidget(build(func(fsys fstest.MapFS) {
+			fsys["assets/lines-abc/en/warm/next.mp3"] = &fstest.MapFile{Data: []byte("next")}
+		})))
+
+		line := tc.Client().WithHeader("Accept-Encoding", "gzip, br").
+			Send(fhttp.MethodGet, "/widget/assets/lines-abc/en/warm/next.mp3", nil).AssertOK()
+
+		assert.Equal(t, "next", string(line.Body))
+		assert.Equal(t, "audio/mpeg", line.Header.Get("Content-Type"))
+		assert.Equal(t, "public, max-age=31536000, immutable", line.Header.Get("Cache-Control"))
+		assertPublic(t, line.Header)
+	})
+
 	t.Run("keeps serving the previous release's files after a deploy", func(t *testing.T) {
 		t.Parallel()
 		tc := tests.New(t, withWidget(build()))
