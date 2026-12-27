@@ -175,7 +175,7 @@ func (on filming) fitting(plan film.Plan, try int) (film.Plan, error) {
 		plan = plan.Mended(on.take)
 	}
 	plan = plan.Ordered().Aimed(on.take)
-	err := errors.Join(plan.Check(on.take), checkOnCamera(plan))
+	err := errors.Join(plan.Check(on.take), checkOnCamera(plan, on.settings.PresenterStyle))
 	if on.hosted() && try < triesWithNobody {
 		err = errors.Join(err, checkHosted(plan, on.settings.PresenterStyle))
 	}

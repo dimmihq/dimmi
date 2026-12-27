@@ -253,6 +253,13 @@ func TestAHostIsToldWhereToLook(t *testing.T) {
 	assert.Contains(t, sent.Prompt, "Tone and expression: A warm nod.")
 	assert.Equal(t, int64(640_000), out.CostMicros, "no second is bought for one more picture")
 
+	in.Reel.Beats = in.Reel.Beats[:1]
+	in.Staging, in.Reel.Camera = film.StagingPanel, film.CameraFront
+	_, err = a.Host(t.Context(), with, in)
+	require.NoError(t, err)
+	require.NoError(t, json.Unmarshal(fake.Sent()[4].Body, &sent))
+	assert.NotContains(t, sent.Prompt, "laptop", "they stand, with nothing before them")
+
 	in.Reel.Until = 31
 	_, err = a.Host(t.Context(), with, in)
 	require.ErrorIs(t, err, presenter.ErrTooLong)
@@ -299,8 +306,17 @@ func TestADeskHasTheColorAndTheLogo(t *testing.T) {
 	assert.Contains(t, prompt, "chroma key green")
 	assert.Equal(t, 1, pictures)
 
+	in.Staging = film.StagingPanel
+	_, err = p.Dress(t.Context(), with, in)
+	require.NoError(t, err)
+	prompt, _ = asked(2)
+	assert.NotContains(t, prompt, "desk", "they stand")
+	assert.Contains(t, prompt, film.Backdrop("#7c3aed"), "the wall has a tone of the color")
+	assert.NotContains(t, prompt, "warm", "a warm lamp gives the wall a second color")
+
 	for n := range 16 {
 		assert.NotContains(t, presenter.OutfitFor(n, film.StagingFront), "green")
+		assert.NotContains(t, presenter.OutfitFor(n, film.StagingPanel), "pale blue")
 	}
 }
 

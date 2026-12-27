@@ -87,9 +87,16 @@ func (s Screen) twin(element int, target *browser.Target) int {
 /*
 Mended returns the plan without the highlights that cannot be drawn:
 those of a thing that is not on the scene's screen, or of a phrase that
-is not said.
+is not said. A point of a slide loses such a phrase and comes in by turn.
 */
 func (p Plan) Mended(t Take) Plan {
+	p.Scenes = slices.Clone(p.Scenes)
+	for i, s := range p.Scenes {
+		if s.Slide != nil {
+			p.Scenes[i].Slide = s.Slide.mended(s.Narration)
+		}
+	}
+
 	return p.Ordered().withHighlights(func(s Scene) []Highlight {
 		if at := s.screen(); s.Kind == SceneSlide || at < 0 || at >= len(t.Screens) {
 			return s.Highlights
@@ -101,6 +108,29 @@ func (p Plan) Mended(t Take) Plan {
 			return !there || h.Phrase == "" || !strings.Contains(s.Narration, h.Phrase)
 		})
 	})
+}
+
+/*
+mended is the slide without the phrases that are not said, or not in the
+order of its points.
+*/
+func (s *Slide) mended(said string) *Slide {
+	out := *s
+	out.Points = slices.Clone(s.Points)
+	after := 0
+
+	for i, p := range out.Points {
+		at := strings.Index(said[after:], p.Phrase)
+		if at < 0 {
+			out.Points[i].Phrase = ""
+
+			continue
+		}
+
+		after += at
+	}
+
+	return &out
 }
 
 func (p Plan) withHighlights(of func(Scene) []Highlight) Plan {

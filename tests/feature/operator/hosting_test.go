@@ -1,6 +1,7 @@
 package operator_test
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -47,7 +48,8 @@ func TestAPresenterHostsFromTheirDesk(t *testing.T) {
 	t.Parallel()
 	k := newDesk(t)
 	read := tools(call("read_videos", map[string]any{}))
-	d := k.filmCrew(says(hostedBy(map[string]any{"presenter": "elin", "accent": "#7c3aed"}), read), nil, hosted)
+	desk := map[string]any{"presenter": "elin", "presenter_style": "desk", "accent": "#7c3aed"}
+	d := k.filmCrew(says(hostedBy(desk), read), nil, hosted)
 	k.withProduct(d)
 	cam, voices := k.withVideos()
 	voices.sound = silence()
@@ -68,6 +70,99 @@ func TestAPresenterHostsFromTheirDesk(t *testing.T) {
 	assert.Equal(t, film.BackdropBrand, script.Style.Backdrop)
 	assert.Empty(t, script.Plan.Scenes[1].Host)
 	require.Len(t, script.Host, 2)
+}
+
+/*
+TestAPresenterListsInAPanel sends a script without a list back once.
+*/
+func TestAPresenterListsInAPanel(t *testing.T) {
+	t.Parallel()
+	k := newDesk(t)
+	read := tools(call("read_videos", map[string]any{}))
+	list := func(turn int, _ string) fake.Step {
+		points := map[string]any{"layout": "points", "title": "Two tries", "points": []map[string]any{
+			{"title": "At once", "text": "", "phrase": "at once"},
+			{"title": "In an hour", "text": "", "phrase": "in an hour"},
+		}}
+		title := map[string]any{"layout": "title", "title": "Webhooks"}
+		if turn == 0 {
+			points = title
+		}
+		scene := func(said string, camera bool, slide map[string]any) map[string]any {
+			return map[string]any{
+				"kind": "slide", "index": 0, "narration": said, "highlights": []map[string]any{}, "on_camera": camera,
+				"slide": slide,
+			}
+		}
+
+		return tools(call("write_video_script", map[string]any{
+			"last_screen": "", "worked": true, "scenes": []map[string]any{
+				scene("Webhooks, explained.", true, title), scene("Nothing is missed.", false, title),
+				scene("We try at once, then in an hour.", true, points), scene("Here is one.", false, title),
+				scene("Try one today.", true, title),
+			},
+		}))
+	}
+	d := k.filmCrew(says(hostedBy(map[string]any{"presenter": "elin"}), read), nil, list)
+	k.withProduct(d)
+	cam, voices := k.withVideos()
+	voices.sound = silence()
+	s := k.withPresenters()
+
+	k.ask(k.thread(""), "Make an explainer about webhooks with Elin and a side panel").AssertOK()
+
+	assert.Contains(t, d.systems.String(), "a colored panel comes in beside them")
+	assert.Contains(t, d.read.String(), "has a slide with points")
+	require.Len(t, s.dressed, 1)
+	assert.Equal(t, film.StagingPanel, s.dressed[0].Staging)
+	assert.Len(t, s.hosts, 3, "the slides between them are seen alone")
+
+	require.Len(t, cam.scripts, 1)
+	scenes := cam.scripts[0].Plan.Scenes
+	assert.Equal(t, film.HostFull, scenes[0].Host)
+	assert.Empty(t, scenes[1].Host)
+	assert.Equal(t, film.HostPanel, scenes[2].Host)
+}
+
+/*
+TestAPresenterComesBackBetweenTheSteps sends a script back that leaves the
+viewer with the product for too long.
+*/
+func TestAPresenterComesBackBetweenTheSteps(t *testing.T) {
+	t.Parallel()
+	k := newDesk(t)
+	read := tools(call("read_videos", map[string]any{}))
+	long := strings.Repeat("Nothing is missed when it works. ", 7)
+	script := func(turn int, _ string) fake.Step {
+		scene := func(said string, camera bool, slide map[string]any) map[string]any {
+			return map[string]any{
+				"kind": "slide", "index": 0, "narration": said, "highlights": []map[string]any{}, "on_camera": camera,
+				"slide": slide,
+			}
+		}
+		title := map[string]any{"layout": "title", "title": "Webhooks"}
+		list := map[string]any{"layout": "points", "title": "Tries", "points": []map[string]any{{"title": "At once"}}}
+		scenes := []map[string]any{scene("Webhooks, explained.", true, list), scene(long, false, title)}
+		if turn > 0 {
+			scenes = append(scenes, scene("Why does it matter?", true, title))
+		}
+
+		return tools(call("write_video_script", map[string]any{
+			"last_screen": "", "worked": true,
+			"scenes": append(scenes, scene(long, false, title), scene("Try one today.", true, title)),
+		}))
+	}
+	d := k.filmCrew(says(hostedBy(map[string]any{"presenter": "maya"}), read), nil, script)
+	k.withProduct(d)
+	cam, voices := k.withVideos()
+	voices.sound = silence()
+	k.withPresenters()
+
+	k.ask(k.thread(""), "Make an explainer about webhooks with Maya").AssertOK()
+
+	assert.Contains(t, d.read.String(), "scenes 2 to 3 say")
+	require.Len(t, cam.scripts, 1)
+	assert.Len(t, cam.scripts[0].Plan.Scenes, 5)
 }
 
 func TestOperatorKeepsThePresenterInThePicture(t *testing.T) {

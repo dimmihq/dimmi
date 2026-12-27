@@ -126,6 +126,10 @@ PresenterStyles are all of them, the default first.
 func PresenterStyles() []PresenterStyle {
 	return []PresenterStyle{
 		{
+			film.StagingPanel, "With a side panel",
+			"Full screen, with their key points in a panel in your color. Your product fills the screen in between.",
+		},
+		{
 			film.StagingDesk, "At a desk",
 			"Filmed from two sides in your color. Beside your product at times, then your product fills the screen.",
 		},

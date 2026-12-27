@@ -174,6 +174,8 @@ func (s Style) captionSpan(host string) (left, width int) {
 		left = at.x + at.width
 
 		return left, Width - left
+	case HostPanel:
+		return 0, panelFrom
 	default:
 		return 0, Width
 	}

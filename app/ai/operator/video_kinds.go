@@ -113,8 +113,10 @@ func lookSchema() string {
 		field("presenter_place", places...),
 		`"presenter_style":{"type":"string","enum":` + jsonList(videos.PresenterStyleKeys()...) + `,"description":"` +
 			`How the presenter appears. desk: at a desk with a laptop, filmed from two sides, beside the ` +
-			`product for a while and gone when there is more to see. beside: in a card next to the product all ` +
-			`the time. front: cut out, standing in front of the product all the time. corner: small in a corner ` +
+			`product for a while and gone when there is more to see. panel: standing, full screen, with what they ` +
+			`list in a colored panel at their side, in turns with the product, which fills the screen. ` +
+			`beside: in a card next to the product all the time. front: cut out, standing in front ` +
+			`of the product all the time. corner: small in a corner ` +
 			`all the time. opening: only as the video opens and closes, which costs least. When they ask for ` +
 			`somebody who is always visible and ` +
 			`say no more, beside."}`,

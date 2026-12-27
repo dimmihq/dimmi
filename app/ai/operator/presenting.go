@@ -47,6 +47,7 @@ const (
 	providerPicture = "presenter:openai"
 	providerClip    = "presenter:muse"
 	maxOnCamera     = 3
+	maxWithPanel    = 4
 	maxCameraLine   = 220
 )
 
@@ -291,6 +292,8 @@ func (on filming) presenterRules() string {
 	case !on.hosted():
 	case on.settings.PresenterStyle == film.StagingDesk:
 		form = taskPlanVideoDesk
+	case on.settings.PresenterStyle == film.StagingPanel:
+		form = taskPlanVideoPanel
 	default:
 		form = taskPlanVideoHost
 	}
@@ -306,7 +309,11 @@ func isOnCamera(s film.Scene) bool { return s.OnCamera }
 checkOnCamera refuses a script that puts the presenter where they do not
 belong: over the product, too often or for too long.
 */
-func checkOnCamera(p film.Plan) error {
+func checkOnCamera(p film.Plan, staging string) error {
+	most := maxOnCamera
+	if staging == film.StagingPanel {
+		most = maxWithPanel
+	}
 	var wrong []string
 	count := 0
 	for i, scene := range p.Scenes {
@@ -322,8 +329,8 @@ func checkOnCamera(p film.Plan) error {
 				maxCameraLine, n))
 		}
 	}
-	if count > maxOnCamera {
-		wrong = append(wrong, fmt.Sprintf("%d scenes at most are on camera", maxOnCamera))
+	if count > most {
+		wrong = append(wrong, fmt.Sprintf("%d scenes at most are on camera", most))
 	}
 	if len(wrong) == 0 {
 		return nil

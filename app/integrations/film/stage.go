@@ -40,6 +40,8 @@ type showing struct {
 	comesIn     []float64
 	/* Where the host is, empty when they are not seen. */
 	host string
+	/* When a panel comes in beside them, and when the camera comes closer to them. Zero is never. */
+	moves, nears float64
 }
 
 /*
@@ -58,6 +60,8 @@ type Show struct {
 	Frame int
 	/* Whether the host is beside it, which leaves it less room. */
 	Beside bool
+	/* Whether it is a panel beside the host. */
+	Panel bool
 
 	parts [mostPoints + 1]float64
 }
@@ -71,7 +75,7 @@ func (s Show) Product() bool { return s.Slide < 0 && s.Clip < 0 }
 at is what is seen of it at a moment.
 */
 func (s showing) at(now float64) Show {
-	out := Show{Slide: s.slide, Clip: s.clip, Beside: s.host == HostBeside}
+	out := Show{Slide: s.slide, Clip: s.clip, Beside: s.host == HostBeside, Panel: s.host == HostPanel}
 	if s.clip >= 0 {
 		out.Frame = max(int(math.Round((now-s.from)*Rate)), 0)
 	}
@@ -210,6 +214,8 @@ scene draws one of the things that are on.
 */
 func (b *Brush) scene(m Moment, s Show, p Pictures, clip *Picture) *Picture {
 	switch {
+	case s.Panel:
+		return b.slide(s)
 	case s.Slide >= 0 && (s.Beside || b.style.Staging == StagingFront):
 		on := b.alone
 		if s.Beside {
@@ -238,7 +244,12 @@ func (b *Brush) scene(m Moment, s Show, p Pictures, clip *Picture) *Picture {
 slide draws a slide with the parts that are in.
 */
 func (b *Brush) slide(s Show) *Picture {
-	out := b.slideBack.clone()
+	out := b.slideBack
+	if s.Panel {
+		out = b.panelBack
+	}
+
+	out = out.clone()
 
 	for i, part := range b.slides[s.Slide] {
 		if k := s.parts[i]; k > 0 {

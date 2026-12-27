@@ -98,7 +98,7 @@ func Defaults() Settings {
 	return Settings{
 		Voice: voice.Voices()[0].Key, Language: voice.Languages()[0].Code, Backdrop: style.Backdrop,
 		Captions: style.Captions, Accent: style.Accent, Pronunciations: []voice.Pronunciation{},
-		PresenterPlace: presenter.Places()[0].Key, PresenterStyle: film.StagingDesk,
+		PresenterPlace: presenter.Places()[0].Key, PresenterStyle: film.Stagings()[0],
 		CaptionFont: style.CaptionFont, CaptionSize: style.CaptionSize, CaptionColor: style.CaptionColor,
 		CaptionBox: style.CaptionBox,
 	}

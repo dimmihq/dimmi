@@ -54,6 +54,8 @@ type Brush struct {
 	captions []*stdimage.RGBA
 
 	slideBack *Picture
+	/* What is behind the words of a panel. */
+	panelBack *Picture
 	slides    [][]*stdimage.RGBA
 
 	mu   sync.Mutex
@@ -82,9 +84,10 @@ type zoomed struct {
 /*
 Painted are the pictures of a style's pages, as PNGs. Captions is empty
 when they are not shown. Slides holds the parts of each slide, and
-SlideBack what is behind them, both empty for a video without. Beside is
-the back when the host is beside the product and Bare the one without a
-product, both empty for a video that needs none.
+SlideBack what is behind them, both empty for a video without. PanelBack
+is behind the ones in a panel beside the host. Beside is the back when
+the host is beside the product and Bare the one without a product, both
+empty for a video that needs none.
 */
 type Painted struct {
 	Back     []byte
@@ -94,6 +97,7 @@ type Painted struct {
 	Captions [][]byte
 
 	SlideBack []byte
+	PanelBack []byte
 	Slides    [][][]byte
 }
 
@@ -112,7 +116,13 @@ func NewBrush(s Style, p Painted) (*Brush, error) {
 	for _, page := range []struct {
 		to  **Picture
 		png []byte
-	}{{&b.alone.back, p.Back}, {&b.beside.back, p.Beside}, {&b.bare, p.Bare}, {&b.slideBack, p.SlideBack}} {
+	}{
+		{&b.alone.back, p.Back},
+		{&b.beside.back, p.Beside},
+		{&b.bare, p.Bare},
+		{&b.slideBack, p.SlideBack},
+		{&b.panelBack, p.PanelBack},
+	} {
 		if len(page.png) == 0 {
 			continue
 		}

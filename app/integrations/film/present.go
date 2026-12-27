@@ -52,6 +52,8 @@ func (b *Brush) staged(m Moment, p Pictures, t tableau) *Picture {
 	switch {
 	case footage == nil:
 		return b.scene(m, t.show, p, t.clip)
+	case h.fills() && h.to == HostNear:
+		return cropped(footage, h.frame(b.style), [4]int{0, 0, Width, Height})
 	case h.fills() && !cutOut:
 		return footage.clone()
 	case h.fills():
@@ -136,7 +138,7 @@ func (b *Brush) present(out, footage *Picture, h hosting) {
 	}
 
 	/* The card at rest beside the product has its shadow painted behind it. */
-	if h.moved < 1 || h.to != HostBeside {
+	if b.style.Staging != StagingPanel && (h.moved < 1 || h.to != HostBeside) {
 		shade(out, shape)
 	}
 

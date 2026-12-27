@@ -195,6 +195,10 @@ wrong is what is wrong with a scene by itself.
 func (s Scene) wrong(t Take) []string {
 	switch s.Kind {
 	case SceneClip, SceneHost:
+		if s.Host == HostPanel {
+			return append(s.checkWords(), s.Slide.check(s.Narration, len(t.Screens))...)
+		}
+
 		return s.checkWords()
 	case SceneSlide:
 		return append(s.checkWords(), s.Slide.check(s.Narration, len(t.Screens))...)

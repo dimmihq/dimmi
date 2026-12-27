@@ -78,7 +78,8 @@ func (p *Painter) Draw(ctx context.Context, with Access, description string, ver
 /*
 Dressing is a picture of somebody, the clothes they get and the key of the
 place they are put in. With a staging they are filmed for all of a video:
-seated at a desk, or in front of a green wall when they are cut out. Color
+seated at a desk, standing before a lit wall when a panel comes in beside
+them, or in front of a green wall when they are cut out. Color
 is the color of the video, such as #2563eb, and Logo the picture on their
 laptop, a PNG that may be empty.
 */
@@ -105,6 +106,11 @@ func (p *Painter) Dress(ctx context.Context, with Access, in Dressing) (Drawn, e
 
 	switch in.Staging {
 	case "":
+	case film.StagingPanel:
+		/* A studio is a wall, and that has the color of the video. */
+		if in.Place == Places()[0].Key {
+			asked.prompt = dressPrompt(in.Outfit, glow(in.Color))
+		}
 	case film.StagingFront:
 		asked.prompt = dressPrompt(in.Outfit, greenWall)
 	default:
@@ -152,6 +158,23 @@ func dressPrompt(outfit, place string) string {
 		"pose, hands, body, framing and size in frame exactly as they are. Change only two things. Clothes: they " +
 		"wear " + outfit + ", with dark trousers. Background: " + place + ", with light on the person that matches " +
 		"it. Realistic camera footage, no text, no logos."
+}
+
+/*
+glow is what somebody stands in front of who takes turns with the product:
+the wall of the studio they were drawn in, in a dusty tone of the color of
+the video, softly lit. The light has no color of its own: a warm lamp on a
+blue wall gives two colors that fight.
+*/
+func glow(color string) string {
+	return "the same seamless studio wall, painted a matte, dusty " + film.Backdrop(color) + " instead, and lit " +
+		"more evenly than in the photograph. One very large, soft white light far out of frame on the upper left " +
+		"washes over the wall. It is airy and bright around their head and shoulders, a paler tint of " +
+		film.Backdrop(color) + ", and falls off slowly and visibly into a slightly deeper shade of it in the lower " +
+		"right corner. There is no bright spot and no hot area, and one single hue from edge to edge: no cream, no " +
+		"yellow, no pink, no violet cast, no second color. The light on their face, hair and skin is soft, natural " +
+		"and neutral, with none of the wall's color. Nothing else is there: no objects, no window, no hard shadow, " +
+		"no visible lamp, no floor"
 }
 
 /*
