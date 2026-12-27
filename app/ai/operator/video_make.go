@@ -161,7 +161,7 @@ func (e *Engine) make(ctx context.Context, s *session, row models.ArticleVideo) 
 	if row, err = v.Store.Move(ctx, row, videos.StatusSpeaking); err != nil {
 		return err
 	}
-	script, err := e.speak(ctx, s, plan, on.settings)
+	script, err := e.speak(ctx, s, plan, on)
 	if err != nil {
 		return err
 	}
@@ -325,8 +325,8 @@ func (e *Engine) signInAgain(ctx context.Context, s *session, on *filming) error
 speak has every scene spoken and gathers what the recorder makes the
 video from. What the voice cost is a step of the run.
 */
-func (e *Engine) speak(ctx context.Context, s *session, plan film.Plan, as videos.Settings) (recorder.Script, error) {
-	v := e.Services.Videos
+func (e *Engine) speak(ctx context.Context, s *session, plan film.Plan, on filming) (recorder.Script, error) {
+	v, as := e.Services.Videos, on.settings
 	out := recorder.Script{Plan: plan, Style: as.Style()}
 	for _, scene := range plan.Scenes {
 		started := e.Clock.Now()
@@ -343,7 +343,10 @@ func (e *Engine) speak(ctx context.Context, s *session, plan film.Plan, as video
 		}
 		out.Lines, out.Voices = append(out.Lines, said.Line), append(out.Voices, said.Sound)
 	}
-	e.present(ctx, s, &out, as)
+	if !on.hosted() || !e.host(ctx, s, &out, on) {
+		as.PresenterStyle = videos.PresenterOpens
+		e.present(ctx, s, &out, as)
+	}
 	var err error
 	out.Music, err = v.Settings.Music(ctx, as)
 	return out, err

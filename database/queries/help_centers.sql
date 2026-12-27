@@ -48,6 +48,14 @@ WHERE workspace_id = @workspace_id AND deleted_at IS NULL;
 -- centers show, null when it has none.
 SELECT logo_path FROM workspaces WHERE id = @workspace_id;
 
+-- name: HelpCenterColor :one
+-- HelpCenterColor returns the main color of the workspace's oldest help
+-- center that was given one.
+SELECT (settings ->> 'primary_color')::text AS color FROM help_centers
+WHERE workspace_id = @workspace_id AND deleted_at IS NULL AND settings ->> 'primary_color' <> ''
+ORDER BY created_at
+LIMIT 1;
+
 -- name: ResolveHelpCenter :one
 -- ResolveHelpCenter finds which workspace's help center answers a
 -- subdomain, before any workspace is known.

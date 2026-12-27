@@ -23,6 +23,8 @@ import (
 
 	"github.com/dimmihq/dimmi/framework/http"
 	"github.com/dimmihq/dimmi/framework/httpclient"
+
+	"github.com/dimmihq/dimmi/app/integrations/film"
 )
 
 /*
@@ -75,17 +77,23 @@ func (p *Painter) Draw(ctx context.Context, with Access, description string, ver
 
 /*
 Dressing is a picture of somebody, the clothes they get and the key of the
-place they are put in.
+place they are put in. With a staging they are filmed for all of a video:
+seated at a desk, or in front of a green wall when they are cut out. Color
+is the color of the video, such as #2563eb, and Logo the picture on their
+laptop, a PNG that may be empty.
 */
 type Dressing struct {
 	Picture []byte
 	Outfit  string
 	Place   string
+	Staging string
+	Color   string
+	Logo    []byte
 }
 
 /*
-Dress changes what the person in a picture wears and where they stand,
-and nothing else.
+Dress changes what the person in a picture wears and where they are, and
+nothing else.
 */
 func (p *Painter) Dress(ctx context.Context, with Access, in Dressing) (Drawn, error) {
 	at, err := findPlace(in.Place)
@@ -93,7 +101,30 @@ func (p *Painter) Dress(ctx context.Context, with Access, in Dressing) (Drawn, e
 		return Drawn{}, err
 	}
 
-	return p.ask(ctx, with, picturing{prompt: dressPrompt(in.Outfit, at.looks), versions: 1, from: in.Picture})
+	asked := picturing{prompt: dressPrompt(in.Outfit, at.looks), versions: 1, from: [][]byte{in.Picture}}
+
+	switch in.Staging {
+	case "":
+	case film.StagingFront:
+		asked.prompt = dressPrompt(in.Outfit, greenWall)
+	default:
+		asked.prompt = seatPrompt(in.Outfit, strings.ReplaceAll(at.desk, "COLOR", colorInWords(in.Color)), plainLid)
+
+		if len(in.Logo) > 0 {
+			asked.prompt = seatPrompt(in.Outfit, strings.ReplaceAll(at.desk, "COLOR", colorInWords(in.Color)), logoLid)
+			asked.from = append(asked.from, in.Logo)
+		}
+	}
+
+	return p.ask(ctx, with, asked)
+}
+
+/*
+Turn is the same moment as in a picture of somebody at a desk, seen by a
+second camera at their side.
+*/
+func (p *Painter) Turn(ctx context.Context, with Access, picture []byte) (Drawn, error) {
+	return p.ask(ctx, with, picturing{prompt: turnPrompt, versions: 1, from: [][]byte{picture}})
 }
 
 /*
@@ -124,13 +155,109 @@ func dressPrompt(outfit, place string) string {
 }
 
 /*
-picturing is a request for pictures, from another picture when there is
-one.
+greenWall is what somebody stands in front of who is cut out afterwards.
+*/
+const greenWall = "a perfectly flat, evenly lit chroma key green wall, pure #00c853 from edge to edge, with no " +
+	"shadow, no gradient and no floor. No green light on the person"
+
+/*
+The back of the laptop, without and with the logo of the company.
+*/
+const (
+	plainLid = "plain, without a logo"
+	logoLid  = "with the logo from the second image on it: one small sticker in the middle of the lid, the same " +
+		"shapes and colors, following the angle of the lid"
+)
+
+/*
+seatPrompt sits the same person down at a desk. The laptop is on the side
+of the frame the product comes in on, so they look at it as they work.
+*/
+func seatPrompt(outfit, desk, lid string) string {
+	return "A new photograph of the person in the first image. Keep the face, age, skin, " +
+		"hair, glasses, jewelry and " +
+		"build exactly as they are. They are now seated on a chair at " + desk + ". They wear " + outfit + ". An " +
+		"open slim laptop stands on the desk right of the middle of the frame, turned three quarters away so that " +
+		"the back of its lid is seen and its screen is not. The back of the lid is " + lid + ". " +
+		"Their forearms rest on the desk, hands relaxed and fully visible, with natural fingers. They look straight " +
+		"into the camera, caught mid-sentence with bright eyes and an easy, warm smile. They sit in the center " +
+		"of the frame, seen from the waist up with room above the head, the edge of the desk along the bottom. " +
+		"Eye level, 35mm lens, shallow depth of field, " +
+		"soft key light from the left with a little of the wall's light on their shoulders. Natural skin texture, " +
+		"a frame of a premium product film, nobody else in it, no text and no other logos. 16:9."
+}
+
+/*
+turnPrompt moves the camera and nothing else. The laptop keeps its back to
+it as well, since its screen would look switched off.
+*/
+const turnPrompt = "The same second of the same shoot, seen by a second camera. It stands to the side, about 40 " +
+	"degrees around, at eye level and at the same distance, so the person is seen in three-quarter profile, " +
+	"facing the right of the frame. They speak to the first camera, which is out of the frame on the right, and " +
+	"do not look into this one. Keep the person exactly: face, age, skin, hair, glasses, jewelry, build and " +
+	"clothes. Keep the desk, the furniture, the color of the wall and the light. The same open laptop stands on " +
+	"the desk in the right third of the frame, between the person and the camera, whole and not cut off by the " +
+	"edge. It has its back to this camera too: only the outside of the lid is seen, exactly as in the first " +
+	"picture, with whatever is on it in the same place, size and colors. Its screen and its keyboard face the " +
+	"person and are not seen at all. The person sits in the center of the frame, seen from the waist up with " +
+	"room above the head, hands on the desk with natural fingers. 35mm lens, shallow depth of field, natural " +
+	"skin texture, a frame of a premium product film. Nobody else, no text, no cameras or lamps in the " +
+	"picture. 16:9."
+
+/*
+colorInWords is a color as a model that draws understands it: its name and
+its code.
+*/
+func colorInWords(hex string) string {
+	hue, light, gray := film.Hue(hex)
+
+	name := "red"
+
+	for _, c := range []struct {
+		until float64
+		name  string
+	}{
+		{15, "red"},
+		{42, "orange"},
+		{68, "yellow"},
+		{160, "green"},
+		{195, "teal"},
+		{250, "blue"},
+		{290, "purple"},
+		{335, "magenta"},
+		{360, "red"},
+	} {
+		if hue <= c.until {
+			name = c.name
+
+			break
+		}
+	}
+
+	switch {
+	case gray && light < 0.25:
+		name = "charcoal"
+	case gray:
+		name = "soft gray"
+	case light < 0.3:
+		name = "deep " + name
+	case light > 0.72:
+		name = "pale " + name
+	default:
+		name = "rich " + name
+	}
+
+	return name + " (" + hex + ")"
+}
+
+/*
+picturing is a request for pictures, from other pictures when there are
+any.
 */
 type picturing struct {
 	prompt   string
 	versions int
-	from     []byte
+	from     [][]byte
 }
 
 /*
@@ -222,11 +349,42 @@ func (p *Painter) openAI(ctx context.Context, with Access, in picturing) (*httpc
 		})
 	}
 
+	/* Several files have a list's name. */
+	field := "image"
+	if len(in.from) > 1 {
+		field = "image[]"
+	}
+
+	files := make([]httpclient.FilePart, 0, len(in.from))
+	for i, raw := range in.from {
+		files = append(files, httpclient.FilePart{
+			Field: field, Filename: fmt.Sprintf("%d%s", i, extension(raw)), ContentType: kindOf(raw),
+			Content: bytes.NewReader(raw),
+		})
+	}
+
 	return req.PostMultipart(ctx, with.URL+"/images/edits", map[string]string{
 		"model": pictureModel, "prompt": in.prompt, "size": pictureSize, "quality": "high", "output_format": "jpeg",
-	}, httpclient.FilePart{
-		Field: "image", Filename: "presenter.jpg", ContentType: jpeg, Content: bytes.NewReader(in.from),
-	})
+	}, files...)
+}
+
+/*
+kindOf tells the two kinds of pictures that are sent apart.
+*/
+func kindOf(raw []byte) string {
+	if bytes.HasPrefix(raw, []byte("\x89PNG")) {
+		return "image/png"
+	}
+
+	return jpeg
+}
+
+func extension(raw []byte) string {
+	if kindOf(raw) == jpeg {
+		return ".jpg"
+	}
+
+	return ".png"
 }
 
 /*
@@ -238,7 +396,12 @@ func (p *Painter) openRouter(ctx context.Context, with Access, in picturing) (*h
 		"n": in.versions, "output_format": "jpeg",
 	}
 	if in.from != nil {
-		body["input_references"] = []any{reference("image_url", dataURL(jpeg, in.from))}
+		pictures := make([]any, 0, len(in.from))
+		for _, raw := range in.from {
+			pictures = append(pictures, reference("image_url", dataURL(kindOf(raw), raw)))
+		}
+
+		body["input_references"] = pictures
 	}
 
 	return p.HTTP.New().WithToken(with.Key).Timeout(pictureMost).MaxBody(pictureBytes).

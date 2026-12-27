@@ -23,7 +23,7 @@ export interface VideoSettings {
   language: string;
   backdrop: VideoBackdrop;
   captions: VideoCaptions;
-  /* The color things are pointed out in, such as #2563eb. */
+  /* The color of highlights, clicks and the presenter's set, such as #2563eb. */
   accent: string;
   /* Empty for none, a track's key, or own for the uploaded file. */
   music: string;
@@ -32,6 +32,8 @@ export interface VideoSettings {
   /* Who is on camera: a ready-made presenter's key, an own one's id, or empty for nobody. */
   presenter: string;
   presenter_place: string;
+  /* How they appear, by the key of one of the options. */
+  presenter_style: string;
   caption_font: string;
   caption_size: VideoCaptionSize;
   /* The color of words on the video, and of the box behind them or none. */
@@ -65,6 +67,7 @@ export interface VideoSettingsView {
     tracks: VideoChoice[];
     presenters: ReadyMadePresenter[];
     presenter_places: VideoChoice[];
+    presenter_styles: VideoChoice[];
     caption_fonts: VideoChoice[];
     caption_sizes: VideoCaptionSize[];
   };
@@ -196,6 +199,7 @@ export interface VideoPreference {
   /* Who presents this kind, by key or by name, or none. */
   presenter: string;
   presenter_place: string;
+  presenter_style: string;
   caption_font: string;
   caption_size: VideoCaptionSize | "";
   caption_color: string;

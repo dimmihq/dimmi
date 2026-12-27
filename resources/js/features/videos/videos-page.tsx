@@ -191,12 +191,14 @@ function Backdrops({ settings, options, disabled, onChange }: Part) {
 
 function LookSection({ settings, options, disabled, onChange, round }: Part & { round: number }) {
   const caption = options.languages.find((each) => each.key === settings.language)?.sample ?? "";
+  /* The set of a presenter at a desk is in the theme color, and so is what is around the product. */
+  const themed = settings.presenter !== "" && settings.presenter_style === "desk" && settings.backdrop === "soft";
 
   return (
     <Section title="Look" bare>
       <div className="flex flex-col gap-4">
         <VideoPreview
-          backdrop={settings.backdrop}
+          backdrop={themed ? "brand" : settings.backdrop}
           captions={settings.captions}
           accent={settings.accent}
           caption={caption}
@@ -204,12 +206,17 @@ function LookSection({ settings, options, disabled, onChange, round }: Part & { 
           language={settings.language}
         />
         <Backdrops settings={settings} options={options} disabled={disabled} onChange={onChange} />
+        {themed ? (
+          <p className="ps-3 text-body-2-regular text-text-tertiary">
+            With a presenter at a desk, Soft becomes your theme color.
+          </p>
+        ) : null}
         <div className="flex flex-col rounded-2xl bg-background-secondary-default ps-3">
           <CaptionLook settings={settings} options={options} disabled={disabled} onChange={onChange} round={round} />
-          <Row label="Highlight color" description="Marks where to click and what to look at.">
+          <Row label="Theme color" description="Colors the highlights and the wall behind a presenter at a desk.">
             <Colour
               key={round}
-              label="Highlight color"
+              label="Theme color"
               value={settings.accent}
               disabled={disabled}
               onChange={(accent) => onChange({ accent })}

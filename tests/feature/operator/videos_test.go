@@ -78,15 +78,18 @@ func (c *camera) Delete(context.Context, string) error {
 }
 
 /*
-narrator speaks every line for a cent.
+narrator speaks every line for a cent. Sound is what it sounds like.
 */
-type narrator struct{ said []voice.Speech }
+type narrator struct {
+	said  []voice.Speech
+	sound []byte
+}
 
 func (n *narrator) Configured(context.Context, ids.UUID) bool { return true }
 
 func (n *narrator) Speak(_ context.Context, in voice.Speech) (voice.Spoken, error) {
 	n.said = append(n.said, in)
-	return voice.Spoken{Sound: []byte("sound"), Line: film.Line{Seconds: 2}, CostMicros: 10_000}, nil
+	return voice.Spoken{Sound: n.sound, Line: film.Line{Seconds: 2}, CostMicros: 10_000}, nil
 }
 
 /*
@@ -94,7 +97,7 @@ withVideos lets the desk make videos of the connected product.
 */
 func (k *desk) withVideos() (*camera, *narrator) {
 	k.t.Helper()
-	cam, voices := &camera{}, &narrator{}
+	cam, voices := &camera{}, &narrator{sound: []byte("sound")}
 	engine := k.d.TC.App.Actions.OperatorAgent.Engine
 	/* A run waits for its video, which a clock that stands still never brings. */
 	engine.Clock = clock.System()

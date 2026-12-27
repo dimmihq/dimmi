@@ -44,9 +44,12 @@ const (
 Brush draws the frames of one video.
 */
 type Brush struct {
-	panel    panel
+	style Style
+	/* The product by itself, and with the host beside it. */
+	alone, beside setting
+	/* What is behind a host who was cut out. */
+	bare     *Picture
 	accent   color.RGBA
-	back     *Picture
 	pointer  *stdimage.RGBA
 	captions []*stdimage.RGBA
 
@@ -58,11 +61,20 @@ type Brush struct {
 }
 
 /*
+setting is where the product is and what is around it.
+*/
+type setting struct {
+	panel panel
+	back  *Picture
+}
+
+/*
 zoomed is a picture at the size and place it is shown, made once.
 */
 type zoomed struct {
 	src  *Picture
 	view view
+	wide int
 	once sync.Once
 	out  *Picture
 }
@@ -70,10 +82,14 @@ type zoomed struct {
 /*
 Painted are the pictures of a style's pages, as PNGs. Captions is empty
 when they are not shown. Slides holds the parts of each slide, and
-SlideBack what is behind them, both empty for a video without.
+SlideBack what is behind them, both empty for a video without. Beside is
+the back when the host is beside the product and Bare the one without a
+product, both empty for a video that needs none.
 */
 type Painted struct {
 	Back     []byte
+	Beside   []byte
+	Bare     []byte
 	Pointer  []byte
 	Captions [][]byte
 
@@ -90,28 +106,32 @@ func NewBrush(s Style, p Painted) (*Brush, error) {
 		return nil, err
 	}
 
-	b := &Brush{panel: s.panel(), accent: accent}
+	b := &Brush{style: s, accent: accent}
+	b.alone.panel, b.beside.panel = s.panel(), s.Beside().panel()
 
-	back, err := decoded(p.Back)
-	if err != nil {
-		return nil, err
+	for _, page := range []struct {
+		to  **Picture
+		png []byte
+	}{{&b.alone.back, p.Back}, {&b.beside.back, p.Beside}, {&b.bare, p.Bare}, {&b.slideBack, p.SlideBack}} {
+		if len(page.png) == 0 {
+			continue
+		}
+
+		back, err := decoded(page.png)
+		if err != nil {
+			return nil, err
+		}
+
+		*page.to = opaque(back)
 	}
-
-	b.back = opaque(back)
 
 	if b.pointer, err = decoded(p.Pointer); err != nil {
 		return nil, err
 	}
 
-	if b.captions, err = layers(p.Captions); err != nil || len(p.Slides) == 0 {
-		return b, err
-	}
-
-	if back, err = decoded(p.SlideBack); err != nil {
+	if b.captions, err = layers(p.Captions); err != nil {
 		return nil, err
 	}
-
-	b.slideBack = opaque(back)
 
 	for _, parts := range p.Slides {
 		slide, err := layers(parts)
@@ -197,19 +217,19 @@ func trimmed(src *stdimage.RGBA) *stdimage.RGBA {
 zoom returns a picture as a view shows it, made once for the frames that
 follow each other with the same.
 */
-func (b *Brush) zoom(src *Picture, v view) *Picture {
+func (b *Brush) zoom(src *Picture, v view, at panel) *Picture {
 	b.mu.Lock()
 
 	var z *zoomed
 
 	for _, k := range b.kept {
-		if k.src == src && k.view == v {
+		if k.src == src && k.view == v && k.wide == at.width {
 			z = k
 		}
 	}
 
 	if z == nil {
-		z = &zoomed{src: src, view: v}
+		z = &zoomed{src: src, view: v, wide: at.width}
 		b.kept = append(b.kept, z)
 
 		if len(b.kept) > keeps {
@@ -218,7 +238,7 @@ func (b *Brush) zoom(src *Picture, v view) *Picture {
 	}
 
 	b.mu.Unlock()
-	z.once.Do(func() { z.out = scaled(src, v, b.panel.width, b.panel.height) })
+	z.once.Do(func() { z.out = scaled(src, v, at.width, at.height) })
 
 	return z.out
 }
@@ -226,15 +246,15 @@ func (b *Brush) zoom(src *Picture, v view) *Picture {
 /*
 product draws the recording with everything that is pointed out in it.
 */
-func (b *Brush) product(m Moment, picture, under *Picture) *Picture {
-	shown := b.zoom(picture, m.view)
+func (b *Brush) product(m Moment, on setting, picture, under *Picture) *Picture {
+	shown := b.zoom(picture, m.view, on.panel)
 	product := shown.clone()
 
 	if under != nil && m.blend < 1 {
-		blend(product.Pix, b.zoom(under, m.view).Pix, m.blend)
+		blend(product.Pix, b.zoom(under, m.view, on.panel).Pix, m.blend)
 	}
 
-	zoom := float64(b.panel.width) / m.view.width
+	zoom := float64(on.panel.width) / m.view.width
 	if m.dim > 0 {
 		b.pointOut(product, m, zoom)
 	}
@@ -246,8 +266,8 @@ func (b *Brush) product(m Moment, picture, under *Picture) *Picture {
 
 	b.mouse(product, x, y, 1-dips*m.press)
 
-	out := b.back.clone()
-	b.place(out, product)
+	out := on.back.clone()
+	place(out, product, on.panel)
 
 	return out
 }
@@ -423,8 +443,7 @@ func (b *Brush) mousePixel(px []byte, x, y, per float64) {
 /*
 place puts the product on what is behind it, with round corners.
 */
-func (b *Brush) place(out, product *Picture) {
-	p := b.panel
+func place(out, product *Picture, p panel) {
 	round := int(math.Ceil(p.radius))
 	halfWidth, halfHeight := float64(p.width)/2, float64(p.height)/2
 	shape := rounded{x: halfWidth, y: halfHeight, halfWidth: halfWidth, halfHeight: halfHeight, radius: p.radius}

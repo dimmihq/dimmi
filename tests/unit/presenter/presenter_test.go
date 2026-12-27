@@ -207,6 +207,103 @@ func TestAnimator(t *testing.T) {
 	})
 }
 
+func TestAHostIsToldWhereToLook(t *testing.T) {
+	t.Parallel()
+
+	client, fake := fakeHTTP(t)
+	fake.Stub("POST https://openrouter.ai/api/v1/videos", answer(202, `{"id":"gen-1","status":"completed"}`)).
+		Stub("GET https://openrouter.ai/api/v1/videos/gen-1/content", httpclient.Response{Status: 200, Body: []byte("take")})
+
+	a := &presenter.Animator{HTTP: client, Clock: clock.System()}
+	with := presenter.Access{Service: presenter.OpenRouter, URL: presenter.OpenRouterURL, Key: "k"}
+	in := presenter.Hosting{
+		Picture: []byte("face"), Sound: []byte("sound"), Staging: film.StagingDesk,
+		Reel: film.Reel{Until: 8.2, Camera: film.CameraFront, First: true, Last: true, Beats: []film.Beat{
+			{
+				From: 0.6, Until: 2, Text: "Let me show you.", ToViewer: true,
+				Direction: "Wry, half a smile. One palm turns up on 'next week'. A nod on \"show\".",
+			},
+			{From: 2.5, Until: 5, Text: "I'll open the project."},
+			{From: 5.6, Until: 7, Text: "That's it.", ToViewer: true},
+		}},
+	}
+	out, err := a.Host(t.Context(), with, in)
+	require.NoError(t, err)
+	assert.Equal(t, "take", string(out.Video))
+	assert.Equal(t, int64(720_000), out.CostMicros)
+
+	var sent struct{ Prompt string }
+	require.NoError(t, json.Unmarshal(fake.Sent()[0].Body, &sent))
+	assert.Contains(t, sent.Prompt, "Tone and expression: Wry, half a smile. A nod on show. The body: they lean in")
+	assert.Contains(t, sent.Prompt, "2.0-2.5s: they turn to the laptop")
+	assert.Contains(t, sent.Prompt, "5.0-5.6s: they leave the laptop")
+	assert.Contains(t, sent.Prompt, "the smile grows on the last words")
+	assert.Contains(t, sent.Prompt, "7.0-8.2s: mouth closed, a warm, satisfied smile")
+	assert.True(t, strings.HasSuffix(sent.Prompt, "Copy the audio from @Audio1 as is."))
+
+	in.Reel.Camera = film.CameraSide
+	in.Reel.Until = 8.05
+	in.Reel.Beats[1].Direction = "Glances at the laptop. A warm nod."
+	out, err = a.Host(t.Context(), with, in)
+	require.NoError(t, err)
+	require.NoError(t, json.Unmarshal(fake.Sent()[2].Body, &sent))
+	assert.Contains(t, sent.Prompt, "never look into this lens")
+	assert.Contains(t, sent.Prompt, "The laptop on it has its back to this lens")
+	assert.Equal(t, 1, strings.Count(sent.Prompt, "laptop"), "told to use it, they turn it around")
+	assert.Contains(t, sent.Prompt, "Tone and expression: A warm nod.")
+	assert.Equal(t, int64(640_000), out.CostMicros, "no second is bought for one more picture")
+
+	in.Reel.Until = 31
+	_, err = a.Host(t.Context(), with, in)
+	require.ErrorIs(t, err, presenter.ErrTooLong)
+}
+
+/*
+TestADeskHasTheColorAndTheLogo looks at what is asked of the one who draws.
+*/
+func TestADeskHasTheColorAndTheLogo(t *testing.T) {
+	t.Parallel()
+
+	client, fake := fakeHTTP(t)
+	fake.Stub("POST https://openrouter.ai/api/v1/images", answer(200, `{"data":[{"b64_json":"aGk="}]}`))
+
+	p := &presenter.Painter{HTTP: client}
+	with := presenter.Access{Service: presenter.OpenRouter, URL: presenter.OpenRouterURL, Key: "k"}
+	in := presenter.Dressing{
+		Picture: []byte("face"), Outfit: presenter.Outfit(0), Place: "studio", Staging: film.StagingDesk,
+		Color: "#7c3aed", Logo: []byte("\x89PNG logo"),
+	}
+
+	asked := func(n int) (prompt string, pictures int) {
+		var sent struct {
+			Prompt     string
+			References []any `json:"input_references"`
+		}
+
+		require.NoError(t, json.Unmarshal(fake.Sent()[n].Body, &sent))
+
+		return sent.Prompt, len(sent.References)
+	}
+
+	_, err := p.Dress(t.Context(), with, in)
+	require.NoError(t, err)
+	prompt, pictures := asked(0)
+	assert.Contains(t, prompt, "rich purple (#7c3aed)")
+	assert.Contains(t, prompt, "the logo from the second image")
+	assert.Equal(t, 2, pictures)
+
+	in.Staging, in.Logo = film.StagingFront, nil
+	_, err = p.Dress(t.Context(), with, in)
+	require.NoError(t, err)
+	prompt, pictures = asked(1)
+	assert.Contains(t, prompt, "chroma key green")
+	assert.Equal(t, 1, pictures)
+
+	for n := range 16 {
+		assert.NotContains(t, presenter.OutfitFor(n, film.StagingFront), "green")
+	}
+}
+
 func TestAccessHidesItsKey(t *testing.T) {
 	t.Parallel()
 	with := presenter.Access{Service: presenter.Meta, Key: "secret"}

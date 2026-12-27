@@ -49152,6 +49152,11 @@
             "maxLength": 40,
             "type": "string"
           },
+          "presenter_style": {
+            "description": "How the presenter appears: desk, beside, front, corner or opening.",
+            "maxLength": 40,
+            "type": "string"
+          },
           "pronunciations": {
             "description": "Every word of the workspace's own and how it is said, at most 100. Replaces the list.",
             "items": {
@@ -49505,6 +49510,16 @@
               "null"
             ]
           },
+          "presenter_styles": {
+            "description": "The ways a presenter can appear, the default first.",
+            "items": {
+              "$ref": "#/components/schemas/VideoChoice"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
           "presenters": {
             "description": "The presenters that come with dimmi.",
             "items": {
@@ -49544,6 +49559,7 @@
           "tracks",
           "presenters",
           "presenter_places",
+          "presenter_styles",
           "caption_fonts",
           "caption_sizes"
         ],
@@ -49604,6 +49620,10 @@
             "description": "Where the presenter stands for this kind; empty follows the settings.",
             "type": "string"
           },
+          "presenter_style": {
+            "description": "How the presenter appears for this kind; empty follows the settings.",
+            "type": "string"
+          },
           "voice": {
             "description": "The voice for this kind; empty follows the settings.",
             "type": "string"
@@ -49625,6 +49645,7 @@
           "music",
           "presenter",
           "presenter_place",
+          "presenter_style",
           "caption_font",
           "caption_size",
           "caption_color",
@@ -49759,7 +49780,7 @@
         "additionalProperties": false,
         "properties": {
           "accent": {
-            "description": "The color of highlights and clicks, such as #2563eb.",
+            "description": "The color of the videos, such as #2563eb: highlights, clicks and the presenter's set. Starts as the help center's color.",
             "type": "string"
           },
           "backdrop": {
@@ -49810,6 +49831,10 @@
             "description": "Where the presenter is: studio, office or home.",
             "type": "string"
           },
+          "presenter_style": {
+            "description": "How the presenter appears: desk, beside, front, corner or opening.",
+            "type": "string"
+          },
           "pronunciations": {
             "description": "The words the voice says another way than they are written.",
             "items": {
@@ -49840,7 +49865,8 @@
           "caption_box",
           "pronunciations",
           "presenter",
-          "presenter_place"
+          "presenter_place",
+          "presenter_style"
         ],
         "type": "object"
       },

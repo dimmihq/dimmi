@@ -38,6 +38,8 @@ type showing struct {
 	kind        string
 	slide, clip int
 	comesIn     []float64
+	/* Where the host is, empty when they are not seen. */
+	host string
 }
 
 /*
@@ -54,6 +56,8 @@ type Show struct {
 	Slide int
 	Clip  int
 	Frame int
+	/* Whether the host is beside it, which leaves it less room. */
+	Beside bool
 
 	parts [mostPoints + 1]float64
 }
@@ -67,7 +71,7 @@ func (s Show) Product() bool { return s.Slide < 0 && s.Clip < 0 }
 at is what is seen of it at a moment.
 */
 func (s showing) at(now float64) Show {
-	out := Show{Slide: s.slide, Clip: s.clip}
+	out := Show{Slide: s.slide, Clip: s.clip, Beside: s.host == HostBeside}
 	if s.clip >= 0 {
 		out.Frame = max(int(math.Round((now-s.from)*Rate)), 0)
 	}
@@ -84,19 +88,49 @@ on is what is shown at a moment, what it melts from, and how far that is:
 one when nothing is left of what was before.
 */
 func (t Timeline) on(now float64) (is, was Show, k float64) {
-	i := 0
-	for i < len(t.shows)-1 && now >= t.shows[i+1].from {
-		i++
-	}
-
+	i := t.showing(now)
 	is, was, k = t.shows[i].at(now), Show{Slide: -1, Clip: -1}, 1
 
-	if i > 0 && now-t.shows[i].from < melts && (!t.shows[i].product() || !t.shows[i-1].product()) {
+	if i == 0 {
+		return is, was, k
+	}
+
+	if t.shows[i].host == HostFull && t.shows[i-1].host != "" {
+		/* What was beside the host stays there as they grow over it. */
+		return t.shows[i-1].at(t.shows[i].from), was, 1
+	}
+
+	if now-t.shows[i].from < melts && t.shows[i].melts(t.shows[i-1]) {
 		was, k = t.shows[i-1].at(t.shows[i].from), smooth((now-t.shows[i].from)/melts)
 		was.Frame = max(was.Frame-1, 0)
 	}
 
 	return is, was, k
+}
+
+/*
+melts reports whether what is on comes in over what was on before. Two
+scenes of the product are one picture, and a host who is seen in both
+moves from one place to the other.
+*/
+func (s showing) melts(before showing) bool {
+	if s.host != before.host {
+		return s.host == "" || before.host == ""
+	}
+
+	return !s.product() || !before.product()
+}
+
+/*
+showing is the number of what is on at a moment.
+*/
+func (t Timeline) showing(now float64) int {
+	i := 0
+	for i < len(t.shows)-1 && now >= t.shows[i+1].from {
+		i++
+	}
+
+	return i
 }
 
 /*
@@ -106,12 +140,13 @@ func (c *cutter) slide(s Scene, l Line, lead, tail float64) {
 	started, said := c.now, c.now+lead
 	c.out.shows = append(c.out.shows, showing{
 		from: started, kind: s.Kind, slide: c.slides, clip: -1, comesIn: s.Slide.comesIn(s.Narration, l, started, said),
+		host: s.Host,
 	})
 	c.slides++
 
 	c.out.Said = append(c.out.Said, said)
 	c.elsewhere(lead + l.Seconds + tail)
-	c.out.Captions = append(c.out.Captions, captions(s.Narration, l, said)...)
+	c.caption(captions(s.Narration, l, said), s.Host, false)
 }
 
 /*
@@ -122,12 +157,7 @@ func (c *cutter) clip(s Scene, number int, l Line, tail float64) {
 	c.out.shows = append(c.out.shows, showing{from: c.now, kind: s.Kind, slide: -1, clip: number})
 	c.out.Said = append(c.out.Said, c.now)
 
-	list := captions(s.Narration, l, c.now)
-	for i := range list {
-		list[i].Over = true
-	}
-
-	c.out.Captions = append(c.out.Captions, list...)
+	c.caption(captions(s.Narration, l, c.now), "", true)
 	c.elsewhere(l.Seconds + tail)
 }
 
@@ -149,20 +179,23 @@ func (c *cutter) elsewhere(lasts float64) {
 
 /*
 Pictures are the ones a moment names: the recording's, the one that it
-blends from, and those of a clip that is on or was.
+blends from, those of a clip that is on or was, and those of the host.
 */
 type Pictures struct {
 	Product, Under *Picture
 	Clip, Before   *Picture
+
+	Host, HostBefore *Picture
+	HostWas          *Picture
 }
 
 /*
 Draw makes the frame of a moment from the pictures it names.
 */
 func (b *Brush) Draw(m Moment, p Pictures) *Picture {
-	out := b.scene(m, m.On, p, p.Clip)
+	out := b.staged(m, p, tableau{m.On, p.Clip, m.Host, p.host(m.Host)})
 	if m.melted < 1 {
-		blend(out.Pix, b.scene(m, m.Was, p, p.Before).Pix, m.melted)
+		blend(out.Pix, b.staged(m, p, tableau{m.Was, p.Before, m.HostWas, p.HostWas}).Pix, m.melted)
 	}
 
 	if m.caption >= 0 && m.caption < len(b.captions) {
@@ -177,12 +210,27 @@ scene draws one of the things that are on.
 */
 func (b *Brush) scene(m Moment, s Show, p Pictures, clip *Picture) *Picture {
 	switch {
+	case s.Slide >= 0 && (s.Beside || b.style.Staging == StagingFront):
+		on := b.alone
+		if s.Beside {
+			on = b.beside
+		}
+
+		out, at := on.back.clone(), on.panel
+		place(out, scaled(b.slide(s), whole(), at.width, at.height), at)
+
+		return out
 	case s.Slide >= 0:
 		return b.slide(s)
 	case s.Clip >= 0:
 		return clip.clone()
 	default:
-		return b.product(m, p.Product, p.Under)
+		on := b.alone
+		if s.Beside {
+			on = b.beside
+		}
+
+		return b.product(m, on, p.Product, p.Under)
 	}
 }
 

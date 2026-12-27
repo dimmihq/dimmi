@@ -105,6 +105,47 @@ func TestAVideoOfASlideAndAClip(t *testing.T) {
 	assert.Equal(t, []string{"Hello.", "On camera."}, []string{out.Captions[0].Text, out.Captions[1].Text})
 }
 
+/*
+A host is footage for the whole video, with a slide beside them. A plan
+with a host and no footage is refused.
+*/
+func TestAVideoWithAHost(t *testing.T) {
+	t.Parallel()
+
+	client := machine(t)
+	id := "0197a000-0000-7000-8000-000000000003"
+
+	defer func() { _ = client.Delete(t.Context(), id) }()
+
+	sound := made(t, "voice.mp3", "-f", "lavfi", "-i", "sine=d=1")
+	said := film.Line{Seconds: 1, Words: []film.Word{{To: 6, End: 0.8}}}
+	script := recorder.Script{
+		Plan: film.Plan{Scenes: []film.Scene{
+			{Kind: film.SceneHost, Host: film.HostFull, Narration: "Hello."},
+			{
+				Kind: film.SceneSlide, Host: film.HostBeside, Narration: "Slide.",
+				Slide: &film.Slide{Layout: film.LayoutTitle, Title: "Hello"},
+			},
+			{Kind: film.SceneHost, Host: film.HostFull, Narration: "Goodby"},
+		}},
+		Lines:  []film.Line{said, said, said},
+		Voices: [][]byte{sound, sound, sound},
+		Style:  film.Style{Staging: film.StagingBeside},
+		Host: []recorder.Footage{
+			{Video: made(t, "one.mp4", "-f", "lavfi", "-i", "color=red:s=1280x720:r=24:d=2")},
+			{From: 2, Video: made(t, "two.mp4", "-f", "lavfi", "-i", "color=blue:s=1280x720:r=24:d=4")},
+		},
+	}
+	out, err := client.Make(t.Context(), id, script)
+	require.NoError(t, err)
+	assert.InDelta(t, 6.7, out.Seconds, 0.1)
+	assert.NotEmpty(t, out.Video)
+
+	script.Host = nil
+	_, err = client.Make(t.Context(), "0197a000-0000-7000-8000-000000000004", script)
+	require.ErrorIs(t, err, film.ErrPlan)
+}
+
 func TestARecordingThatIsNotThereIsRefused(t *testing.T) {
 	t.Parallel()
 

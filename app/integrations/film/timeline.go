@@ -78,6 +78,9 @@ type Caption struct {
 	Text  string  `json:"text"`
 	/* Whether it is written over a clip, which leaves no room under it. */
 	Over bool `json:"-"`
+
+	/* Where the host is meanwhile. */
+	host string
 }
 
 /*
@@ -97,6 +100,8 @@ type Timeline struct {
 	shots  []shotAt
 	frames []float64
 	trace  []trail
+	/* The host's footage, none without a host. */
+	reels []Cue
 }
 
 /*
@@ -118,9 +123,8 @@ type shotAt struct {
 cutter builds a timeline scene by scene.
 */
 type cutter struct {
-	take Take
-	/* How much of the product captions leave to see. */
-	shows float64
+	take  Take
+	style Style
 	out   Timeline
 	now   float64
 	last  view
@@ -133,7 +137,7 @@ type cutter struct {
 Cut lays out a plan that was checked, with its spoken lines, for a style.
 */
 func Cut(style Style, t Take, p Plan, lines []Line) Timeline {
-	c := &cutter{take: t, shows: style.shows(), last: whole()}
+	c := &cutter{take: t, style: style, last: whole()}
 	for _, f := range t.Frames {
 		c.out.frames = append(c.out.frames, c.seconds(f))
 	}
@@ -155,6 +159,8 @@ func Cut(style Style, t Take, p Plan, lines []Line) Timeline {
 		switch s.Kind {
 		case SceneSlide:
 			c.slide(s, lines[i], lead, tail)
+		case SceneHost:
+			c.host(s, lines[i], lead, tail)
 		case SceneClip:
 			c.clip(s, i, lines[i], tail-early*3)
 		default:
@@ -166,6 +172,18 @@ func Cut(style Style, t Take, p Plan, lines []Line) Timeline {
 	c.out.Captions = joinedUp(c.out.Captions)
 
 	return c.out
+}
+
+/*
+caption adds captions of a scene the host has a place in, and says whether
+they are written over the host.
+*/
+func (c *cutter) caption(list []Caption, host string, over bool) {
+	for i := range list {
+		list[i].host, list[i].Over = host, over
+	}
+
+	c.out.Captions = append(c.out.Captions, list...)
 }
 
 /*
@@ -201,7 +219,7 @@ func (c *cutter) scene(s Scene, l Line, lead, tail float64) {
 	said := c.now + lead
 	c.out.Said = append(c.out.Said, said)
 	lights := pointed(s, l, said, on)
-	c.out.shows = append(c.out.shows, showing{from: started, kind: s.Kind, slide: -1, clip: -1})
+	c.out.shows = append(c.out.shows, showing{from: started, kind: s.Kind, slide: -1, clip: -1, host: s.Host})
 	/* The camera moves while nobody sees the product, unless it has not been seen yet. */
 	c.shoot(s, started-c.unseen(), lights)
 	c.away = false
@@ -217,7 +235,7 @@ func (c *cutter) scene(s Scene, l Line, lead, tail float64) {
 	}
 
 	c.out.lights = append(c.out.lights, lights...)
-	c.out.Captions = append(c.out.Captions, captions(s.Narration, l, said)...)
+	c.caption(captions(s.Narration, l, said), s.Host, false)
 }
 
 /*

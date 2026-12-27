@@ -290,6 +290,22 @@ func (q *Queries) FindHelpCenter(ctx context.Context, arg FindHelpCenterParams) 
 	return i, err
 }
 
+const helpCenterColor = `-- name: HelpCenterColor :one
+SELECT (settings ->> 'primary_color')::text AS color FROM help_centers
+WHERE workspace_id = $1 AND deleted_at IS NULL AND settings ->> 'primary_color' <> ''
+ORDER BY created_at
+LIMIT 1
+`
+
+// HelpCenterColor returns the main color of the workspace's oldest help
+// center that was given one.
+func (q *Queries) HelpCenterColor(ctx context.Context, workspaceID ids.UUID) (string, error) {
+	row := q.db.QueryRow(ctx, helpCenterColor, workspaceID)
+	var color string
+	err := row.Scan(&color)
+	return color, err
+}
+
 const helpCenterLogo = `-- name: HelpCenterLogo :one
 SELECT logo_path FROM workspaces WHERE id = $1
 `

@@ -22,13 +22,15 @@ import (
 /*
 The kinds of scene: one plays a step, one holds a screen still, one shows
 a slide, and one plays a clip that was made elsewhere and says its line
-itself, such as a presenter who looks at the viewer.
+itself, such as a presenter who looks at the viewer. In a host scene the
+presenter who is in the picture all the time fills it.
 */
 const (
 	SceneAct   = "act"
 	SceneLook  = "look"
 	SceneSlide = "slide"
 	SceneClip  = "clip"
+	SceneHost  = "host"
 )
 
 /*
@@ -49,7 +51,9 @@ Scene is one part of the video. An act plays step Index, counted from
 one, and its narration is said over the screen before it. A look holds
 the screen after step Index. Wide keeps the whole window in the picture.
 OnCamera asks for a slide's line to be spoken by the presenter instead;
-the slide is shown when there is none.
+the slide is shown when there is none. Direction is how they say it, as
+a director would put it. Host is where the presenter is while something
+else is shown, empty when they are not seen.
 */
 type Scene struct {
 	Kind       string      `json:"kind"`
@@ -59,6 +63,8 @@ type Scene struct {
 	Wide       bool        `json:"wide,omitempty"`
 	Slide      *Slide      `json:"slide,omitempty"`
 	OnCamera   bool        `json:"on_camera,omitempty"`
+	Direction  string      `json:"direction,omitempty"`
+	Host       string      `json:"host,omitempty"`
 }
 
 /*
@@ -188,7 +194,7 @@ wrong is what is wrong with a scene by itself.
 */
 func (s Scene) wrong(t Take) []string {
 	switch s.Kind {
-	case SceneClip:
+	case SceneClip, SceneHost:
 		return s.checkWords()
 	case SceneSlide:
 		return append(s.checkWords(), s.Slide.check(s.Narration, len(t.Screens))...)

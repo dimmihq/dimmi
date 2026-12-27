@@ -1,6 +1,7 @@
 package recorder
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"fmt"
@@ -41,7 +42,11 @@ func (c *clip) picture(number int) (*film.Picture, error) {
 		case err != nil:
 			return nil, fmt.Errorf("read a clip: %w", err)
 		default:
-			c.last = next
+			/* Footage has fewer pictures than the video, so one is often shown twice and drawn once. */
+			if c.last == nil || !bytes.Equal(c.last.Pix, next.Pix) {
+				c.last = next
+			}
+
 			c.read++
 		}
 	}
@@ -54,33 +59,41 @@ func (c *clip) picture(number int) (*film.Picture, error) {
 }
 
 /*
-clips are the ones a video plays, by their scene. Each is opened when its
+clips are the ones a video plays, by their file. Each is opened when its
 first picture is needed.
 */
 type clips struct {
 	*rendering
 
-	open map[int]*clip
+	open map[string]*clip
 }
 
 /*
 of is the picture a frame shows of a clip, nil when it shows none.
 */
 func (c *clips) of(ctx context.Context, s film.Show) (*film.Picture, error) {
-	if s.Clip < 0 {
+	return c.play(ctx, voiceFile, s.Clip, s.Frame)
+}
+
+/*
+play is a picture of a numbered file, nil for a number below zero.
+*/
+func (c *clips) play(ctx context.Context, kind string, number, frame int) (*film.Picture, error) {
+	if number < 0 {
 		return nil, nil //nolint:nilnil // No picture was asked for.
 	}
 
-	if c.open[s.Clip] == nil {
-		source, err := c.reader(ctx, decoding(c.voicePath(s.Clip)))
+	file := kind + strconv.Itoa(number)
+	if c.open[file] == nil {
+		source, err := c.reader(ctx, decoding(c.scratch.Path(file)))
 		if err != nil {
 			return nil, err
 		}
 
-		c.open[s.Clip] = &clip{from: source}
+		c.open[file] = &clip{from: source}
 	}
 
-	return c.open[s.Clip].picture(s.Frame)
+	return c.open[file].picture(frame)
 }
 
 /*

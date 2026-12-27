@@ -96,7 +96,9 @@ onCameraSchema is the part of the schema that is only there when somebody
 presents the video.
 */
 const onCameraSchema = `"on_camera":{"type":"boolean","description":"The presenter says this slide's narration on ` +
-	`camera, and the slide is not seen."},`
+	`camera, and the slide is not seen."},
+"direction":{"type":"string","maxLength":200,"description":"With on_camera: how the presenter says it, as a director ` +
+	`would put it to an actor. Tone, face and hands, in English."},`
 
 /*
 scriptSpec is the tool a script is handed in with.
@@ -174,6 +176,9 @@ func (on filming) fitting(plan film.Plan, try int) (film.Plan, error) {
 	}
 	plan = plan.Ordered().Aimed(on.take)
 	err := errors.Join(plan.Check(on.take), checkOnCamera(plan))
+	if on.hosted() && try < triesWithNobody {
+		err = errors.Join(err, checkHosted(plan, on.settings.PresenterStyle))
+	}
 	if err == nil && on.presents && try < triesWithNobody && !slices.ContainsFunc(plan.Scenes, isOnCamera) {
 		err = errNobody
 	}

@@ -32,6 +32,8 @@ type Moment struct {
 	Under   int
 	On, Was Show
 
+	Host, HostWas hosting
+
 	melted  float64
 	blend   float64
 	view    view
@@ -57,7 +59,9 @@ func (t Timeline) Moment(frame int) Moment {
 	m.caption = slices.IndexFunc(t.Captions, func(c Caption) bool { return now >= c.From && now < c.Until })
 
 	m.On, m.Was, m.melted = t.on(now)
-	if !m.On.Product() && (m.melted == 1 || !m.Was.Product()) {
+
+	m.Host, m.HostWas = t.hosting(now)
+	if !m.shows(m.On, m.Host) && (m.melted == 1 || !m.shows(m.Was, m.HostWas)) {
 		return m
 	}
 
@@ -76,6 +80,12 @@ func (t Timeline) Moment(frame int) Moment {
 
 	return m
 }
+
+/*
+shows reports whether the recording is seen: a host who fills the picture
+covers it.
+*/
+func (m Moment) shows(s Show, h hosting) bool { return s.Product() && !h.fills() }
 
 /*
 Poster is the moment a page shows before anyone plays the video: its

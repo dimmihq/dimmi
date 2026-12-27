@@ -42,6 +42,7 @@ type UpdateVideoSettingsRequest struct {
 		Pronunciations *[]VideoPronunciationInput `json:"pronunciations,omitempty" validate:"omitempty,max=100,dive"`
 		Presenter      *string                    `json:"presenter,omitempty"      validate:"omitempty,max=60"`
 		PresenterPlace *string                    `json:"presenter_place,omitempty" validate:"omitempty,max=40"`
+		PresenterStyle *string                    `json:"presenter_style,omitempty" validate:"omitempty,max=40"`
 	}
 }
 

@@ -114,11 +114,11 @@ func (c *cutter) shoot(s Scene, at float64, lights []spotlight) {
 
 	next := whole()
 	if len(matters) > 0 && !s.Wide {
-		area := union(matters)
+		area, shows := union(matters), c.style.at(s.Host).shows()
 
-		next = around(area, c.shows)
+		next = around(area, shows)
 		if c.last.width < WindowWidth && c.last.width <= next.width*goodEnough &&
-			c.last.holds(area, viewRoom/2, c.shows) {
+			c.last.holds(area, viewRoom/2, shows) {
 			next = c.last
 		}
 	}
