@@ -117,16 +117,16 @@ func build(op mcp.Operation, doc Doc, tools map[string]string) built {
 	b := built{op: op, doc: doc, names: namingOf(op), tools: tools}
 	b.written = writtenTexts()[strings.TrimPrefix(toolName(op, doc), toolPrefix)]
 	b.schema = b.inputSchema()
-	b.def = b.definition()
+	b.def = b.define()
 	b.def.Arguments, b.def.Invalid = b.read, b.invalid
 
 	return b
 }
 
 /*
-definition builds the tool definition of an operation.
+define builds the tool definition of an operation.
 */
-func (b built) definition() mcp.ToolDef {
+func (b built) define() mcp.ToolDef {
 	op, doc := b.op, b.doc
 	r := riskOf(op, doc)
 
@@ -188,16 +188,23 @@ func (b built) inputSchema() map[string]any {
 	}
 
 	if riskOf(b.op, b.doc).confirms() {
-		properties[confirmArgument] = map[string]any{
-			"type": "string",
-			"description": "Leave out on the first call. When the result asks for the person's approval and they " +
-				"give it, call again with the same arguments and this token from that result.",
-		}
+		properties[confirmArgument] = confirmSchema()
 	}
 
 	input["properties"] = properties
 
 	return input
+}
+
+/*
+confirmSchema describes the argument that carries the person's approval.
+*/
+func confirmSchema() map[string]any {
+	return map[string]any{
+		"type": "string",
+		"description": "Leave out on the first call. When the result asks for the person's approval and they " +
+			"give it, call again with the same arguments and this token from that result.",
+	}
 }
 
 /*

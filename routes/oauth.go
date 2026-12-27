@@ -33,10 +33,10 @@ mcpResourcePath is where the protected resource metadata of /mcp lives.
 const mcpResourcePath = "/.well-known/oauth-protected-resource" + mcpPath
 
 /*
-mcpSupportResourcePath is where the protected resource metadata of
-/mcp/support lives. It asks for the scopes its tools need and no more.
+mcpAllResourcePath is where the protected resource metadata of /mcp/all
+lives.
 */
-const mcpSupportResourcePath = "/.well-known/oauth-protected-resource" + mcpSupportPath
+const mcpAllResourcePath = "/.well-known/oauth-protected-resource" + mcpAllPath
 
 /*
 OAuth declares the OAuth server's endpoints and the protected resource
@@ -45,18 +45,22 @@ metadata.
 func OAuth(a *app.App) {
 	a.Authorizer.Routes(a.Router)
 
-	support := mcp.ProtectedResourceHandler(mcp.ResourceMetadata{
-		Resource: a.Application.Config.App.URL + mcpSupportPath, AuthorizationServer: a.Authorizer.Issuer(),
-		Scopes: append(mcpserver.Support().Scopes, appauth.OfflineAccess), Name: "dimmi",
-	})
-	a.Router.Handle(fhttp.MethodGet, mcpSupportResourcePath, "oauth.resource.mcp-support", support)
+	everyday := resource(a, mcpPath, append(mcpserver.Everyday().Scopes, appauth.OfflineAccess))
+	a.Router.Handle(fhttp.MethodGet, mcpResourcePath, "oauth.resource.mcp", everyday)
+	a.Router.Handle(fhttp.MethodGet, "/.well-known/oauth-protected-resource", "oauth.resource", everyday)
+	a.Router.Handle(fhttp.MethodGet, mcpAllResourcePath, "oauth.resource.mcp-all",
+		resource(a, mcpAllPath, appauth.OAuthScopes()))
+}
 
-	resource := mcp.ProtectedResourceHandler(mcp.ResourceMetadata{
-		Resource: a.Application.Config.App.URL + mcpPath, AuthorizationServer: a.Authorizer.Issuer(),
-		Scopes: appauth.OAuthScopes(), Name: "dimmi",
+/*
+resource serves the metadata of the MCP server at path, which asks for
+the scopes its tools need and no more.
+*/
+func resource(a *app.App, path string, scopes []string) fhttp.Handler {
+	return mcp.ProtectedResourceHandler(mcp.ResourceMetadata{
+		Resource: a.Application.Config.App.URL + path, AuthorizationServer: a.Authorizer.Issuer(),
+		Scopes: scopes, Name: "dimmi",
 	})
-	a.Router.Handle(fhttp.MethodGet, mcpResourcePath, "oauth.resource.mcp", resource)
-	a.Router.Handle(fhttp.MethodGet, "/.well-known/oauth-protected-resource", "oauth.resource", resource)
 }
 
 /*

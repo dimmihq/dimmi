@@ -1,13 +1,13 @@
 /*
 |--------------------------------------------------------------------------
-| A Server For One Kind Of Work
+| Choosing The Tools
 |--------------------------------------------------------------------------
 |
 | Every operation of the API as a tool is more than an assistant can
 | choose from well, and more than a plugin store can review. A selection
-| is a smaller server over the same API: the tools one kind of work
-| needs, run by the same handlers, permissions and approvals. Its texts
-| never send an agent to a tool it does not offer.
+| is a small server over the same API: the tools people's work needs,
+| run by the same handlers, permissions and approvals. Its texts never
+| send an agent to a tool it does not offer.
 |
 */
 
@@ -21,6 +21,7 @@ import (
 	"slices"
 	"strings"
 
+	fhttp "github.com/dimmihq/dimmi/framework/http"
 	"github.com/dimmihq/dimmi/framework/mcp"
 )
 
@@ -30,13 +31,23 @@ ErrUnknownTool marks a selection naming a tool the API does not have.
 var ErrUnknownTool = errors.New("mcpserver: selection names an unknown tool")
 
 /*
-Selection is part of the API as a server of its own: the names of its
-tools, the scopes that open all of them, and what agents are told about
-it besides the rules every server gives. Jobs is its guide's chapter on
-common jobs. A nil Selection is the whole API.
+ErrMissingScope marks a selection offering a tool that the scopes it
+asks for do not open.
+*/
+var ErrMissingScope = errors.New("mcpserver: selection does not ask for a scope its tools need")
+
+/*
+Selection is a server of its own over part of the API: the names of the
+tools it takes as they are, the blends that stand for several, the
+scopes that open all of them, and what agents are told about it besides
+the rules every server gives. Jobs is its guide's chapter on common
+jobs. Cards names the tools whose results show as a card. A nil
+Selection is the whole API, one tool for each operation.
 */
 type Selection struct {
 	Tools  []string
+	Blends []Blend
+	Cards  []string
 	Scopes []string
 	About  string
 	Jobs   string
@@ -49,34 +60,108 @@ the one in a file name, does not end one.
 var sentence = regexp.MustCompile(`(?:[^.]|\.\S)+(?:\.\s+|\.?$)`)
 
 /*
-keep returns the operations whose tools the selection names.
+list returns the tools the server offers, by name: the ones the
+selection takes from the API's own, and its blends.
 */
-func (s *Selection) keep(ops []mcp.Operation, docs map[string]Doc) ([]mcp.Operation, error) {
+func (s *Selection) list(tools map[string]built) ([]offered, error) {
+	var out []offered
+
 	if s == nil {
-		return ops, nil
-	}
-
-	missing := map[string]bool{}
-	for _, name := range s.Tools {
-		missing[name] = true
-	}
-
-	var out []mcp.Operation
-
-	for _, op := range ops {
-		name := toolName(op, docs[op.ID])
-		if missing[name] {
-			out = append(out, op)
+		for _, name := range slices.Sorted(maps.Keys(tools)) {
+			out = append(out, tools[name])
 		}
 
-		delete(missing, name)
+		return out, nil
 	}
 
-	if len(missing) > 0 {
-		return nil, fmt.Errorf("%w: %s", ErrUnknownTool, strings.Join(slices.Sorted(maps.Keys(missing)), ", "))
+	for _, name := range s.Tools {
+		b, ok := tools[name]
+		if !ok {
+			return nil, fmt.Errorf("%w: %s", ErrUnknownTool, name)
+		}
+
+		if err := s.covers(name, b.op.Abilities); err != nil {
+			return nil, err
+		}
+
+		b.def.Destructive = b.def.Destructive || overwrites(b.op, riskOf(b.op, b.doc))
+		b.def.View = s.view(name)
+		out = append(out, b)
+	}
+
+	for _, blend := range s.Blends {
+		b, err := s.blend(blend, tools)
+		if err != nil {
+			return nil, err
+		}
+
+		if err := s.covers(b.def.Name, slices.Concat(b.def.AnyAbilities...)); err != nil {
+			return nil, err
+		}
+
+		b.def.View = s.view(b.def.Name)
+		out = append(out, b)
 	}
 
 	return out, nil
+}
+
+/*
+covers checks that the selection's scopes grant the abilities a tool
+needs. Writing to something implies reading it.
+*/
+func (s *Selection) covers(tool string, abilities []string) error {
+	for _, ability := range abilities {
+		area, reads := strings.CutSuffix(ability, ":read")
+		if !slices.Contains(s.Scopes, ability) && (!reads || !slices.Contains(s.Scopes, area+":write")) {
+			return fmt.Errorf("%w: %s needs %s", ErrMissingScope, tool, ability)
+		}
+	}
+
+	return nil
+}
+
+/*
+overwrites reports whether an operation does more than add: it replaces
+or removes what was there, or sends something that cannot be taken back.
+Plugin stores ask for these to be marked.
+*/
+func overwrites(op mcp.Operation, risk Risk) bool {
+	return risk >= RiskReach || (op.Method != fhttp.MethodGet && op.Method != fhttp.MethodPost)
+}
+
+/*
+Names lists the names of the tools the selection offers.
+*/
+func (s *Selection) Names() []string {
+	out := slices.Clone(s.Tools)
+	for _, b := range s.Blends {
+		out = append(out, toolPrefix+b.Name)
+	}
+
+	return out
+}
+
+/*
+stand is the tool to name instead of one the server does not offer: the
+blend it is part of, with the kind that picks it.
+*/
+func (s *Selection) stand(name string) string {
+	for _, b := range s.Blends {
+		for _, p := range b.Picks {
+			if toolPrefix+p.Tool != name || slices.Contains(s.Tools, name) {
+				continue
+			}
+
+			if p.Kind != "" {
+				return toolPrefix + b.Name + " (" + b.By + " " + p.Kind + ")"
+			}
+
+			return toolPrefix + b.Name
+		}
+	}
+
+	return name
 }
 
 /*
@@ -87,7 +172,7 @@ func (s *Selection) instructions() string {
 		return instructions
 	}
 
-	return instructions + "\n\n" + s.About
+	return toolReference.ReplaceAllStringFunc(instructions, s.stand) + "\n\n" + s.About
 }
 
 /*
@@ -105,8 +190,10 @@ func (s *Selection) jobs() string {
 offers reports whether every tool a text names is one of the server's.
 */
 func (s *Selection) offers(text string) bool {
+	names := s.Names()
+
 	for _, name := range toolReference.FindAllString(text, -1) {
-		if name != toolPrefix+"guide" && !slices.Contains(s.Tools, name) {
+		if name != toolPrefix+"guide" && !slices.Contains(names, name) {
 			return false
 		}
 	}
@@ -115,10 +202,16 @@ func (s *Selection) offers(text string) bool {
 }
 
 /*
-words leaves out the sentences that name a tool the server lacks.
+words names the server's own tools in a text written about the API's,
+and leaves out the sentences that name a tool it lacks.
 */
 func (s *Selection) words(text string) string {
-	if s == nil || s.offers(text) {
+	if s == nil {
+		return text
+	}
+
+	text = toolReference.ReplaceAllStringFunc(text, s.stand)
+	if s.offers(text) {
 		return text
 	}
 
@@ -142,7 +235,15 @@ func (s *Selection) trimDoc(doc Doc) Doc {
 	}
 
 	doc.Use, doc.Returns, doc.Hint = s.words(doc.Use), s.words(doc.Returns), s.words(doc.Hint)
-	doc.Next = slices.DeleteFunc(slices.Clone(doc.Next), func(next string) bool { return !s.offers(next) })
+
+	var next []string
+	for _, text := range doc.Next {
+		if text = s.words(text); text != "" {
+			next = append(next, text)
+		}
+	}
+
+	doc.Next = slices.Compact(next)
 
 	return doc
 }

@@ -77,11 +77,13 @@ type Server struct {
 
 /*
 access is who may see a feature: callers that enabled its toolset, or
-any caller when it has none, holding every ability it lists.
+any caller when it has none, holding every ability it lists, and every
+ability of at least one of the sets in any when there are some.
 */
 type access struct {
 	toolset   string
 	abilities []string
+	any       [][]string
 }
 
 /*
@@ -181,9 +183,34 @@ caller in the context lacks, or "" when it lacks none. A context without
 a caller holds no ability.
 */
 func missingAbility(ctx context.Context, a access) string {
+	if ability := lacks(ctx, a.abilities); ability != "" {
+		return ability
+	}
+
+	first := ""
+
+	for _, set := range a.any {
+		ability := lacks(ctx, set)
+		if ability == "" {
+			return ""
+		}
+
+		if first == "" {
+			first = ability
+		}
+	}
+
+	return first
+}
+
+/*
+lacks returns the first of the abilities the caller in the context does
+not hold, or "" when they hold them all.
+*/
+func lacks(ctx context.Context, abilities []string) string {
 	p, ok := auth.From(ctx)
 
-	for _, ability := range a.abilities {
+	for _, ability := range abilities {
 		if !ok || !auth.HasAbility(p, ability) {
 			return ability
 		}

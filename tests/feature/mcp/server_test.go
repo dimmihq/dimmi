@@ -20,9 +20,19 @@ import (
 )
 
 /*
-agent connects an MCP client to the test application with the token.
+agent connects an MCP client with the token to the server that offers
+every operation.
 */
 func agent(t *testing.T, d tests.Desk, token string) *mcp.Client {
+	t.Helper()
+
+	return agentAt(t, d, "/mcp/all", token)
+}
+
+/*
+agentAt connects an MCP client with the token to the server at path.
+*/
+func agentAt(t *testing.T, d tests.Desk, path, token string) *mcp.Client {
 	t.Helper()
 	hc, err := httpclient.New(httpclient.Config{AllowPrivateNetworks: true})
 	require.NoError(t, err)
@@ -32,7 +42,7 @@ func agent(t *testing.T, d tests.Desk, token string) *mcp.Client {
 		headers.Set("Authorization", "Bearer "+token)
 	}
 
-	client, err := mcp.Connect(t.Context(), d.TC.URL()+"/mcp", mcp.ClientOptions{
+	client, err := mcp.Connect(t.Context(), d.TC.URL()+path, mcp.ClientOptions{
 		Name: "test-agent", Version: "1.0.0", HTTP: hc, Headers: headers,
 	})
 	require.NoError(t, err)

@@ -42,26 +42,46 @@ If your client cannot open a browser for OAuth, pass an [API token](/developers/
 
 ## Available tools
 
-- **Matches the REST API:** every endpoint becomes a tool, filtered by the token's [abilities](/developers/api/abilities/).
-- **Named for what they do:** verb first, like `dimmi_list_conversations`, `dimmi_get_article_by_id`, or `dimmi_publish_article`.
-- **Scoped to your role:** every call runs through the REST API as you inside one workspace.
+`/mcp` offers about 55 tools, picked so your assistant can do a team's daily work without you opening dimmi.
+
+| Work | What your assistant can do |
+| --- | --- |
+| Inbox | List, search, and read conversations, then assign, tag, snooze, note, draft, and reply. |
+| Customers and tickets | Find and save contacts, look up companies, and create or move tickets. |
+| Help center and changelog | Search, write, publish, and unpublish articles and changelog entries, and manage feature requests. |
+| AI agent | Read, edit, simulate, and publish [procedures](/ai/procedures/), and see why the agent answered as it did. |
+| Operator | Ask Operator, review and apply its suggestions, and set up or run [routines](/operator/routines/). |
+| Reports | Read any report and the conversations behind each number. |
+
+- **One tool per job:** `dimmi_save_article` creates a draft without `article` and changes one with it. `dimmi_get_record` opens any record by its id.
+- **Named for what they do:** verb first, like `dimmi_list_conversations` or `dimmi_publish_content`.
+- **Scoped to you:** every call runs through the REST API with your role and the token's [abilities](/developers/api/abilities/), inside one workspace.
 - **Built-in guide:** `dimmi_guide` teaches your assistant dimmi's data model and common workflows.
-- **Procedure testing tools:** assistants with `ai:read` and `ai:write` can preview [procedure](/ai/procedures/) turns, create and run saved simulations, compare or restore versions, and inspect procedure metrics.
-- **Excluded operations:** endpoints that upload files, require password confirmation, or need browser sign-in are omitted.
+- **Left out:** deleting records, settings, members, channels, keys, and imports.
 
-## Only the support tools
+## Cards in Claude and ChatGPT
 
-`https://trydimmi.com/mcp/support` offers about 45 tools for daily support work, for assistants that struggle with the full list.
+Clients that support [MCP Apps](https://modelcontextprotocol.io/docs/extensions/apps) show some results as a card in the chat:
 
-- **Included:** conversations, contacts, companies, tickets, help articles, knowledge search, and reports.
-- **Left out:** deleting anything, settings, members' access, keys, workflows, imports, calls, and videos.
-- **Fewer scopes:** sign-in asks only for the access these tools need.
+- **Conversations:** who is waiting, and for how long.
+- **Drafts and approvals:** the text, with a button to publish, send, or stop.
+- **Operator's suggestions:** the changes, with **Apply** and **Decline**.
+- **Reports:** the main numbers and a daily chart.
 
-Connect it the same way as `/mcp`. Use one or the other, so your assistant doesn't see the same tools twice.
+A button press counts as your approval. Other clients show the same results as text.
+
+## Every API operation as a tool
+
+`https://trydimmi.com/mcp/all` turns every REST endpoint into its own tool, over 600 of them. Use it to set up a workspace, or when an integration calls a tool that `/mcp` does not have.
+
+- **Pick a client that searches its tools:** most assistants choose badly from a list this long.
+- **Or narrow the token:** a tool appears only when the token has its [abilities](/developers/api/abilities/).
+- **Connect to one address:** with both, your assistant sees the same work twice.
+- **Never offered:** endpoints that upload files, require password confirmation, or need browser sign-in.
 
 ## Tool arguments
 
-A tool takes the same arguments as its REST endpoint, under the same names: path parameters, query parameters, and body fields side by side.
+A tool takes the same arguments as the REST endpoints it runs, under the same names: path parameters, query parameters, and body fields side by side.
 
 - **Same names as the API reference:** `article`, `filter[status]`, `q`, `body`.
 - **Every argument is described:** what it takes, its allowed values, and an example. The text is the API reference's own; where the reference names an endpoint, the tool names the tool.

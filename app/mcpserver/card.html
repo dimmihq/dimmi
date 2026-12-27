@@ -1,0 +1,523 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>dimmi</title>
+<style>
+  :root { color-scheme: light dark; }
+  * { box-sizing: border-box; margin: 0; }
+  body {
+    font: 14px/1.45 var(--font-sans, system-ui, sans-serif);
+    color: var(--color-text-primary, light-dark(#171717, #fafafa));
+    background: transparent;
+  }
+  main { padding: 16px; display: grid; gap: 12px; }
+  header { display: flex; align-items: center; gap: 8px; }
+  header svg { width: 16px; height: 16px; fill: currentColor; flex: none; }
+  h1 { font-size: 14px; font-weight: 600; flex: 1; min-width: 0; }
+  h2 { font-size: 15px; font-weight: 600; overflow-wrap: anywhere; }
+  .muted { color: var(--color-text-secondary, light-dark(#5f5f5f, #a8a8a8)); }
+  .small { font-size: 12px; }
+  .chip {
+    display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 12px; white-space: nowrap;
+    background: var(--color-background-secondary, light-dark(#f1f1f1, #2c2c2c));
+  }
+  .good { color: var(--color-text-success, light-dark(#14713d, #6fd69a)); }
+  .bad { color: var(--color-text-danger, light-dark(#b3261e, #ff9b93)); }
+  .warn { color: var(--color-text-warning, light-dark(#855300, #f1bd6c)); }
+  ul { list-style: none; padding: 0; }
+  li + li { border-top: 1px solid var(--color-border-tertiary, light-dark(#e6e6e6, #3a3a3a)); }
+  .row {
+    display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; width: 100%; min-height: 44px;
+    padding: 8px 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer;
+  }
+  .row > :nth-child(even) { text-align: right; }
+  .row:hover .name { text-decoration: underline; }
+  .name { font-weight: 500; }
+  .cut { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+  .text {
+    white-space: pre-wrap; overflow-wrap: anywhere; overflow: hidden; display: -webkit-box;
+    -webkit-box-orient: vertical; -webkit-line-clamp: 8;
+  }
+  .quote {
+    padding: 10px 12px; border-radius: var(--border-radius-md, 8px);
+    background: var(--color-background-secondary, light-dark(#f6f6f6, #262626));
+  }
+  .numbers { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 12px; }
+  .value { font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .actions { display: flex; flex-wrap: wrap; gap: 8px; }
+  button.act {
+    min-height: 44px; padding: 0 16px; border-radius: var(--border-radius-md, 8px); font: inherit; font-weight: 500;
+    cursor: pointer; border: 1px solid var(--color-border-secondary, light-dark(#d0d0d0, #4a4a4a));
+    background: transparent; color: inherit;
+  }
+  button.first {
+    background: var(--color-background-inverse, light-dark(#171717, #fafafa));
+    color: var(--color-text-inverse, light-dark(#ffffff, #171717)); border-color: transparent;
+  }
+  button:disabled { opacity: .5; cursor: default; }
+  :focus-visible { outline: 2px solid var(--color-ring-primary, light-dark(#2563eb, #8ab4ff)); outline-offset: 2px; }
+  svg.chart { width: 100%; height: 72px; display: block; }
+  .bone { height: 14px; border-radius: 4px; background: var(--color-background-secondary, light-dark(#eee, #2c2c2c)); }
+</style>
+</head>
+<body>
+<main id="card" aria-live="polite">
+  <div class="bone" style="width:40%"></div>
+  <div class="bone"></div>
+  <div class="bone" style="width:75%"></div>
+</main>
+<script>
+"use strict";
+/*
+ * The page speaks the MCP Apps protocol with the client that shows it:
+ * JSON-RPC over postMessage. Everything written here comes from the tool's
+ * result, some of it by customers, so text is only ever set as text.
+ */
+const HOME = "__DIMMI_URL__";
+const card = document.getElementById("card");
+const waiting = new Map();
+const state = { tool: "", args: {}, host: {} };
+let lastId = 0;
+
+function send(message) {
+  window.parent.postMessage({ jsonrpc: "2.0", ...message }, "*");
+}
+
+function request(method, params) {
+  const id = ++lastId;
+  send({ id, method, params });
+  return new Promise((resolve, reject) => waiting.set(id, { resolve, reject }));
+}
+
+window.addEventListener("message", (event) => {
+  if (event.source !== window.parent) return;
+  const message = event.data;
+  if (!message || message.jsonrpc !== "2.0") return;
+
+  if (message.method === undefined) {
+    const call = waiting.get(message.id);
+    if (!call) return;
+    waiting.delete(message.id);
+    if (message.error) call.reject(new Error(message.error.message));
+    else call.resolve(message.result);
+    return;
+  }
+
+  switch (message.method) {
+    case "ui/notifications/tool-input":
+      state.args = message.params?.arguments ?? {};
+      break;
+    case "ui/notifications/tool-result":
+      show(message.params ?? {});
+      break;
+    case "ui/notifications/tool-cancelled":
+      draw(heading("dimmi"), el("p", "muted", "Stopped before it finished."));
+      break;
+    case "ui/notifications/host-context-changed":
+      dress(message.params ?? {});
+      break;
+    case "ui/resource-teardown":
+    case "ping":
+      send({ id: message.id, result: {} });
+      break;
+  }
+});
+
+function dress(context) {
+  if (context.toolInfo?.tool?.name) state.tool = context.toolInfo.tool.name;
+  if (context.theme) document.documentElement.style.colorScheme = context.theme;
+  for (const [name, value] of Object.entries(context.styles?.variables ?? {})) {
+    if (name.startsWith("--") && value) document.documentElement.style.setProperty(name, value);
+  }
+  const inset = context.safeAreaInsets;
+  if (inset) {
+    card.style.padding = ["top", "right", "bottom", "left"].map((side) => `${16 + (inset[side] ?? 0)}px`).join(" ");
+  }
+}
+
+function el(tag, className, text) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text !== undefined && text !== null) node.textContent = String(text);
+  return node;
+}
+
+function box(className, ...children) {
+  const node = el("div", className);
+  node.append(...children.filter(Boolean));
+  return node;
+}
+
+function draw(...children) {
+  card.replaceChildren(...children.filter(Boolean));
+}
+
+/*
+ * plain drops the marks of Markdown that read as noise in a short excerpt.
+ */
+function plain(text) {
+  return String(text).replace(/^#{1,6} +/gm, "").replaceAll("**", "");
+}
+
+function heading(text, ...chips) {
+  const node = el("header");
+  const mark = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  mark.setAttribute("viewBox", "0 0 40 40");
+  mark.setAttribute("aria-hidden", "true");
+  for (const d of [
+    "M0,20 A20,20 0 0 1 14.869,.669 L39.331,25.131 A20,20 0 0 1 20,40 L7,40 A7,7 0 0 1 0,33 Z",
+    "M17.91,.11 A20,20 0 0 1 26.178,.978 L39.022,13.822 A20,20 0 0 1 39.89,22.09 Z",
+  ]) {
+    const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+    path.setAttribute("d", d);
+    mark.append(path);
+  }
+  node.append(mark, el("h1", "cut", text), ...chips.filter(Boolean));
+  return node;
+}
+
+function chip(text, tone) {
+  return text ? el("span", `chip ${tone ?? ""}`, words(text)) : null;
+}
+
+function words(text) {
+  const said = String(text).replaceAll("_", " ");
+  return said.charAt(0).toUpperCase() + said.slice(1);
+}
+
+function button(text, first, act) {
+  const node = el("button", first ? "act first" : "act", text);
+  node.type = "button";
+  node.addEventListener("click", act);
+  return node;
+}
+
+function open(path) {
+  return button("Open in dimmi", false, () => visit(path));
+}
+
+function visit(path) {
+  request("ui/open-link", { url: HOME + path }).catch(() => {});
+}
+
+function ago(time) {
+  const minutes = Math.round((Date.now() - new Date(time).getTime()) / 60000);
+  if (!Number.isFinite(minutes)) return "";
+  if (minutes < 1) return "now";
+  if (minutes < 60) return `${minutes}m`;
+  if (minutes < 1440) return `${Math.round(minutes / 60)}h`;
+  return `${Math.round(minutes / 1440)}d`;
+}
+
+function canAct() {
+  return Boolean(state.host.serverTools);
+}
+
+/*
+ * act runs a tool the person asked for by pressing a button. When the tool
+ * waits for their approval, the press was it, so the call is made again with
+ * the token the first answer carried.
+ */
+async function act(tool, args) {
+  let result = await request("tools/call", { name: tool, arguments: args });
+  const held = result.structuredContent;
+  if (!result.isError && held?.status === "approval_required") {
+    result = await request("tools/call", {
+      name: tool, arguments: { ...args, confirmation_token: held.confirmation_token },
+    });
+  }
+  if (result.isError) throw new Error(firstLine(result));
+  if (!result.structuredContent?.data) throw new Error("Finish this in the chat: dimmi still needs an answer there.");
+  return result.structuredContent.data;
+}
+
+function firstLine(result) {
+  const text = (result.content ?? []).find((part) => part.type === "text")?.text ?? "";
+  const reason = text.split("\n").find((line) => line.startsWith("Reason:"));
+  return reason ? reason.slice(8) : text.split("\n")[0] || "That did not work.";
+}
+
+function tell(text) {
+  request("ui/update-model-context", { content: [{ type: "text", text }] }).catch(() => {});
+}
+
+/*
+ * press wires a button to a tool: it holds the card's buttons while the call
+ * runs and shows what went wrong beside them.
+ */
+function press(tool, args, done) {
+  return async (event) => {
+    const buttons = [...card.querySelectorAll("button.act")];
+    const label = event.currentTarget;
+    const before = label.textContent;
+    buttons.forEach((node) => { node.disabled = true; });
+    label.textContent = "Working…";
+    card.querySelector("[data-problem]")?.remove();
+    try {
+      done(await act(tool, args));
+    } catch (problem) {
+      const note = el("p", "bad small", problem.message);
+      note.dataset.problem = "";
+      note.setAttribute("role", "alert");
+      card.append(note);
+      label.textContent = before;
+      buttons.forEach((node) => { node.disabled = false; });
+    }
+  };
+}
+
+function show(result) {
+  const data = result.structuredContent ?? {};
+  if (result.isError) {
+    draw(heading("That did not work"), el("p", "muted", firstLine(result)));
+  } else if (data.status === "approval_required") {
+    approval(data.confirmation_token);
+  } else if (state.tool.endsWith("list_conversations")) {
+    conversations(data);
+  } else if (state.tool.endsWith("list_operator_suggestions")) {
+    suggestions(data.data ?? []);
+  } else if (state.tool.endsWith("get_report_by_name")) {
+    report(data.data ?? {});
+  } else if (data.data?.object) {
+    record(data.data);
+  } else {
+    draw(heading("Done"), el("p", "muted", firstLine(result)));
+  }
+}
+
+const QUESTIONS = {
+  dimmi_reply_to_conversation: ["Send this reply?", "Send reply", "Reply sent"],
+  dimmi_publish_content: ["Publish this?", "Publish", "Published"],
+  dimmi_unpublish_content: ["Take this down?", "Unpublish", "Taken down"],
+  dimmi_apply_operator_suggestion: ["Apply this suggestion?", "Apply", "Applied"],
+};
+
+/*
+ * approval asks the person about a call that waits for them. The press sends
+ * the call as it was shown, with its token.
+ */
+function approval(token) {
+  const [question, yes, done] = QUESTIONS[state.tool] ?? ["Allow this?", "Allow", "Done"];
+  const args = state.args;
+  const about = args.conversation ? `Conversation ${args.conversation}` : "";
+  const what = box("quote", el("p", "text", args.body ?? args.article ?? args.entry ?? args.procedure ?? args.changeset));
+  const extra = [
+    args.scheduled_for && `Scheduled for ${new Date(args.scheduled_for).toLocaleString()}`,
+    args.notify && "Emails every subscriber",
+  ].filter(Boolean).join(" · ");
+
+  draw(
+    heading(question),
+    about && el("p", "muted small", about),
+    what,
+    extra && el("p", "warn small", extra),
+    canAct()
+      ? box("actions",
+        button(yes, true, press(state.tool, { ...args, confirmation_token: token }, (data) => {
+          tell(`The person pressed "${yes}" on the card. ${state.tool} ran and is done; do not call it again.`);
+          draw(heading(done), el("p", "muted", data.title ?? data.name ?? "It is done."));
+        })),
+        button("Not now", false, () => {
+          tell(`The person pressed "Not now" on the card. ${state.tool} did not run; do not call it again.`);
+          draw(heading("Not done"), el("p", "muted", "Nothing was changed."));
+        }))
+      : el("p", "muted small", "Answer in the chat to go on."),
+  );
+  if (canAct() && !args.body) {
+    look(args).then((found) => {
+      if (!found) return;
+      const text = found.reason ?? (found.summary || found.description || plain(found.body_markdown ?? ""));
+      what.replaceChildren(...[el("h2", "", found.title ?? found.name), text && el("p", "text", text)].filter(Boolean));
+    }).catch(() => {});
+  }
+}
+
+/*
+ * look reads what an approval is about, so the person decides on its title
+ * and words rather than on an id.
+ */
+async function look(args) {
+  if (args.changeset) {
+    const list = await request("tools/call", { name: "dimmi_list_operator_suggestions", arguments: {} });
+    return (list.structuredContent?.data ?? []).find((item) => item.id === args.changeset);
+  }
+  const id = args.article ?? args.entry ?? args.procedure;
+  if (!id) return null;
+  const read = await request("tools/call", { name: "dimmi_get_record", arguments: { id } });
+  return read.structuredContent?.data;
+}
+
+function conversations(page) {
+  const items = page.data ?? [];
+  const list = el("ul");
+  for (const item of items.slice(0, 6)) {
+    const row = el("button", "row");
+    row.type = "button";
+    const person = item.contact?.name || item.contact?.email || "Someone";
+    const late = item.sla_clock?.state === "breached";
+    row.append(
+      el("span", "name cut", person),
+      el("span", "muted small", ago(item.last_message_at ?? item.created_at)),
+      el("span", "muted cut", item.subject || item.last_message?.excerpt || `#${item.number}`),
+      late ? el("span", "bad small", "Late") : el("span", item.priority === "urgent" ? "warn small" : "muted small",
+        ["urgent", "high"].includes(item.priority) ? words(item.priority) : words(item.status)),
+    );
+    row.addEventListener("click", () => visit(`/d/inbox/all/${item.id}`));
+    const line = el("li");
+    line.append(row);
+    list.append(line);
+  }
+  const total = page.meta?.total;
+  const more = items.length > 6 || page.meta?.next_cursor;
+  draw(
+    heading("Conversations", chip(total ?? (more ? `${items.length}+` : items.length))),
+    items.length ? list : el("p", "muted", "Nothing here. The inbox view is empty."),
+    more && box("actions", button("See all in dimmi", false, () => visit("/d/inbox/all"))),
+  );
+}
+
+function suggestions(items) {
+  const pending = items.filter((item) => item.status === "pending" && !item.preview);
+  const item = pending[0];
+  if (!item) {
+    draw(heading("Operator's suggestions"), el("p", "muted", "Nothing is waiting for your review."));
+    return;
+  }
+  const changes = el("ul");
+  for (const change of (item.operations ?? []).slice(0, 5)) {
+    const line = el("li", "", change.label ?? words(change.kind ?? "change"));
+    line.style.padding = "8px 0";
+    changes.append(line);
+  }
+  const decided = (how) => () => {
+    tell(`The person ${how} Operator's suggestion ${item.id} on the card.`);
+    suggestions(items.filter((other) => other.id !== item.id));
+  };
+  draw(
+    heading("Operator suggests", pending.length > 1 && chip(`1 of ${pending.length}`)),
+    el("h2", "", item.title),
+    el("p", "muted text", item.reason),
+    changes.childElementCount > 0 && changes,
+    canAct() && box("actions",
+      button("Apply", true, press("dimmi_apply_operator_suggestion", { changeset: item.id }, decided("applied"))),
+      button("Decline", false, press("dimmi_decline_operator_suggestion", { changeset: item.id }, decided("declined")))),
+  );
+}
+
+const PLACES = {
+  article: (item) => `/d/help-center/${item.id}`,
+  changelog_entry: (item) => `/d/changelog/${item.id}`,
+  procedure: (item) => `/d/procedures/${item.id}`,
+};
+
+const PUBLISHES = { article: "article", changelog_entry: "entry" };
+
+function record(item) {
+  const live = item.status === "published";
+  const waits = item.has_unpublished_changes || !live;
+  const argument = PUBLISHES[item.object];
+  const place = PLACES[item.object];
+  const text = item.summary || item.description || plain(item.body_markdown ?? "");
+  draw(
+    heading(words(item.object), chip(live && item.has_unpublished_changes ? "Unpublished changes" : item.status,
+      live && !item.has_unpublished_changes ? "good" : "")),
+    el("h2", "", item.title ?? item.name ?? item.subject ?? item.id),
+    text && el("p", "muted text", text),
+    item.word_count > 0 && el("p", "muted small", `${item.word_count} words`),
+    box("actions",
+      argument && waits && canAct() && button("Publish", true, press("dimmi_publish_content", { [argument]: item.id },
+        (data) => {
+          tell(`The person published ${item.id} from the card. Do not publish it again.`);
+          record(data);
+        })),
+      place && open(place(item))),
+  );
+}
+
+function amount(value, unit) {
+  if (value === null || value === undefined) return "–";
+  if (unit === "micros") {
+    return new Intl.NumberFormat(undefined, { style: "currency", currency: "USD" }).format(value / 1e6);
+  }
+  if (unit === "seconds") {
+    if (value < 60) return `${Math.round(value)}s`;
+    if (value < 3600) return `${Math.round(value / 60)}m`;
+    if (value < 172800) return `${(value / 3600).toFixed(1)}h`;
+    return `${(value / 86400).toFixed(1)}d`;
+  }
+  const number = new Intl.NumberFormat(undefined, { maximumFractionDigits: 1 });
+  return unit === "percent" ? `${number.format(value)}%` : number.format(value);
+}
+
+function report(result) {
+  const numbers = box("numbers");
+  for (const metric of (result.metrics ?? []).slice(0, 4)) {
+    const change = metric.previous ? Math.round(((metric.value - metric.previous) / metric.previous) * 100) : null;
+    numbers.append(box("",
+      el("p", "muted small", metric.label),
+      el("p", "value", amount(metric.value, metric.unit)),
+      change !== null && metric.value !== null && el("p", "muted small",
+        `${change > 0 ? "+" : ""}${change}% from ${amount(metric.previous, metric.unit)}`)));
+  }
+  const day = (time) => new Date(time).toLocaleDateString(undefined, {
+    month: "short", day: "numeric", timeZone: result.timezone || undefined,
+  });
+  draw(
+    heading(result.title ?? "Report", result.from && el("span", "muted small", `${day(result.from)} to ${day(result.to)}`)),
+    numbers.childElementCount ? numbers : el("p", "muted", "No numbers for these days yet."),
+    chart((result.charts ?? []).find((one) => one.axis === "day" && one.series?.length)),
+    box("actions", open(`/d/reports/${encodeURIComponent(result.key ?? "")}`)),
+  );
+}
+
+/*
+ * chart draws a daily series as bars from zero, so a quiet day reads as one.
+ */
+function chart(one) {
+  const series = one?.series?.[0];
+  const points = series?.points ?? [];
+  const top = Math.max(...points.map((point) => point.y ?? 0), 0);
+  if (points.length < 2 || top <= 0) return null;
+
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("class", "chart");
+  svg.setAttribute("viewBox", `0 0 ${points.length * 10} 72`);
+  svg.setAttribute("preserveAspectRatio", "none");
+  svg.setAttribute("role", "img");
+  svg.setAttribute("aria-label", `${series.label}, by day, at most ${amount(top, one.unit)}`);
+  points.forEach((point, at) => {
+    const height = ((point.y ?? 0) / top) * 70;
+    const bar = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+    for (const [name, value] of Object.entries({ x: at * 10 + 1, y: 72 - height, width: 8, height, rx: 1 })) {
+      bar.setAttribute(name, value);
+    }
+    bar.setAttribute("fill", "currentColor");
+    bar.setAttribute("opacity", ".75");
+    const title = document.createElementNS("http://www.w3.org/2000/svg", "title");
+    title.textContent = `${point.x}: ${amount(point.y, one.unit)}`;
+    bar.append(title);
+    svg.append(bar);
+  });
+  return box("", el("p", "muted small", `${series.label}, by day`), svg);
+}
+
+new ResizeObserver(() => {
+  send({ method: "ui/notifications/size-changed", params: {
+    width: Math.ceil(document.documentElement.scrollWidth), height: Math.ceil(card.getBoundingClientRect().height),
+  } });
+}).observe(card);
+
+request("ui/initialize", {
+  protocolVersion: "2026-01-26",
+  appInfo: { name: "dimmi-card", version: "1.0.0" },
+  appCapabilities: { availableDisplayModes: ["inline"] },
+}).then((answer) => {
+  state.host = answer.hostCapabilities ?? {};
+  dress(answer.hostContext ?? {});
+  send({ method: "ui/notifications/initialized", params: {} });
+}).catch((problem) => draw(heading("dimmi"), el("p", "muted", problem.message)));
+</script>
+</body>
+</html>
