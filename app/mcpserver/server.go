@@ -40,7 +40,7 @@ offers, the handler that serves that API, the sealer of confirmation
 tokens, the clock, the error renderer and the version it reports.
 Selection chooses the tools and URL is the address people open dimmi at,
 which cards link to; without a selection every callable operation is a
-tool.
+tool. Chapters are what the guide teaches besides its own topics.
 */
 type Options struct {
 	Router  *routing.Router
@@ -52,6 +52,7 @@ type Options struct {
 
 	Selection *Selection
 	URL       string
+	Chapters  []Chapter
 }
 
 /*
@@ -91,7 +92,7 @@ func New(opts Options) (*mcp.Server, error) {
 		Confirm: approvals{sealer: opts.Sealer, clock: opts.Clock, titles: titlesOf(list)}.decide,
 	})
 
-	if err := addGuide(s, offer.jobs()); err != nil {
+	if err := addGuide(s, offer, opts.Chapters); err != nil {
 		return nil, err
 	}
 

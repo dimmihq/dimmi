@@ -248,10 +248,17 @@ steps: the how-to, the trigger, every step kind and the fields rules
 read. With no trigger it lists every trigger instead.
 */
 func workflowReference(trigger string) string {
+	return prompts.Task(taskWorkflows, nil) + "\n\n" + workflowKinds(trigger)
+}
+
+/*
+workflowKinds is the reference without the how-to: the triggers, the
+step kinds and the fields rules read.
+*/
+func workflowKinds(trigger string) string {
 	var b strings.Builder
-	b.WriteString(prompts.Task(taskWorkflows, nil))
 	t, found := workflowspec.FindTrigger(trigger)
-	b.WriteString("\n\nTriggers:\n")
+	b.WriteString("Triggers:\n")
 	for _, each := range workflowspec.Triggers() {
 		if !found || each.Key == t.Key {
 			b.WriteString(triggerLine(each) + "\n")
@@ -294,9 +301,15 @@ seriesReference is everything the model needs to write series steps:
 the how-to and every kind with its settings and paths.
 */
 func seriesReference() string {
+	return prompts.Task(taskSeries, nil) + "\n\n" + seriesKinds()
+}
+
+/*
+seriesKinds is the reference without the how-to.
+*/
+func seriesKinds() string {
 	var b strings.Builder
-	b.WriteString(prompts.Task(taskSeries, nil))
-	b.WriteString("\n\nStep kinds:\n")
+	b.WriteString("Step kinds:\n")
 	shapes := seriesSettingShapes()
 	for _, kind := range []string{
 		series.KindEmail, series.KindChat, series.KindPost, series.KindSlack, series.KindWait, series.KindWaitFor,

@@ -291,8 +291,16 @@ const QUESTIONS = {
   dimmi_reply_to_conversation: ["Send this reply?", "Send reply", "Reply sent"],
   dimmi_publish_content: ["Publish this?", "Publish", "Published"],
   dimmi_unpublish_content: ["Take this down?", "Unpublish", "Taken down"],
+  dimmi_send_broadcast: ["Send this broadcast?", "Send broadcast", "On its way"],
   dimmi_apply_operator_suggestion: ["Apply this suggestion?", "Apply", "Applied"],
 };
+
+/* The arguments that name the record an approval is about. */
+const SUBJECTS = ["article", "entry", "procedure", "agent", "workflow", "series", "broadcast"];
+
+function subject(args) {
+  return SUBJECTS.map((name) => args[name]).find(Boolean);
+}
 
 /*
  * approval asks the person about a call that waits for them. The press sends
@@ -302,10 +310,13 @@ function approval(token) {
   const [question, yes, done] = QUESTIONS[state.tool] ?? ["Allow this?", "Allow", "Done"];
   const args = state.args;
   const about = args.conversation ? `Conversation ${args.conversation}` : "";
-  const what = box("quote", el("p", "text", args.body ?? args.article ?? args.entry ?? args.procedure ?? args.changeset));
+  const what = box("quote", el("p", "text", args.body ?? subject(args) ?? args.changeset));
   const extra = [
     args.scheduled_for && `Scheduled for ${new Date(args.scheduled_for).toLocaleString()}`,
     args.notify && "Emails every subscriber",
+    args.locale && `Translation: ${args.locale}`,
+    args.acknowledge_warnings && "Goes live despite its warnings",
+    state.tool === "dimmi_send_broadcast" && "This cannot be taken back",
   ].filter(Boolean).join(" · ");
 
   draw(
@@ -328,8 +339,8 @@ function approval(token) {
   if (canAct() && !args.body) {
     look(args).then((found) => {
       if (!found) return;
-      const text = found.reason ?? (found.summary || found.description || plain(found.body_markdown ?? ""));
-      what.replaceChildren(...[el("h2", "", found.title ?? found.name), text && el("p", "text", text)].filter(Boolean));
+      const text = found.reason ?? (found.summary || found.description || plain(found.body_markdown ?? found.body ?? ""));
+      what.replaceChildren(...[el("h2", "", found.title || found.subject || found.name), text && el("p", "text", text)].filter(Boolean));
     }).catch(() => {});
   }
 }
@@ -343,10 +354,12 @@ async function look(args) {
     const list = await request("tools/call", { name: "dimmi_list_operator_suggestions", arguments: {} });
     return (list.structuredContent?.data ?? []).find((item) => item.id === args.changeset);
   }
-  const id = args.article ?? args.entry ?? args.procedure;
+  const id = subject(args);
   if (!id) return null;
-  const read = await request("tools/call", { name: "dimmi_get_record", arguments: { id } });
-  return read.structuredContent?.data;
+  const which = args.locale ? { id, locale: args.locale } : { id };
+  const read = await request("tools/call", { name: "dimmi_get_record", arguments: which });
+  const found = read.structuredContent?.data;
+  return found?.agent ?? found;
 }
 
 function conversations(page) {

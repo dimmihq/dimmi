@@ -16,22 +16,26 @@
 
 package mcpserver
 
+import "slices"
+
 /*
 Everyday returns the tools for a team's daily work.
 */
 func Everyday() *Selection {
 	return &Selection{
 		Tools:  everydayTools(),
-		Blends: append(append(readBlends(), contentBlends()...), recordBlends()...),
+		Blends: slices.Concat(readBlends(), contentBlends(), automationBlends(), recordBlends()),
 		Cards:  cardTools(),
 		Scopes: []string{
 			"conversations:read", "conversations:write", "contacts:read", "contacts:write", "articles:read",
 			"articles:write", "changelog:read", "changelog:write", "feedback:read", "feedback:write", "tickets:read",
-			"tickets:write", "members:read", "ai:read", "ai:write", "workflows:read", "broadcasts:read", "series:read",
+			"tickets:write", "members:read", "ai:read", "ai:write", "workflows:read", "workflows:write",
+			"broadcasts:read", "broadcasts:write", "series:read", "series:write", "audiences:read", "audiences:write",
 		},
 		About: `This connection covers the team's daily work: the inbox, customers, tickets, the help center, the
-changelog, feature requests, procedures, reports and Operator with its routines. It cannot delete records or change
-settings, members, channels, keys or billing: for those, tell the person to open the dimmi dashboard.`,
+changelog, feature requests, AI agents and procedures, workflows, broadcasts, series, audiences, reports and
+Operator with its routines. It cannot delete records or change settings, members, channels, keys or billing: for
+those, tell the person to open the dimmi dashboard.`,
 		Jobs: everydayJobs,
 	}
 }
@@ -51,7 +55,9 @@ func everydayTools() []string {
 
 		"dimmi_list_contacts", "dimmi_list_companies", "dimmi_list_tickets",
 
-		"dimmi_search_knowledge", "dimmi_update_feedback_post",
+		"dimmi_search_knowledge",
+
+		"dimmi_estimate_broadcast", "dimmi_test_broadcast", "dimmi_send_broadcast",
 
 		"dimmi_simulate_procedure", "dimmi_preview_ai_agent",
 
@@ -101,6 +107,7 @@ that talks to Operator.
 func recordBlends() []Blend {
 	return []Blend{
 		saveTicket(),
+		saveFeatureRequest(),
 		saveContact(),
 		saveSavedReply(),
 		saveOperatorRoutine(),
@@ -117,14 +124,17 @@ func getRecord() Blend {
 			Name: "get_record", Title: "Open a record",
 			Use: "Reads one record in full by its id, whatever it is: a customer, a company, a ticket, an " +
 				"article, a changelog entry, a feature request, a procedure, a saved reply, an AI agent, a " +
-				"workflow, a routine, an Operator thread, a broadcast, a series or a help center. For a " +
+				"workflow, a routine, an Operator thread, a broadcast, a series, an audience, a saved view, " +
+				"office hours or a help center. With locale, an article's translation into that language. For a " +
 				"conversation use dimmi_get_conversation_by_id_or_number.",
 			Returns: "the record, with its text when it has some and the lock_version a save sends back.",
 			Params: map[string]string{
 				"id": "Id of the record, with its prefix: ctc_ contact, cmp_ company, tkt_ ticket (or " +
 					"T-482), art_ article, cle_ changelog entry, fbp_ feature request, prc_ procedure, rpl_ " +
 					"saved reply, aia_ AI agent, wf_ workflow, ort_ routine, opt_ Operator thread, bcst_ " +
-					"broadcast, srs_ series, hc_ help center. Lists and searches return it.",
+					"broadcast, srs_ series, audn_ audience, cvw_ saved view, sch_ office hours, hc_ help " +
+					"center. Lists and searches return it.",
+				"locale": "For an article: the language of the translation to read, as a code such as fr.",
 			},
 		},
 		By:    "id",
@@ -141,6 +151,7 @@ func recordPicks() []Pick {
 		{Tool: "get_company_by_id", Prefix: "cmp_", As: "company"},
 		{Tool: "get_ticket_by_id", Prefix: "tkt_", As: "ticket"},
 		{Tool: "get_ticket_by_id", Prefix: "T-", As: "ticket"},
+		{Tool: "get_article_translation_by_id", Prefix: "art_", With: "locale", As: "article"},
 		{Tool: "get_article_by_id", Prefix: "art_", As: "article"},
 		{Tool: "get_changelog_entry_by_id", Prefix: "cle_", As: "entry"},
 		{Tool: "get_feedback_post_by_id", Prefix: "fbp_", As: "post"},
@@ -152,6 +163,9 @@ func recordPicks() []Pick {
 		{Tool: "get_operator_thread_by_id", Prefix: "opt_", As: "thread"},
 		{Tool: "get_broadcast_by_id", Prefix: "bcst_", As: "broadcast"},
 		{Tool: "get_series_by_id", Prefix: "srs_", As: "series"},
+		{Tool: "get_audience_by_id", Prefix: "audn_", As: "audience"},
+		{Tool: "get_conversation_view_by_id", Prefix: "cvw_", As: "view"},
+		{Tool: "get_schedule_by_id", Prefix: "sch_", As: "schedule"},
 		{Tool: "get_help_center_by_id", Prefix: "hc_", As: "help_center"},
 	}
 }
@@ -167,12 +181,16 @@ func listWorkspaceItems() Blend {
 			Name: "list_workspace_items", Title: "List what the workspace has",
 			Use: "Lists one kind of thing the workspace has, to find an id another tool needs or to see what " +
 				"is set up: teammates, teams, tags, inboxes, saved replies, ticket types and states, help " +
-				"centers, AI agents, procedures, workflows, Operator routines and threads, broadcasts or " +
-				"series.",
+				"centers, AI agents and their actions, procedures, workflows, Operator routines and threads, " +
+				"broadcasts and their topics, series, audiences, the fields and events an audience rule may " +
+				"read, saved views, office hours, or the tests of one procedure, AI agent or workflow.",
 			Returns: "the items with their ids and status.",
 			Params: map[string]string{
-				"kind": "The kind of item to list.",
-				"q":    "Only items whose name or title matches this text.",
+				"kind":      "The kind of item to list.",
+				"q":         "Only items whose name or title matches this text.",
+				"procedure": "Id of the procedure (prc_...) whose tests to list.",
+				"agent":     "Id of the AI agent (aia_...) whose tests to list.",
+				"workflow":  "Id of the workflow (wf_...) whose tests to list.",
 			},
 		},
 		By: "kind",
@@ -192,6 +210,16 @@ func listWorkspaceItems() Blend {
 			{Tool: "list_operator_threads", Kind: "operator_threads", Keep: page},
 			{Tool: "list_broadcasts", Kind: "broadcasts", Keep: page},
 			{Tool: "list_series", Kind: "series", Keep: page},
+			{Tool: "list_broadcast_topics", Kind: "broadcast_topics", Keep: page},
+			{Tool: "list_audiences", Kind: "audiences", Keep: page},
+			{Tool: "list_audience_fields", Kind: "audience_fields", Keep: page},
+			{Tool: "list_event_definitions", Kind: "events", Keep: page},
+			{Tool: "list_conversation_views", Kind: "saved_views", Keep: page},
+			{Tool: "list_schedules", Kind: "office_hours", Keep: page},
+			{Tool: "list_ai_actions", Kind: "ai_actions", Keep: page},
+			{Tool: "list_procedure_test_cases", Kind: "procedure_tests", Keep: []string{"procedure"}},
+			{Tool: "list_ai_agent_simulations", Kind: "ai_agent_tests", Keep: []string{"agent"}},
+			{Tool: "list_workflow_simulations", Kind: "workflow_tests", Keep: []string{"workflow"}},
 		},
 	}
 }
@@ -204,8 +232,8 @@ func listHelpCenterContent() Blend {
 		Doc: Doc{
 			Name: "list_help_center_content", Title: "List help center content",
 			Use: "Lists what one help center holds: its articles, the collections they are filed under, its " +
-				"changelog, its feature requests or the boards those are on. Use dimmi_search_knowledge to " +
-				"find an article by what it says.",
+				"changelog and its labels, its feature requests or the boards those are on. Use " +
+				"dimmi_search_knowledge to find an article by what it says.",
 			Returns: "the items with their ids and status, without their text; read one with dimmi_get_record.",
 			Params: map[string]string{
 				"kind":  "The kind of content to list.",
@@ -220,6 +248,7 @@ func listHelpCenterContent() Blend {
 			{Tool: "list_help_center_articles", Kind: "articles"},
 			{Tool: "list_help_center_collections", Kind: "collections"},
 			{Tool: "list_help_center_changelog_entries", Kind: "changelog"},
+			{Tool: "list_help_center_changelog_labels", Kind: "changelog_labels"},
 			{Tool: "list_help_center_feedback_posts", Kind: "feature_requests"},
 			{Tool: "list_help_center_feedback_boards", Kind: "feedback_boards"},
 		},
@@ -264,7 +293,17 @@ const everydayJobs = `How common jobs are done:
    dimmi_propose_new_article or dimmi_propose_article_edit.
 	- Announce a change: dimmi_save_changelog_entry, then dimmi_publish_content.
 	- Change what the AI agent does: dimmi_get_record for the procedure, dimmi_save_procedure,
-   dimmi_simulate_procedure to try it, then dimmi_publish_content.
+   dimmi_simulate_procedure to try it, then dimmi_publish_content. For its tone, knowledge or handover use
+   dimmi_save_ai_agent and dimmi_preview_ai_agent.
+	- Build a workflow: dimmi_guide with topic workflows, dimmi_save_workflow with a trigger and a spec, fix what it
+   says publishing would refuse, dimmi_save_test and dimmi_run_tests to try it, then dimmi_publish_content.
+	- Send a broadcast: dimmi_save_broadcast with a name and channel, again with its id for the message and who gets
+   it, dimmi_estimate_broadcast, dimmi_test_broadcast, then dimmi_send_broadcast (needs approval).
+	- Build a series: dimmi_guide with topic series, dimmi_save_series with a spec, show the person every message,
+   then dimmi_publish_content.
+	- Choose who gets something: dimmi_list_workspace_items with kind=audience_fields, then
+   dimmi_save_workspace_item with kind=audience.
+	- Translate an article: dimmi_save_article with article and locale, then dimmi_publish_content with both.
 	- See why the AI agent answered as it did: dimmi_list_conversation_ai_runs.
 	- Track work: dimmi_list_workspace_items with kind=ticket_types, then dimmi_save_ticket; dimmi_list_tickets
    finds existing ones.

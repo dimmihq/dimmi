@@ -47,20 +47,24 @@ type Blend struct {
 /*
 Pick is one operation of a blend, by the name its own tool has. Kind is
 the value of the blend's By argument that picks it, Prefix the start of
-one, and With the argument whose presence does; a pick with none of them
-is the one left. As is the operation's argument that By's value fills.
-Keep lists the arguments offered, all of them when empty, and Fixed the
-ones always sent. First is run before it.
+one, and With and And the arguments that must have been sent for it; a
+pick with none of them is the one left. As is the operation's argument
+that By's value fills. Keep lists the arguments offered, all of them when
+empty, and Fixed the ones always sent. First is run before it. Risk
+replaces the operation's own when the arguments that make it risky are
+not offered.
 */
 type Pick struct {
 	Tool   string
 	Kind   string
 	Prefix string
 	With   string
+	And    string
 	As     string
 	Keep   []string
 	Fixed  map[string]any
 	First  *First
+	Risk   *Risk
 }
 
 /*
@@ -135,6 +139,10 @@ func pickOf(pick Pick, tools map[string]built) (picked, error) {
 		return picked{}, fmt.Errorf("%w: %s", ErrUnknownTool, pick.Tool)
 	}
 
+	if pick.Risk != nil {
+		b.doc.Risk = pick.Risk
+	}
+
 	p := picked{Pick: pick, built: b}
 	hidden := slices.Collect(maps.Keys(pick.Fixed))
 
@@ -150,7 +158,7 @@ func pickOf(pick Pick, tools map[string]built) (picked, error) {
 
 	return p.narrow(func(name string) bool {
 		return name != confirmArgument && !slices.Contains(hidden, name) &&
-			(len(pick.Keep) == 0 || slices.Contains(pick.Keep, name) || name == pick.As || name == pick.With)
+			(len(pick.Keep) == 0 || slices.Contains(append([]string{pick.As, pick.With, pick.And}, pick.Keep...), name))
 	}), nil
 }
 
@@ -344,7 +352,7 @@ func (b blended) chooser(text string) map[string]any {
 
 	kinds := []any{}
 	for _, p := range b.picks {
-		if p.Kind != "" {
+		if p.Kind != "" && !slices.Contains(kinds, any(p.Kind)) {
 			kinds = append(kinds, p.Kind)
 		}
 	}
@@ -360,15 +368,21 @@ func (b blended) chooser(text string) map[string]any {
 takers says which kinds take an argument that not every kind does.
 */
 func (b blended) takers(name string) string {
-	var kinds []string
+	var kinds, all []string
 
 	for _, p := range b.picks {
-		if _, ok := p.names.api[name]; ok && p.Kind != "" {
+		if p.Kind == "" {
+			continue
+		}
+
+		all = append(all, p.Kind)
+		if _, ok := p.names.api[name]; ok {
 			kinds = append(kinds, p.Kind)
 		}
 	}
 
-	if len(kinds) == 0 || len(kinds) == len(b.picks) {
+	kinds, all = slices.Compact(kinds), slices.Compact(all)
+	if len(kinds) == len(all) {
 		return ""
 	}
 
@@ -409,25 +423,21 @@ func (b blended) choose(args map[string]any) (picked, bool) {
 	value, _ := args[b.by].(string)
 
 	for _, p := range b.picks {
-		switch {
-		case p.Kind != "":
-			if p.Kind == value {
-				return p, true
-			}
-		case p.Prefix != "":
-			if strings.HasPrefix(value, p.Prefix) {
-				return p, true
-			}
-		case p.With != "":
-			if sent, ok := args[p.With]; ok && sent != nil && sent != "" {
-				return p, true
-			}
-		default:
+		if (p.Kind == "" || p.Kind == value) && strings.HasPrefix(value, p.Prefix) &&
+			given(args, p.With) && given(args, p.And) {
 			return p, true
 		}
 	}
 
 	return picked{}, false
+}
+
+/*
+given reports whether a call has the argument, true when none is asked
+for.
+*/
+func given(args map[string]any, name string) bool {
+	return name == "" || (args[name] != nil && args[name] != "")
 }
 
 /*
@@ -498,7 +508,9 @@ func (b blended) unpicked(sent map[string]any) error {
 	if b.by == "" {
 		var names []string
 		for _, p := range b.picks {
-			names = append(names, p.With)
+			if !slices.Contains(names, p.With) {
+				names = append(names, p.With)
+			}
 		}
 
 		problem.reason = "Send one of " + strings.Join(names, ", ") + "."

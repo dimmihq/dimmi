@@ -51,6 +51,7 @@ func cardTools() []string {
 		"dimmi_list_conversations", "dimmi_reply_to_conversation", "dimmi_get_report_by_name",
 		"dimmi_list_operator_suggestions", "dimmi_apply_operator_suggestion",
 		"dimmi_save_article", "dimmi_save_changelog_entry", "dimmi_publish_content", "dimmi_unpublish_content",
+		"dimmi_send_broadcast",
 	}
 }
 

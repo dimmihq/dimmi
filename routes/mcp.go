@@ -26,6 +26,7 @@ import (
 	"github.com/dimmihq/dimmi/framework/mcp"
 
 	"github.com/dimmihq/dimmi/app"
+	"github.com/dimmihq/dimmi/app/ai/operator"
 	appauth "github.com/dimmihq/dimmi/app/auth"
 	"github.com/dimmihq/dimmi/app/http/controllers/web"
 	"github.com/dimmihq/dimmi/app/mcpserver"
@@ -75,7 +76,7 @@ func mcpHandler(a *app.App, metadataPath string, selection *mcpserver.Selection)
 	build := func() (*mcp.Server, error) {
 		return mcpserver.New(mcpserver.Options{
 			Router: a.Router, Sealer: a.Encrypter, Clock: a.Clock, Errors: a.Errors, Version: a.Version,
-			Selection: selection, URL: a.Application.Config.App.URL,
+			Selection: selection, URL: a.Application.Config.App.URL, Chapters: guideChapters(),
 			API: func() (http.Handler, error) {
 				routes, err := a.Router.Handler()
 				if err != nil {
@@ -91,4 +92,20 @@ func mcpHandler(a *app.App, metadataPath string, selection *mcpserver.Selection)
 		MaxBody: mcpMaxBody, Auth: tokens, AllowedOrigins: []string{a.Application.Config.App.URL},
 		ResourceMetadata: a.Application.Config.App.URL + metadataPath,
 	}, a.Errors)
+}
+
+/*
+guideChapters teach an agent to write what a schema cannot describe.
+*/
+func guideChapters() []mcpserver.Chapter {
+	return []mcpserver.Chapter{
+		{
+			Topic: "workflows", Useful: "every trigger, step and path a workflow may have, before writing one",
+			Text: operator.WorkflowGuide(),
+		},
+		{
+			Topic: "series", Useful: "every step and path a series may have, before writing one",
+			Text: operator.SeriesGuide(),
+		},
+	}
 }
