@@ -6,10 +6,11 @@
  * the workspace's owners to finish.
  */
 import { RiTimeLine } from "@remixicon/react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import type { Me } from "@/lib/api/auth";
 import { updateOnboarding, type Workspace } from "@/lib/api/workspace";
+import { recordSession } from "@/lib/sessions";
 import { trackSignupDone } from "@/lib/traffic";
 
 import { ChannelsStep } from "./channels-step";
@@ -79,6 +80,14 @@ export function Onboarding({ me, workspace: initial, canSetUp, canLeave = false 
   const [name, setName] = useState(initial?.name ?? "");
   const [step, setStep] = useState<Step>(stepFrom(initial?.onboarding.step));
   const [practiced, setPracticed] = useState(() => readPracticed(initial?.id ?? null));
+
+  // Someone who stops partway is still known to the recorder, so a sign-up that went no further shows.
+  const { id } = me.user;
+  useEffect(() => {
+    if (workspace && name) {
+      recordSession({ id, workspace: { id: workspace, name } });
+    }
+  }, [id, workspace, name]);
 
   if (initial && !canSetUp) {
     return (

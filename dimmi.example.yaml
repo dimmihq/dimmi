@@ -493,10 +493,10 @@ tokens:
 # https://sessions.example.com, and SessionsKey the public key of its
 # project; both empty to record nothing. SessionsProjectID is the id of
 # that project and SessionsToken a write API token of the recorder, which
-# the server uses to erase a purged workspace's recordings; either empty
-# to erase nothing there. SupportMessenger is the app id, wgt_..., of the
-# messenger on this server the browser app shows its signed-in teammates,
-# empty to show none.
+# the server uses to erase a purged workspace's recordings and to list its
+# users with their sign-up dates; either empty to do neither.
+# SupportMessenger is the app id, wgt_..., of the messenger on this server
+# the browser app shows its signed-in teammates, empty to show none.
 frontend:
   hot_path: public/hot  # DIMMI_FRONTEND__HOT_PATH
   errors_dsn: ""  # DIMMI_FRONTEND__ERRORS_DSN

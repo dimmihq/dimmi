@@ -18,7 +18,9 @@
 | both, and the app loads the recorder from that host. Neither is set by
 | default, so a server records nothing until its operator names one.
 | With SessionsProjectID and SessionsToken also set, the server erases a
-| workspace's recordings on the recorder when it purges the workspace.
+| workspace's recordings on the recorder when it purges the workspace,
+| and tells the recorder every hour who its users are and when they
+| signed up: ids, dates and workspace names, never a name or an email.
 |
 | The browser app shows its signed-in teammates a messenger of this same
 | server when SupportMessenger names one: the way the team that runs the
@@ -45,10 +47,10 @@ server the browser app records sessions on, such as
 https://sessions.example.com, and SessionsKey the public key of its
 project; both empty to record nothing. SessionsProjectID is the id of
 that project and SessionsToken a write API token of the recorder, which
-the server uses to erase a purged workspace's recordings; either empty
-to erase nothing there. SupportMessenger is the app id, wgt_..., of the
-messenger on this server the browser app shows its signed-in teammates,
-empty to show none.
+the server uses to erase a purged workspace's recordings and to list its
+users with their sign-up dates; either empty to do neither.
+SupportMessenger is the app id, wgt_..., of the messenger on this server
+the browser app shows its signed-in teammates, empty to show none.
 */
 type FrontendConfig struct {
 	HotPath           string `koanf:"hot_path"`
@@ -121,10 +123,27 @@ its project, or empty when the server erases nothing there: no recorder,
 no project id or no token.
 */
 func (c FrontendConfig) SessionsEraseURL() string {
+	return c.sessionsProjectURL("/visitors/erase")
+}
+
+/*
+SessionsPeopleURL returns the recorder's address that takes the list of
+this server's users, or empty when the server tells it nothing, for the
+same reasons.
+*/
+func (c FrontendConfig) SessionsPeopleURL() string {
+	return c.sessionsProjectURL("/people")
+}
+
+/*
+sessionsProjectURL returns an address of the recorder's API for its
+project that needs the token, or empty when any of the three is missing.
+*/
+func (c FrontendConfig) sessionsProjectURL(path string) string {
 	origin := c.SessionsOrigin()
 	if origin == "" || c.SessionsProjectID == "" || c.SessionsToken == "" {
 		return ""
 	}
 
-	return origin + "/api/v1/projects/" + url.PathEscape(c.SessionsProjectID) + "/visitors/erase"
+	return origin + "/api/v1/projects/" + url.PathEscape(c.SessionsProjectID) + path
 }

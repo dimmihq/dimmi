@@ -112,10 +112,12 @@ export function PrivacySupportingParts() {
           IP address itself is never stored.
         </p>
         <p>
-          The dimmi Cloud dashboard sends no page views and only counts two sign-up events (opening the sign-up page and
-          creating a workspace), never emails, names, or user IDs. Self-hosted installs never load this script. Every
-          cookie and browser storage entry below is first-party and strictly necessary, a local preference, or our own
-          diagnostics. If we ever add non-essential cookies, we will show an Accept / Reject consent banner before
+          The dimmi Cloud dashboard sends Rustrak no page views and only counts two sign-up events (opening the sign-up
+          page and creating a workspace), never emails, names, or user IDs. Self-hosted installs never load this script.
+        </p>
+        <p>
+          Every cookie and browser storage entry below is first-party and strictly necessary, a local preference, or our
+          own diagnostics. If we ever add non-essential cookies, we will show an Accept / Reject consent banner before
           setting them.
         </p>
         <LegalTable
@@ -145,13 +147,33 @@ export function PrivacySupportingParts() {
           their workspace's ID and name, never their name or email address.
         </p>
         <p>
-          We use these recordings only to operate, support, analyze, and improve dimmi. We never use them for
-          advertising, and we never sell or share them. Help centers, the web messenger, and your customers' sites never
-          load the recorder, so your customers are never recorded or profiled.
+          <strong className="font-medium text-text-primary">Sign-ups and activity:</strong> The same server keeps a list
+          of dimmi Cloud teammates, so we can see how many people use dimmi and how they found us. For each teammate it
+          holds:
+        </p>
+        <LegalList
+          items={[
+            <>Their dimmi user ID, their role, how they joined, and their workspace's ID and name.</>,
+            <>The date they signed up.</>,
+            <>
+              Where they came from: the site or campaign link that sent them, and the visits to trydimmi.com and our
+              docs made in the same browser before they signed up.
+            </>,
+            <>
+              The pages they open and the names of things they do in the dashboard, such as "reply sent" or "article
+              published", but not what a reply says.
+            </>,
+          ]}
+        />
+        <p>
+          We use these recordings and this list only to operate, support, analyze, and improve dimmi. We never use them
+          for advertising, and we never sell or share them. Help centers, the web messenger, and your customers' sites
+          never load the recorder, so your customers are never recorded or profiled.
         </p>
         <p>
-          We delete every recording automatically after 30 days. When a workspace is deleted, its recordings are deleted
-          with it.
+          We delete every recording automatically after 30 days, and visits and activity after 365 days at most. The
+          list of teammates, with sign-up dates and where each person came from, stays until their workspace is deleted.
+          Its recordings are deleted then too.
         </p>
       </Clause>
 

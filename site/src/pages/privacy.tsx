@@ -195,7 +195,7 @@ export function PrivacyPage() {
             ],
             [
               "Workspace owners & team members",
-              "Sign-up profile, credentials, 2FA/passkeys, sessions, masked dashboard session recordings, security/audit logs, browser and phone push registrations, Paystack billing details.",
+              "Sign-up profile, credentials, 2FA/passkeys, sessions, masked dashboard session recordings, sign-up date and source, dashboard activity, security/audit logs, browser and phone push registrations, Paystack billing details.",
               "Data Controller",
               "Part I (Privacy Policy)",
             ],
