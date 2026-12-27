@@ -47,6 +47,7 @@ type filming struct {
 	settings videos.Settings
 	wishes   []string
 	take     film.Take
+	presents bool
 }
 
 /*
@@ -172,7 +173,7 @@ func (e *Engine) make(ctx context.Context, s *session, row models.ArticleVideo) 
 		return err
 	}
 	_, err = v.Store.Finish(ctx, row, videos.Made{
-		Video: made.Video, Poster: made.Poster, Captions: made.Captions, Seconds: made.Seconds, Plan: plan,
+		Video: made.Video, Poster: made.Poster, Captions: made.Captions, Seconds: made.Seconds, Plan: script.Plan,
 		Settings: on.settings,
 	})
 	return err
@@ -224,8 +225,12 @@ setUp reads what a video is made with.
 func (e *Engine) setUp(ctx context.Context, s *session, row models.ArticleVideo) (filming, error) {
 	on := filming{job: ids.New().String(), brief: videos.BriefOf(row)}
 	var err error
-	if on.settings, on.wishes, err = e.Services.Videos.Settings.For(ctx, row); err != nil || on.brief.Slides {
+	if on.settings, on.wishes, err = e.Services.Videos.Settings.For(ctx, row); err != nil {
 		return on, err
+	}
+	on.presents = on.settings.Presenter != "" && e.CanPresent(ctx, row.WorkspaceID)
+	if on.brief.Slides {
+		return on, nil
 	}
 	if on.recipe, err = videos.RecipeOf(row); err != nil {
 		return on, err
@@ -338,6 +343,7 @@ func (e *Engine) speak(ctx context.Context, s *session, plan film.Plan, as video
 		}
 		out.Lines, out.Voices = append(out.Lines, said.Line), append(out.Voices, said.Sound)
 	}
+	e.present(ctx, s, &out, as)
 	var err error
 	out.Music, err = v.Settings.Music(ctx, as)
 	return out, err

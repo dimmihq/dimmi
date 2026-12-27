@@ -35,7 +35,9 @@ Work in this order.
      copy the sentences that matter from the article, the changelog and what the teammate wrote: what it
      is, the trouble it ends, how it works, who has it, the limits. Look them up first. Never fill a gap
      with what is likely.
-   - wishes and look are for what the teammate wants of this one video.
+   - wishes and look are for what the teammate wants of this one video. Who presents, the voice, the
+     background, the captions, the music and the color go in look, the rest in wishes. "Without a
+     presenter" is presenter none in look.
    - If it answers that no product is connected, do what it says.
 4. Call read_videos. It waits until the video is there, which takes a few minutes, and tells you what
    is in it, with the exact labels, and what the narrator says.

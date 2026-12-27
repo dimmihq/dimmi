@@ -256,6 +256,7 @@ videoTables are the videos made for articles and how they are made.
 func videoTables() []ArchiveTable {
 	return []ArchiveTable{
 		{Name: "article_videos", About: "Videos made for articles, with what they say.", Key: byID()},
+		{Name: "video_presenters", About: "People drawn to present the workspace's videos.", Key: byID()},
 		{Name: "video_settings", About: "How the workspace's videos sound and look.", Key: []string{"workspace_id"}},
 		{
 			Name: "video_presets", About: "How the workspace wants each kind of video.",

@@ -16,6 +16,7 @@ a line only ends where nothing at all is heard, which is below silent.
 const (
 	sampleRate  = 44100
 	sampleBytes = 2
+	wavHeader   = 44
 	windowSize  = sampleRate / 100
 	quietest    = 0.012
 	silent      = 0.0005
@@ -31,7 +32,7 @@ func seconds(pcm []byte) float64 { return float64(len(pcm)/sampleBytes) / sample
 wav puts the header in front of raw samples that makes them a file.
 */
 func wav(pcm []byte) []byte {
-	out := make([]byte, 0, 44+len(pcm))
+	out := make([]byte, 0, wavHeader+len(pcm))
 	size := uint32(len(pcm)) //nolint:gosec // A line is at most a few minutes.
 
 	out = append(out, "RIFF"...)
@@ -48,6 +49,20 @@ func wav(pcm []byte) []byte {
 	out = binary.LittleEndian.AppendUint32(out, size)
 
 	return append(out, pcm...)
+}
+
+/*
+After is a spoken line that starts later: a WAV file as Speak returns it,
+with silence of this many seconds in front.
+*/
+func After(sound []byte, wait float64) ([]byte, error) {
+	if len(sound) <= wavHeader || string(sound[:4]) != "RIFF" {
+		return nil, ErrSpeak
+	}
+
+	quiet := make([]byte, int(wait*sampleRate)*sampleBytes, int(wait*sampleRate)*sampleBytes+len(sound))
+
+	return wav(append(quiet, sound[wavHeader:]...)), nil
 }
 
 /*

@@ -61,15 +61,18 @@ SELECT * FROM video_settings WHERE workspace_id = @workspace_id;
 -- SaveVideoSettings stores how a workspace's videos sound and look.
 INSERT INTO video_settings (
     workspace_id, voice, language, backdrop, captions, accent, music, music_path, music_name, pronunciations,
-    caption_font, caption_size, caption_color, caption_box, updated_by_member_id, created_at, updated_at
+    presenter, presenter_place, caption_font, caption_size, caption_color, caption_box, updated_by_member_id,
+    created_at, updated_at
 ) VALUES (
     @workspace_id, @voice, @language, @backdrop, @captions, @accent, @music, @music_path, @music_name,
-    @pronunciations, @caption_font, @caption_size, @caption_color, @caption_box, @updated_by_member_id, @now::timestamptz, @now::timestamptz
+    @pronunciations, @presenter, @presenter_place, @caption_font, @caption_size, @caption_color, @caption_box,
+    @updated_by_member_id, @now::timestamptz, @now::timestamptz
 )
 ON CONFLICT (workspace_id) DO UPDATE SET
     voice = excluded.voice, language = excluded.language, backdrop = excluded.backdrop,
     captions = excluded.captions, accent = excluded.accent, music = excluded.music,
     music_path = excluded.music_path, music_name = excluded.music_name, pronunciations = excluded.pronunciations,
+    presenter = excluded.presenter, presenter_place = excluded.presenter_place,
     caption_font = excluded.caption_font, caption_size = excluded.caption_size,
     caption_color = excluded.caption_color, caption_box = excluded.caption_box,
     updated_by_member_id = excluded.updated_by_member_id, updated_at = excluded.updated_at

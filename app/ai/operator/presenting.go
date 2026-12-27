@@ -1,0 +1,391 @@
+/*
+|--------------------------------------------------------------------------
+| Presenting
+|--------------------------------------------------------------------------
+|
+| A video may open and close with a person on camera. Whoever the settings
+| name gets new clothes for the video, and each line meant for the camera
+| becomes a clip of them saying it. None of this may cost a workspace its
+| video: a line whose clip fails is narrated like the others. Drawing a
+| person from a description is a run of its own, billed like a video.
+|
+*/
+
+package operator
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"slices"
+	"strings"
+	"sync"
+
+	"github.com/dimmihq/dimmi/framework/clock"
+	"github.com/dimmihq/dimmi/framework/database"
+	"github.com/dimmihq/dimmi/framework/fault"
+	"github.com/dimmihq/dimmi/framework/ids"
+
+	"github.com/dimmihq/dimmi/app/actions/videos"
+	"github.com/dimmihq/dimmi/app/enums"
+	"github.com/dimmihq/dimmi/app/exceptions"
+	"github.com/dimmihq/dimmi/app/integrations/film"
+	"github.com/dimmihq/dimmi/app/integrations/presenter"
+	"github.com/dimmihq/dimmi/app/integrations/recorder"
+	"github.com/dimmihq/dimmi/app/integrations/voice"
+	"github.com/dimmihq/dimmi/app/models"
+	"github.com/dimmihq/dimmi/app/support/prompts"
+)
+
+/*
+What the pictures and the clips are recorded under in a run's steps, how
+often somebody is on camera in a video, and the most letters a line there
+has. A clip costs far more than a line of narration, and nobody wants to
+be talked at for long.
+*/
+const (
+	providerPicture = "presenter:openai"
+	providerClip    = "presenter:muse"
+	maxOnCamera     = 3
+	maxCameraLine   = 220
+)
+
+/*
+Painter draws presenters and dresses them, as presenter.Painter does.
+*/
+type Painter interface {
+	/*
+		Draw draws several versions of a described person.
+	*/
+	Draw(ctx context.Context, with presenter.Access, description string, versions int) (presenter.Drawn, error)
+
+	/*
+		Dress changes what a person wears and where they stand.
+	*/
+	Dress(ctx context.Context, with presenter.Access, in presenter.Dressing) (presenter.Drawn, error)
+}
+
+/*
+Animator has a person in a picture say a line, as presenter.Animator does.
+*/
+type Animator interface {
+	/*
+		Say makes the clip of one line.
+	*/
+	Say(ctx context.Context, with presenter.Access, in presenter.Saying) (presenter.Clip, error)
+}
+
+/*
+PresenterKeys are the keys a workspace's presenters are made with. One
+without a key is an access that is not configured, and no error.
+*/
+type PresenterKeys interface {
+	/*
+		Pictures is how presenters are drawn and dressed.
+	*/
+	Pictures(ctx context.Context, workspaceID ids.UUID) (presenter.Access, error)
+
+	/*
+		Clips is how they are put on camera.
+	*/
+	Clips(ctx context.Context, workspaceID ids.UUID) (presenter.Access, error)
+}
+
+/*
+stage is what a workspace's presenters are made with.
+*/
+type stage struct{ pictures, clips presenter.Access }
+
+/*
+stageOf finds the keys of a workspace, ErrNoPresenters when it lacks one:
+a face that can never speak is of no use.
+*/
+func (e *Engine) stageOf(ctx context.Context, workspaceID ids.UUID) (stage, error) {
+	v := e.Services.Videos
+	if v == nil || v.Presenters == nil || v.Keys == nil {
+		return stage{}, ErrNoPresenters
+	}
+	pictures, err := v.Keys.Pictures(ctx, workspaceID)
+	if err != nil {
+		return stage{}, err
+	}
+	clips, err := v.Keys.Clips(ctx, workspaceID)
+	if err != nil {
+		return stage{}, err
+	}
+	if !pictures.Configured() || !clips.Configured() {
+		return stage{}, ErrNoPresenters
+	}
+	return stage{pictures: pictures, clips: clips}, nil
+}
+
+/*
+paidTo is what a step is recorded under. The workspace pays its own
+provider for what its own key did, so that step goes by a name the bill
+leaves out.
+*/
+func paidTo(with presenter.Access, provider string) string {
+	if with.Own {
+		return "own:" + provider
+	}
+	return provider
+}
+
+/*
+CanPresent reports whether a workspace can put somebody on camera.
+*/
+func (e *Engine) CanPresent(ctx context.Context, workspaceID ids.UUID) bool {
+	_, err := e.stageOf(ctx, workspaceID)
+
+	return err == nil
+}
+
+/*
+ErrNoPresenters refuses a presenter on an install that cannot make any.
+*/
+var ErrNoPresenters = fault.New(fault.Conflict, "presenters_not_configured",
+	"Presenters need a key for pictures and one for video clips, and one of them is missing.")
+
+/*
+presenting is the person of one video, dressed for it.
+*/
+type presenting struct {
+	clock    clock.Clock
+	animator Animator
+	with     presenter.Access
+	picture  []byte
+}
+
+/*
+presented is a line said on camera: the clip with its own sound, when its
+words are said, and the step that records what it cost.
+*/
+type presented struct {
+	video []byte
+	line  film.Line
+	step  step
+}
+
+/*
+onCamera gets the presenter ready for a video, nil when the settings name
+nobody or the clothes could not be changed. Each video of a workspace has
+the next outfit.
+*/
+func (e *Engine) onCamera(ctx context.Context, s *session, as videos.Settings) *presenting {
+	if as.Presenter == "" {
+		return nil
+	}
+	on, err := e.stageOf(ctx, s.m.Workspace.ID)
+	if err != nil {
+		unsaved(ctx, "presenter_unavailable", err)
+		return nil
+	}
+	v := e.Services.Videos
+	picture, err := v.Presenters.Picture(ctx, s.m.Workspace.ID, as.Presenter)
+	if err != nil {
+		unsaved(ctx, "presenter_missing", err)
+		return nil
+	}
+	count, err := v.Presenters.Versions(ctx, s.m.Workspace.ID)
+	if err != nil {
+		unsaved(ctx, "presenter_outfit_failed", err)
+	}
+	outfit, started := presenter.Outfit(count), e.Clock.Now()
+	drawn, err := v.Painter.Dress(ctx, on.pictures, presenter.Dressing{
+		Picture: picture, Outfit: outfit, Place: as.PresenterPlace,
+	})
+	e.record(ctx, s, step{
+		kind: enums.AIRunStepKindToolCall, name: "presenter_outfit", started: started,
+		provider: paidTo(on.pictures, providerPicture),
+		cost:     drawn.CostMicros, request: outfit + ", " + as.PresenterPlace, err: err,
+	})
+	if err != nil {
+		return nil
+	}
+	return &presenting{clock: e.Clock, animator: v.Animator, with: on.clips, picture: drawn.Pictures[0]}
+}
+
+/*
+clip has the presenter say a line that was spoken. It changes nothing of
+the session, so lines can be made side by side; the caller records the
+step, also of a clip that failed.
+*/
+func (p *presenting) clip(ctx context.Context, text string, said voice.Spoken) presented {
+	started := p.clock.Now()
+	made, err := p.animator.Say(ctx, p.with, presenter.Saying{Picture: p.picture, Text: text, Spoken: said})
+	return presented{video: made.Video, line: made.Line, step: step{
+		kind: enums.AIRunStepKindToolCall, name: "presenter_clip", started: started,
+		provider: paidTo(p.with, providerClip), cost: made.CostMicros, request: text, err: err,
+	}}
+}
+
+/*
+present puts the presenter on camera in the scenes that ask for it, all
+at once since a clip takes most of a minute. A scene whose clip fails
+keeps its slide and its narration.
+*/
+func (e *Engine) present(ctx context.Context, s *session, script *recorder.Script, as videos.Settings) {
+	scenes := script.Plan.Scenes
+	if !slices.ContainsFunc(scenes, isOnCamera) {
+		return
+	}
+	who := e.onCamera(ctx, s, as)
+	if who == nil {
+		return
+	}
+	clips := make([]presented, len(scenes))
+	var wg sync.WaitGroup
+	for i, scene := range scenes {
+		if scene.OnCamera {
+			wg.Go(func() {
+				clips[i] = who.clip(ctx, scene.Narration, voice.Spoken{Sound: script.Voices[i], Line: script.Lines[i]})
+			})
+		}
+	}
+	wg.Wait()
+	script.Plan.Scenes = slices.Clone(scenes)
+	for i, clip := range clips {
+		if !scenes[i].OnCamera {
+			continue
+		}
+		e.record(ctx, s, clip.step)
+		if clip.step.err == nil {
+			script.Plan.Scenes[i].Kind = film.SceneClip
+			script.Voices[i], script.Lines[i] = clip.video, clip.line
+		}
+	}
+}
+
+/*
+presenterRules is what the writer of a script is told about the
+presenter, nothing when nobody presents the video.
+*/
+func (on filming) presenterRules() string {
+	if !on.presents {
+		return ""
+	}
+	return prompts.Task(taskPlanVideoPresenter, nil)
+}
+
+/*
+isOnCamera reports whether the presenter says a scene.
+*/
+func isOnCamera(s film.Scene) bool { return s.OnCamera }
+
+/*
+checkOnCamera refuses a script that puts the presenter where they do not
+belong: over the product, too often or for too long.
+*/
+func checkOnCamera(p film.Plan) error {
+	var wrong []string
+	count := 0
+	for i, scene := range p.Scenes {
+		if !scene.OnCamera {
+			continue
+		}
+		count++
+		if scene.Kind != film.SceneSlide {
+			wrong = append(wrong, fmt.Sprintf("scene %d: only a slide can be on camera", i+1))
+		}
+		if n := len([]rune(scene.Narration)); n > maxCameraLine {
+			wrong = append(wrong, fmt.Sprintf("scene %d: a line on camera has %d letters at most, this has %d", i+1,
+				maxCameraLine, n))
+		}
+	}
+	if count > maxOnCamera {
+		wrong = append(wrong, fmt.Sprintf("%d scenes at most are on camera", maxOnCamera))
+	}
+	if len(wrong) == 0 {
+		return nil
+	}
+	return fmt.Errorf("%w: %s", film.ErrPlan, strings.Join(wrong, "; "))
+}
+
+/*
+DrawPresenter draws the pictures of a described person to choose from. One
+that cannot be drawn is marked with the reason, which is no error of the
+job.
+*/
+func (e *Engine) DrawPresenter(ctx context.Context, workspaceID, id ids.UUID) error {
+	e.prepare()
+	v := e.Services.Videos
+	row, err := v.Presenters.Find(ctx, workspaceID, id)
+	if errors.Is(err, exceptions.ErrNotFound) {
+		return nil
+	}
+	if err != nil || row.Status != videos.PresenterDrawing {
+		return err
+	}
+	on, err := e.stageOf(ctx, workspaceID)
+	var s *session
+	if err == nil {
+		s, err = e.openDrawing(ctx, row)
+	}
+	if err == nil {
+		err = e.draw(ctx, s, on, row)
+		e.closeMaking(context.WithoutCancel(ctx), s, err)
+	}
+	if err == nil {
+		return nil
+	}
+	saved := context.WithoutCancel(ctx)
+	unsaved(saved, "presenter_failed", err)
+	return v.Presenters.Fail(saved, row, plainPresenter(err))
+}
+
+/*
+openDrawing opens the run a presenter is drawn in, as the workspace's
+owner.
+*/
+func (e *Engine) openDrawing(ctx context.Context, row models.VideoPresenter) (*session, error) {
+	s := &session{}
+	err := e.DB.Transaction(ctx, func(ctx context.Context, tx *database.Tx) error {
+		var err error
+		s.m, err = ownerMembership(ctx, models.New(tx), row.WorkspaceID)
+		return err
+	})
+	if err != nil {
+		return nil, err
+	}
+	if s, err = e.unasked(ctx, s.m); err != nil {
+		return nil, err
+	}
+	s.making, s.question = true, "Drawing a presenter: "+row.Description
+	err = e.DB.Transaction(ctx, func(ctx context.Context, tx *database.Tx) error {
+		var err error
+		s.run, err = e.startRun(ctx, models.New(tx), s)
+		return err
+	})
+	return s, err
+}
+
+/*
+draw has the pictures drawn and keeps them.
+*/
+func (e *Engine) draw(ctx context.Context, s *session, on stage, row models.VideoPresenter) error {
+	v, started := e.Services.Videos, e.Clock.Now()
+	drawn, err := v.Painter.Draw(ctx, on.pictures, row.Description, videos.PresenterVersions)
+	e.record(ctx, s, step{
+		kind: enums.AIRunStepKindToolCall, name: "presenter_pictures", started: started,
+		provider: paidTo(on.pictures, providerPicture), cost: drawn.CostMicros, request: row.Description, err: err,
+	})
+	if err != nil {
+		return err
+	}
+	return v.Presenters.Drawn(ctx, row, drawn.Pictures)
+}
+
+/*
+plainPresenter says why a presenter could not be drawn, in words for a
+teammate.
+*/
+func plainPresenter(err error) string {
+	switch {
+	case errors.Is(err, presenter.ErrRefused):
+		return "No picture can be drawn of this description. Leave out names of real people and try other words."
+	case errors.Is(err, ErrNoPresenters), errors.Is(err, ErrNoModel), errors.Is(err, ErrCapped):
+		return refusal(err)
+	default:
+		return "The pictures could not be drawn. Try again in a little while."
+	}
+}

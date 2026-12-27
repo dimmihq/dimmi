@@ -23,6 +23,7 @@ import (
 	aijobs "github.com/dimmihq/dimmi/app/ai/jobs"
 	"github.com/dimmihq/dimmi/app/ai/operator"
 	"github.com/dimmihq/dimmi/app/enums"
+	"github.com/dimmihq/dimmi/app/integrations/presenter"
 	"github.com/dimmihq/dimmi/app/integrations/recorder"
 	"github.com/dimmihq/dimmi/app/integrations/voice"
 	"github.com/dimmihq/dimmi/app/managers"
@@ -50,14 +51,21 @@ func bootVideos(a *app.App) error {
 		}
 	}
 	images := a.Actions.HelpImages
+	people := &videos.Presenters{
+		DB: a.DB, Clock: a.Clock, IDs: a.IDs, Images: images, Push: aijobs.PushVideoPresenter(a.Queue),
+	}
 	a.Actions.Videos = &app.VideoActions{
 		Videos:      &videos.Videos{DB: a.DB, Clock: a.Clock, Images: images},
-		Preferences: &videos.Preferences{DB: a.DB, Clock: a.Clock, Images: images},
+		Preferences: &videos.Preferences{DB: a.DB, Clock: a.Clock, Images: images, Presenters: people},
 		Recorder:    machine,
 		Voice:       &voice.Client{HTTP: a.HTTP, Clock: a.Clock, Access: voiceAccess(a)},
+		Presenters:  people,
+		Painter:     &presenter.Painter{HTTP: a.HTTP},
+		Animator:    &presenter.Animator{HTTP: a.HTTP, Clock: a.Clock},
+		Keys:        &videos.PresenterKeys{Keys: a.AIKeys},
 	}
 	if machine.Configured() {
-		a.AIKeys.Offer(enums.AIFeatureVoice)
+		a.AIKeys.Offer(enums.AIFeatureVoice, enums.AIFeatureImages, enums.AIFeatureVideo)
 	}
 	return nil
 }
@@ -85,6 +93,7 @@ func operatorVideos(a *app.App) *operator.Videos {
 	v := a.Actions.Videos
 	return &operator.Videos{
 		Store: v.Videos, Settings: v.Preferences, Recorder: v.Recorder, Voice: v.Voice,
-		Push: aijobs.PushArticleVideo(a.Queue),
+		Push: aijobs.PushArticleVideo(a.Queue), Presenters: v.Presenters, Painter: v.Painter, Animator: v.Animator,
+		Keys: v.Keys,
 	}
 }

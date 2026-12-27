@@ -29,6 +29,9 @@ export interface VideoSettings {
   music: string;
   music_name: string;
   pronunciations: VideoPronunciation[];
+  /* Who is on camera: a ready-made presenter's key, an own one's id, or empty for nobody. */
+  presenter: string;
+  presenter_place: string;
   caption_font: string;
   caption_size: VideoCaptionSize;
   /* The color of words on the video, and of the box behind them or none. */
@@ -45,6 +48,13 @@ export interface VideoChoice {
   sample?: string;
 }
 
+/* A presenter that comes with dimmi, and the voice that suits them. */
+export interface ReadyMadePresenter {
+  key: string;
+  name: string;
+  voice: string;
+}
+
 export interface VideoSettingsView {
   data: VideoSettings;
   options: {
@@ -53,11 +63,15 @@ export interface VideoSettingsView {
     backdrops: VideoBackdrop[];
     captions: VideoCaptions[];
     tracks: VideoChoice[];
+    presenters: ReadyMadePresenter[];
+    presenter_places: VideoChoice[];
     caption_fonts: VideoChoice[];
     caption_sizes: VideoCaptionSize[];
   };
   /* Whether this install has a recorder and a voice to make videos with. */
   videos_available: boolean;
+  /* Whether there are keys to draw presenters and put them on camera. */
+  presenters_available: boolean;
 }
 
 export const OWN_MUSIC = "own";
@@ -98,6 +112,71 @@ export async function videoMusic(workspace: string, track: string): Promise<Blob
   return (await requestFile(`/video-settings/music/${track}`, "audio/*", { workspace })).blob;
 }
 
+/* One of the workspace's own presenters, drawn from a description. */
+export interface VideoPresenter {
+  id: string;
+  object: "video_presenter";
+  status: "drawing" | "choosing" | "ready" | "failed";
+  /* Why no picture could be drawn. */
+  failure: string | null;
+  name: string;
+  description: string;
+  /* How many pictures there are to choose from, and the chosen one. */
+  pictures: number;
+  picture: number | null;
+  created_at: string;
+}
+
+const DRAWING_POLL = 2500;
+
+export function videoPresentersKey(workspace: string) {
+  return ["workspace", workspace, "video-presenters"];
+}
+
+/* The workspace's own presenters, asked for again while one is drawn. */
+export function videoPresentersQuery(workspace: string) {
+  return queryOptions({
+    queryKey: videoPresentersKey(workspace),
+    queryFn: () => request<VideoPresenter[]>("GET", "/video-presenters", undefined, { workspace }),
+    refetchInterval: ({ state }) => (state.data?.some((each) => each.status === "drawing") ? DRAWING_POLL : false),
+  });
+}
+
+export function drawVideoPresenter(workspace: string, description: string) {
+  return request<VideoPresenter>("POST", "/video-presenters", { description }, { workspace });
+}
+
+export function chooseVideoPresenter(workspace: string, presenter: string, choice: { picture: number; name: string }) {
+  return request<VideoPresenter>("PATCH", `/video-presenters/${presenter}`, choice, { workspace });
+}
+
+export function deleteVideoPresenter(workspace: string, presenter: string) {
+  return request<void>("DELETE", `/video-presenters/${presenter}`, undefined, { workspace });
+}
+
+/* asAddress writes a file out as an address a page can show. */
+function asAddress(file: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result));
+    reader.onerror = () => reject(reader.error);
+    reader.readAsDataURL(file);
+  });
+}
+
+/* A picture of a presenter; a ready-made one has a single picture. */
+export function presenterPictureQuery(workspace: string, presenter: string, picture: number) {
+  return queryOptions({
+    queryKey: ["workspace", workspace, "video-presenter-pictures", presenter, picture],
+    queryFn: async () => {
+      const path = `/video-presenters/${presenter}/pictures/${picture}`;
+
+      return asAddress((await requestFile(path, "image/jpeg", { workspace })).blob);
+    },
+    staleTime: Number.POSITIVE_INFINITY,
+  });
+}
+
 export type VideoKind = "guide" | "launch" | "walkthrough" | "explainer" | "comparison" | "overview" | "teaser";
 
 /*
@@ -114,6 +193,9 @@ export interface VideoPreference {
   captions: VideoCaptions | "";
   accent: string;
   music: string;
+  /* Who presents this kind, by key or by name, or none. */
+  presenter: string;
+  presenter_place: string;
   caption_font: string;
   caption_size: VideoCaptionSize | "";
   caption_color: string;

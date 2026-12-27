@@ -34,13 +34,15 @@ type VideoSettingsController struct {
 
 /*
 VideoSettingsOutput is the settings with what there is to choose from.
-Available says whether this install can make videos at all.
+Available says whether this install can make videos at all, and Presents
+whether it can put somebody on camera.
 */
 type VideoSettingsOutput struct {
 	Body struct {
 		Data      resources.VideoSettings `json:"data"`
 		Options   resources.VideoOptions  `json:"options"`
 		Available bool                    `json:"videos_available"`
+		Presents  bool                    `json:"presenters_available"`
 	}
 }
 
@@ -70,7 +72,8 @@ func (c *VideoSettingsController) Update(ctx context.Context, in *requests.Updat
 	b := in.Body
 	change := videos.Change{
 		Voice: b.Voice, Language: b.Language, Backdrop: b.Backdrop, Captions: b.Captions, Accent: b.Accent,
-		Music: b.Music, CaptionFont: b.CaptionFont, CaptionSize: b.CaptionSize, CaptionColor: b.CaptionColor,
+		Music: b.Music, Presenter: b.Presenter, PresenterPlace: b.PresenterPlace,
+		CaptionFont: b.CaptionFont, CaptionSize: b.CaptionSize, CaptionColor: b.CaptionColor,
 		CaptionBox: b.CaptionBox,
 	}
 	if b.Pronunciations != nil {
@@ -149,5 +152,6 @@ func (c *VideoSettingsController) output(
 	out := &VideoSettingsOutput{}
 	out.Body.Data, out.Body.Options = resources.NewVideoSettings(s), resources.NewVideoOptions()
 	out.Body.Available = c.Operator.CanFilm(ctx, membership(ctx).Workspace.ID)
+	out.Body.Presents = c.Operator.CanPresent(ctx, membership(ctx).Workspace.ID)
 	return out, nil
 }

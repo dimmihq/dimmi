@@ -74,7 +74,8 @@ func FindKind(key string) (Kind, bool) {
 
 /*
 Look is what a video or a kind of video has different from the settings.
-Empty leaves the setting. Music may be "none".
+Empty leaves the setting. Music and Presenter may be "none". Presenter is
+a name as a teammate says it, or what the settings hold.
 */
 type Look struct {
 	Voice    string `json:"voice,omitempty"`
@@ -84,10 +85,12 @@ type Look struct {
 	Accent   string `json:"accent,omitempty"`
 	Music    string `json:"music,omitempty"`
 
-	CaptionFont  string `json:"caption_font,omitempty"`
-	CaptionSize  string `json:"caption_size,omitempty"`
-	CaptionColor string `json:"caption_color,omitempty"`
-	CaptionBox   string `json:"caption_box,omitempty"`
+	Presenter      string `json:"presenter,omitempty"`
+	PresenterPlace string `json:"presenter_place,omitempty"`
+	CaptionFont    string `json:"caption_font,omitempty"`
+	CaptionSize    string `json:"caption_size,omitempty"`
+	CaptionColor   string `json:"caption_color,omitempty"`
+	CaptionBox     string `json:"caption_box,omitempty"`
 }
 
 /*
@@ -96,7 +99,13 @@ NoMusic is what a look says to have a video without music.
 const NoMusic = "none"
 
 /*
-On lays a look over settings. A look that names something that is no
+NoPresenter is what a look says to have a video with nobody on camera.
+*/
+const NoPresenter = "none"
+
+/*
+On lays a look over settings, all but who presents, which only
+Preferences can look up. A look that names something that is no
 longer there, such as a music file, changes nothing and says so.
 */
 func (l Look) On(s Settings) (Settings, error) {
@@ -112,6 +121,7 @@ func (l Look) On(s Settings) (Settings, error) {
 		{&next.Captions, l.Captions},
 		{&next.Accent, l.Accent},
 		{&next.Music, l.Music},
+		{&next.PresenterPlace, l.PresenterPlace},
 		{&next.CaptionFont, l.CaptionFont},
 		{&next.CaptionSize, l.CaptionSize},
 		{&next.CaptionColor, l.CaptionColor},

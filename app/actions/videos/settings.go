@@ -33,6 +33,7 @@ import (
 	"github.com/dimmihq/dimmi/app/actions/products"
 	"github.com/dimmihq/dimmi/app/auth/authz"
 	"github.com/dimmihq/dimmi/app/integrations/film"
+	"github.com/dimmihq/dimmi/app/integrations/presenter"
 	"github.com/dimmihq/dimmi/app/integrations/voice"
 	"github.com/dimmihq/dimmi/app/models"
 )
@@ -51,7 +52,9 @@ const (
 
 /*
 Settings are how a workspace's videos sound and look. Music is empty for
-none, a track's key, or "own" for the workspace's file. CaptionBox is the
+none, a track's key, or "own" for the workspace's file. Presenter is
+empty for nobody, the key of one that comes with dimmi, or the public id
+of one of the workspace's own. CaptionBox is the
 color behind the words over the product, or "none".
 */
 type Settings struct { //nolint:recvcheck // The checks tidy what they read.
@@ -63,6 +66,8 @@ type Settings struct { //nolint:recvcheck // The checks tidy what they read.
 	Music          string                `json:"music"`
 	MusicName      string                `json:"music_name,omitempty"`
 	Pronunciations []voice.Pronunciation `json:"pronunciations"`
+	Presenter      string                `json:"presenter,omitempty"`
+	PresenterPlace string                `json:"presenter_place,omitempty"`
 
 	CaptionFont  string `json:"caption_font"`
 	CaptionSize  string `json:"caption_size"`
@@ -91,7 +96,8 @@ func Defaults() Settings {
 	return Settings{
 		Voice: voice.Voices()[0].Key, Language: voice.Languages()[0].Code, Backdrop: style.Backdrop,
 		Captions: style.Captions, Accent: style.Accent, Pronunciations: []voice.Pronunciation{},
-		CaptionFont: style.CaptionFont, CaptionSize: style.CaptionSize, CaptionColor: style.CaptionColor,
+		PresenterPlace: presenter.Places()[0].Key,
+		CaptionFont:    style.CaptionFont, CaptionSize: style.CaptionSize, CaptionColor: style.CaptionColor,
 		CaptionBox: style.CaptionBox,
 	}
 }
@@ -134,9 +140,10 @@ func TrackSound(key string) ([]byte, error) {
 Preferences reads and changes a workspace's video settings.
 */
 type Preferences struct {
-	DB     *database.DB
-	Clock  clock.Clock
-	Images *helpcenters.Images
+	DB         *database.DB
+	Clock      clock.Clock
+	Images     *helpcenters.Images
+	Presenters *Presenters
 }
 
 /*
@@ -180,8 +187,10 @@ settingsOf reads stored settings.
 func settingsOf(row models.VideoSetting) Settings {
 	out := Settings{
 		Voice: row.Voice, Language: row.Language, Backdrop: row.Backdrop, Captions: row.Captions, Accent: row.Accent,
-		Music: row.Music, Pronunciations: []voice.Pronunciation{}, CaptionFont: row.CaptionFont,
-		CaptionSize: row.CaptionSize, CaptionColor: row.CaptionColor, CaptionBox: row.CaptionBox,
+		Music: row.Music, Pronunciations: []voice.Pronunciation{}, Presenter: row.Presenter,
+		PresenterPlace: row.PresenterPlace,
+		CaptionFont:    row.CaptionFont, CaptionSize: row.CaptionSize, CaptionColor: row.CaptionColor,
+		CaptionBox: row.CaptionBox,
 	}
 	if row.MusicPath != nil {
 		out.musicPath = *row.MusicPath
@@ -207,6 +216,8 @@ type Change struct {
 	Accent         *string
 	Music          *string
 	Pronunciations *[]voice.Pronunciation
+	Presenter      *string
+	PresenterPlace *string
 	CaptionFont    *string
 	CaptionSize    *string
 	CaptionColor   *string
@@ -233,6 +244,8 @@ func (p *Preferences) Update(ctx context.Context, m authz.Membership, in Change)
 		{&next.Captions, in.Captions},
 		{&next.Accent, in.Accent},
 		{&next.Music, in.Music},
+		{&next.Presenter, in.Presenter},
+		{&next.PresenterPlace, in.PresenterPlace},
 		{&next.CaptionFont, in.CaptionFont},
 		{&next.CaptionSize, in.CaptionSize},
 		{&next.CaptionColor, in.CaptionColor},
@@ -249,6 +262,12 @@ func (p *Preferences) Update(ctx context.Context, m authz.Membership, in Change)
 
 	if err := next.check(); err != nil {
 		return next, err
+	}
+
+	if in.Presenter != nil {
+		if err := p.Presenters.check(ctx, m.Workspace.ID, next.Presenter); err != nil {
+			return next, err
+		}
 	}
 
 	return p.save(ctx, m, next)
@@ -280,6 +299,10 @@ func (s *Settings) check() error {
 
 	if _, err := s.Style().Check(); err != nil {
 		return invalid("accent", "Enter a color such as #2563eb.")
+	}
+
+	if !presenter.IsPlace(s.PresenterPlace) {
+		return invalid("presenter_place", "Choose where the presenter stands.")
 	}
 
 	if s.Music == OwnMusic && s.musicPath == "" {
@@ -361,6 +384,7 @@ func (p *Preferences) save(ctx context.Context, m authz.Membership, s Settings) 
 			WorkspaceID: m.Workspace.ID, Voice: s.Voice, Language: s.Language, Backdrop: s.Backdrop,
 			Captions: s.Captions, Accent: s.Accent, Music: s.Music, MusicPath: nilable(s.musicPath),
 			MusicName: nilable(s.MusicName), Pronunciations: encode(s.Pronunciations),
+			Presenter: s.Presenter, PresenterPlace: s.PresenterPlace,
 			CaptionFont: s.CaptionFont, CaptionSize: s.CaptionSize, CaptionColor: s.CaptionColor,
 			CaptionBox: s.CaptionBox, UpdatedByMemberID: &m.Member.ID, Now: p.Clock.Now(),
 		})

@@ -4,8 +4,8 @@
  * each voice and track can be heard before it is picked. An install
  * without a recorder or a voice says so first.
  */
-import { RiMusic2Line, RiPlayFill, RiStopFill, RiUploadLine } from "@remixicon/react";
-import { type ReactNode, useRef } from "react";
+import { RiPlayFill, RiStopFill, RiUploadLine } from "@remixicon/react";
+import { useRef } from "react";
 import { Radio as AriaRadio } from "react-aria-components";
 
 import { Button } from "@/components/base/buttons/button";
@@ -23,7 +23,6 @@ import {
   type VideoBackdrop,
   type VideoChoice,
   type VideoSettings,
-  type VideoSettingsChange,
   type VideoSettingsView,
   videoMusic,
   voiceSample,
@@ -32,6 +31,8 @@ import { cx } from "@/utils/cx";
 
 import { CaptionLook } from "./caption-look";
 import { backdropNames, lookOf } from "./look";
+import { Notice, type Part } from "./parts";
+import { PresenterSection } from "./presenters";
 import { Pronunciations } from "./pronunciations";
 import { Remembered } from "./remembered";
 import { useSound } from "./use-sound";
@@ -39,13 +40,6 @@ import { type Held, useVideoSettings } from "./use-video-settings";
 import { VideoPreview } from "./video-preview";
 
 type Sound = ReturnType<typeof useSound>;
-
-interface Part {
-  settings: VideoSettings;
-  options: VideoSettingsView["options"];
-  disabled: boolean;
-  onChange: (change: VideoSettingsChange) => void;
-}
 
 /*
  * Listenable is a choice in a list that can be heard before it is picked.
@@ -124,7 +118,7 @@ function Voice({
       }
       description={
         language === "en"
-          ? "Reads the narration. Every voice speaks every language."
+          ? "Reads the narration, and speaks for the presenter. Every voice speaks every language."
           : `Narration and captions are written in ${spoken?.about ?? "this language"}. What is on screen stays as your product shows it.`
       }
     >
@@ -311,18 +305,6 @@ function Music({ settings, options, disabled, onChange, sound, held }: Part & { 
   );
 }
 
-function Notice({ children }: { children: ReactNode }) {
-  return (
-    <div
-      role="note"
-      className="flex items-start gap-3 rounded-2xl bg-background-secondary-default p-4 text-body-regular text-text-secondary"
-    >
-      <RiMusic2Line aria-hidden className="mt-0.5 size-5 shrink-0 text-foreground-icon-secondary" />
-      <p>{children}</p>
-    </div>
-  );
-}
-
 function Sections({ held, view, settings }: { held: Held; view: VideoSettingsView; settings: VideoSettings }) {
   const sound = useSound();
   const part = { settings, options: view.options, disabled: !held.manage, onChange: held.change };
@@ -335,6 +317,7 @@ function Sections({ held, view, settings }: { held: Held; view: VideoSettingsVie
           providers. You can choose how videos will look and sound now.
         </Notice>
       )}
+      <PresenterSection {...part} available={view.presenters_available} held={held} />
       <LookSection {...part} round={held.round} />
       <Voice {...part} sound={sound} workspace={held.workspace} />
       <Music {...part} sound={sound} held={held} />

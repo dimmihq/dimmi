@@ -32,6 +32,10 @@ func Voices() []Voice {
 		{Key: "hannah", Name: "Hannah", About: "Clear and friendly", ID: "9a9cf47702da476aa4629e2506d4a857"},
 		{Key: "adrian", Name: "Adrian", About: "Deep and calm", ID: "bf322df2096a46f18c579d0baa36f41d"},
 		{Key: "sarah", Name: "Sarah", About: "Bright and upbeat", ID: "933563129e564b19a115bedd57b7406a"},
+		{Key: "rachel", Name: "Rachel", About: "Calm and caring", ID: "c2c82b7d839d481faefc8ac4cbbf7111"},
+		{Key: "caleb", Name: "Caleb", About: "Friendly and smooth", ID: "274434b3256f4e4cb35f8fc9fd54c1b8"},
+		{Key: "margaret", Name: "Margaret", About: "British and expressive", ID: "22220edad3e748d386b68377ae0fe0f2"},
+		{Key: "jessica", Name: "Jessica", About: "Soft and playful", ID: "196d7ee2f07149e6832d267b474ee715"},
 	}
 }
 

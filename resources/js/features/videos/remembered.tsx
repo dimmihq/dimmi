@@ -48,7 +48,11 @@ function looks(kept: VideoPreference, options: Options): string[] {
     from.find((each) => each.key === key)?.name ?? key;
   const music = { none: "No music", [OWN_MUSIC]: "Your own music" }[kept.music] ?? named(options.tracks, kept.music);
 
+  const nobody = kept.presenter === "none";
+
   return [
+    nobody ? "No presenter" : kept.presenter && `Presenter: ${named(options.presenters, kept.presenter)}`,
+    nobody ? "" : kept.presenter_place && `Room: ${named(options.presenter_places, kept.presenter_place)}`,
     kept.backdrop && `Background: ${backdropNames[kept.backdrop]}`,
     kept.voice && `Voice: ${named(options.voices, kept.voice)}`,
     kept.language && `Language: ${named(options.languages, kept.language)}`,
@@ -59,7 +63,7 @@ function looks(kept: VideoPreference, options: Options): string[] {
     kept.caption_box && `Caption box: ${kept.caption_box}`,
     kept.accent && `Color: ${kept.accent}`,
     kept.music && `Music: ${music}`,
-  ].filter((each) => each !== "");
+  ].filter((each) => typeof each === "string" && each !== "");
 }
 
 function Kept({ kept, options, workspace }: { kept: VideoPreference; options: Options; workspace: string }) {

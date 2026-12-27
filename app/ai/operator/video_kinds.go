@@ -15,6 +15,7 @@ package operator
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"regexp"
 	"slices"
@@ -23,6 +24,7 @@ import (
 	"github.com/dimmihq/dimmi/app/actions/videos"
 	"github.com/dimmihq/dimmi/app/contracts"
 	"github.com/dimmihq/dimmi/app/integrations/film"
+	"github.com/dimmihq/dimmi/app/integrations/presenter"
 	"github.com/dimmihq/dimmi/app/integrations/voice"
 	"github.com/dimmihq/dimmi/app/support/prompts"
 )
@@ -76,7 +78,7 @@ lookSchema is the schema of what a video has different from the
 workspace's settings, with everything there is to choose from.
 */
 func lookSchema() string {
-	var voices, languages, tracks, fonts []string
+	var voices, languages, tracks, fonts, people, places []string
 	for _, v := range voice.Voices() {
 		voices = append(voices, v.Key)
 	}
@@ -85,6 +87,12 @@ func lookSchema() string {
 	}
 	for _, t := range videos.Tracks() {
 		tracks = append(tracks, t.Key)
+	}
+	for _, p := range presenter.Presenters() {
+		people = append(people, p.Name)
+	}
+	for _, p := range presenter.Places() {
+		places = append(places, p.Key)
 	}
 	for _, f := range film.CaptionFonts() {
 		fonts = append(fonts, f.Key)
@@ -98,6 +106,10 @@ func lookSchema() string {
 		field("voice", voices...), field("language", languages...), field("backdrop", film.Backdrops()...),
 		field("captions", film.CaptionPlaces()...), field("music", append(tracks, videos.NoMusic, videos.OwnMusic)...),
 		`"accent":{"type":"string","description":"A color such as #2563eb."}`,
+		`"presenter":{"type":"string","description":"Who opens and closes the video on camera: ` +
+			strings.Join(people, ", ") + `, the name of a presenter the workspace made, or none for nobody. When the ` +
+			`teammate wants a presenter and names nobody, pick one."}`,
+		field("presenter_place", places...),
 		field("caption_font", fonts...), field("caption_size", film.CaptionSizes()...),
 		`"caption_color":{"type":"string","description":"The color of the caption words, such as #ffffff."}`,
 		`"caption_box":{"type":"string","description":"The color of the box behind the caption words, or none."}`,
@@ -129,8 +141,8 @@ func (e *Engine) wishTools() []tool {
 					`video they spoke of. every only when they said all videos, or named no kind."},
 "wishes":{"type":"string","maxLength":2000,"description":"Everything the workspace wants for this kind, as short `+
 					`plain instructions, one a line: length, how it opens and ends, what to show or leave out, tone, `+
-					`words to use. The background, voice, language, captions, music and color go in look and nowhere `+
-					`else: only from there do they work. Empty forgets it."},
+					`words to use. The presenter, background, voice, language, captions, music and color go in `+
+					`look and nowhere else: only from there do they work. Empty forgets it."},
 "look":LOOK}}`, append(kindKeys(), videos.KindEvery))),
 			}, handle: e.saveWishes, mainOnly: true,
 		},
@@ -177,7 +189,7 @@ shown first, so that it is not lost by accident.
 */
 func (e *Engine) saveWishes(ctx context.Context, s *session, args json.RawMessage) (result, error) {
 	var in videos.Preset
-	if err := decode(args, &in); err != nil {
+	if err := errors.Join(decode(args, &in.Look), decode(args, &in)); err != nil {
 		return result{}, err
 	}
 	settings := e.Services.Videos.Settings
@@ -231,6 +243,7 @@ func lookInWords(p videos.Preset) string {
 			p.Look.CaptionColor + p.Look.CaptionBox},
 		{"music", `music`, p.Look.Music},
 		{"accent color", `accent colou?r`, p.Look.Accent},
+		{"presenter", `presenters?`, p.Look.Presenter},
 	}
 	for _, part := range parts {
 		if part.kept == "" && regexp.MustCompile(`(?i)\b(`+part.says+`)\b`).MatchString(p.Wishes) {
