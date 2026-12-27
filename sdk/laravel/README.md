@@ -1,6 +1,43 @@
-# dimmi-laravel
+<p align="center">
+  <a href="https://trydimmi.com/?utm_source=packagist&utm_medium=readme&utm_content=logo">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/dimmihq/dimmi/main/.github/assets/dimmi-logo-dark.svg">
+      <img alt="dimmi" src="https://raw.githubusercontent.com/dimmihq/dimmi/main/.github/assets/dimmi-logo-light.svg" width="260">
+    </picture>
+  </a>
+</p>
 
-dimmi for Laravel 10, 11 and 12: the messenger with signed identity, the REST API, webhooks and artisan checks.
+<h3 align="center">dimmi for Laravel</h3>
+
+<p align="center">
+  The messenger with signed identity, the REST API,<br>
+  webhooks and artisan checks.
+</p>
+
+<p align="center">
+  <a href="https://trydimmi.com/signup?utm_source=packagist&utm_medium=readme&utm_content=hero_cta"><b>Start free on dimmi Cloud</b></a> ·
+  <a href="https://trydimmi.com/docs/self-hosting/?utm_source=packagist&utm_medium=readme&utm_content=hero_cta"><b>Self-host for $0</b></a>
+</p>
+
+<p align="center">
+  <a href="https://packagist.org/packages/dimmi/dimmi-laravel"><img alt="Latest version" src="https://img.shields.io/packagist/v/dimmi/dimmi-laravel?label=packagist&style=for-the-badge&labelColor=002C22&color=00BC7D"></a>
+  <a href="https://packagist.org/packages/dimmi/dimmi-laravel"><img alt="Laravel 10, 11, 12" src="https://img.shields.io/badge/Laravel-10%2C%2011%2C%2012-00BC7D?style=for-the-badge&labelColor=002C22"></a>
+  <a href="https://github.com/dimmihq/dimmi/blob/main/LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-00BC7D?style=for-the-badge&labelColor=002C22"></a>
+</p>
+
+<p align="center">
+  <a href="https://trydimmi.com/?utm_source=packagist&utm_medium=readme&utm_content=nav">Website</a> ·
+  <a href="https://trydimmi.com/docs/developers/sdks/laravel/?utm_source=packagist&utm_medium=readme&utm_content=nav">Docs</a> ·
+  <a href="https://trydimmi.com/docs/api-reference/?utm_source=packagist&utm_medium=readme&utm_content=nav">API reference</a> ·
+  <a href="https://github.com/dimmihq/dimmi/tree/main/sdk">All SDKs</a> ·
+  <a href="https://github.com/dimmihq/dimmi/issues/new">Report a bug</a>
+</p>
+
+<p align="center">
+  If dimmi looks useful to you, <a href="https://github.com/dimmihq/dimmi">give it a star</a>. It helps other teams find the project.
+</p>
+
+## Install
 
 ```bash
 composer require dimmi/dimmi-laravel
@@ -162,3 +199,23 @@ cd ../laravel && composer install && vendor/bin/phpunit
 composer install
 vendor/bin/phpunit
 ```
+
+## Contributing
+
+This package is developed in [dimmihq/dimmi](https://github.com/dimmihq/dimmi/tree/main/sdk/laravel); `dimmihq/dimmi-laravel` is a read-only copy made at each release. Pull requests are welcome there; start with [CONTRIBUTING.md](https://github.com/dimmihq/dimmi/blob/main/CONTRIBUTING.md).
+
+<br>
+
+<p align="center">
+  <a href="https://trydimmi.com/?utm_source=packagist&utm_medium=readme&utm_content=banner">
+    <img alt="dimmi: the open customer support platform. Open source and MIT licensed, on dimmi Cloud or your own server." src="https://raw.githubusercontent.com/dimmihq/dimmi/main/.github/assets/banner.webp" width="100%">
+  </a>
+</p>
+
+<p align="center">
+  <a href="https://trydimmi.com/signup?utm_source=packagist&utm_medium=readme&utm_content=footer"><b>Start free</b></a> ·
+  <a href="https://trydimmi.com/docs/self-hosting/?utm_source=packagist&utm_medium=readme&utm_content=footer"><b>Self-host it</b></a> ·
+  <a href="https://trydimmi.com/docs/?utm_source=packagist&utm_medium=readme&utm_content=footer">Docs</a> ·
+  <a href="https://github.com/dimmihq/dimmi/blob/main/CONTRIBUTING.md">Contributing</a> ·
+  <a href="https://github.com/dimmihq/dimmi/blob/main/SECURITY.md">Security</a>
+</p>
