@@ -1,16 +1,34 @@
 ---
 title: "Run dimmi on a hosting platform"
-description: "Run dimmi with one Docker Compose file on a platform that already handles HTTPS, and create the first Owner account without a terminal."
+description: "Deploy dimmi on Railway in one click, or run one Docker Compose file on a platform that already handles HTTPS. No terminal needed."
 ---
 import { Callout } from "~docs/components/mdx";
 
-Already have a platform that runs Docker Compose files and handles HTTPS for you? Run dimmi there with one short file. You need no terminal: dimmi sets up its own database and creates your account on the first start.
+A hosting platform handles HTTPS for you, so you can run dimmi without looking after a server. You need no terminal: dimmi sets up its own database and creates your account on the first start.
+
+Pick [Railway](#deploy-on-railway) for a one-click deploy, or bring [one short file](#start-the-stack) to any platform that runs Docker Compose.
 
 Have a plain Linux server instead? Use the [installer](/self-hosting/install/), which also sets up HTTPS and a firewall.
 
+## Deploy on Railway
+
+The Railway template starts dimmi with its own Postgres, Valkey, and a private bucket for uploads. You fill in your email address, and Railway makes the passwords and keys. Railway bills you for what the services use.
+
+[![Deploy on Railway](https://railway.com/button.svg)](https://railway.com/deploy/dimmi)
+
+Once the deploy finishes:
+
+1. **Open your site:** Railway shows its address on the `dimmi` service.
+2. **Copy your password:** it is `DIMMI_INSTALL__OWNER__PASSWORD`, in the **Variables** tab of `dimmi`.
+3. **Sign in** with the email you entered, then change the password.
+
+To use your own domain, add it to the `dimmi` service and set `DIMMI_APP__URL` to the new address.
+
+Keep a copy of `DIMMI_APP__KEY` from the same **Variables** tab, and turn on a schedule in the **Backups** tab of `Postgres`. The key encrypts secrets in the database, and those secrets cannot be read without it.
+
 ## Start the stack
 
-Add [`compose.yaml`](https://github.com/dimmihq/dimmi/blob/main/deploy/platforms/compose.yaml) to your platform and set these variables:
+On any other platform, add [`compose.yaml`](https://github.com/dimmihq/dimmi/blob/main/deploy/platforms/compose.yaml) to your platform and set these variables:
 
 ```bash title=".env"
 APP_URL=https://support.example.com
@@ -50,4 +68,4 @@ dimmi needs Postgres 18 with the `pgvector` extension available. Point the `inst
 
 ## Back up two things
 
-Back up the `postgres` and `files` volumes together. `files` holds your uploads and `storage/app.key`, the key that encrypts secrets in the database. Without that key, those secrets cannot be read again.
+With the Compose file, back up the `postgres` and `files` volumes together. `files` holds your uploads and `storage/app.key`, the key that encrypts secrets in the database. Without that key, those secrets cannot be read again.
