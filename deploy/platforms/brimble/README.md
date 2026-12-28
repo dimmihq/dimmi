@@ -12,8 +12,8 @@ Brimble's format has no place for generated or asked-for values, so these variab
 | `DIMMI_APP__KEY` | Generated: `base64:` followed by 32 random bytes in base64. dimmi refuses any other form |
 | `DIMMI_APP__URL` | `{{@dimmi.BRIMBLE_PUBLIC_URL}}` |
 
-To test the file, choose **Create → Create project → brimble.toml**, upload it, and set the five variables under **Environment** of `dimmi`. `openssl rand -base64 32` makes the part of the key after `base64:`.
+To test the file, use a Developer plan, because smaller plans refuse a Docker image in a file of your own. Choose **Create → Create project → brimble.toml**, upload it, and set the five variables under **Environment** of `dimmi`. `openssl rand -base64 32` makes the part of the key after `base64:`.
 
-The template needs two things from Brimble's database: PostgreSQL 18, and an administrator who may install the `vector` extension.
+The template needs PostgreSQL 18 and an administrator who may install the `vector` extension. Brimble's managed database gives both.
 
 `DIMMI_INSTALL__ON_SERVE` works from the first release after v0.3.20.

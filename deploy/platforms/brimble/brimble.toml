@@ -40,17 +40,20 @@ DIMMI_FILESYSTEMS__DISKS__S3__REGION = "{{@bucket:dimmi-files.AWS_REGION}}"
 DIMMI_FILESYSTEMS__DISKS__S3__ACCESS_KEY_ID = "{{@bucket:dimmi-files.AWS_ACCESS_KEY_ID}}"
 DIMMI_FILESYSTEMS__DISKS__S3__SECRET_ACCESS_KEY = "{{@bucket:dimmi-files.AWS_SECRET_ACCESS_KEY}}"
 
-# dimmi needs PostgreSQL 18 with the pgvector extension.
+# dimmi needs PostgreSQL 18 with the pgvector extension. Brimble opens a
+# database to the internet unless public is false.
 [databases.dimmi-postgres]
 engine = "postgresql"
 version = "18"
 cpu = 0.5
 memory = "1gb"
 disk = "10gb"
+public = false
 
 [databases.dimmi-redis]
 engine = "redis"
 version = "8"
+public = false
 
 [buckets.dimmi-files]
 public = false
