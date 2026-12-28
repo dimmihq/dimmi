@@ -3,8 +3,8 @@
 | The MCP Server
 |--------------------------------------------------------------------------
 |
-| dimmi's MCP server is built from its own API: every operation a token
-| can call becomes a tool, described from the catalog, checked against
+| dimmi's MCP server is built from its own API: an operation a token can
+| call becomes a tool, alone or blended with others of its kind, described from the catalog, checked against
 | the same schema, and run through the API handler itself. Operations
 | that need a person at a browser are left out, each with its reason.
 | The server is built the first time an agent connects, once every route
@@ -38,6 +38,9 @@ var ErrUndocumented = errors.New("mcpserver: operation has no catalog entry")
 Options are what the server is built from: the router whose API it
 offers, the handler that serves that API, the sealer of confirmation
 tokens, the clock, the error renderer and the version it reports.
+Selection chooses the tools and URL is the address people open dimmi at,
+which cards link to; without a selection every callable operation is a
+tool. Chapters are what the guide teaches besides its own topics.
 */
 type Options struct {
 	Router  *routing.Router
@@ -46,11 +49,15 @@ type Options struct {
 	Clock   clock.Clock
 	Errors  fhttp.Errors
 	Version string
+
+	Selection *Selection
+	URL       string
+	Chapters  []Chapter
 }
 
 /*
-New builds the server: every callable operation of the API as a tool,
-and the guide.
+New builds the server: the selection's tools, or every callable
+operation of the API as one, and the guide.
 */
 func New(opts Options) (*mcp.Server, error) {
 	doc, err := opts.Router.OpenAPI(apiPrefix)
@@ -68,31 +75,33 @@ func New(opts Options) (*mcp.Server, error) {
 		return nil, fmt.Errorf("build api handler: %w", err)
 	}
 
-	docs := catalog()
-	titles := map[string]string{}
+	offer := opts.Selection
 
-	for _, op := range ops {
-		titles[toolName(op, docs[op.ID])] = docs[op.ID].Title
-	}
-
-	s := mcp.New(mcp.ServerOptions{
-		Name: "dimmi", Title: "dimmi", Version: opts.Version, Instructions: instructions, Errors: opts.Errors,
-		Confirm: approvals{sealer: opts.Sealer, clock: opts.Clock, titles: titles}.decide,
-	})
-
-	if err := addGuide(s); err != nil {
+	tools, err := toolsOf(ops, offer)
+	if err != nil {
 		return nil, err
 	}
 
-	tools := toolsByEndpoint(ops, docs)
+	list, err := offer.list(tools)
+	if err != nil {
+		return nil, err
+	}
 
-	for _, op := range ops {
-		doc, ok := docs[op.ID]
-		if !ok {
-			return nil, fmt.Errorf("%w: %s", ErrUndocumented, op.ID)
-		}
+	s := mcp.New(mcp.ServerOptions{
+		Name: "dimmi", Title: "dimmi", Version: opts.Version, Instructions: offer.instructions(), Errors: opts.Errors,
+		Confirm: approvals{sealer: opts.Sealer, clock: opts.Clock, titles: titlesOf(list)}.decide,
+	})
 
-		if err := register(s, api, build(op, doc, tools)); err != nil {
+	if err := addGuide(s, offer, opts.Chapters); err != nil {
+		return nil, err
+	}
+
+	if err := offer.addCards(s, opts.URL); err != nil {
+		return nil, err
+	}
+
+	for _, tool := range list {
+		if err := register(s, api, tool); err != nil {
 			return nil, err
 		}
 	}
@@ -101,27 +110,101 @@ func New(opts Options) (*mcp.Server, error) {
 }
 
 /*
+toolsOf makes the tool of every operation, by name, in words that fit
+the selection.
+*/
+func toolsOf(ops []mcp.Operation, offer *Selection) (map[string]built, error) {
+	docs := catalog()
+	endpoints := toolsByEndpoint(ops, docs)
+	tools := make(map[string]built, len(ops))
+
+	for _, op := range ops {
+		doc, ok := docs[op.ID]
+		if !ok {
+			return nil, fmt.Errorf("%w: %s", ErrUndocumented, op.ID)
+		}
+
+		b := offer.trim(build(op, offer.trimDoc(doc), endpoints))
+		tools[b.def.Name] = b
+	}
+
+	return tools, nil
+}
+
+/*
+offered is a tool the server lists: one operation of the API, or a blend
+of a few.
+*/
+type offered interface {
+	/*
+		definition describes the tool.
+	*/
+	definition() mcp.ToolDef
+	/*
+		input is the schema of its arguments.
+	*/
+	input() map[string]any
+	/*
+		run makes the call with arguments that passed the schema.
+	*/
+	run(ctx context.Context, api fhttp.Handler, args map[string]any) (any, error)
+}
+
+/*
+titlesOf are the tools' titles by name, which an approval is asked by.
+*/
+func titlesOf(list []offered) map[string]string {
+	titles := make(map[string]string, len(list))
+	for _, tool := range list {
+		titles[tool.definition().Name] = tool.definition().Title
+	}
+
+	return titles
+}
+
+/*
+definition describes the tool.
+*/
+func (b built) definition() mcp.ToolDef {
+	return b.def
+}
+
+/*
+input is the schema of the tool's arguments.
+*/
+func (b built) input() map[string]any {
+	return b.schema
+}
+
+/*
+run makes the operation's request and renders its answer.
+*/
+func (b built) run(ctx context.Context, api fhttp.Handler, args map[string]any) (any, error) {
+	a, err := call(ctx, api, b.op, args)
+	if err != nil {
+		return nil, err
+	}
+
+	if a.Status >= fhttp.StatusBadRequest {
+		return nil, refusal(b, args, a)
+	}
+
+	return render(b.doc, b.def.Name, a), nil
+}
+
+/*
 register adds one tool.
 */
-func register(s *mcp.Server, api fhttp.Handler, b built) error {
-	op, doc := b.op, b.doc
+func register(s *mcp.Server, api fhttp.Handler, tool offered) error {
+	def := tool.definition()
 
-	err := mcp.SchemaTool(s, b.def, b.schema, func(ctx context.Context, args map[string]any) (any, error) {
+	err := mcp.SchemaTool(s, def, tool.input(), func(ctx context.Context, args map[string]any) (any, error) {
 		delete(args, confirmArgument)
 
-		a, err := call(ctx, api, op, args)
-		if err != nil {
-			return nil, err
-		}
-
-		if a.Status >= fhttp.StatusBadRequest {
-			return nil, refusal(b, args, a)
-		}
-
-		return render(doc, b.def.Name, a), nil
+		return tool.run(ctx, api, args)
 	})
 	if err != nil {
-		return fmt.Errorf("register %s: %w", op.ID, err)
+		return fmt.Errorf("register %s: %w", def.Name, err)
 	}
 
 	return nil

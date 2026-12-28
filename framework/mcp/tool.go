@@ -34,20 +34,23 @@ import (
 /*
 ToolDef describes a tool.
 
-Name identifies it, Title names it for people and Description tells
-agents when to use it and what it returns. Toolset is the toolset that
-must be enabled to see it, none for an always enabled tool. Abilities
-lists what the caller's credential must carry. Confirm makes every call
-pass the server's confirmation hook first. ReadOnly, Destructive,
-Idempotent and OpenWorld are hints shown to clients: whether the tool
-only reads, may destroy, repeats safely, and reaches beyond the server,
-such as sending a message to a customer.
+Name identifies it, Title names it for people and Description tells agents
+when to use it and what it returns. Toolset is the toolset that must be
+enabled to see it, none for an always enabled tool. Abilities lists what the
+caller's credential must carry. AnyAbilities, when set, lists the ability
+sets that each open part of the tool: a caller holding every ability of one
+set sees it. View is the URI of the resource that shows the tool's results
+as a card in clients that render them. Confirm makes every call pass the
+server's confirmation hook first. ReadOnly, Destructive, Idempotent and
+OpenWorld are hints shown to clients: whether the tool only reads, may
+destroy, repeats safely, and reaches beyond the server, such as sending a
+message to a customer.
 
 Arguments, when set, reads a call's arguments before they are checked
-against the schema, to accept other spellings of a name or refuse a
-call in words the agent can act on. Invalid, when set, explains
-arguments the schema refused. An error either returns that is a
-ToolError reaches the agent as a tool error.
+against the schema, to accept other spellings of a name or refuse a call in
+words the agent can act on. Invalid, when set, explains arguments the schema
+refused. An error either returns that is a ToolError reaches the agent as a
+tool error.
 */
 type ToolDef struct {
 	Name        string
@@ -55,6 +58,7 @@ type ToolDef struct {
 	Description string
 	Toolset     string
 	Abilities   []string
+	View        string
 	Confirm     bool
 	ReadOnly    bool
 	Destructive bool
@@ -62,6 +66,8 @@ type ToolDef struct {
 	OpenWorld   bool
 	Arguments   func(args map[string]any) (map[string]any, error)
 	Invalid     func(err error) error
+
+	AnyAbilities [][]string
 }
 
 /*
@@ -185,7 +191,7 @@ every call goes through.
 func (s *Server) addTool(
 	def ToolDef, input, output *jsonschema.Schema, prepare func(json.RawMessage) (prepared, error),
 ) {
-	a := access{toolset: def.Toolset, abilities: def.Abilities}
+	a := access{toolset: def.Toolset, abilities: def.Abilities, any: def.AnyAbilities}
 	s.register(s.tools, def.Name, a)
 
 	tool := &sdk.Tool{
@@ -200,6 +206,10 @@ func (s *Server) addTool(
 	}
 	if output != nil {
 		tool.OutputSchema = output
+	}
+
+	if def.View != "" {
+		tool.Meta = sdk.Meta{"ui": map[string]any{"resourceUri": def.View}}
 	}
 
 	s.sdk.AddTool(tool, func(ctx context.Context, req *sdk.CallToolRequest) (*sdk.CallToolResult, error) {

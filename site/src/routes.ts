@@ -435,6 +435,14 @@ export const routes: Route[] = [
     },
   },
   {
+    path: "/support",
+    title: "Support: chat, email, docs, and bug reports | dimmi",
+    description:
+      "Get help with dimmi by live chat, email, or GitHub. Find the right docs, report a bug or a security hole, and fix the Claude or ChatGPT plugin.",
+    ogImage: "/og/support.png",
+    load: () => import("./pages/support").then((m) => m.SupportPage),
+  },
+  {
     path: "/terms",
     title: "Terms of Service | dimmi",
     description:

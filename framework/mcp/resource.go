@@ -29,8 +29,9 @@ ResourceDef describes a resource.
 
 URI is the resource's absolute URI, or a URI template such as
 "files://{name}" standing for a family of resources. Name, Title and
-Description describe it and MIMEType is the type of its text. Toolset
-and Abilities decide who may see it, as for tools.
+Description describe it and MIMEType is the type of its text. Meta is
+sent with its text, for clients that read more than the text itself.
+Toolset and Abilities decide who may see it, as for tools.
 */
 type ResourceDef struct {
 	URI         string
@@ -38,6 +39,7 @@ type ResourceDef struct {
 	Title       string
 	Description string
 	MIMEType    string
+	Meta        map[string]any
 	Toolset     string
 	Abilities   []string
 }
@@ -100,7 +102,7 @@ func Resource(
 		}
 
 		return &sdk.ReadResourceResult{Contents: []*sdk.ResourceContents{
-			{URI: uri, MIMEType: def.MIMEType, Text: text},
+			{URI: uri, MIMEType: def.MIMEType, Text: text, Meta: def.Meta},
 		}}, nil
 	}
 

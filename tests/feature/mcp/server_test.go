@@ -20,9 +20,19 @@ import (
 )
 
 /*
-agent connects an MCP client to the test application with the token.
+agent connects an MCP client with the token to the server that offers
+every operation.
 */
 func agent(t *testing.T, d tests.Desk, token string) *mcp.Client {
+	t.Helper()
+
+	return agentAt(t, d, "/mcp/all", token)
+}
+
+/*
+agentAt connects an MCP client with the token to the server at path.
+*/
+func agentAt(t *testing.T, d tests.Desk, path, token string) *mcp.Client {
 	t.Helper()
 	hc, err := httpclient.New(httpclient.Config{AllowPrivateNetworks: true})
 	require.NoError(t, err)
@@ -32,7 +42,7 @@ func agent(t *testing.T, d tests.Desk, token string) *mcp.Client {
 		headers.Set("Authorization", "Bearer "+token)
 	}
 
-	client, err := mcp.Connect(t.Context(), d.TC.URL()+"/mcp", mcp.ClientOptions{
+	client, err := mcp.Connect(t.Context(), d.TC.URL()+path, mcp.ClientOptions{
 		Name: "test-agent", Version: "1.0.0", HTTP: hc, Headers: headers,
 	})
 	require.NoError(t, err)
@@ -432,5 +442,36 @@ func TestServerEdges(t *testing.T) {
 		require.NoError(t, err)
 
 		assert.Contains(t, res.Text, "more characters; the structured content has all of it")
+	})
+}
+
+func TestResultText(t *testing.T) {
+	t.Parallel()
+
+	t.Run("shows all of a record opened by itself, so an edit loses nothing", func(t *testing.T) {
+		t.Parallel()
+		d := tests.NewDesk(t)
+		c := everyday(t, d)
+		center := items(t, c, "help_centers", map[string]any{})[0]["id"]
+		saved := run(t, c, "dimmi_save_article", map[string]any{
+			"help_center": center, "title": "How refunds work",
+			"body_markdown": strings.Repeat("Refunds take five days. ", 200) + "The very last line.",
+		})
+
+		res, err := c.CallTool(t.Context(), "dimmi_get_record", map[string]any{"id": record(t, saved)["id"]})
+		require.NoError(t, err)
+
+		assert.Contains(t, res.Text, "The very last line.")
+	})
+
+	t.Run("shows a report's numbers, for clients that read only text", func(t *testing.T) {
+		t.Parallel()
+		d := tests.NewDesk(t)
+
+		res, err := everyday(t, d).CallTool(t.Context(), "dimmi_get_report_by_name",
+			map[string]any{"report": "overview"})
+		require.NoError(t, err)
+
+		assert.Regexp(t, `New conversations - .*value: \d`, res.Text)
 	})
 }

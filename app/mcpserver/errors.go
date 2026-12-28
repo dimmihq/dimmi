@@ -39,6 +39,7 @@ type apiError struct {
 	fields     map[string][]string
 	retryWait  string
 	requestID  string
+	offer      *Selection
 }
 
 /*
@@ -49,6 +50,7 @@ func refusal(b built, sent map[string]any, a mcp.Response) *apiError {
 		tool: b.def.Name, doc: b.doc, op: b.op, names: b.names, sent: sent, status: a.Status,
 		statusText: a.StatusText(),
 		retryWait:  a.Header.Get("Retry-After"), requestID: a.Header.Get("X-Request-Id"),
+		offer: b.offer,
 	}
 
 	body := asMap(a.Decoded())
@@ -196,7 +198,7 @@ func (e *apiError) notFound() string {
 		return advice + " Find the right one with a list or search tool, then call again."
 	}
 
-	return advice + " Check each id. " + strings.Join(checks, " ")
+	return e.offer.words(advice + " Check each id. " + strings.Join(checks, " "))
 }
 
 /*

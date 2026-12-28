@@ -64,6 +64,7 @@ type Config struct {
 	Integrations IntegrationsConfig `koanf:"integrations"`
 	Billing      BillingConfig      `koanf:"billing"`
 	PhonePush    PhonePushConfig    `koanf:"phone_push"`
+	Plugins      PluginsConfig      `koanf:"plugins"`
 }
 
 /*

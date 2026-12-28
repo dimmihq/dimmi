@@ -1,6 +1,43 @@
-# @dimmi/api
+<p align="center">
+  <a href="https://trydimmi.com/?utm_source=npm&utm_medium=readme&utm_content=logo">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/dimmihq/dimmi/main/.github/assets/dimmi-logo-dark.svg">
+      <img alt="dimmi" src="https://raw.githubusercontent.com/dimmihq/dimmi/main/.github/assets/dimmi-logo-light.svg" width="260">
+    </picture>
+  </a>
+</p>
 
-A typed client for the dimmi REST API. It is [openapi-fetch](https://openapi-ts.dev/openapi-fetch/) over types that [openapi-typescript](https://openapi-ts.dev) generates from the API's OpenAPI document. Runs anywhere `fetch` does: Node 20+, Bun, Deno, workers and browsers.
+<h3 align="center">The dimmi REST API, typed for TypeScript</h3>
+
+<p align="center">
+  <a href="https://openapi-ts.dev/openapi-fetch/">openapi-fetch</a> over types <a href="https://openapi-ts.dev">openapi-typescript</a> generates from the API's OpenAPI document.<br>
+  Runs anywhere <code>fetch</code> does: Node 20+, Bun, Deno, workers and browsers.
+</p>
+
+<p align="center">
+  <a href="https://trydimmi.com/signup?utm_source=npm&utm_medium=readme&utm_content=hero_cta"><b>Start free on dimmi Cloud</b></a> ·
+  <a href="https://trydimmi.com/docs/self-hosting/?utm_source=npm&utm_medium=readme&utm_content=hero_cta"><b>Self-host for $0</b></a>
+</p>
+
+<p align="center">
+  <a href="https://www.npmjs.com/package/@dimmi/api"><img alt="Latest version" src="https://img.shields.io/npm/v/@dimmi/api?label=npm&style=for-the-badge&labelColor=002C22&color=00BC7D"></a>
+  <a href="https://www.npmjs.com/package/@dimmi/api"><img alt="Node 20+" src="https://img.shields.io/badge/Node-20%2B-00BC7D?style=for-the-badge&labelColor=002C22"></a>
+  <a href="https://github.com/dimmihq/dimmi/blob/main/LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-00BC7D?style=for-the-badge&labelColor=002C22"></a>
+</p>
+
+<p align="center">
+  <a href="https://trydimmi.com/?utm_source=npm&utm_medium=readme&utm_content=nav">Website</a> ·
+  <a href="https://trydimmi.com/docs/developers/sdks/typescript/?utm_source=npm&utm_medium=readme&utm_content=nav">Docs</a> ·
+  <a href="https://trydimmi.com/docs/api-reference/?utm_source=npm&utm_medium=readme&utm_content=nav">API reference</a> ·
+  <a href="https://github.com/dimmihq/dimmi/tree/main/sdk">All SDKs</a> ·
+  <a href="https://github.com/dimmihq/dimmi/issues/new">Report a bug</a>
+</p>
+
+<p align="center">
+  If dimmi looks useful to you, <a href="https://github.com/dimmihq/dimmi">give it a star</a>. It helps other teams find the project.
+</p>
+
+## Install
 
 ```sh
 npm install @dimmi/api
@@ -36,7 +73,11 @@ for await (const contact of paginate(api, "/contacts", { params: { query: { limi
 - `unwrap(call)` answers `data` or throws a `DimmiApiError` with `status`, `code`, `errors`.
 - Types: `paths`, `operations`, `components`, and `Schemas` (`Schemas["Contact"]`).
 
-## Regenerating after API changes
+## Contributing
+
+This package is developed in [dimmihq/dimmi](https://github.com/dimmihq/dimmi/tree/main/sdk/api). Pull requests are welcome there; start with [CONTRIBUTING.md](https://github.com/dimmihq/dimmi/blob/main/CONTRIBUTING.md).
+
+### Regenerating after API changes
 
 The generated files are `src/schema.ts` (types) and `src/paging.ts` (how each list pages). Neither is committed (.gitignore): `make sdk-generate` writes them from the committed contract, and `pnpm sdk:build`, `pnpm sdk:test` and `pnpm typecheck` write them first when they are missing. `make sdk-check` generates, builds and tests every SDK.
 
@@ -47,3 +88,19 @@ pnpm sdk:build api
 ```
 
 The generator runs openapi-typescript through `pnpm dlx` with TypeScript 5, because the repo's TypeScript 7 has no compiler API.
+
+<br>
+
+<p align="center">
+  <a href="https://trydimmi.com/?utm_source=npm&utm_medium=readme&utm_content=banner">
+    <img alt="dimmi: the open customer support platform. Open source and MIT licensed, on dimmi Cloud or your own server." src="https://raw.githubusercontent.com/dimmihq/dimmi/main/.github/assets/banner.webp" width="100%">
+  </a>
+</p>
+
+<p align="center">
+  <a href="https://trydimmi.com/signup?utm_source=npm&utm_medium=readme&utm_content=footer"><b>Start free</b></a> ·
+  <a href="https://trydimmi.com/docs/self-hosting/?utm_source=npm&utm_medium=readme&utm_content=footer"><b>Self-host it</b></a> ·
+  <a href="https://trydimmi.com/docs/?utm_source=npm&utm_medium=readme&utm_content=footer">Docs</a> ·
+  <a href="https://github.com/dimmihq/dimmi/blob/main/CONTRIBUTING.md">Contributing</a> ·
+  <a href="https://github.com/dimmihq/dimmi/blob/main/SECURITY.md">Security</a>
+</p>

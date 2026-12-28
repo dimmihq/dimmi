@@ -73,9 +73,10 @@ func jobsGuide() string {
 }
 
 /*
-guideTopics are the guide's chapters, by name.
+guideTopics are the guide's chapters, by name, around the one on common
+jobs.
 */
-func guideTopics() map[string]string {
+func guideTopics(jobs string) map[string]string {
 	return map[string]string{
 		"overview": `dimmi, the parts and how they connect:
 	- Workspace: everything belongs to one. Teammates (members, mem_) have roles (rol_) that decide what
@@ -96,7 +97,7 @@ func guideTopics() map[string]string {
 	- Automation: workflows (wf_) run steps when something happens, such as a conversation arriving.
 	- Settings: email addresses and domains, signatures, the messenger, office hours (sch_), redaction
    rules, notifications, members, invitations, roles, the audit log.`,
-		"jobs": jobsGuide(),
+		"jobs": jobs,
 		"safety": `Staying safe:
 	- You act as the person who connected you; the API refuses what their role does not allow. Do not try
    another route around a refusal.
@@ -117,7 +118,7 @@ func guideTopics() map[string]string {
 guideInput is the guide tool's input.
 */
 type guideInput struct {
-	Topic string `json:"topic,omitempty" jsonschema:"overview, jobs, safety or paging; leave out for all of them"`
+	Topic string `json:"topic,omitempty" jsonschema:"overview, jobs, safety, paging, or a subject it lists"`
 }
 
 /*
@@ -136,23 +137,53 @@ func (g guideOutput) Text() string {
 }
 
 /*
-addGuide registers the guide tool.
+Chapter is one more subject of the guide, read only when asked for: its
+Topic, what it is Useful for, and its Text, written the first time the
+server is built.
 */
-func addGuide(s *mcp.Server) error {
+type Chapter struct {
+	Topic  string
+	Useful string
+	Text   string
+}
+
+/*
+addGuide registers the guide tool, with the chapter on common jobs that
+fits the selection, and more chapters by topic.
+*/
+func addGuide(s *mcp.Server, offer *Selection, more []Chapter) error {
+	topics := guideTopics(offer.jobs())
+	subjects := make([]string, 0, len(more))
+
+	for _, c := range more {
+		topics[c.Topic] = offer.words(c.Text)
+		subjects = append(subjects, c.Topic+" ("+c.Useful+")")
+	}
+
+	also := ""
+	if len(subjects) > 0 {
+		also = "Long subjects, read one at a time by topic: " + strings.Join(subjects, "; ") + "."
+	}
+
 	return mcp.Tool(s, mcp.ToolDef{
 		Name:  toolPrefix + "guide",
 		Title: "How to use dimmi",
 		Description: "Explains what dimmi is, how its records connect, how common jobs are done tool by tool, how to " +
-			"stay safe and how lists page. Call it first when new to dimmi or unsure which tool fits. Read-only.",
+			"stay safe and how lists page. Call it first when new to dimmi or unsure which tool fits. " +
+			strings.TrimSpace(also+" Read-only."),
 		ReadOnly: true, Idempotent: true,
 	}, func(_ context.Context, in guideInput) (guideOutput, error) {
-		if text, ok := guideTopics()[in.Topic]; ok {
+		if text, ok := topics[in.Topic]; ok {
 			return guideOutput{Topic: in.Topic, Guide: text}, nil
 		}
 
-		chapters := make([]string, 0, len(guideTopics()))
+		chapters := make([]string, 0, len(topics))
 		for _, name := range []string{"overview", "jobs", "safety", "paging"} {
-			chapters = append(chapters, guideTopics()[name])
+			chapters = append(chapters, topics[name])
+		}
+
+		if also != "" {
+			chapters = append(chapters, also)
 		}
 
 		return guideOutput{Topic: "all", Guide: strings.Join(chapters, "\n\n")}, nil

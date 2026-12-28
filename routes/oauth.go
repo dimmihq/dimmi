@@ -24,12 +24,19 @@ import (
 	"github.com/dimmihq/dimmi/app/actions/oauthapps"
 	appauth "github.com/dimmihq/dimmi/app/auth"
 	v1 "github.com/dimmihq/dimmi/app/http/controllers/api/v1"
+	"github.com/dimmihq/dimmi/app/mcpserver"
 )
 
 /*
 mcpResourcePath is where the protected resource metadata of /mcp lives.
 */
-const mcpResourcePath = "/.well-known/oauth-protected-resource/mcp"
+const mcpResourcePath = "/.well-known/oauth-protected-resource" + mcpPath
+
+/*
+mcpAllResourcePath is where the protected resource metadata of /mcp/all
+lives.
+*/
+const mcpAllResourcePath = "/.well-known/oauth-protected-resource" + mcpAllPath
 
 /*
 OAuth declares the OAuth server's endpoints and the protected resource
@@ -38,20 +45,22 @@ metadata.
 func OAuth(a *app.App) {
 	a.Authorizer.Routes(a.Router)
 
-	resource := mcp.ProtectedResourceHandler(mcp.ResourceMetadata{
-		Resource: a.Application.Config.App.URL + "/mcp", AuthorizationServer: a.Authorizer.Issuer(),
-		Scopes: appauth.OAuthScopes(), Name: "dimmi",
-	})
-	a.Router.Handle(fhttp.MethodGet, mcpResourcePath, "oauth.resource.mcp", resource)
-	a.Router.Handle(fhttp.MethodGet, "/.well-known/oauth-protected-resource", "oauth.resource", resource)
+	everyday := resource(a, mcpPath, append(mcpserver.Everyday().Scopes, appauth.OfflineAccess))
+	a.Router.Handle(fhttp.MethodGet, mcpResourcePath, "oauth.resource.mcp", everyday)
+	a.Router.Handle(fhttp.MethodGet, "/.well-known/oauth-protected-resource", "oauth.resource", everyday)
+	a.Router.Handle(fhttp.MethodGet, mcpAllResourcePath, "oauth.resource.mcp-all",
+		resource(a, mcpAllPath, appauth.OAuthScopes()))
 }
 
 /*
-mcpResourceURL is the protected resource metadata URL /mcp names in its
-challenges.
+resource serves the metadata of the MCP server at path, which asks for
+the scopes its tools need and no more.
 */
-func mcpResourceURL(a *app.App) string {
-	return a.Application.Config.App.URL + mcpResourcePath
+func resource(a *app.App, path string, scopes []string) fhttp.Handler {
+	return mcp.ProtectedResourceHandler(mcp.ResourceMetadata{
+		Resource: a.Application.Config.App.URL + path, AuthorizationServer: a.Authorizer.Issuer(),
+		Scopes: scopes, Name: "dimmi",
+	})
 }
 
 /*

@@ -42,16 +42,50 @@ If your client cannot open a browser for OAuth, pass an [API token](/developers/
 
 ## Available tools
 
-- **Matches the REST API:** every endpoint becomes a tool, filtered by the token's [abilities](/developers/api/abilities/).
-- **Named for what they do:** verb first, like `dimmi_list_conversations`, `dimmi_get_article_by_id`, or `dimmi_publish_article`.
-- **Scoped to your role:** every call runs through the REST API as you inside one workspace.
-- **Built-in guide:** `dimmi_guide` teaches your assistant dimmi's data model and common workflows.
-- **Procedure testing tools:** assistants with `ai:read` and `ai:write` can preview [procedure](/ai/procedures/) turns, create and run saved simulations, compare or restore versions, and inspect procedure metrics.
-- **Excluded operations:** endpoints that upload files, require password confirmation, or need browser sign-in are omitted.
+`/mcp` offers 66 tools, picked so your assistant can do a team's daily work without you opening dimmi.
+
+| Work | What your assistant can do |
+| --- | --- |
+| Inbox | List, search, and read conversations, then assign, tag, snooze, merge, note, draft, and reply. |
+| Customers and tickets | Find, save, and merge contacts, keep notes on people and companies, and create, move, note, or link tickets. |
+| Help center and changelog | Search, write, translate, publish, and unpublish articles, write changelog entries, and post, comment on, or vote for feature requests. |
+| AI agent | Set up and publish agents and [procedures](/ai/procedures/), test them, and see why the agent answered as it did. |
+| Workflows | Build, test, publish, and pause [workflows](/workflows/build-a-workflow/). |
+| Broadcasts and series | Write a message or a whole series, choose the audience, count who it reaches, send a test, send it, and pause it on the way. |
+| Operator | Ask Operator, review and apply its suggestions, and set up or run [routines](/operator/routines/). |
+| Reports | Read any report and the conversations behind each number, and how an article, workflow, or broadcast is doing. |
+
+- **One tool per job:** `dimmi_save_article` creates a draft without `article` and changes one with it. `dimmi_get_record` opens any record by its id.
+- **Named for what they do:** verb first, like `dimmi_list_conversations` or `dimmi_publish_content`.
+- **Scoped to you:** every call runs through the REST API with your role and the token's [abilities](/developers/api/abilities/), inside one workspace.
+- **Drafts first:** saving a workflow, broadcast, series, or AI agent never puts it live. `dimmi_publish_content` and `dimmi_send_broadcast` do, and both ask you.
+- **Built-in guide:** `dimmi_guide` teaches your assistant dimmi's data model and common jobs, and every trigger and step a workflow or series can have.
+- **Long work goes on:** when Operator or a test run needs more than 45 seconds, the tool says where to read the answer later. Closing the chat does not stop it.
+- **Left out:** deleting records, uploading files, WhatsApp templates, calls, broadcast topics, building AI actions, imports, and settings such as office hours, ticket types, members, channels, and keys.
+
+## Cards in Claude and ChatGPT
+
+Clients that support [MCP Apps](https://modelcontextprotocol.io/docs/extensions/apps) show some results as a card in the chat:
+
+- **Conversations:** who is waiting, and for how long.
+- **Drafts and approvals:** the text, with a button to publish, send, or stop.
+- **Operator's suggestions:** the changes, with **Apply** and **Decline**.
+- **Reports:** the main numbers and a daily chart.
+
+A button press counts as your approval. Other clients show the same results as text.
+
+## Every API operation as a tool
+
+`https://trydimmi.com/mcp/all` turns every REST endpoint into its own tool, over 600 of them. Use it to set up a workspace, or when an integration calls a tool that `/mcp` does not have.
+
+- **Pick a client that searches its tools:** most assistants choose badly from a list this long.
+- **Or narrow the token:** a tool appears only when the token has its [abilities](/developers/api/abilities/).
+- **Connect to one address:** with both, your assistant sees the same work twice.
+- **Never offered:** endpoints that upload files, require password confirmation, or need browser sign-in.
 
 ## Tool arguments
 
-A tool takes the same arguments as its REST endpoint, under the same names: path parameters, query parameters, and body fields side by side.
+A tool takes the same arguments as the REST endpoints it runs, under the same names: path parameters, query parameters, and body fields side by side.
 
 - **Same names as the API reference:** `article`, `filter[status]`, `q`, `body`.
 - **Every argument is described:** what it takes, its allowed values, and an example. The text is the API reference's own; where the reference names an endpoint, the tool names the tool.

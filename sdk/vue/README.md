@@ -1,6 +1,43 @@
-# @dimmi/vue
+<p align="center">
+  <a href="https://trydimmi.com/?utm_source=npm&utm_medium=readme&utm_content=logo">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/dimmihq/dimmi/main/.github/assets/dimmi-logo-dark.svg">
+      <img alt="dimmi" src="https://raw.githubusercontent.com/dimmihq/dimmi/main/.github/assets/dimmi-logo-light.svg" width="260">
+    </picture>
+  </a>
+</p>
 
-The dimmi messenger for Vue 3 and Nuxt 3: a plugin and composables. The messenger loads only in the browser.
+<h3 align="center">The dimmi messenger for Vue and Nuxt</h3>
+
+<p align="center">
+  A plugin and composables for Vue 3 and Nuxt 3.<br>
+  The messenger loads only in the browser.
+</p>
+
+<p align="center">
+  <a href="https://trydimmi.com/signup?utm_source=npm&utm_medium=readme&utm_content=hero_cta"><b>Start free on dimmi Cloud</b></a> ·
+  <a href="https://trydimmi.com/docs/self-hosting/?utm_source=npm&utm_medium=readme&utm_content=hero_cta"><b>Self-host for $0</b></a>
+</p>
+
+<p align="center">
+  <a href="https://www.npmjs.com/package/@dimmi/vue"><img alt="Latest version" src="https://img.shields.io/npm/v/@dimmi/vue?label=npm&style=for-the-badge&labelColor=002C22&color=00BC7D"></a>
+  <a href="https://www.npmjs.com/package/@dimmi/vue"><img alt="Vue 3" src="https://img.shields.io/badge/Vue-3-00BC7D?style=for-the-badge&labelColor=002C22"></a>
+  <a href="https://github.com/dimmihq/dimmi/blob/main/LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-00BC7D?style=for-the-badge&labelColor=002C22"></a>
+</p>
+
+<p align="center">
+  <a href="https://trydimmi.com/?utm_source=npm&utm_medium=readme&utm_content=nav">Website</a> ·
+  <a href="https://trydimmi.com/docs/developers/messenger/install/?utm_source=npm&utm_medium=readme&utm_content=nav">Docs</a> ·
+  <a href="https://trydimmi.com/docs/api-reference/?utm_source=npm&utm_medium=readme&utm_content=nav">API reference</a> ·
+  <a href="https://github.com/dimmihq/dimmi/tree/main/sdk">All SDKs</a> ·
+  <a href="https://github.com/dimmihq/dimmi/issues/new">Report a bug</a>
+</p>
+
+<p align="center">
+  If dimmi looks useful to you, <a href="https://github.com/dimmihq/dimmi">give it a star</a>. It helps other teams find the project.
+</p>
+
+## Install
 
 ```sh
 npm install @dimmi/vue
@@ -59,6 +96,26 @@ export default defineEventHandler(async (event) => {
 - `useUnreadCount()`: a `Ref<number>`, unsubscribed when the component unmounts.
 - `DimmiKey`: the injection key.
 
-## Regenerating after API changes
+## Contributing
+
+This package is developed in [dimmihq/dimmi](https://github.com/dimmihq/dimmi/tree/main/sdk/vue). Pull requests are welcome there; start with [CONTRIBUTING.md](https://github.com/dimmihq/dimmi/blob/main/CONTRIBUTING.md).
+
+### Regenerating after API changes
 
 This package has no generated layer; it wraps `@dimmi/browser`. `pnpm sdk:generate` regenerates every generated SDK file in this repo.
+
+<br>
+
+<p align="center">
+  <a href="https://trydimmi.com/?utm_source=npm&utm_medium=readme&utm_content=banner">
+    <img alt="dimmi: the open customer support platform. Open source and MIT licensed, on dimmi Cloud or your own server." src="https://raw.githubusercontent.com/dimmihq/dimmi/main/.github/assets/banner.webp" width="100%">
+  </a>
+</p>
+
+<p align="center">
+  <a href="https://trydimmi.com/signup?utm_source=npm&utm_medium=readme&utm_content=footer"><b>Start free</b></a> ·
+  <a href="https://trydimmi.com/docs/self-hosting/?utm_source=npm&utm_medium=readme&utm_content=footer"><b>Self-host it</b></a> ·
+  <a href="https://trydimmi.com/docs/?utm_source=npm&utm_medium=readme&utm_content=footer">Docs</a> ·
+  <a href="https://github.com/dimmihq/dimmi/blob/main/CONTRIBUTING.md">Contributing</a> ·
+  <a href="https://github.com/dimmihq/dimmi/blob/main/SECURITY.md">Security</a>
+</p>

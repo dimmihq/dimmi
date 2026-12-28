@@ -26,10 +26,13 @@ import (
 )
 
 /*
-Limits on how much text one answer holds.
+Limits on how much text one answer holds. A record opened by itself
+shows its own text up to maxOwnText: an agent that edits an article
+sends the whole of it back, so it has to have read the whole of it.
 */
 const (
-	maxText      = 12000
+	maxText      = 24000
+	maxOwnText   = 20000
 	maxValue     = 600
 	maxListItems = 50
 	maxNested    = 10
@@ -71,6 +74,14 @@ customers, visitors and outside systems sent.
 */
 func untrustedFields() []string {
 	return []string{"body", "text", "excerpt", "preview", "content", "description", "comment"}
+}
+
+/*
+wholeFields hold a definition an agent edits and sends back whole, so
+they are written as JSON with nothing left out.
+*/
+func wholeFields() []string {
+	return []string{"spec", "definition", "rules"}
 }
 
 /*
@@ -216,11 +227,7 @@ func listLine(record map[string]any, raw any) string {
 		text += ", by " + who
 	}
 
-	for _, change := range asList(record["changes"]) {
-		if said, ok := change.(string); ok {
-			text += "\n  - " + clip(said)
-		}
-	}
+	text += why(record)
 
 	for _, field := range untrustedFields() {
 		said, ok := record[field].(string)
@@ -229,10 +236,10 @@ func listLine(record map[string]any, raw any) string {
 		}
 
 		if untrusting(record) {
-			return text + "\n  " + envelope(clipLong(said))
+			return text + "\n  " + envelope(clipLong(said, maxValue))
 		}
 
-		return text + "\n  " + clipLong(said)
+		return text + "\n  " + clipLong(said, maxValue)
 	}
 
 	return text
@@ -384,11 +391,17 @@ writeValue writes one field, nested records indented below it.
 func writeValue(b *strings.Builder, f field, v any, from source) {
 	indent := strings.Repeat("  ", f.depth)
 
+	if v != nil && f.depth == 0 && slices.Contains(wholeFields(), f.key) {
+		fmt.Fprintf(b, "%s: %s\n", f.key, clipLong(compact(v), maxOwnText))
+
+		return
+	}
+
 	switch value := v.(type) {
 	case nil:
 		return
 	case string:
-		writeText(b, indent+f.key, value, from)
+		writeText(b, f, value, from)
 	case map[string]any:
 		if len(value) == 0 {
 			return
@@ -419,74 +432,23 @@ func writeValue(b *strings.Builder, f field, v any, from source) {
 writeText writes a text field after its label, wrapped as untrusted
 when it came from outside the team.
 */
-func writeText(b *strings.Builder, label, value string, from source) {
+func writeText(b *strings.Builder, f field, value string, from source) {
 	if value == "" {
 		return
 	}
 
+	label, limit := strings.Repeat("  ", f.depth)+f.key, maxValue
+	if f.depth == 0 {
+		limit = maxOwnText
+	}
+
 	if from == fromOutside {
-		fmt.Fprintf(b, "%s: %s\n", label, envelope(clipLong(value)))
+		fmt.Fprintf(b, "%s: %s\n", label, envelope(clipLong(value, limit)))
 
 		return
 	}
 
-	fmt.Fprintf(b, "%s: %s\n", label, clipLong(value))
-}
-
-/*
-writeItems writes a list field: short values on one line, records one
-line each.
-*/
-func writeItems(b *strings.Builder, f field, items []any, from source) {
-	if len(items) == 0 {
-		return
-	}
-
-	indent := strings.Repeat("  ", f.depth)
-	if _, records := items[0].(map[string]any); !records {
-		values := make([]string, 0, len(items))
-		for _, item := range items {
-			values = append(values, fmt.Sprint(item))
-		}
-
-		fmt.Fprintf(b, "%s%s: %s\n", indent, f.key, clip(strings.Join(values, ", ")))
-
-		return
-	}
-
-	fmt.Fprintf(b, "%s%s (%d):\n", indent, f.key, len(items))
-
-	for i, item := range items {
-		if i == maxNested {
-			fmt.Fprintf(b, "%s  [%d more]\n", indent, len(items)-maxNested)
-
-			break
-		}
-
-		record := asMap(item)
-		if from == fromOutside || sourceOf(record) == fromOutside {
-			fmt.Fprintf(b, "%s  - %s\n", indent, untrustedLine(record))
-
-			continue
-		}
-
-		fmt.Fprintf(b, "%s  - %s\n", indent, line(record, item))
-	}
-}
-
-/*
-untrustedLine describes a record whose text came from outside the team,
-its text wrapped.
-*/
-func untrustedLine(record map[string]any) string {
-	head := line(record, record)
-	for _, field := range untrustedFields() {
-		if text, ok := record[field].(string); ok && text != "" {
-			return head + " " + envelope(clipLong(text))
-		}
-	}
-
-	return head
+	fmt.Fprintf(b, "%s: %s\n", label, clipLong(value, limit))
 }
 
 /*
@@ -558,16 +520,17 @@ func clip(s string) string {
 }
 
 /*
-clipLong shortens a long text field, saying how to read all of it.
+clipLong shortens a text longer than the limit, saying how to read all
+of it.
 */
-func clipLong(s string) string {
+func clipLong(s string, limit int) string {
 	runes := []rune(s)
-	if len(runes) <= maxValue {
+	if len(runes) <= limit {
 		return s
 	}
 
-	return string(runes[:maxValue]) + fmt.Sprintf(" […%d more characters; the structured content has all of it]",
-		len(runes)-maxValue)
+	return string(runes[:limit]) + fmt.Sprintf(" […%d more characters; the structured content has all of it]",
+		len(runes)-limit)
 }
 
 /*
