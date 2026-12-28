@@ -53,13 +53,19 @@ The `install` service runs before the app and then exits:
 
 `install` is safe to repeat, so it runs on every start and does only what is missing. Changing `OWNER_PASSWORD` later does not reset your password.
 
+### When your platform runs one container
+
+Some platforms start the image and cannot run `install` first. Set `DIMMI_INSTALL__ON_SERVE=true` on the app, and it does the same 3 steps itself each time it starts.
+
+The app then needs every `DIMMI_INSTALL__` setting, including `DIMMI_INSTALL__DATABASE_ADMIN_URL`. Where you can run `install` on its own, do that instead, so the app never holds the administrator's address.
+
 ## Use your own Postgres
 
 dimmi needs Postgres 18 with the `pgvector` extension available. Point the `install` command at it with an administrator address, and give the app an address of its own:
 
 | Variable | Value |
 | --- | --- |
-| `DIMMI_INSTALL__DATABASE_ADMIN_URL` | A role that can create databases, roles, and extensions. Only `install` reads it. |
+| `DIMMI_INSTALL__DATABASE_ADMIN_URL` | A role that can create databases, roles, and extensions. Only the install step reads it. |
 | `DIMMI_DATABASE__URL` | The app's address. `install` creates the user, password, and database it names. |
 
 <Callout type="caution">

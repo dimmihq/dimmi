@@ -132,9 +132,12 @@ migrations:
 # then creates the user and database that database.url names, with the
 # tables owned by a role the application cannot act as. Empty, both must
 # exist already. Wait bounds the wait for the database and Valkey to start.
+# OnServe installs each time serve starts, for a platform that can run no
+# command before it.
 install:
   database_admin_url: ""  # DIMMI_INSTALL__DATABASE_ADMIN_URL
   wait: 2m  # DIMMI_INSTALL__WAIT
+  on_serve: false  # DIMMI_INSTALL__ON_SERVE
   # InstallOwnerConfig is the first account: the email and password it signs
   # in with, the person's name, and the workspace it owns. Without an email
   # no account is created.

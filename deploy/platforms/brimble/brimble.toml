@@ -1,0 +1,56 @@
+#:schema https://brimble.io/schema/brimble.json
+
+# dimmi on Brimble: the app, PostgreSQL, Redis and a bucket.
+#
+# Brimble fills in five variables of the dimmi service when somebody
+# deploys the template, so they are missing here. README.md lists them.
+
+[services.dimmi]
+type = "web"
+image = "ghcr.io/dimmihq/dimmi:latest"
+
+[services.dimmi.deploy]
+port = 8080
+health = "/up"
+
+[services.dimmi.resources]
+cpu = 0.5
+memory = "1gb"
+
+[services.dimmi.env]
+DIMMI_APP__ENV = "production"
+# Brimble cannot run a command from the image before the app starts, so
+# the app installs itself: it prepares the database, migrates and creates
+# the first account.
+DIMMI_INSTALL__ON_SERVE = "true"
+DIMMI_INSTALL__DATABASE_ADMIN_URL = "{{@dimmi-postgres.PRIVATE_CONNECTION_STRING}}"
+# The app's own role, which row-level security holds back. Never use the
+# administrator here.
+DIMMI_DATABASE__URL = "postgres://dimmi_app:{{@dimmi.DATABASE_APP_PASSWORD}}@{{@dimmi-postgres.PRIVATE_SERVICE_HOST}}:5432/dimmi"
+DIMMI_REDIS__URL = "{{@dimmi-redis.PRIVATE_CONNECTION_STRING}}"
+# Only Brimble's edge and the workspace's private network reach the app.
+DIMMI_HTTP__TRUSTED_PROXIES = "10.0.0.0/8,100.64.0.0/10,172.16.0.0/12,192.168.0.0/16"
+DIMMI_ENCRYPTION__KEK = "local"
+DIMMI_FILESYSTEMS__DEFAULT = "s3"
+DIMMI_FILESYSTEMS__DISKS__S3__DRIVER = "s3"
+DIMMI_FILESYSTEMS__DISKS__S3__LINKS = "app"
+DIMMI_FILESYSTEMS__DISKS__S3__BUCKET = "{{@bucket:dimmi-files.AWS_S3_BUCKET}}"
+DIMMI_FILESYSTEMS__DISKS__S3__ENDPOINT = "{{@bucket:dimmi-files.AWS_ENDPOINT_URL}}"
+DIMMI_FILESYSTEMS__DISKS__S3__REGION = "{{@bucket:dimmi-files.AWS_REGION}}"
+DIMMI_FILESYSTEMS__DISKS__S3__ACCESS_KEY_ID = "{{@bucket:dimmi-files.AWS_ACCESS_KEY_ID}}"
+DIMMI_FILESYSTEMS__DISKS__S3__SECRET_ACCESS_KEY = "{{@bucket:dimmi-files.AWS_SECRET_ACCESS_KEY}}"
+
+# dimmi needs PostgreSQL 18 with the pgvector extension.
+[databases.dimmi-postgres]
+engine = "postgresql"
+version = "18"
+cpu = 0.5
+memory = "1gb"
+disk = "10gb"
+
+[databases.dimmi-redis]
+engine = "redis"
+version = "8"
+
+[buckets.dimmi-files]
+public = false

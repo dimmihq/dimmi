@@ -1,6 +1,7 @@
 package foundation_test
 
 import (
+	"bytes"
 	"context"
 	"net/http"
 	"testing"
@@ -227,6 +228,54 @@ func TestServeCommand(t *testing.T) {
 		})
 
 		assert.Equal(t, console.ExitSuccess, code)
+	})
+
+	t.Run("installs before it serves when asked to", func(t *testing.T) {
+		t.Parallel()
+		ctx, cancel := context.WithCancel(t.Context())
+		defer cancel()
+
+		served := make(chan string, 1)
+		opts := options(freshEnviron(t, "APP_INSTALL__ON_SERVE=true"))
+		opts.Install = func(ctx context.Context, a *foundation.Application, out *console.Output) error {
+			var gadgets int
+			if err := a.DB.QueryRow(ctx, "SELECT count(*) FROM gadgets").Scan(&gadgets); err != nil {
+				return err
+			}
+
+			out.Info("Installed before serving at %q.", a.Addr())
+
+			go func() {
+				assert.Eventually(t, func() bool { return a.Addr() != "" }, maintenanceWait, pollEvery)
+				served <- a.Addr()
+				cancel()
+			}()
+
+			return nil
+		}
+
+		var stdout bytes.Buffer
+
+		code := foundation.Run(ctx, opts, []string{"serve", "--roles", "web"}, console.IO{
+			In: nil, Out: &stdout, Err: discard{},
+		})
+
+		assert.Equal(t, console.ExitSuccess, code)
+		assert.Contains(t, stdout.String(), `Installed before serving at "".`)
+		assert.NotEmpty(t, <-served)
+	})
+
+	t.Run("serves nothing when installing fails", func(t *testing.T) {
+		t.Parallel()
+		opts := options(freshEnviron(t, "APP_INSTALL__ON_SERVE=true"))
+		opts.Install = func(context.Context, *foundation.Application, *console.Output) error {
+			return assert.AnError
+		}
+
+		code, _, stderr := run(t, opts, "", "serve", "--roles", "web")
+
+		assert.Equal(t, console.ExitFailure, code)
+		assert.Contains(t, stderr, assert.AnError.Error())
 	})
 
 	t.Run("reports configuration it cannot load", func(t *testing.T) {
