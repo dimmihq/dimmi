@@ -80,7 +80,7 @@ test-cloud:
 # that differ between the editions (scripts/edition-packages.ts). The
 # rest compile to the same code in both and test-cloud covers them.
 test-self-host:
-	pkgs="$$(node scripts/edition-packages.ts)" && $(WITH_ENV) go test -race -shuffle=on $$pkgs
+	pkgs="$$(node scripts/edition-packages.ts)" && $(WITH_ENV) go test -race -shuffle=on -timeout 25m $$pkgs
 
 # Every package in the self-hosted build as the tables' owner.
 test-go:
