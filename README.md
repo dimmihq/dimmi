@@ -107,7 +107,11 @@ curl -fsSL https://github.com/dimmihq/dimmi/releases/latest/download/install.sh 
   | bash -s -- --domain support.example.com --email ops@example.com
 ```
 
-Create your owner account with `dimmictl admin`, read the [self-hosting guide](https://trydimmi.com/docs/self-hosting/?utm_source=github&utm_medium=readme&utm_content=get_started), or pull `ghcr.io/dimmihq/dimmi`.
+No server? Deploy dimmi with Postgres, Valkey, and file storage on Railway. You fill in your email, and Railway makes the passwords and keys.
+
+[![Deploy on Railway](https://railway.com/button.svg)](https://railway.com/deploy/dimmi)
+
+On your own server, create your owner account with `dimmictl admin`, read the [self-hosting guide](https://trydimmi.com/docs/self-hosting/?utm_source=github&utm_medium=readme&utm_content=get_started), or pull `ghcr.io/dimmihq/dimmi`.
 
 ## Build on dimmi
 

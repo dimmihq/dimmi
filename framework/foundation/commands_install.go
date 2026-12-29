@@ -11,6 +11,9 @@
 | work of its own, such as its first account. Platforms run it again on
 | every deploy, so each part does nothing when it is already done.
 |
+| Some platforms can only start the image and run no command before it.
+| There, install.on_serve makes serve do the same work before it serves.
+|
 */
 
 package foundation
@@ -48,10 +51,13 @@ to PostgreSQL as a role that may create databases and roles; install
 then creates the user and database that database.url names, with the
 tables owned by a role the application cannot act as. Empty, both must
 exist already. Wait bounds the wait for the database and Valkey to start.
+OnServe installs each time serve starts, for a platform that can run no
+command before it.
 */
 type InstallConfig struct {
 	DatabaseAdminURL string        `koanf:"database_admin_url"`
 	Wait             time.Duration `default:"2m"               koanf:"wait"`
+	OnServe          bool          `koanf:"on_serve"`
 }
 
 /*
@@ -70,11 +76,7 @@ func (k *kernel) installCommand() console.Command {
 				return err
 			}
 
-			if err := waitForServices(ctx, cfg, out); err != nil {
-				return err
-			}
-
-			if err := k.installDatabase(ctx, cfg, out); err != nil {
+			if err := k.prepareInstall(ctx, cfg, out); err != nil {
 				return err
 			}
 
@@ -90,6 +92,39 @@ func (k *kernel) installCommand() console.Command {
 			return k.opts.Install(ctx, app, out)
 		},
 	}
+}
+
+/*
+prepareInstall does the part of installing that comes before the
+application can boot: it waits for the services, then prepares and
+migrates the database.
+*/
+func (k *kernel) prepareInstall(ctx context.Context, cfg *Config, out *console.Output) error {
+	if err := waitForServices(ctx, cfg, out); err != nil {
+		return err
+	}
+
+	return k.installDatabase(ctx, cfg, out)
+}
+
+/*
+bootInstalled installs, then boots the application serve runs. Install
+has migrated already, as the role that owns the tables, so the boot does
+not.
+*/
+func (k *kernel) bootInstalled(ctx context.Context, cfg *Config, out *console.Output) (*Application, error) {
+	if err := k.prepareInstall(ctx, cfg, out); err != nil {
+		return nil, err
+	}
+
+	cfg.Migrations.Auto = false
+
+	app, err := k.boot(ctx, cfg)
+	if err != nil || k.opts.Install == nil {
+		return app, err
+	}
+
+	return app, k.opts.Install(ctx, app, out)
 }
 
 /*

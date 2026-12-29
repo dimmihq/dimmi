@@ -44,7 +44,7 @@ func (k *kernel) serveCommand() console.Command {
 			flags.String("roles", "", "comma-separated roles to run instead of app.roles")
 			flags.Bool("no-migrate", "skip migrating on boot")
 		},
-		handle: func(ctx context.Context, in *console.Input, _ *console.Output) error {
+		handle: func(ctx context.Context, in *console.Input, out *console.Output) error {
 			cfg, err := k.config(ctx)
 			if err != nil {
 				return err
@@ -65,7 +65,7 @@ func (k *kernel) serveCommand() console.Command {
 			ctx, stop := signal.NotifyContext(ctx, os.Interrupt, syscall.SIGTERM)
 			defer stop()
 
-			app, err := k.boot(ctx, &served)
+			app, err := k.bootServed(ctx, &served, out)
 			if err != nil {
 				return err
 			}
@@ -73,6 +73,18 @@ func (k *kernel) serveCommand() console.Command {
 			return app.Serve(ctx)
 		},
 	}
+}
+
+/*
+bootServed boots the application serve runs, installing first when the
+configuration asks for it.
+*/
+func (k *kernel) bootServed(ctx context.Context, cfg *Config, out *console.Output) (*Application, error) {
+	if cfg.Install.OnServe {
+		return k.bootInstalled(ctx, cfg, out)
+	}
+
+	return k.boot(ctx, cfg)
 }
 
 func parseRoles(value string) Roles {
