@@ -41,6 +41,8 @@ func schemaTextsFromOperatorRoutine() map[string]map[string]string {
 				"when it paused itself. Null when not paused.",
 			"prompt": "The instructions Operator follows on every run, up to 8000 characters.",
 			"run_at": "The one moment it runs. Set only when cadence is once; null otherwise.",
+			"run_on_webhook": "True when a call to its webhook_url also runs it, on top of its " +
+				"schedule. False until turned on.",
 			"state": "What it kept from earlier runs, a small JSON object it writes itself, such as " +
 				"{\"next_offset\": 15}. An empty object when it kept nothing.",
 			"status": "Whether it runs: active, paused, or completed for a one-time routine that has " +
@@ -60,6 +62,8 @@ func schemaTextsFromOperatorRoutineAndOperatorRoutineCounts() map[string]map[str
 				"tpl_knowledge_gap_finder. Null when it has none.",
 			"timezone": "IANA time zone its schedule is read in, such as Europe/Paris. Defaults to " +
 				"UTC.",
+			"webhook_url": "The secret address another system posts to so the routine runs. Null while " +
+				"run_on_webhook is false, and for callers who may not run it.",
 		},
 		"OperatorRoutineCounts": {
 			"applied":  "How many of the routine's suggestions were applied.",
@@ -110,6 +114,8 @@ func schemaTextsFromOperatorRoutineRun() map[string]map[string]string {
 				"outcome is noop.",
 			"notified": "True when the run was reported to the people the routine tells.",
 			"on_merge": "True when a merged pull request started it. Its trigger is then scheduled.",
+			"on_webhook": "True when a call to the routine's webhook started it. Its trigger is then " +
+				"scheduled.",
 			"outcome": "How it ended: findings (it suggested changes), noop (nothing to change), " +
 				"failed or skipped. Null until it ends.",
 			"routine_id":    "Id of the routine this is a run of (starts with ort_).",

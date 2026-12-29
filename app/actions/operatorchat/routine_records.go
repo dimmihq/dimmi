@@ -12,8 +12,11 @@ package operatorchat
 
 import (
 	"context"
+	"fmt"
 	"strings"
 	"time"
+
+	"github.com/dimmihq/dimmi/framework/database"
 
 	"github.com/dimmihq/dimmi/app/actions/audit"
 	"github.com/dimmihq/dimmi/app/auth/authz"
@@ -57,6 +60,7 @@ func changed(before, after models.OperatorRoutine) map[string]any {
 		"tool_groups":     {strings.Join(before.ToolGroups, ","), strings.Join(after.ToolGroups, ",")},
 		"notify_policy":   {before.NotifyPolicy, after.NotifyPolicy},
 		"scope":           {string(before.Scope), string(after.Scope)},
+		"run_on_webhook":  {before.WebhookTokenHash != nil, after.WebhookTokenHash != nil},
 	}
 	for key, p := range pairs {
 		if p[0] != p[1] {
@@ -94,4 +98,41 @@ func updateParams(r models.OperatorRoutine, now time.Time) models.UpdateOperator
 		NotifyPolicy: r.NotifyPolicy, Delivery: r.Delivery, Status: r.Status, PauseReason: r.PauseReason,
 		ConsecutiveFailures: r.ConsecutiveFailures, State: r.State, Now: now,
 	}
+}
+
+/*
+edit is a routine before and after an input was laid over it.
+*/
+type edit struct {
+	before, after models.OperatorRoutine
+	in            RoutineInput
+}
+
+/*
+save writes a changed routine with its webhook and the merges it hears
+of, and records the change.
+*/
+func (a *Routines) save(ctx context.Context, tx *database.Tx, e edit) (models.OperatorRoutine, error) {
+	q := models.New(tx)
+	row, err := q.UpdateOperatorRoutine(ctx, updateParams(e.after, a.Clock.Now()))
+	if err != nil {
+		return row, fmt.Errorf("update routine: %w", err)
+	}
+	if row, err = a.setWebhook(ctx, q, row, e.in); err != nil {
+		return row, err
+	}
+	event := "operator.routine_updated"
+	switch {
+	case e.before.Status != "paused" && row.Status == "paused":
+		event = "operator.routine_paused"
+	case e.before.Status != "active" && row.Status == "active":
+		event = "operator.routine_resumed"
+		if err := dropCalls(ctx, q, row); err != nil {
+			return row, err
+		}
+	}
+	if err := a.watch(ctx, tx, row, e.in); err != nil {
+		return row, err
+	}
+	return row, a.record(ctx, e.in.Membership, row, routineEvent{name: event, changes: changed(e.before, row)})
 }

@@ -76,8 +76,9 @@ func countsOf(m map[string]int64) OperatorRoutineCounts {
 
 /*
 OperatorRoutine is one routine. NextRuns are its next three runs;
-Suggestions counts its
-suggestions by status.
+Suggestions counts its suggestions by status. WebhookURL is the secret
+address that runs it, null while that is off and for callers who may not
+run it.
 */
 type OperatorRoutine struct {
 	ID                     string                  `json:"id"`
@@ -99,6 +100,8 @@ type OperatorRoutine struct {
 	Suggestions            OperatorRoutineCounts   `json:"suggestions"`
 	NotifyPolicy           string                  `json:"notify_policy"`
 	Delivery               OperatorRoutineDelivery `json:"delivery"`
+	RunOnWebhook           bool                    `json:"run_on_webhook"`
+	WebhookURL             *string                 `json:"webhook_url"`
 	State                  json.RawMessage         `json:"state"`
 	Status                 string                  `json:"status"`
 	PauseReason            *string                 `json:"pause_reason"`
@@ -125,8 +128,9 @@ func NewOperatorRoutine(v operatorchat.RoutineView) OperatorRoutine {
 		OwnerID:   optionalID(models.PrefixMember, r.OwnerMemberID),
 		InboxIDs:  publicIDs(models.PrefixInbox, r.InboxIds), Scope: routineScope(r.Scope, v.Unwatched),
 		Suggestions: countsOf(v.Suggestions), NotifyPolicy: r.NotifyPolicy,
-		Delivery: routineDelivery(r.Delivery),
-		State:    r.State, Status: r.Status, PauseReason: r.PauseReason, ConsecutiveFailures: r.ConsecutiveFailures,
+		Delivery: routineDelivery(r.Delivery), RunOnWebhook: r.WebhookTokenHash != nil,
+		WebhookURL: optionalText(v.WebhookURL),
+		State:      r.State, Status: r.Status, PauseReason: r.PauseReason, ConsecutiveFailures: r.ConsecutiveFailures,
 		MaxConsecutiveFailures: r.MaxConsecutiveFailures, LastRunAt: r.LastRunAt, LastSuccessAt: r.LastSuccessAt,
 		LastOutcome: r.LastOutcome, CreatedAt: r.CreatedAt, UpdatedAt: r.UpdatedAt,
 	}

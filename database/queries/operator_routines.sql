@@ -85,6 +85,71 @@ WHERE workspace_id = @workspace_id AND id = @id;
 UPDATE operator_routines SET merge_run_at = @merge_run_at::timestamptz
 WHERE workspace_id = @workspace_id AND id = @id AND merge_run_at IS NULL;
 
+-- name: SetOperatorRoutineWebhook :one
+-- SetOperatorRoutineWebhook gives a routine the token of its address, or
+-- takes it away.
+UPDATE operator_routines SET
+    webhook_token_hash = @webhook_token_hash, webhook_token_encrypted = @webhook_token_encrypted
+WHERE workspace_id = @workspace_id AND id = @id
+RETURNING *;
+
+-- name: FindOperatorRoutineByWebhook :one
+-- FindOperatorRoutineByWebhook returns the routine a token's hash belongs
+-- to, whichever workspace it is in.
+SELECT workspace_id::uuid AS workspace_id, id::uuid AS id
+FROM dimmi_operator_routine_by_webhook(@token_hash::bytea);
+
+-- name: HoldOperatorRoutine :one
+-- HoldOperatorRoutine returns one routine, waiting for whoever holds it,
+-- and holds it until the transaction ends.
+SELECT * FROM operator_routines
+WHERE workspace_id = @workspace_id AND id = @id AND deleted_at IS NULL
+FOR UPDATE;
+
+-- name: SetOperatorRoutineWebhookRun :exec
+-- SetOperatorRoutineWebhookRun sets when a routine takes its next call,
+-- or clears it once none waits.
+UPDATE operator_routines SET webhook_run_at = sqlc.narg('webhook_run_at')
+WHERE workspace_id = @workspace_id AND id = @id;
+
+-- name: CreateOperatorRoutineCall :execrows
+-- CreateOperatorRoutineCall keeps a call until a run takes it. A call
+-- with a key already kept is the same one sent again.
+INSERT INTO operator_routine_calls (workspace_id, routine_id, delivery_key, payload, created_at)
+VALUES (@workspace_id, @routine_id, sqlc.narg('delivery_key'), @payload, @now)
+ON CONFLICT (routine_id, delivery_key) WHERE delivery_key IS NOT NULL DO NOTHING;
+
+-- name: CountOperatorRoutineCalls :one
+-- CountOperatorRoutineCalls counts a routine's calls since a moment.
+SELECT COUNT(*)::bigint FROM operator_routine_calls
+WHERE workspace_id = @workspace_id AND routine_id = @routine_id AND created_at > @since;
+
+-- name: NextOperatorRoutineCall :one
+-- NextOperatorRoutineCall returns the oldest call no run has taken.
+SELECT * FROM operator_routine_calls
+WHERE workspace_id = @workspace_id AND routine_id = @routine_id AND run_id IS NULL
+ORDER BY created_at, id
+LIMIT 1;
+
+-- name: TakeOperatorRoutineCall :exec
+-- TakeOperatorRoutineCall gives a call to the run it started.
+UPDATE operator_routine_calls SET run_id = @run_id::uuid WHERE workspace_id = @workspace_id AND id = @id;
+
+-- name: FindOperatorRoutineRunCall :one
+-- FindOperatorRoutineRunCall returns the call that started a run.
+SELECT * FROM operator_routine_calls WHERE workspace_id = @workspace_id AND run_id = @run_id::uuid;
+
+-- name: DropWaitingOperatorRoutineCalls :exec
+-- DropWaitingOperatorRoutineCalls forgets the calls no run has taken.
+DELETE FROM operator_routine_calls
+WHERE workspace_id = @workspace_id AND routine_id = @routine_id AND run_id IS NULL;
+
+-- name: DeleteOldOperatorRoutineCalls :execrows
+-- DeleteOldOperatorRoutineCalls forgets the calls runs took before a
+-- moment; what a run was sent stays on its thread.
+DELETE FROM operator_routine_calls
+WHERE workspace_id = @workspace_id AND run_id IS NOT NULL AND created_at < @before;
+
 -- name: SaveOperatorRoutineLifecycle :exec
 -- SaveOperatorRoutineLifecycle records when a routine runs next and how
 -- its last run went.
@@ -102,10 +167,11 @@ UPDATE operator_routines SET state = @state, updated_at = @now WHERE workspace_i
 -- CreateOperatorRoutineRun queues one run of a routine.
 INSERT INTO operator_routine_runs (
     workspace_id, routine_id, trigger, triggered_by_member_id, scheduled_for, status, skip_reason, outcome,
-    completed_at, on_merge, created_at, updated_at
+    completed_at, on_merge, on_webhook, created_at, updated_at
 ) VALUES (
     @workspace_id, @routine_id, @trigger, sqlc.narg('triggered_by_member_id'), sqlc.narg('scheduled_for'), @status,
-    sqlc.narg('skip_reason'), sqlc.narg('outcome'), sqlc.narg('completed_at'), @on_merge, @now, @now
+    sqlc.narg('skip_reason'), sqlc.narg('outcome'), sqlc.narg('completed_at'), @on_merge,
+    @on_webhook, @now, @now
 )
 RETURNING *;
 

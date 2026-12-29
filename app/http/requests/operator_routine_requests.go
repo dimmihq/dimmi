@@ -33,6 +33,8 @@ type OperatorRoutineBody struct {
 	NotifyPolicy   *string                    `json:"notify_policy,omitempty"         validate:"omitempty,max=20"`
 
 	Delivery *OperatorRoutineDeliveryInput `json:"delivery,omitempty"`
+
+	RunOnWebhook *bool `json:"run_on_webhook,omitempty"`
 }
 
 /*

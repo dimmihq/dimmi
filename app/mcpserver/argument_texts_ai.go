@@ -108,6 +108,8 @@ func aiTextsFromCreateAiActionConnection() map[string]map[string]string {
 				"when a run fails). A pause is always told. Such as \"on_findings\".",
 			"run_at": "The date and time a one-off routine runs, used only when cadence is \"once\". An ISO " +
 				"8601 time still to come, such as \"2026-12-01T09:00:00Z\".",
+			"run_on_webhook": "Send true to also run the routine each time another system posts to its secret " +
+				"webhook_url, which the answer holds. Left out, it is false. Such as true.",
 			"scope": "What the routine works on beyond its inboxes, as an object: help_center_ids (at most 20 " +
 				"help center ids) and github with installation_id, repositories (1 to 20, as owner/repo), " +
 				"base_branch, ignore_labels and run_on_merge, such as {\"help_center_ids\": [\"hc_abc123\"], " +
@@ -306,6 +308,9 @@ func aiTextsFromUpdateOperatorRoutine() map[string]map[string]string {
 				"fresh. Left out or false, the kept state stays. Such as true.",
 			"run_at": "The date and time a one-off routine runs, used only when cadence is \"once\". An ISO " +
 				"8601 time still to come, such as \"2026-12-01T09:00:00Z\".",
+			"run_on_webhook": "Send true to also run the routine each time another system posts to its secret " +
+				"webhook_url, which the answer holds. Send false to stop that address for good; turning it on " +
+				"again makes a new one. Left out, it stays as it is. Such as true.",
 			"scope": "What the routine works on beyond its inboxes, as an object: help_center_ids (at most 20 " +
 				"help center ids) and github with installation_id, repositories (1 to 20, as owner/repo), " +
 				"base_branch, ignore_labels and run_on_merge, such as {\"help_center_ids\": [\"hc_abc123\"], " +

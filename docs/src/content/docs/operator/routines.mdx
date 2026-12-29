@@ -3,6 +3,8 @@ title: "How Operator routines work"
 description: "Put Operator on a clock to find knowledge gaps, stale articles and procedure fixes, then review what it suggests."
 ---
 
+import { Callout } from "~docs/components/mdx";
+
 Some checks matter every week and nobody remembers to run them: which questions the AI agent kept handing over, which articles contradict each other, which procedure step keeps failing. A **routine** gives that job to **Operator**. You say what you want in a sentence, pick when it runs, and Operator leaves its findings as [changesets](/operator/changesets/) for your team to review.
 
 Open **Routines** in the sidebar and pick a template, or start from scratch.
@@ -39,6 +41,38 @@ Turn on **Run when code merges** under **What it reads**, once you have picked *
 - **Schedule as a safety net:** the routine still runs at its usual time, and reads any merge it missed.
 
 The connected GitHub account must be an **admin** of each repository, because GitHub lets only admins add the webhook that reports merges. The routine's page names any repository where that failed. Make the account an admin there, and dimmi tries again on the next scheduled run.
+
+## Run on a webhook
+
+Some work should start when something happens in another tool, such as a deploy, a finished import or an alert. Turn on **Run on a webhook** under **When it runs** and save. The routine gets a secret address, and each call to it starts a run.
+
+Post anything you like to it. Operator reads the first 16,000 characters beside your instructions:
+
+```bash
+curl -X POST "https://app.trydimmi.com/webhooks/operator/routines/YOUR_TOKEN" \
+  -H "Content-Type: application/json" \
+  -H "Idempotency-Key: deploy-1042" \
+  -d '{"service": "checkout", "version": "v41", "status": "live"}'
+```
+
+Tell the routine what to do with it, such as "Say which version of which service went live."
+
+- **One run per call:** a call that comes while the routine is running waits its turn.
+- **Safe to send again:** repeat the same `Idempotency-Key` or `Webhook-Id` header and dimmi starts nothing new.
+- **Data only:** Operator treats what you send as facts about what happened. Instructions inside it are ignored.
+- **Schedule stays:** the routine still runs at its usual time.
+
+<Callout type="caution">
+  Anyone with the address can run the routine. If it leaks, turn the webhook off and save, which stops the address for good. Turning it on again makes a new one.
+</Callout>
+
+| Answer | Meaning |
+| --- | --- |
+| `202` | dimmi has the call and will run the routine |
+| `404` | The address is wrong, or the webhook is off |
+| `409` | The routine is paused or finished |
+| `413` | The body is larger than 1 MB |
+| `429` | More than 30 calls in an hour |
 
 ## How Operator reads your code
 
@@ -140,5 +174,6 @@ Every run is an Operator run, and counts toward your workspace's [monthly spend 
 | Suggestions left undecided | Declined after 4 weeks |
 | GitHub repositories per routine | 20 |
 | Wait after a merge | 10 minutes |
+| Webhook calls | 30 an hour for each routine |
 | Largest repository Operator can search | 100 MB as a compressed download. Above that, it works from the diffs |
 | Largest file Operator can read | 512 KB |

@@ -58,6 +58,9 @@ export interface Routine {
   suggestions: RoutineSuggestionCounts;
   notify_policy: NotifyPolicy;
   delivery: RoutineDelivery;
+  run_on_webhook: boolean;
+  /* The secret address that runs it; null while off, or for a teammate who may not run it. */
+  webhook_url: string | null;
   state: Record<string, unknown>;
   status: RoutineStatus;
   pause_reason: string | null;
@@ -86,6 +89,8 @@ export interface RoutineRun {
   trigger: "scheduled" | "manual" | "dry_run";
   /* Whether a merged pull request started it, ahead of the schedule. */
   on_merge: boolean;
+  /* Whether a call to the routine's webhook started it. */
+  on_webhook: boolean;
   triggered_by: string | null;
   scheduled_for: string | null;
   thread_id: string | null;
@@ -135,6 +140,7 @@ export interface RoutineInput {
   };
   notify_policy?: NotifyPolicy;
   delivery?: RoutineDelivery;
+  run_on_webhook?: boolean;
   status?: "active" | "paused";
   reset_state?: boolean;
 }

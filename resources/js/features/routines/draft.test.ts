@@ -123,4 +123,12 @@ describe("drafts", () => {
     d.notify = { channels: ["in_app"], people: [], slack: [] };
     expect(problems(d)).toEqual(["Pick who hears about each run."]);
   });
+
+  it("keeps the webhook off until it is turned on, and counts turning it on as a change", () => {
+    const d = draftFromTemplate(template, "UTC", "mem_me");
+    expect(inputOf(d).run_on_webhook).toBe(false);
+    const on = { ...d, runOnWebhook: true };
+    expect(inputOf(on).run_on_webhook).toBe(true);
+    expect(sameDraft(d, on)).toBe(false);
+  });
 });

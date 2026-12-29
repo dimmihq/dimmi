@@ -266,7 +266,9 @@ func (e *Engine) startRoutine(ctx context.Context, q *models.Queries, s *session
 	if err != nil {
 		return err
 	}
-	s.question = question
+	if s.question, err = e.withCall(ctx, q, s, question); err != nil {
+		return err
+	}
 	title := truncate(r.row.Name+" · "+now.In(location(r.row.Timezone)).Format("2006-01-02"), 200)
 	if r.dryRun {
 		title = truncate("Dry run · "+title, 200)

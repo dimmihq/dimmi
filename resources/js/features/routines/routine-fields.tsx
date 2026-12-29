@@ -15,6 +15,7 @@ import { Input } from "@/components/base/input/input";
 import { SegmentedControl, SegmentedControlItem } from "@/components/base/segmented-control/segmented-control";
 import { Select, SelectItem } from "@/components/base/select/select";
 import { MultiPick } from "@/features/automation/pick";
+import { CopyButton } from "@/features/email/setup/copy-button";
 import { Action, Toggle } from "@/features/settings/controls";
 import { Row, Section } from "@/features/settings/layout";
 import { inboxesQuery } from "@/lib/api/inboxes";
@@ -249,8 +250,45 @@ function When({ draft, onChange }: { draft: RoutineDraft; onChange: Change }) {
           )}
         </ComboBox>
       </Row>
+      <Webhook draft={draft} onChange={onChange} />
     </Section>
   );
+}
+
+/*
+ * Webhook lets another system run the routine by calling its address,
+ * which exists once the webhook is saved as on and dies when it is saved
+ * as off.
+ */
+function Webhook({ draft, onChange }: { draft: RoutineDraft; onChange: Change }) {
+  const { runOnWebhook: on, webhookUrl: url } = draft;
+
+  return (
+    <>
+      <Row label="Run on a webhook" description={webhookNote(on, url)}>
+        <Toggle label="Run on a webhook" on={on} onChange={(runOnWebhook) => onChange({ ...draft, runOnWebhook })} />
+      </Row>
+      {on && url ? (
+        <Row label="Webhook address" description="Anyone with this address can run the routine. Keep it secret.">
+          <Input aria-label="Webhook address" size="small" className="w-72 font-mono" value={url} isReadOnly />
+          <CopyButton value={url} label="Copy webhook address" />
+        </Row>
+      ) : null}
+    </>
+  );
+}
+
+/*
+ * webhookNote says what turning the webhook on does, or what saving the
+ * change is about to do.
+ */
+function webhookNote(on: boolean, url: string): string {
+  if (on) {
+    return url ? "Each call starts a run. It still runs on its schedule." : "You get its address once you save.";
+  }
+  return url
+    ? "Saving stops the current address for good. Turning it on again makes a new one."
+    : "Another system can start it by calling a secret address.";
 }
 
 function Reads({ workspace, draft, onChange }: { workspace: string; draft: RoutineDraft; onChange: Change }) {

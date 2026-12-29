@@ -45,7 +45,10 @@ const triggers = { scheduled: "On schedule", manual: "Run now", dry_run: "Dry ru
 /*
  * startedBy says what started a run.
  */
-export function startedBy(r: Pick<RoutineRun, "trigger" | "on_merge">): string {
+export function startedBy(r: Pick<RoutineRun, "trigger" | "on_merge" | "on_webhook">): string {
+  if (r.on_webhook) {
+    return "By webhook";
+  }
   return r.on_merge ? "After a merge" : triggers[r.trigger];
 }
 

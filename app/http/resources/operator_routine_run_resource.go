@@ -31,7 +31,9 @@ type OperatorRoutineRun struct {
 	RoutineID string `json:"routine_id"`
 	Trigger   string `json:"trigger"`
 	// Whether merged code started the run ahead of the schedule.
-	OnMerge         bool       `json:"on_merge"`
+	OnMerge bool `json:"on_merge"`
+	// Whether a call to the routine's webhook started the run.
+	OnWebhook       bool       `json:"on_webhook"`
 	TriggeredBy     *string    `json:"triggered_by"`
 	ScheduledFor    *time.Time `json:"scheduled_for"`
 	ThreadID        *string    `json:"thread_id"`
@@ -122,6 +124,7 @@ func NewOperatorRoutineRun(r models.OperatorRoutineRun, waiting int32) OperatorR
 	out := OperatorRoutineRun{
 		ID: models.PublicID(models.PrefixOperatorRoutineRun, r.ID), Object: "operator_routine_run",
 		RoutineID: models.PublicID(models.PrefixOperatorRoutine, r.RoutineID), Trigger: r.Trigger, OnMerge: r.OnMerge,
+		OnWebhook:    r.OnWebhook,
 		TriggeredBy:  optionalID(models.PrefixMember, r.TriggeredByMemberID),
 		ScheduledFor: r.ScheduledFor, ThreadID: optionalID(models.PrefixOperatorThread, r.ThreadID),
 		AIRunID: optionalID(models.PrefixAiRun, r.AiRunID), Status: r.Status, Outcome: r.Outcome,

@@ -35,4 +35,5 @@ func Webhooks(a *app.App) {
 	socialWebhookRoutes(a)
 	trackerWebhookRoutes(a)
 	billingWebhookRoutes(a)
+	routineWebhookRoutes(a)
 }
