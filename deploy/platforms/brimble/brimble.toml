@@ -28,8 +28,10 @@ DIMMI_INSTALL__DATABASE_ADMIN_URL = "{{@dimmi-postgres.PRIVATE_CONNECTION_STRING
 # administrator here.
 DIMMI_DATABASE__URL = "postgres://dimmi_app:{{@dimmi.DATABASE_APP_PASSWORD}}@{{@dimmi-postgres.PRIVATE_SERVICE_HOST}}:5432/dimmi"
 DIMMI_REDIS__URL = "{{@dimmi-redis.PRIVATE_CONNECTION_STRING}}"
-# Only Brimble's edge and the workspace's private network reach the app.
-DIMMI_HTTP__TRUSTED_PROXIES = "10.0.0.0/8,100.64.0.0/10,172.16.0.0/12,192.168.0.0/16"
+# A visitor comes through Cloudflare, then Brimble's edge, which reaches the
+# app over loopback. Trusting both gives dimmi the visitor's own address.
+# Cloudflare's ranges: https://www.cloudflare.com/ips/
+DIMMI_HTTP__TRUSTED_PROXIES = "127.0.0.0/8,10.0.0.0/8,100.64.0.0/10,172.16.0.0/12,192.168.0.0/16,173.245.48.0/20,103.21.244.0/22,103.22.200.0/22,103.31.4.0/22,141.101.64.0/18,108.162.192.0/18,190.93.240.0/20,188.114.96.0/20,197.234.240.0/22,198.41.128.0/17,162.158.0.0/15,104.16.0.0/13,104.24.0.0/14,172.64.0.0/13,131.0.72.0/22,2400:cb00::/32,2606:4700::/32,2803:f800::/32,2405:b500::/32,2405:8100::/32,2a06:98c0::/29,2c0f:f248::/32"
 DIMMI_ENCRYPTION__KEK = "local"
 DIMMI_FILESYSTEMS__DEFAULT = "s3"
 DIMMI_FILESYSTEMS__DISKS__S3__DRIVER = "s3"
