@@ -17,7 +17,7 @@ const ROWS: VsRow[] = [
   },
   {
     label: "AI agent",
-    dimmi: { value: "$0.06 to $0.10 a conversation", note: "Charged once, however long the chat runs" },
+    dimmi: { value: "$0.05 to $0.15 a conversation", note: "Charged once, however long the chat runs" },
     rival: { value: "$1.50 to $2 a resolution", note: "On top of the seat price" },
   },
   {
@@ -56,7 +56,7 @@ const QUESTIONS = [
   {
     question: "What does Zendesk's AI agent cost?",
     answer:
-      "Zendesk bills each automated resolution: $1.50 when you commit to a volume, $2 when you pay as you go. That's on top of $55 to $115 a seat. On dimmi you pay $0.06 to $0.10 per AI conversation, or your provider's token cost when you plug in a key.",
+      "Zendesk bills each automated resolution: $1.50 when you commit to a volume, $2 when you pay as you go. That's on top of $55 to $115 a seat. On dimmi you pay $0.05 to $0.15 per AI conversation, or your provider's token cost when you plug in a key.",
   },
   {
     question: "Is Operator the same as Copilot?",
@@ -99,8 +99,8 @@ export function VsZendeskPage() {
     <VsPage
       rival="Zendesk"
       title="A Zendesk alternative where seats are free and AI costs cents."
-      lede="Zendesk charges $55 to $115 a seat, then $1.50 to $2 for each AI resolution. On dimmi seats cost nothing, and an AI conversation runs $0.06 to $0.10."
-      checks={["Unlimited seats", "AI from 6 cents a chat", "Operator for every teammate"]}
+      lede="Zendesk charges $55 to $115 a seat, then $1.50 to $2 for each AI resolution. On dimmi seats cost nothing, and an AI conversation runs $0.05 to $0.15."
+      checks={["Unlimited seats", "AI from 5 cents a chat", "Operator for every teammate"]}
       table={{
         title: "Zendesk and dimmi, feature for feature.",
         body: "Zendesk spreads its features across Support and Suite plans and sells AI help for agents separately. dimmi puts all of it in one plan.",

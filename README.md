@@ -56,7 +56,7 @@ Most helpdesks charge per seat, bill $0.99 per AI resolution, and gate SAML SSO 
 
 - **No per-seat pricing:** invite engineers, founders, and support teammates for $0.
 - **Unlimited support agents:** run dedicated agents per queue, policy, or brand in one workspace.
-- **Bring your own AI keys:** connect Anthropic, OpenAI, DeepSeek, Mistral, or OpenRouter to save 50% to 83%.
+- **Bring your own AI keys:** connect Anthropic, OpenAI, DeepSeek, Mistral, or OpenRouter to save 50% to 80%.
 - **Open source under MIT:** self-hosting runs the same code as dimmi Cloud, with zero enterprise paywalls.
 
 ## What you get
