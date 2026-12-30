@@ -14,7 +14,7 @@ const ROWS: VsRow[] = [
   },
   {
     label: "AI agent",
-    dimmi: { value: "$0.06 to $0.10 a conversation", note: "Billed only for what you use" },
+    dimmi: { value: "$0.05 to $0.15 a conversation", note: "Billed only for what you use" },
     rival: { value: "$49 per 100 sessions", note: "After the first 500 included" },
   },
   {
@@ -53,7 +53,7 @@ const QUESTIONS = [
   {
     question: "How do Freddy AI sessions work out against dimmi?",
     answer:
-      "Freshdesk bundles 500 AI sessions, then sells packs of 100 for $49, roughly 49 cents each. dimmi bills $0.06 to $0.10 per AI conversation as it happens, with no packs, and less again with your own model key.",
+      "Freshdesk bundles 500 AI sessions, then sells packs of 100 for $49, roughly 49 cents each. dimmi bills $0.05 to $0.15 per AI conversation as it happens, with no packs, and less again with your own model key.",
   },
   {
     question: "What do MCP actions cost on dimmi?",

@@ -175,7 +175,7 @@ export const RIVALS: Record<string, Rival> = {
       {
         label: "AI agent billing",
         rival: "$0.99 per Fin outcome on every plan",
-        dimmi: "From $0.10/conversation, or $0.05 with your own model key",
+        dimmi: "From $0.15/conversation, or $0.075 with your own model key",
         source: "https://www.intercom.com/pricing",
         checkedOn: CHECKED_ON_ISO,
       },
@@ -210,7 +210,8 @@ export const RIVALS: Record<string, Rival> = {
       {
         trigger: "Fin outcome meter ($0.99/outcome)",
         rivalReality: "Every resolved chat or completed procedure adds $0.99 on top of paid seats.",
-        dimmiReality: "First 100 conversations free monthly, then $0.10/AI conversation or $0.05 with your own key.",
+        dimmiReality:
+          "First 100 conversations free monthly, then from $0.15/AI conversation or $0.075 with your own key.",
         sourceLabel: "Intercom pricing",
         sourceUrl: "https://www.intercom.com/pricing",
       },
@@ -360,7 +361,7 @@ export const RIVALS: Record<string, Rival> = {
         rivalReality:
           "After 5 to 10 automated resolutions per agent/month, extra AI resolutions cost $2.00 pay-as-you-go ($1.50 committed).",
         dimmiReality:
-          "Bring your own OpenAI or Anthropic key to drop Cloud AI fees by 50% to 83%, or self-host for $0.",
+          "Bring your own OpenAI or Anthropic key to drop Cloud AI fees by 50% to 80%, or self-host for $0.",
         sourceLabel: "Zendesk pricing",
         sourceUrl: "https://www.zendesk.com/pricing/",
       },
@@ -483,7 +484,7 @@ export const RIVALS: Record<string, Rival> = {
         trigger: "$0.75 per Envoy AI resolution",
         rivalReality:
           "After the introductory trial, Envoy bills $0.75 on every resolved AI thread on top of user seats.",
-        dimmiReality: "AI starts at $0.10/conversation on Cloud, or drops to human rates with your own model key.",
+        dimmiReality: "AI starts at $0.15/conversation on Cloud, or drops to human rates with your own model key.",
         sourceLabel: "Help Scout pricing",
         sourceUrl: "https://www.helpscout.com/pricing/",
       },
@@ -617,7 +618,7 @@ export const RIVALS: Record<string, Rival> = {
         trigger: "Autopilot at $0.39/conversation on top of seats",
         rivalReality: "Front Autopilot starts at $0.39 per conversation with no option to bring your own LLM API key.",
         dimmiReality:
-          "Cloud AI starts at $0.10/conversation, or drops to human rates when you connect your own API key.",
+          "Cloud AI starts at $0.15/conversation, or drops to human rates when you connect your own API key.",
         sourceLabel: "Front pricing",
         sourceUrl: "https://front.com/pricing",
       },

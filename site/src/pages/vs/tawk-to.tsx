@@ -14,7 +14,7 @@ const ROWS: VsRow[] = [
   },
   {
     label: "AI agent",
-    dimmi: { value: "$0.06 to $0.10 a conversation", note: "You pay for what it answers" },
+    dimmi: { value: "$0.05 to $0.15 a conversation", note: "You pay for what it answers" },
     rival: { value: "AI Assist, from $29 a month", note: "Higher tiers at $99 and $399" },
   },
   {

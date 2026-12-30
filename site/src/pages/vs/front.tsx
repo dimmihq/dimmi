@@ -26,7 +26,7 @@ const ROWS: VsRow[] = [
   },
   {
     label: "AI agent",
-    dimmi: { value: "$0.06 to $0.10 a conversation", note: "Gets cheaper as your volume climbs" },
+    dimmi: { value: "$0.05 to $0.15 a conversation", note: "Gets cheaper as your volume climbs" },
     rival: { value: "Autopilot, from $0.39", note: "A conversation, on top of seats" },
   },
   {
@@ -70,7 +70,7 @@ const QUESTIONS = [
   {
     question: "How does Autopilot compare with dimmi's AI agent?",
     answer:
-      "Autopilot starts at $0.39 a conversation on top of seats. On dimmi, AI runs $0.06 to $0.10 a conversation, sticks to the playbooks you write, and acts in your systems once you approve.",
+      "Autopilot starts at $0.39 a conversation on top of seats. On dimmi, AI runs $0.05 to $0.15 a conversation, sticks to the playbooks you write, and acts in your systems once you approve.",
   },
   {
     question: "Do automations cost extra?",
