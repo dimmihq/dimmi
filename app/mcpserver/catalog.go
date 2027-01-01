@@ -57,7 +57,9 @@ and abilities when set. Params explains arguments the API document
 leaves unexplained, by the API's name of each. Hint is shown with a
 failure of this tool, to steer the agent to the fix it most often
 needs. Name is the tool's name, without the dimmi_ prefix, when the one
-worked out from the operation does not say what the tool does.
+worked out from the operation does not say what the tool does. Hides
+names fields of a record that agents are not shown, and Beside what the
+answer holds next to its data that they need to read.
 */
 type Doc struct {
 	Name    string
@@ -68,6 +70,8 @@ type Doc struct {
 	Risk    *Risk
 	Params  map[string]string
 	Hint    string
+	Hides   []string
+	Beside  []string
 }
 
 /*
@@ -144,7 +148,6 @@ func excluded() map[string]string {
 		"channels.instagram.signups.store":       "Finishes Meta's sign-in in a browser; only the browser calls it.",
 		"migrations.records.store": "Records carry customer data, which never passes through an AI model; " +
 			"the dimmi CLI sends them.",
-		"product-connections.index":        productOnly,
 		"product-connections.store":        productOnly,
 		"product-connections.update":       productOnly,
 		"product-connections.destroy":      productOnly,

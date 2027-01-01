@@ -285,9 +285,27 @@ AllSkills lists the skills, in the order the routine prompt names them.
 func AllSkills() []Skill {
 	out := make([]Skill, 0, len(skills()))
 	for _, s := range skills() {
-		out = append(out, Skill{Name: s.name, Use: s.when, Body: skillBody(s.name)})
+		out = append(out, Skill{Name: s.name, Use: s.when, Body: outsideNote(s.name) + skillBody(s.name)})
 	}
 	return out
+}
+
+/*
+outsideNote tells an outside agent to hand over a skill whose steps use
+Operator's own browser and recorder, which no other agent has.
+*/
+func outsideNote(name string) string {
+	switch name {
+	case "write_article_with_screenshots", "write_article_with_video":
+		return "Operator does this one. take_screenshots, read_screenshots, make_video, read_videos and " +
+			"save_video_preference are its own tools, and no other agent has them. Ask for the article with " +
+			"dimmi_ask_operator and give it the facts. The steps below show what it will do.\n\n"
+	case skillFactCheck:
+		return "Only Operator can open the product to check a statement there. Ask it with dimmi_ask_operator " +
+			"when the product has to prove something.\n\n"
+	default:
+		return ""
+	}
 }
 
 /*

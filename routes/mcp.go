@@ -110,5 +110,11 @@ func guideChapters() []mcpserver.Chapter {
 			Topic: "series", Useful: "every step and path a series may have, before writing one",
 			Text: operator.SeriesGuide(),
 		},
+		{
+			Topic: "screenshots_and_videos",
+			Useful: "pictures of the product, narrated videos and presenters for help articles: what must " +
+				"be set up, how to ask Operator and what to tell the person, before writing a how-to article",
+			Text: mcpserver.MediaGuide(),
+		},
 	}
 }

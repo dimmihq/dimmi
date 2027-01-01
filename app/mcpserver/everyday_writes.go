@@ -22,7 +22,9 @@ func saveArticle() Blend {
 			Use: "Writes a help article. With article it saves that article's working copy, only the fields " +
 				"sent; without it, it starts a new draft in help_center. Readers see nothing until " +
 				"dimmi_publish_content. With article and locale it saves the translation into that language " +
-				"instead. Check dimmi_search_knowledge first so nothing is written twice.",
+				"instead. Check dimmi_search_knowledge first so nothing is written twice. For a how-to about " +
+				"the product, have dimmi_ask_operator write it with screenshots when a product is connected " +
+				"(dimmi_list_workspace_items with kind=products).",
 			Returns: "the article with its id and lock_version.",
 			Next: []string{
 				"dimmi_publish_content: put it live once the person has read it",
@@ -309,7 +311,9 @@ func askOperator() Blend {
 			Use: "Asks Operator, the team's own agent inside dimmi, a question or gives it a task, and waits " +
 				"for its answer; long work goes on by itself and the result says where to read it. It " +
 				"can dig through conversations, reports, connected code and knowledge, " +
-				"and propose changes for review. Without thread it goes on with your latest thread, or the " +
+				"and propose changes for review. It can open the customer's product to write a help article " +
+				"with screenshots, and make narrated videos with or without a presenter: read dimmi_guide " +
+				"with topic screenshots_and_videos first. Without thread it goes on with your latest thread, or the " +
 				"one about conversation_id. Every question spends the workspace's AI budget, so answer from " +
 				"the other tools when they are enough.",
 			Returns: "Operator's answer and the suggestions it made.",

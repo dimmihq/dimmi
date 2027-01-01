@@ -33,7 +33,8 @@ func unexposedDocsFromVideoSettingsShow() map[string]Doc {
 		"video-settings.show": {
 			Title:   "Show the video settings",
 			Use:     "Shows how the workspace's narrated videos sound and look, and everything to choose from.",
-			Returns: "the settings, the options, and whether this server can make videos.",
+			Returns: "the settings, the options, and whether this server can make videos and has presenters.",
+			Beside:  []string{"videos_available", "presenters_available", "options"},
 		},
 		"video-settings.update": {
 			Title:   "Change the video settings",
