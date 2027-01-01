@@ -36,7 +36,7 @@ const ROWS: VsRow[] = [
   },
   {
     label: "Automation",
-    dimmi: { value: "Visual workflows", note: "On the free plan as well" },
+    dimmi: { value: "Visual workflows", note: "In every workspace" },
     rival: { value: "10 or 20 rules", note: "Unlimited rules need Enterprise" },
   },
   {
@@ -74,7 +74,7 @@ const QUESTIONS = [
   },
   {
     question: "Do automations cost extra?",
-    answer: `No. Build routing, follow-ups, and SLA alerts on a visual canvas on any plan, including the free tier with ${FREE_CONVERSATIONS} conversations a month.`,
+    answer: `No. Build routing, follow-ups, and SLA alerts on a visual canvas in every workspace, including during your first ${FREE_CONVERSATIONS} free conversations.`,
   },
   {
     question: "What about teammates who only read threads?",

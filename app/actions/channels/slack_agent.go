@@ -66,6 +66,7 @@ func silenceReasons() map[string]string {
 		"agent_disabled":         "the agent is off for this channel",
 		"schedule":               "it only answers outside office hours",
 		"spend_cap":              "the month's AI budget is used up",
+		"billing_paused":         "the free conversations are used up and the workspace has no card",
 	}
 }
 

@@ -14,10 +14,12 @@ func schemaTextsFromBilling() map[string]map[string]string {
 			"billing_email": "Where receipts and invoices go. Null sends them to the teammate who saved the card.",
 			"card_required_at": "When the workspace passed its free allowance without a saved card, as a UTC " +
 				"time. Null when no card is needed.",
+			"ai_paused_at": "When the AI agent stopped because the free conversations ran out without a saved " +
+				"card, as a UTC time. Null while it may answer.",
 			"cards":    "The saved cards, the default first.",
 			"gateway":  "The payment gateway that keeps the cards and charges them, such as paystack.",
 			"currency": "The currency the workspace is billed in: USD or NGN.",
-			"price_book": "The price book the workspace is billed on, such as 2026-12. It stays the same " +
+			"price_book": "The price book the workspace is billed on, such as 2027-01. It stays the same " +
 				"when prices change.",
 			"status": "Where billing stands: free, card_on_file, past_due or suspended.",
 		},
@@ -55,8 +57,7 @@ func schemaTextsFromBilling() map[string]map[string]string {
 }
 
 /*
-schemaTextsFromBillingUsage describes a month's usage, a bill's lines and
-the workspace's invoices.
+schemaTextsFromBillingUsage describes a month's usage and a bill's lines.
 */
 func schemaTextsFromBillingUsage() map[string]map[string]string {
 	return map[string]map[string]string{
@@ -78,16 +79,27 @@ func schemaTextsFromBillingUsage() map[string]map[string]string {
 			"human_conversations": "Conversations only the team replied in.",
 		},
 		"BillingUsage": {
-			"counts":   "What the workspace used, counted by the published rules.",
-			"currency": "The currency the bill is in: USD or NGN.",
-			"free_conversations": "How many conversations the workspace's price book gives free each " +
-				"month.",
+			"counts":             "What the workspace used, counted by the published rules.",
+			"currency":           "The currency the bill is in: USD or NGN.",
+			"free_conversations": "How many conversations the workspace's price book gives free.",
+			"free_conversations_once": "Whether the free conversations are given once, to a new workspace. " +
+				"False when they come back every month.",
+			"free_conversations_used": "How many of the free conversations are used: since the workspace " +
+				"began when they are given once, otherwise this month.",
 			"lines":        "The bill so far, line by line.",
 			"period_end":   "When the month ends, as a UTC time.",
 			"period_start": "When the month began, as a UTC time.",
 			"price_book":   "The price book the bill is rated on.",
 			"total_minor":  "What the month comes to so far, in the currency's minor unit.",
 		},
+	}
+}
+
+/*
+schemaTextsFromBillingInvoice describes the workspace's invoices.
+*/
+func schemaTextsFromBillingInvoice() map[string]map[string]string {
+	return map[string]map[string]string{
 		"BillingInvoice": {
 			"checkout_url": "Where to finish paying when the card needed the customer, such as for a one-time " +
 				"code. Null otherwise.",

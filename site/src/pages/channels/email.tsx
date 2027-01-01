@@ -106,7 +106,7 @@ const questions = [
   {
     question: "Do you charge extra for each email address or domain?",
     answer:
-      "Connect support@, billing@, or different brand domains for $0 extra. Email threads count under normal dimmi Cloud pricing after 100 free conversations each month, and self-hosting is $0.",
+      "Connect support@, billing@, or different brand domains for $0 extra. Email threads count under normal dimmi Cloud pricing after your first 100 free conversations, and self-hosting is $0.",
   },
   {
     question: "Should we use dimmi for personal company email?",

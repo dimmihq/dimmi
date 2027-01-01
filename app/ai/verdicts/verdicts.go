@@ -230,8 +230,8 @@ func (v *Verdicts) chooseAll(ctx context.Context, q question) ([]asked, error) {
 			return err
 		}
 
-		capped, err := pipeline.SpendCapped(ctx, m, v.Clock.Now(), agent)
-		if err == nil && capped {
+		paused, err := pipeline.AgentPaused(ctx, m, v.Clock.Now(), agent)
+		if err == nil && paused {
 			return ErrCapped
 		}
 

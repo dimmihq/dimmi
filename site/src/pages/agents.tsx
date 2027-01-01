@@ -158,7 +158,7 @@ const more = [
   {
     icon: CurrencyDollar,
     title: "Unlimited agents on every plan",
-    body: "Zero per-agent fees and zero $132/seat multi-brand paywalls. First 100 conversations are free every month.",
+    body: "Zero per-agent fees and zero $132/seat multi-brand paywalls. Your first 100 conversations are free.",
   },
 ];
 
@@ -171,7 +171,7 @@ const questions = [
   {
     question: "How many support agents can we create?",
     answer:
-      "As many as you need, even on the 100-conversation free tier. You pay per conversation on dimmi Cloud, never per agent and never per seat.",
+      "As many as you need, even during your first 100 free conversations. You pay per conversation on dimmi Cloud, never per agent and never per seat.",
   },
   {
     question: "What happens if a customer writes to the wrong agent?",
@@ -191,7 +191,7 @@ const questions = [
   {
     question: "Do you charge $0.99 per AI resolution like Intercom?",
     answer:
-      "AI is included in our standard conversation pricing, with 100 free conversations each month. Bring your own OpenAI or Anthropic model keys and save 50% to 80% on dimmi AI fees.",
+      "AI is included in our standard conversation pricing, with your first 100 conversations free. Bring your own OpenAI or Anthropic model keys and save 50% to 80% on dimmi AI fees.",
   },
 ];
 

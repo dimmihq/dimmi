@@ -15,9 +15,9 @@ const ROWS: VsRow[] = [
     rival: { value: "$25 to $75 a user", note: "Capped at 25 or 50 below Pro" },
   },
   {
-    label: "Free plan",
-    dimmi: { value: `${FREE_CONVERSATIONS} conversations a month`, note: "With unlimited users" },
-    rival: { value: "5 users, 1 inbox", note: "And 1 Docs site" },
+    label: "Free to start",
+    dimmi: { value: `First ${FREE_CONVERSATIONS} conversations`, note: "With unlimited users" },
+    rival: { value: "Free plan: 5 users, 1 inbox", note: "And 1 Docs site" },
   },
   {
     label: "Inboxes",
@@ -31,7 +31,7 @@ const ROWS: VsRow[] = [
   },
   {
     label: "Round robin",
-    dimmi: { value: "Every workspace", note: "With business hours, on the free plan too" },
+    dimmi: { value: "Every workspace", note: "With business hours, from day one" },
     rival: { value: "Plus, $45 a user", note: "Not on Standard" },
   },
   {

@@ -257,11 +257,11 @@ func (c *Calls) mayStart(ctx context.Context, q *models.Queries, auth widget.Aut
 	if err != nil {
 		return err
 	}
-	capped, err := pipeline.SpendCapped(ctx, q, c.Clock.Now(), agent)
+	paused, err := pipeline.AgentPaused(ctx, q, c.Clock.Now(), agent)
 	if err != nil {
 		return err
 	}
-	if !agent.Enabled || capped {
+	if !agent.Enabled || paused {
 		return exceptions.ErrCallsUnavailable
 	}
 	live, err := q.CountLiveVoiceCalls(ctx, models.CountLiveVoiceCallsParams{

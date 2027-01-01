@@ -81,9 +81,8 @@ func (b *Billing) invoiceMonth(ctx context.Context, workspaceID ids.UUID, period
 
 	err := b.inWorkspace(ctx, workspaceID, func(ctx context.Context, q *models.Queries) error {
 		account, err := q.LockBillingAccount(ctx, workspaceID)
-		if errors.Is(err, database.ErrNotFound) || (err == nil && !account.CreatedAt.Before(period.End)) {
-			// A workspace that never opened billing, or opened it after the
-			// month ended, has nothing to invoice for it.
+		if errors.Is(err, database.ErrNotFound) || (err == nil && !open(account, period)) {
+			// A workspace that never opened billing has nothing to invoice.
 			return nil
 		}
 		if err != nil {
@@ -95,9 +94,11 @@ func (b *Billing) invoiceMonth(ctx context.Context, workspaceID ids.UUID, period
 			return err
 		}
 
-		due, err = b.issue(ctx, q, account, statement)
+		if due, err = b.issue(ctx, q, account, statement); err != nil {
+			return err
+		}
 
-		return err
+		return b.closeFree(ctx, q, account, statement)
 	})
 	if err != nil || due == nil {
 		return false, err
@@ -110,6 +111,39 @@ func (b *Billing) invoiceMonth(ctx context.Context, workspaceID ids.UUID, period
 	}
 
 	return true, nil
+}
+
+/*
+open reports whether the account still has the month to invoice: it was
+opened before the month ended, and the month is not closed. A closed
+month's free conversations are already counted as used, so rating it
+again would charge for them.
+*/
+func open(account models.BillingAccount, period Period) bool {
+	closed := account.FreeUsedUntil != nil && !account.FreeUsedUntil.Before(period.End)
+
+	return account.CreatedAt.Before(period.End) && !closed
+}
+
+/*
+closeFree records how many free conversations given once are used by the
+end of the statement's month.
+*/
+func (b *Billing) closeFree(
+	ctx context.Context, q *models.Queries, account models.BillingAccount, statement Statement,
+) error {
+	if !statement.FreeOnce {
+		return nil
+	}
+
+	if err := q.CloseBillingFreeMonth(ctx, models.CloseBillingFreeMonthParams{
+		FreeUsed: min(statement.FreeUsed, statement.Free), Until: &statement.Period.End, Now: b.Clock.Now(),
+		WorkspaceID: account.WorkspaceID,
+	}); err != nil {
+		return fmt.Errorf("record free conversations used: %w", err)
+	}
+
+	return nil
 }
 
 /*

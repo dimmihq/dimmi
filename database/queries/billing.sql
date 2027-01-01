@@ -39,6 +39,7 @@ UPDATE billing_accounts SET
     gateway_customer_id = coalesce(sqlc.narg(gateway_customer_id), gateway_customer_id),
     status = CASE WHEN status = 'free' THEN 'card_on_file' ELSE status END,
     card_required_at = NULL,
+    ai_paused_at = NULL,
     updated_at = @now
 WHERE workspace_id = @workspace_id
 RETURNING *;
@@ -166,8 +167,34 @@ WHERE a.workspace_id = @workspace_id
 
 -- name: RecordBillingFreeNotice :execrows
 -- RecordBillingFreeNotice records that the workspace heard it used the
--- percent of the month's free conversations, unless it already heard as
--- much this month.
+-- percent of its free conversations, unless it already heard as much. A
+-- null month is for free conversations given once; with a month, it
+-- hears again in the next one.
 UPDATE billing_accounts SET free_notice_month = @month, free_notice_percent = @percent, updated_at = @now
 WHERE workspace_id = @workspace_id
     AND (free_notice_month IS DISTINCT FROM @month OR free_notice_percent < @percent);
+
+-- name: PauseBillingAI :execrows
+-- PauseBillingAI stops the AI agent of a workspace that used up its free
+-- conversations, until it adds a card. A workspace with a card, or
+-- already paused, is left as it is.
+UPDATE billing_accounts AS a SET ai_paused_at = @now, updated_at = @now
+WHERE a.workspace_id = @workspace_id
+    AND a.ai_paused_at IS NULL
+    AND NOT EXISTS (
+        SELECT 1 FROM billing_payment_methods AS p
+        WHERE p.workspace_id = a.workspace_id AND p.deactivated_at IS NULL
+    );
+
+-- name: BillingAIPaused :one
+-- BillingAIPaused reports whether the workspace's AI agent waits for a
+-- card. One that never opened billing does not.
+SELECT EXISTS (
+    SELECT 1 FROM billing_accounts WHERE workspace_id = @workspace_id AND ai_paused_at IS NOT NULL
+)::boolean;
+
+-- name: CloseBillingFreeMonth :exec
+-- CloseBillingFreeMonth records how many of the free conversations given
+-- once are used by the end of a closed month.
+UPDATE billing_accounts SET free_used = @free_used, free_used_until = @until, updated_at = @now
+WHERE workspace_id = @workspace_id;

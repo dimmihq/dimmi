@@ -3500,7 +3500,7 @@
             ]
           },
           "handoff_reason": {
-            "description": "Why the agent handed the conversation to the team, such as customer_requested, unknown, max_replies, frustration, spend_cap or provider_error. Null when it did not hand off.",
+            "description": "Why the agent handed the conversation to the team, such as customer_requested, unknown, max_replies, frustration, spend_cap, billing_paused or provider_error. Null when it did not hand off.",
             "type": [
               "string",
               "null"
@@ -5834,6 +5834,14 @@
             "description": "The postal address invoices print, as lines of text. Empty prints none.",
             "type": "string"
           },
+          "ai_paused_at": {
+            "description": "When the AI agent stopped because the free conversations ran out without a saved card, as a UTC time. Null while it may answer.",
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "billing_email": {
             "description": "Where receipts and invoices go. Null sends them to the teammate who saved the card.",
             "type": [
@@ -5880,7 +5888,7 @@
             "type": "string"
           },
           "price_book": {
-            "description": "The price book the workspace is billed on, such as 2026-12. It stays the same when prices change.",
+            "description": "The price book the workspace is billed on, such as 2027-01. It stays the same when prices change.",
             "type": "string"
           },
           "status": {
@@ -5904,6 +5912,7 @@
           "country",
           "tax_id",
           "card_required_at",
+          "ai_paused_at",
           "cards"
         ],
         "type": "object"
@@ -6220,7 +6229,16 @@
             "type": "string"
           },
           "free_conversations": {
-            "description": "How many conversations the workspace's price book gives free each month.",
+            "description": "How many conversations the workspace's price book gives free.",
+            "format": "int64",
+            "type": "integer"
+          },
+          "free_conversations_once": {
+            "description": "Whether the free conversations are given once, to a new workspace. False when they come back every month.",
+            "type": "boolean"
+          },
+          "free_conversations_used": {
+            "description": "How many of the free conversations are used: since the workspace began when they are given once, otherwise this month.",
             "format": "int64",
             "type": "integer"
           },
@@ -6266,6 +6284,8 @@
           "price_book",
           "counts",
           "free_conversations",
+          "free_conversations_once",
+          "free_conversations_used",
           "lines",
           "total_minor"
         ],

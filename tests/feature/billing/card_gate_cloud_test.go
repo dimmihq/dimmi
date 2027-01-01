@@ -46,7 +46,10 @@ func TestCardGate(t *testing.T) {
 		require.NoError(t, err)
 		assert.Equal(t, 0, closed, "a workspace already asked is not asked again")
 		tc.Drain()
-		mail.AssertSent(t, outbox, func(m appmail.BillingCardRequiredMail) bool { return m.Workspace != "" })
+		mail.AssertSent(t, outbox, func(m appmail.BillingCardRequiredMail) bool {
+			return m.Workspace != "" && m.AIPaused
+		})
+		assert.NotEmpty(t, owner.GetJSON("/api/v1/billing").AssertOK().String("data.ai_paused_at"))
 
 		owner.GetJSON("/api/v1/tags").AssertStatus(402).AssertJSONPath("code", "card_required")
 		owner.PostJSON("/api/v1/tags", testkit.JSON{"name": "vip"}).AssertStatus(402)
@@ -58,7 +61,8 @@ func TestCardGate(t *testing.T) {
 		owner.PostJSON("/api/v1/billing/card-checks", map[string]any{}).AssertCreated()
 		owner.PostJSON("/api/v1/billing/card-check-confirmations", map[string]any{
 			"reference": gateway.lastReference(),
-		}).AssertOK().AssertJSONPath("data.card_required_at", nil)
+		}).AssertOK().AssertJSONPath("data.card_required_at", nil).
+			AssertJSONPath("data.ai_paused_at", nil)
 		owner.GetJSON("/api/v1/tags").AssertOK()
 	})
 
@@ -80,7 +84,7 @@ func TestCardGate(t *testing.T) {
 		owner.GetJSON("/api/v1/tags").AssertOK()
 
 		notices := freeNotices(outbox)
-		require.Len(t, notices, 1, "each share is told once a month")
+		require.Len(t, notices, 1, "each share is told once")
 		assert.Equal(t, appmail.BillingFreeUsedMail{
 			Name: notices[0].Name, Workspace: tc.Workspace.Workspace.Name, Used: 50, Free: 100,
 			BillingURL: notices[0].BillingURL,
@@ -90,7 +94,9 @@ func TestCardGate(t *testing.T) {
 				assert.NotEqual(t, "accounts@example.com", to.Email, "only owners and admins hear about cards")
 			}
 		}
-		owner.GetJSON("/api/v1/billing/usage").AssertOK().AssertJSONPath("data.free_conversations", float64(100))
+		owner.GetJSON("/api/v1/billing/usage").AssertOK().AssertJSONPath("data.free_conversations", float64(100)).
+			AssertJSONPath("data.free_conversations_once", true).
+			AssertJSONPath("data.free_conversations_used", float64(50))
 	})
 
 	t.Run("says the last free conversation is used at 100", func(t *testing.T) {
@@ -110,6 +116,77 @@ func TestCardGate(t *testing.T) {
 		require.Len(t, notices, 1, "only the largest share passed is told")
 		assert.Equal(t, int64(100), notices[0].Used)
 	})
+}
+
+func TestFreeConversationsAreGivenOnce(t *testing.T) {
+	t.Parallel()
+
+	t.Run("never renews the free conversations, even after old ones are deleted", func(t *testing.T) {
+		t.Parallel()
+		tc, _ := newBillingCase(t)
+		owner := tc.ActingAsOwner()
+		owner.GetJSON("/api/v1/billing").AssertOK()
+		outbox := tc.Mail()
+		seedOctober(t, tc, owner, 80)
+		november := time.Date(2026, 11, 1, 2, 0, 0, 0, time.UTC)
+		tc.Clock.Freeze(november)
+
+		// October comes to nothing, so it makes no invoice, but it is closed
+		// once: closing it again must not charge for its own conversations.
+		for range 2 {
+			issued, err := tc.App.Billing.CloseMonth(t.Context(), november)
+			require.NoError(t, err)
+			assert.Equal(t, 0, issued)
+		}
+
+		_, err := tc.Operator().Exec(t.Context(), `
+			UPDATE conversations SET deleted_at = '2026-11-01T00:00:00Z'
+			WHERE number <= (SELECT min(number) + 50 FROM conversations);
+			INSERT INTO messages (workspace_id, conversation_id, type, author_type, body, created_at)
+			SELECT workspace_id, id, 'message', 'contact', 'Hello again', '2026-11-02T10:00:00Z' FROM conversations
+			WHERE deleted_at IS NULL`)
+		require.NoError(t, err)
+		tc.Clock.Freeze(time.Date(2026, 11, 3, 9, 0, 0, 0, time.UTC))
+
+		// 30 more make 110: the last 10 at 7.5¢.
+		owner.GetJSON("/api/v1/billing/usage").AssertOK().
+			AssertJSONPath("data.free_conversations_used", float64(100)).
+			AssertJSONPath("data.total_minor", float64(75))
+		closed, err := tc.App.Billing.GateCards(t.Context())
+		require.NoError(t, err)
+		assert.Equal(t, 1, closed)
+		tc.Drain()
+		mail.AssertSent(t, outbox, func(m appmail.BillingCardRequiredMail) bool { return m.AIPaused })
+	})
+
+	t.Run("says the agent stopped when the dashboard was already closed", func(t *testing.T) {
+		t.Parallel()
+		tc, _ := newBillingCase(t)
+		owner := tc.ActingAsOwner()
+		seedOctober(t, tc, owner, 101)
+		tc.Clock.Freeze(time.Date(2026, 10, 20, 9, 0, 0, 0, time.UTC))
+		require.Error(t, tc.App.Billing.RequireCard(t.Context(), tc.Workspace.Workspace.ID))
+		owner.GetJSON("/api/v1/billing").AssertOK().AssertJSONPath("data.ai_paused_at", nil)
+		outbox := tc.Mail()
+
+		for range 2 {
+			_, err := tc.App.Billing.GateCards(t.Context())
+			require.NoError(t, err)
+		}
+		tc.Drain()
+
+		told := 0
+		for _, sent := range outbox.Sent() {
+			if m, ok := sent.Mailable.(appmail.BillingCardRequiredMail); ok && m.AIPaused {
+				told++
+			}
+		}
+		assert.Equal(t, 1, told)
+	})
+}
+
+func TestBroadcastNeedsACard(t *testing.T) {
+	t.Parallel()
 
 	t.Run("asks for a card before the first broadcast", func(t *testing.T) {
 		t.Parallel()
@@ -121,6 +198,9 @@ func TestCardGate(t *testing.T) {
 		owner.PostJSON("/api/v1/broadcasts/"+id+"/send", nil).
 			AssertStatus(402).AssertJSONPath("code", "card_required")
 		owner.GetJSON("/api/v1/tags").AssertStatus(402)
+		_, err := tc.App.Billing.GateCards(t.Context())
+		require.NoError(t, err)
+		owner.GetJSON("/api/v1/billing").AssertOK().AssertJSONPath("data.ai_paused_at", nil)
 
 		owner.PostJSON("/api/v1/billing/card-checks", map[string]any{}).AssertCreated()
 		owner.PostJSON("/api/v1/billing/card-check-confirmations", map[string]any{

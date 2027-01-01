@@ -77,9 +77,8 @@ func (b *Billing) RequireCard(ctx context.Context, workspaceID ids.UUID) error {
 }
 
 /*
-freeNotices are the shares of the month's free conversations, in
-percent, a workspace without a card hears it has used, the largest
-first.
+freeNotices are the shares of its free conversations, in percent, a
+workspace without a card hears it has used, the largest first.
 */
 func freeNotices() []int32 {
 	return []int32{100, 80, 50}
@@ -88,8 +87,9 @@ func freeNotices() []int32 {
 /*
 GateCards looks at every workspace without a card. One whose month so
 far comes to more than nothing has its dashboard closed; one on its way
-there hears how much of the month's free conversations it used. It
-returns how many dashboards it closed.
+there hears how much of its free conversations it used. One past free
+conversations given once has its AI agent paused too. It returns how
+many dashboards it closed.
 */
 func (b *Billing) GateCards(ctx context.Context) (int, error) {
 	var workspaces []ids.UUID
@@ -123,12 +123,32 @@ func (b *Billing) GateCards(ctx context.Context) (int, error) {
 /*
 gateCard closes the dashboard of a workspace without a card that owes
 money, or tells one that does not yet how much of the free
-conversations it used, and reports whether it closed the dashboard.
+conversations it used, and reports whether it closed the dashboard. The
+AI agent stops only for the conversations: a card asked for before a
+broadcast leaves it answering.
 */
 func (b *Billing) gateCard(ctx context.Context, workspaceID ids.UUID) (bool, error) {
-	statement, ok, err := b.cardless(ctx, workspaceID)
-	if err != nil || !ok {
+	month, err := b.cardless(ctx, workspaceID)
+	if err != nil || month == nil {
 		return false, err
+	}
+
+	statement := month.statement
+	paused := false
+
+	if statement.FreeOnce && statement.FreeUsed > statement.Free {
+		if paused, err = b.pauseAI(ctx, workspaceID); err != nil {
+			return false, err
+		}
+	}
+
+	if month.asked {
+		if !paused {
+			return false, nil
+		}
+
+		// They heard about the dashboard before; the agent stopping is news.
+		return false, b.sendCardRequired(ctx, workspaceID)
 	}
 
 	if statement.Bill.Total > 0 {
@@ -139,16 +159,22 @@ func (b *Billing) gateCard(ctx context.Context, workspaceID ids.UUID) (bool, err
 }
 
 /*
-cardless returns the month so far of a workspace that has no card and
-is not yet asked for one; ok is false for any other. A workspace that
-never opened billing is rated on the price book new workspaces start
-on.
+cardlessMonth is the month so far of a workspace without a card, and
+whether it was already asked for one.
 */
-func (b *Billing) cardless(ctx context.Context, workspaceID ids.UUID) (Statement, bool, error) {
-	var (
-		out Statement
-		ok  bool
-	)
+type cardlessMonth struct {
+	statement Statement
+	asked     bool
+}
+
+/*
+cardless returns the month so far of a workspace that has no card, or
+nil for a workspace with a card or with nothing left to close. A
+workspace that never opened billing is rated on the price book new
+workspaces start on.
+*/
+func (b *Billing) cardless(ctx context.Context, workspaceID ids.UUID) (*cardlessMonth, error) {
+	var out *cardlessMonth
 
 	err := b.inWorkspace(ctx, workspaceID, func(ctx context.Context, q *models.Queries) error {
 		account, err := q.GetBillingAccount(ctx, workspaceID)
@@ -157,7 +183,7 @@ func (b *Billing) cardless(ctx context.Context, workspaceID ids.UUID) (Statement
 			account = models.BillingAccount{WorkspaceID: workspaceID, PriceBook: b.PriceBook, Currency: string(USD)}
 		case err != nil:
 			return fmt.Errorf("find billing account: %w", err)
-		case account.CardRequiredAt != nil:
+		case account.CardRequiredAt != nil && account.AiPausedAt != nil:
 			return nil
 		}
 
@@ -169,22 +195,27 @@ func (b *Billing) cardless(ctx context.Context, workspaceID ids.UUID) (Statement
 		period := MonthOf(b.Clock.Now())
 		period.End = b.Clock.Now()
 
-		out, err = b.statement(ctx, q, account, period)
-		ok = err == nil
+		statement, err := b.statement(ctx, q, account, period)
+		if err != nil {
+			return err
+		}
 
-		return err
+		out = &cardlessMonth{statement: statement, asked: account.CardRequiredAt != nil}
+
+		return nil
 	})
 
-	return out, ok, err
+	return out, err
 }
 
 /*
-noticeFree tells the workspace's owners and admins that it
-used half, most or all of the month's free conversations, each once a
-month, and only the largest when it went past several at once.
+noticeFree tells the workspace's owners and admins that it used half,
+most or all of its free conversations, each once, or once a month when
+they come back monthly, and only the largest when it went past several
+at once.
 */
 func (b *Billing) noticeFree(ctx context.Context, workspaceID ids.UUID, statement Statement) error {
-	used, free := statement.Usage.Conversations(), statement.Free
+	used, free := statement.FreeUsed, statement.Free
 	if free <= 0 {
 		return nil
 	}
@@ -203,6 +234,12 @@ func (b *Billing) noticeFree(ctx context.Context, workspaceID ids.UUID, statemen
 		return nil
 	}
 
+	notice := models.RecordBillingFreeNoticeParams{Percent: percent, Now: b.Clock.Now(), WorkspaceID: workspaceID}
+	// Free conversations given once have no month to start over in.
+	if !statement.FreeOnce {
+		notice.Month = database.Date(statement.Period.Start)
+	}
+
 	var noted int64
 
 	err := b.inWorkspace(ctx, workspaceID, func(ctx context.Context, q *models.Queries) error {
@@ -211,10 +248,7 @@ func (b *Billing) noticeFree(ctx context.Context, workspaceID ids.UUID, statemen
 		}
 
 		var err error
-		noted, err = q.RecordBillingFreeNotice(ctx, models.RecordBillingFreeNoticeParams{
-			Month: database.Date(statement.Period.Start), Percent: percent, Now: b.Clock.Now(),
-			WorkspaceID: workspaceID,
-		})
+		noted, err = q.RecordBillingFreeNotice(ctx, notice)
 
 		return err
 	})
@@ -226,7 +260,33 @@ func (b *Billing) noticeFree(ctx context.Context, workspaceID ids.UUID, statemen
 		return nil
 	}
 
-	return b.sendFreeUsed(ctx, workspaceID, min(used, free), free)
+	return b.sendFreeUsed(ctx, workspaceID, statement)
+}
+
+/*
+pauseAI stops the workspace's AI agent until it adds a card, and
+reports whether it was still running.
+*/
+func (b *Billing) pauseAI(ctx context.Context, workspaceID ids.UUID) (bool, error) {
+	var paused int64
+
+	err := b.inWorkspace(ctx, workspaceID, func(ctx context.Context, q *models.Queries) error {
+		if _, err := b.ensure(ctx, q, workspaceID); err != nil {
+			return err
+		}
+
+		var err error
+		paused, err = q.PauseBillingAI(ctx, models.PauseBillingAIParams{
+			Now: new(b.Clock.Now()), WorkspaceID: workspaceID,
+		})
+
+		return err
+	})
+	if err != nil {
+		return false, fmt.Errorf("pause ai: %w", err)
+	}
+
+	return paused > 0, nil
 }
 
 /*
@@ -273,9 +333,19 @@ func (b *Billing) sendCardRequired(ctx context.Context, workspaceID ids.UUID) er
 		return err
 	}
 
+	var paused bool
+
+	if err := b.inWorkspace(ctx, workspaceID, func(ctx context.Context, q *models.Queries) error {
+		paused, err = q.BillingAIPaused(ctx, workspaceID)
+
+		return err
+	}); err != nil {
+		return fmt.Errorf("read ai pause: %w", err)
+	}
+
 	for _, r := range readers {
 		if err := r.pending.Queue(ctx, appmail.BillingCardRequiredMail{
-			Name: r.name, Workspace: workspace.Name, BillingURL: b.billingURL(workspace),
+			Name: r.name, Workspace: workspace.Name, AIPaused: paused, BillingURL: b.billingURL(workspace),
 		}); err != nil {
 			return fmt.Errorf("queue card required mail: %w", err)
 		}
@@ -285,10 +355,10 @@ func (b *Billing) sendCardRequired(ctx context.Context, workspaceID ids.UUID) er
 }
 
 /*
-sendFreeUsed tells the workspace's owners and admins how many of the
-month's free conversations it used, and why a card is needed.
+sendFreeUsed tells the workspace's owners and admins how many of its
+free conversations it used, and why a card is needed.
 */
-func (b *Billing) sendFreeUsed(ctx context.Context, workspaceID ids.UUID, used, free int64) error {
+func (b *Billing) sendFreeUsed(ctx context.Context, workspaceID ids.UUID, statement Statement) error {
 	if b.Mail == nil {
 		return nil
 	}
@@ -300,7 +370,8 @@ func (b *Billing) sendFreeUsed(ctx context.Context, workspaceID ids.UUID, used, 
 
 	for _, r := range readers {
 		if err := r.pending.Queue(ctx, appmail.BillingFreeUsedMail{
-			Name: r.name, Workspace: workspace.Name, Used: used, Free: free, BillingURL: b.billingURL(workspace),
+			Name: r.name, Workspace: workspace.Name, Used: min(statement.FreeUsed, statement.Free),
+			Free: statement.Free, BillingURL: b.billingURL(workspace),
 		}); err != nil {
 			return fmt.Errorf("queue free conversations mail: %w", err)
 		}

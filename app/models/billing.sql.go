@@ -15,6 +15,21 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const billingAIPaused = `-- name: BillingAIPaused :one
+SELECT EXISTS (
+    SELECT 1 FROM billing_accounts WHERE workspace_id = $1 AND ai_paused_at IS NOT NULL
+)::boolean
+`
+
+// BillingAIPaused reports whether the workspace's AI agent waits for a
+// card. One that never opened billing does not.
+func (q *Queries) BillingAIPaused(ctx context.Context, workspaceID ids.UUID) (bool, error) {
+	row := q.db.QueryRow(ctx, billingAIPaused, workspaceID)
+	var column_1 bool
+	err := row.Scan(&column_1)
+	return column_1, err
+}
+
 const clearOtherDefaultPaymentMethods = `-- name: ClearOtherDefaultPaymentMethods :exec
 UPDATE billing_payment_methods SET is_default = false, updated_at = $1
 WHERE workspace_id = $2 AND id <> $3 AND is_default
@@ -30,6 +45,30 @@ type ClearOtherDefaultPaymentMethodsParams struct {
 // default.
 func (q *Queries) ClearOtherDefaultPaymentMethods(ctx context.Context, arg ClearOtherDefaultPaymentMethodsParams) error {
 	_, err := q.db.Exec(ctx, clearOtherDefaultPaymentMethods, arg.Now, arg.WorkspaceID, arg.KeepID)
+	return err
+}
+
+const closeBillingFreeMonth = `-- name: CloseBillingFreeMonth :exec
+UPDATE billing_accounts SET free_used = $1, free_used_until = $2, updated_at = $3
+WHERE workspace_id = $4
+`
+
+type CloseBillingFreeMonthParams struct {
+	FreeUsed    int64      `json:"free_used"`
+	Until       *time.Time `json:"until"`
+	Now         time.Time  `json:"now"`
+	WorkspaceID ids.UUID   `json:"workspace_id"`
+}
+
+// CloseBillingFreeMonth records how many of the free conversations given
+// once are used by the end of a closed month.
+func (q *Queries) CloseBillingFreeMonth(ctx context.Context, arg CloseBillingFreeMonthParams) error {
+	_, err := q.db.Exec(ctx, closeBillingFreeMonth,
+		arg.FreeUsed,
+		arg.Until,
+		arg.Now,
+		arg.WorkspaceID,
+	)
 	return err
 }
 
@@ -163,7 +202,7 @@ const ensureBillingAccount = `-- name: EnsureBillingAccount :one
 INSERT INTO billing_accounts (workspace_id, price_book, currency, gateway)
 VALUES ($1, $2, $3, $4)
 ON CONFLICT (workspace_id) DO UPDATE SET workspace_id = excluded.workspace_id
-RETURNING id, workspace_id, currency, price_book, billing_email, legal_name, address, country, tax_id, gateway, gateway_customer_id, status, card_required_at, created_at, updated_at, free_notice_month, free_notice_percent
+RETURNING id, workspace_id, currency, price_book, billing_email, legal_name, address, country, tax_id, gateway, gateway_customer_id, status, card_required_at, created_at, updated_at, free_notice_month, free_notice_percent, free_used, free_used_until, ai_paused_at
 `
 
 type EnsureBillingAccountParams struct {
@@ -201,6 +240,9 @@ func (q *Queries) EnsureBillingAccount(ctx context.Context, arg EnsureBillingAcc
 		&i.UpdatedAt,
 		&i.FreeNoticeMonth,
 		&i.FreeNoticePercent,
+		&i.FreeUsed,
+		&i.FreeUsedUntil,
+		&i.AiPausedAt,
 	)
 	return i, err
 }
@@ -281,7 +323,7 @@ func (q *Queries) FinishBillingGatewayEvent(ctx context.Context, arg FinishBilli
 }
 
 const getBillingAccount = `-- name: GetBillingAccount :one
-SELECT id, workspace_id, currency, price_book, billing_email, legal_name, address, country, tax_id, gateway, gateway_customer_id, status, card_required_at, created_at, updated_at, free_notice_month, free_notice_percent FROM billing_accounts WHERE workspace_id = $1
+SELECT id, workspace_id, currency, price_book, billing_email, legal_name, address, country, tax_id, gateway, gateway_customer_id, status, card_required_at, created_at, updated_at, free_notice_month, free_notice_percent, free_used, free_used_until, ai_paused_at FROM billing_accounts WHERE workspace_id = $1
 `
 
 // GetBillingAccount returns the workspace's billing account.
@@ -306,6 +348,9 @@ func (q *Queries) GetBillingAccount(ctx context.Context, workspaceID ids.UUID) (
 		&i.UpdatedAt,
 		&i.FreeNoticeMonth,
 		&i.FreeNoticePercent,
+		&i.FreeUsed,
+		&i.FreeUsedUntil,
+		&i.AiPausedAt,
 	)
 	return i, err
 }
@@ -357,7 +402,7 @@ func (q *Queries) ListBillingPaymentMethods(ctx context.Context, workspaceID ids
 }
 
 const lockBillingAccount = `-- name: LockBillingAccount :one
-SELECT id, workspace_id, currency, price_book, billing_email, legal_name, address, country, tax_id, gateway, gateway_customer_id, status, card_required_at, created_at, updated_at, free_notice_month, free_notice_percent FROM billing_accounts WHERE workspace_id = $1 FOR UPDATE
+SELECT id, workspace_id, currency, price_book, billing_email, legal_name, address, country, tax_id, gateway, gateway_customer_id, status, card_required_at, created_at, updated_at, free_notice_month, free_notice_percent, free_used, free_used_until, ai_paused_at FROM billing_accounts WHERE workspace_id = $1 FOR UPDATE
 `
 
 // LockBillingAccount returns the workspace's billing account, locked for
@@ -383,6 +428,9 @@ func (q *Queries) LockBillingAccount(ctx context.Context, workspaceID ids.UUID) 
 		&i.UpdatedAt,
 		&i.FreeNoticeMonth,
 		&i.FreeNoticePercent,
+		&i.FreeUsed,
+		&i.FreeUsedUntil,
+		&i.AiPausedAt,
 	)
 	return i, err
 }
@@ -485,9 +533,10 @@ UPDATE billing_accounts SET
     gateway_customer_id = coalesce($1, gateway_customer_id),
     status = CASE WHEN status = 'free' THEN 'card_on_file' ELSE status END,
     card_required_at = NULL,
+    ai_paused_at = NULL,
     updated_at = $2
 WHERE workspace_id = $3
-RETURNING id, workspace_id, currency, price_book, billing_email, legal_name, address, country, tax_id, gateway, gateway_customer_id, status, card_required_at, created_at, updated_at, free_notice_month, free_notice_percent
+RETURNING id, workspace_id, currency, price_book, billing_email, legal_name, address, country, tax_id, gateway, gateway_customer_id, status, card_required_at, created_at, updated_at, free_notice_month, free_notice_percent, free_used, free_used_until, ai_paused_at
 `
 
 type MarkBillingCardOnFileParams struct {
@@ -520,8 +569,37 @@ func (q *Queries) MarkBillingCardOnFile(ctx context.Context, arg MarkBillingCard
 		&i.UpdatedAt,
 		&i.FreeNoticeMonth,
 		&i.FreeNoticePercent,
+		&i.FreeUsed,
+		&i.FreeUsedUntil,
+		&i.AiPausedAt,
 	)
 	return i, err
+}
+
+const pauseBillingAI = `-- name: PauseBillingAI :execrows
+UPDATE billing_accounts AS a SET ai_paused_at = $1, updated_at = $1
+WHERE a.workspace_id = $2
+    AND a.ai_paused_at IS NULL
+    AND NOT EXISTS (
+        SELECT 1 FROM billing_payment_methods AS p
+        WHERE p.workspace_id = a.workspace_id AND p.deactivated_at IS NULL
+    )
+`
+
+type PauseBillingAIParams struct {
+	Now         *time.Time `json:"now"`
+	WorkspaceID ids.UUID   `json:"workspace_id"`
+}
+
+// PauseBillingAI stops the AI agent of a workspace that used up its free
+// conversations, until it adds a card. A workspace with a card, or
+// already paused, is left as it is.
+func (q *Queries) PauseBillingAI(ctx context.Context, arg PauseBillingAIParams) (int64, error) {
+	result, err := q.db.Exec(ctx, pauseBillingAI, arg.Now, arg.WorkspaceID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }
 
 const recordBillingFreeNotice = `-- name: RecordBillingFreeNotice :execrows
@@ -538,8 +616,9 @@ type RecordBillingFreeNoticeParams struct {
 }
 
 // RecordBillingFreeNotice records that the workspace heard it used the
-// percent of the month's free conversations, unless it already heard as
-// much this month.
+// percent of its free conversations, unless it already heard as much. A
+// null month is for free conversations given once; with a month, it
+// hears again in the next one.
 func (q *Queries) RecordBillingFreeNotice(ctx context.Context, arg RecordBillingFreeNoticeParams) (int64, error) {
 	result, err := q.db.Exec(ctx, recordBillingFreeNotice,
 		arg.Month,
@@ -730,7 +809,7 @@ UPDATE billing_accounts SET
     tax_id = coalesce($7, tax_id),
     updated_at = $8
 WHERE workspace_id = $9
-RETURNING id, workspace_id, currency, price_book, billing_email, legal_name, address, country, tax_id, gateway, gateway_customer_id, status, card_required_at, created_at, updated_at, free_notice_month, free_notice_percent
+RETURNING id, workspace_id, currency, price_book, billing_email, legal_name, address, country, tax_id, gateway, gateway_customer_id, status, card_required_at, created_at, updated_at, free_notice_month, free_notice_percent, free_used, free_used_until, ai_paused_at
 `
 
 type UpdateBillingAccountParams struct {
@@ -779,6 +858,9 @@ func (q *Queries) UpdateBillingAccount(ctx context.Context, arg UpdateBillingAcc
 		&i.UpdatedAt,
 		&i.FreeNoticeMonth,
 		&i.FreeNoticePercent,
+		&i.FreeUsed,
+		&i.FreeUsedUntil,
+		&i.AiPausedAt,
 	)
 	return i, err
 }

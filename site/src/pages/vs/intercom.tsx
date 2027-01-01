@@ -19,8 +19,8 @@ const ROWS: VsRow[] = [
     rival: { value: "$29, $85, or $132 a seat", note: "Billed yearly" },
   },
   {
-    label: "Free plan",
-    dimmi: { value: `${FREE_CONVERSATIONS} conversations a month`, note: "Every feature, no card" },
+    label: "Free to start",
+    dimmi: { value: `First ${FREE_CONVERSATIONS} conversations`, note: "Every feature, no card" },
     rival: { value: "14-day trial", note: "Then a paid plan" },
   },
   {
@@ -130,7 +130,7 @@ export function VsIntercomPage() {
       rival="Intercom"
       title="Open-source support with free seats and no $0.99 resolution fees."
       lede="dimmi puts every channel in one inbox, with an AI agent at $0.05 to $0.15 a conversation instead of $0.99 a resolution. Bring your Intercom history over for free."
-      checks={["Unlimited seats", `First ${FREE_CONVERSATIONS} free, every month`, "Free migration"]}
+      checks={["Unlimited seats", `First ${FREE_CONVERSATIONS} conversations free`, "Free migration"]}
       table={{
         title: "How dimmi and Intercom compare.",
         body: "Intercom keeps workflows, SLAs, and SSO for its pricier seats. We put them in every workspace, including the free one.",

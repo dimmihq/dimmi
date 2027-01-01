@@ -673,6 +673,9 @@ type BillingAccount struct {
 	UpdatedAt         time.Time   `json:"updated_at"`
 	FreeNoticeMonth   pgtype.Date `json:"free_notice_month"`
 	FreeNoticePercent int32       `json:"free_notice_percent"`
+	FreeUsed          int64       `json:"free_used"`
+	FreeUsedUntil     *time.Time  `json:"free_used_until"`
+	AiPausedAt        *time.Time  `json:"ai_paused_at"`
 }
 
 type BillingCharge struct {

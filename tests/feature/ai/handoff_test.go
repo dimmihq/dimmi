@@ -143,6 +143,24 @@ func TestAiHandoffs(t *testing.T) {
 		assert.Equal(t, "off", s.conv.AiState)
 	})
 
+	t.Run("stops answering once the free conversations are used up without a card", func(t *testing.T) {
+		t.Parallel()
+		h := newHarness(t, nil)
+		h.operator(`INSERT INTO billing_accounts (workspace_id, price_book, ai_paused_at) VALUES ($1, '2027-01', now())
+			ON CONFLICT (workspace_id) DO UPDATE SET ai_paused_at = now()`, h.d.TC.Workspace.Workspace.ID)
+
+		conv, trigger := h.conversation("How much is Pro?")
+		res := h.run(conv, trigger)
+		assert.Equal(t, "billing_paused", res.SkipReason)
+		assert.Empty(t, h.load(conv, res.RunID).agentReplies())
+
+		h.operator("UPDATE conversations SET ai_state = 'active' WHERE id = $1", conv)
+		res = h.run(conv, trigger)
+		assert.Equal(t, "handoff", res.Outcome)
+		assert.Equal(t, "billing_paused", res.HandoffReason)
+		assert.Empty(t, h.llm.answer.Sent())
+	})
+
 	t.Run("ignores a spend cap of zero", func(t *testing.T) {
 		t.Parallel()
 		h := newHarness(t, func(p *models.UpdateAgentParams) { p.MonthlySpendCapMicros = new(int64(0)) })

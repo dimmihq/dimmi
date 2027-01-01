@@ -28,7 +28,11 @@ const INSTALL_COMMAND = `curl -fsSL https://github.com/dimmihq/dimmi/releases/la
 
 const CLOUD_VS_SELF_HOST = [
   { area: "Who runs the server", selfHosted: "You", cloud: "We do" },
-  { area: "What you pay dimmi", selfHosted: "$0", cloud: `${FREE_CONVERSATIONS} conversations free each month` },
+  {
+    area: "What you pay dimmi",
+    selfHosted: "$0",
+    cloud: `First ${FREE_CONVERSATIONS} conversations free, then per conversation`,
+  },
   { area: "Features", selfHosted: "Every one, SSO included", cloud: "Every one, SSO included" },
   { area: "Email, Slack, and Meta", selfHosted: "Your own app credentials", cloud: "Ready to connect" },
   { area: "AI models", selfHosted: "Your own API keys", cloud: "Ours, or your own keys" },
