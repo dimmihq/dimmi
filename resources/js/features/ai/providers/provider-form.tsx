@@ -15,7 +15,7 @@ import { LinkButton } from "@/components/base/buttons/link-button";
 import { Input } from "@/components/base/input/input";
 import { ModalBody, ModalFooter } from "@/components/base/modal/modal";
 import { toast } from "@/components/base/toast/toast";
-import { type AiProviderDescriptor, aiKey, createAiKey } from "@/lib/api/ai";
+import { type AiProviderDescriptor, type AiProviderKey, aiKey, createAiKey } from "@/lib/api/ai";
 
 import { keyStatus, modelCount } from "../format";
 import { ProviderLogo } from "../logos";
@@ -34,7 +34,7 @@ export function ProviderForm({
   workspace: string;
   descriptor: AiProviderDescriptor;
   onCancel: () => void;
-  onDone: () => void;
+  onDone: (saved: AiProviderKey) => void;
 }) {
   const client = useQueryClient();
   const provider = descriptor.id;
@@ -69,7 +69,7 @@ export function ProviderForm({
           description: `${providerName(provider)} could not be reached just now. Test it again from its menu.`,
         });
       }
-      onDone();
+      onDone(saved);
     } catch (error) {
       setProblems(problemsOf(error));
     } finally {

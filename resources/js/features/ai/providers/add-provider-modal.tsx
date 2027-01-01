@@ -7,7 +7,9 @@
  * another the way the person is heading, and the dialog never changes
  * size between them. dimmi's own models and Engy are never offered. A
  * provider this install cannot serve shows, greyed, with the reason.
- * Each opening starts again from the list.
+ * Each opening starts again from the list. A page that needs a key for one
+ * thing passes only the providers that do it, says why, and hears of the
+ * key that was added.
  */
 import { RiArrowLeftSLine, RiArrowRightSLine } from "@remixicon/react";
 import { useState } from "react";
@@ -15,7 +17,7 @@ import { useState } from "react";
 import { LinkButton } from "@/components/base/buttons/link-button";
 import { Modal, ModalBody, ModalHeader } from "@/components/base/modal/modal";
 import { Swap } from "@/features/inbox/motion";
-import type { AiProviderDescriptor } from "@/lib/api/ai";
+import type { AiProviderDescriptor, AiProviderKey } from "@/lib/api/ai";
 import { cx } from "@/utils/cx";
 import { turnsOn } from "../features";
 import { ProviderLogo } from "../logos";
@@ -59,17 +61,16 @@ function Choice({ descriptor, onPick }: { descriptor: AiProviderDescriptor; onPi
  */
 function ProviderList({
   providers,
+  description,
   onPick,
 }: {
   providers: AiProviderDescriptor[];
+  description: string;
   onPick: (descriptor: AiProviderDescriptor) => void;
 }) {
   return (
     <>
-      <ModalHeader
-        title="Add a provider"
-        description="Choose where your AI models come from. You can add more later."
-      />
+      <ModalHeader title="Add a provider" description={description} />
       <ModalBody>
         <div className="flex flex-col gap-5 pb-2">
           {providerGroups(providers).map((group) => (
@@ -100,11 +101,13 @@ function Connect({
   descriptor,
   onBack,
   onClose,
+  onAdded,
 }: {
   workspace: string;
   descriptor: AiProviderDescriptor;
   onBack: () => void;
   onClose: () => void;
+  onAdded?: (key: AiProviderKey) => void;
 }) {
   return (
     <>
@@ -125,7 +128,15 @@ function Connect({
       {descriptor.auth_type === "oauth" ? (
         <ChatGPTConnect workspace={workspace} descriptor={descriptor} onCancel={onClose} onDone={onClose} />
       ) : (
-        <ProviderForm workspace={workspace} descriptor={descriptor} onCancel={onClose} onDone={onClose} />
+        <ProviderForm
+          workspace={workspace}
+          descriptor={descriptor}
+          onCancel={onClose}
+          onDone={(key) => {
+            onClose();
+            onAdded?.(key);
+          }}
+        />
       )}
     </>
   );
@@ -137,13 +148,17 @@ function Connect({
 export function AddProviderModal({
   workspace,
   providers,
+  description = "Choose where your AI models come from. You can add more later.",
   isOpen,
   onClose,
+  onAdded,
 }: {
   workspace: string;
   providers: AiProviderDescriptor[];
+  description?: string;
   isOpen: boolean;
   onClose: () => void;
+  onAdded?: (key: AiProviderKey) => void;
 }) {
   const [picked, setPicked] = useState<AiProviderDescriptor | null>(null);
   const [wasOpen, setWasOpen] = useState(isOpen);
@@ -168,9 +183,15 @@ export function AddProviderModal({
     >
       <Swap view={picked?.id ?? "list"} forward={picked !== null} className="flex min-h-0 flex-1 flex-col gap-4">
         {picked ? (
-          <Connect workspace={workspace} descriptor={picked} onBack={() => setPicked(null)} onClose={onClose} />
+          <Connect
+            workspace={workspace}
+            descriptor={picked}
+            onBack={() => setPicked(null)}
+            onClose={onClose}
+            onAdded={onAdded}
+          />
         ) : (
-          <ProviderList providers={providers} onPick={setPicked} />
+          <ProviderList providers={providers} description={description} onPick={setPicked} />
         )}
       </Swap>
     </Modal>

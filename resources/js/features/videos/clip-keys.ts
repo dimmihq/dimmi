@@ -7,8 +7,6 @@ import type { AiProviderKey } from "@/lib/api/ai";
 
 export const clipProviders = ["openrouter", "meta"] as const;
 
-export type ClipProvider = (typeof clipProviders)[number];
-
 /*
  * clipKeys are the workspace's keys that can make clips, in the order
  * dimmi tries them: those that passed their check, Meta's before
