@@ -66,10 +66,7 @@ function ProviderList({
 }) {
   return (
     <>
-      <ModalHeader
-        title="Add a provider"
-        description="Choose where your AI models come from. You can add more later."
-      />
+      <ModalHeader title="Add a provider" description="Choose who runs your AI models." />
       <ModalBody>
         <div className="flex flex-col gap-5 pb-2">
           {providerGroups(providers).map((group) => (
@@ -110,7 +107,7 @@ function Connect({
     <>
       <ModalHeader
         title={`Connect ${providerName(descriptor.id)}`}
-        description={["dimmi checks the connection before it saves.", turnsOn(descriptor)].filter(Boolean).join(" ")}
+        description={turnsOn(descriptor) || "dimmi checks the connection before it saves."}
       >
         <LinkButton
           variant="secondary"

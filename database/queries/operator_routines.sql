@@ -4,13 +4,13 @@ INSERT INTO operator_routines (
     workspace_id, name, description, template_key, prompt, cadence, cron_expr, run_at, timezone, next_run_at,
     created_by_member_id, owner_member_id, permissions, tool_groups, inbox_ids, write_policies, scope, model,
     effort, max_model_calls, max_tool_calls, monthly_budget_micros, notify_policy, delivery, status,
-    created_at, updated_at
+    from_assistant, created_at, updated_at
 ) VALUES (
     @workspace_id, @name, @description, sqlc.narg('template_key'), @prompt, @cadence, sqlc.narg('cron_expr'),
     sqlc.narg('run_at'), @timezone, sqlc.narg('next_run_at'), sqlc.narg('created_by_member_id'),
     sqlc.narg('owner_member_id'), @permissions, @tool_groups, @inbox_ids, @write_policies, @scope,
     sqlc.narg('model'), sqlc.narg('effort'), @max_model_calls, @max_tool_calls, sqlc.narg('monthly_budget_micros'),
-    @notify_policy, @delivery, @status, @now, @now
+    @notify_policy, @delivery, @status, @from_assistant, @now, @now
 )
 RETURNING *;
 
@@ -25,7 +25,8 @@ UPDATE operator_routines SET
     max_model_calls = @max_model_calls, max_tool_calls = @max_tool_calls,
     monthly_budget_micros = sqlc.narg('monthly_budget_micros'), notify_policy = @notify_policy,
     delivery = @delivery, status = @status, pause_reason = sqlc.narg('pause_reason'),
-    consecutive_failures = @consecutive_failures, state = @state, updated_at = @now
+    consecutive_failures = @consecutive_failures, state = @state,
+    from_assistant = @from_assistant, updated_at = @now
 WHERE workspace_id = @workspace_id AND id = @id AND deleted_at IS NULL
 RETURNING *;
 

@@ -305,7 +305,11 @@ function Standing({ account }: { account: BillingAccount }) {
       <Section title="Add a card">
         <Row
           label="This workspace now uses paid features, so it needs a card."
-          description="Until one is added, the dashboard shows only this page. Your messenger, AI agent and automations keep running."
+          description={
+            account.ai_paused_at
+              ? "Your free conversations are used up. Until you add a card, your AI agent doesn't answer and the dashboard shows only this page. Customers can still write to you."
+              : "Until one is added, the dashboard shows only this page. Your messenger, AI agent and automations keep running."
+          }
         />
       </Section>
     );

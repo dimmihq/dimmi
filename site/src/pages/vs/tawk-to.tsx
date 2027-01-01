@@ -14,7 +14,7 @@ const ROWS: VsRow[] = [
   },
   {
     label: "AI agent",
-    dimmi: { value: "$0.06 to $0.10 a conversation", note: "You pay for what it answers" },
+    dimmi: { value: "$0.05 to $0.15 a conversation", note: "You pay for what it answers" },
     rival: { value: "AI Assist, from $29 a month", note: "Higher tiers at $99 and $399" },
   },
   {
@@ -47,7 +47,7 @@ const ROWS: VsRow[] = [
 const QUESTIONS = [
   {
     question: "tawk.to is free. Why would I pay for dimmi?",
-    answer: `You might not. dimmi Cloud is free for the first ${FREE_CONVERSATIONS} conversations each month, and the open-source build costs nothing to run on your own server. You pay us when your AI and your team handle more than that.`,
+    answer: `You might not. Your first ${FREE_CONVERSATIONS} conversations on dimmi Cloud are free, and the open-source build costs nothing to run on your own server. After that, you pay us for each conversation your AI and your team handle on our cloud.`,
   },
   {
     question: "What can dimmi's AI do that a chatbot can't?",

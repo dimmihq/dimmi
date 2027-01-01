@@ -110,12 +110,16 @@ func humanGate(e *env) string {
 }
 
 /*
-pauseGate names the rule that pauses the agent: its schedule, the
-spend cap, or no usable answer model.
+pauseGate names the rule that pauses the agent: its schedule, free
+conversations used up without a card, the spend cap, or no usable
+answer model.
 */
 func pauseGate(e *env) string {
 	if reason := scheduleGate(e); reason != "" {
 		return reason
+	}
+	if e.Facts.billingPaused {
+		return string(enums.AIHandoffBillingPaused)
 	}
 	if e.Facts.spendCapped {
 		return "spend_cap"

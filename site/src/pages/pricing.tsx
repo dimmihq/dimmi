@@ -9,7 +9,7 @@ import { Calculator } from "../pricing/calculator";
 import { CompareBars } from "../pricing/comparison";
 import { CHECKED_ON, COMPETITORS, competitorBill, RESOLUTION_RATE, SCENARIOS } from "../pricing/competitors";
 import { CurrencyProvider, CurrencySwitch } from "../pricing/currency";
-import { bill } from "../pricing/prices";
+import { bill, dollars } from "../pricing/prices";
 import { SERVERS } from "../pricing/servers";
 import { useCurrency } from "../pricing/use-currency";
 import { FinalCta } from "../sections/final-cta";
@@ -32,7 +32,7 @@ function Hero() {
             Pay for conversations. Never for seats.
           </h1>
           <ul className="mt-1 flex flex-wrap justify-center gap-x-6 gap-y-2 text-[15px] leading-6 text-text-primary">
-            {["Unlimited seats", "AI included", `First ${prices.free} free, every month`, "No sales call"].map(
+            {["Unlimited seats", "AI included", `First ${prices.free} conversations free`, "No sales call"].map(
               (item) => (
                 <li key={item} className="inline-flex items-center gap-1.5">
                   <RiCheckLine className="size-4 text-accent-600 dark:text-accent-400" aria-hidden />
@@ -179,6 +179,9 @@ function PriceBook() {
         </h2>
         <p className="max-w-[340px] text-[16px] leading-7 text-text-secondary">
           Like tax brackets, except the rate goes down as you grow. Past 10,000 a month, we agree a price with you.
+        </p>
+        <p className="max-w-[340px] text-[16px] leading-7 text-text-secondary">
+          Your first {prices.free} conversations are free, once. They don't renew each month.
         </p>
       </div>
       <div className="flex flex-col gap-8">
@@ -426,8 +429,7 @@ function questionsIn(prices: ReturnType<typeof useCurrency>["prices"], format: (
     },
     {
       question: "Is dimmi ever the more expensive one?",
-      answer:
-        "Sometimes, on paper. Two people answering 2,000 conversations by hand pay $60 on dimmi and $38 on the cheapest entry plan. That plan has no custom reports or multiple SLA policies. On plans with those, they pay $90 or more.",
+      answer: `Sometimes, on paper. Two people answering 2,000 conversations by hand pay ${dollars(bill({ conversations: 2000, aiShare: 0, operator: 0, ownModel: false }).total)} on dimmi and $38 on the cheapest entry plan. That plan has no custom reports or multiple SLA policies. On plans with those, they pay $90 or more.`,
     },
     {
       question: "Do WhatsApp, SMS, and phone calls cost extra?",
@@ -435,7 +437,16 @@ function questionsIn(prices: ReturnType<typeof useCurrency>["prices"], format: (
     },
     {
       question: "When do I need a card?",
-      answer: `At conversation ${prices.free + 1} in a month, before your first email broadcast, or once the free ${format(prices.freeCredits)} of AI credits runs out. It isn't a trial.`,
+      answer: `After your first ${prices.free} conversations, before your first email broadcast, or once a month's free ${format(prices.freeCredits)} of AI credits runs out.`,
+    },
+    {
+      question: `Do the ${prices.free} free conversations come back each month?`,
+      answer: `No. Each workspace gets ${prices.free} free conversations once, and they last until you use them. After that you pay per conversation.`,
+    },
+    {
+      question: `What happens at conversation ${prices.free + 1} without a card?`,
+      answer:
+        "Your AI agent stops and your dashboard asks for a card. Customers can still write to you, and their messages are waiting in your inbox once you add one.",
     },
   ];
 }

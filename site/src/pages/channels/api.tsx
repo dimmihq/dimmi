@@ -106,7 +106,7 @@ const questions = [
   },
   {
     question: "Do we need a higher plan for the API, webhooks, or SDKs?",
-    answer: `No. The API, webhooks, all ${SDK_COUNT} SDKs, OAuth apps, and MCP are included on dimmi Cloud (with 100 free conversations a month) and in the $0 self-hosted build.`,
+    answer: `No. The API, webhooks, all ${SDK_COUNT} SDKs, OAuth apps, and MCP are included on dimmi Cloud (with your first 100 conversations free) and in the $0 self-hosted build.`,
   },
   {
     question: "Can iOS and Android apps use the Messenger API?",

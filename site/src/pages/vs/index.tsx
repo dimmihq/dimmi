@@ -27,7 +27,7 @@ const COMPARISONS: ComparisonCard[] = [
     href: "/vs/intercom",
     rival: "Intercom",
     summary:
-      "Free seats and AI at $0.06 to $0.10 a conversation, against $29 to $132 a seat plus $0.99 for each Fin resolution.",
+      "Free seats and AI at $0.05 to $0.15 a conversation, against $29 to $132 a seat plus $0.99 for each Fin resolution.",
   },
   {
     href: "/vs/chatwoot",
@@ -44,7 +44,7 @@ const COMPARISONS: ComparisonCard[] = [
     href: "/vs/help-scout",
     rival: "Help Scout",
     summary:
-      "Unlimited seats and AI at $0.06 to $0.10 a conversation, against $25 to $45 a user and $0.75 per AI resolution.",
+      "Unlimited seats and AI at $0.05 to $0.15 a conversation, against $25 to $45 a user and $0.75 per AI resolution.",
   },
   {
     href: "/vs/front",
@@ -108,12 +108,14 @@ export function VsHubPage() {
               </ButtonLink>
             </div>
             <ul className="mt-1 flex flex-wrap justify-center gap-x-6 gap-y-2 text-[15px] leading-6 text-text-primary">
-              {["Unlimited seats", `First ${FREE_CONVERSATIONS} free, every month`, "Free to self-host"].map((item) => (
-                <li key={item} className="inline-flex items-center gap-1.5">
-                  <RiCheckLine className="size-4 text-accent-600 dark:text-accent-400" aria-hidden />
-                  {item}
-                </li>
-              ))}
+              {["Unlimited seats", `First ${FREE_CONVERSATIONS} conversations free`, "Free to self-host"].map(
+                (item) => (
+                  <li key={item} className="inline-flex items-center gap-1.5">
+                    <RiCheckLine className="size-4 text-accent-600 dark:text-accent-400" aria-hidden />
+                    {item}
+                  </li>
+                ),
+              )}
             </ul>
           </div>
         </div>

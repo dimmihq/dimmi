@@ -16,7 +16,8 @@ CreditCostMicros is what Operator runs, routines and simulations cost on
 dimmi's models, in US dollar micros. VideoCostMicros is what the models
 and the voice of narrated videos cost, in the same unit. Emails are
 broadcast and series sends. CallCostMicros is what the voice of the Calls
-cost.
+cost. FreeUsedBefore is how many free conversations given once the
+workspace used before the period; it stays 0 when they come back monthly.
 */
 type Usage struct {
 	AIManaged        int64
@@ -30,14 +31,16 @@ type Usage struct {
 	Emails           int64
 	Calls            int64
 	CallCostMicros   int64
+	FreeUsedBefore   int64
 }
 
 /*
-Conversations counts every conversation the usage holds, AI and human,
-the count the month's free conversations come off.
+Conversations counts every billable conversation the usage holds, AI and
+human, with the further units of long AI threads: the count the free
+conversations come off.
 */
 func (u Usage) Conversations() int64 {
-	return u.AIManaged + u.AIOwn + u.Human
+	return u.AIManaged + u.AIManagedExtra + u.AIOwn + u.AIOwnExtra + u.Human
 }
 
 /*
@@ -107,8 +110,9 @@ falls in, then the free conversations.
 func (b *Bill) conversations(prices Prices, usage Usage) {
 	managed := usage.AIManaged + usage.AIManagedExtra
 	own := usage.AIOwn + usage.AIOwnExtra
-	freeAI := min(managed+own, prices.FreeConversations)
-	freeHuman := min(usage.Human, prices.FreeConversations-freeAI)
+	left := max(prices.FreeConversations-usage.FreeUsedBefore, 0)
+	freeAI := min(managed+own, left)
+	freeHuman := min(usage.Human, left-freeAI)
 
 	b.ladder(prices, ladder{
 		from: 0, count: managed, free: freeAI, ai: true, kind: LineConversationsAI,
@@ -124,9 +128,14 @@ func (b *Bill) conversations(prices Prices, usage Usage) {
 	})
 
 	if free := freeAI + freeHuman; free > 0 {
+		given := "free every month"
+		if prices.FreeOnce {
+			given = "free once"
+		}
+
 		b.add(Line{
 			Kind:        LineFreeConversations,
-			Description: fmt.Sprintf("First %d conversations, free every month", prices.FreeConversations),
+			Description: fmt.Sprintf("First %d conversations, %s", prices.FreeConversations, given),
 			Quantity:    free,
 			Rate:        "free",
 		})

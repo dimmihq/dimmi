@@ -4,8 +4,8 @@
 |--------------------------------------------------------------------------
 |
 | The mail a workspace's owners and admins get while it has no card: how
-| many of the month's free conversations it used, at half, most and all
-| of them, and word that the dashboard closed once it started owing
+| many of its free conversations it used, at half, most and all of them,
+| and word that the dashboard closed once it started owing
 | money. It never goes to the billing email: only owners and admins can
 | add a card.
 |
@@ -25,11 +25,13 @@ import (
 
 /*
 BillingCardRequiredMail tells Name that Workspace started owing money
-without a card, so its dashboard waits for one at BillingURL.
+without a card, so its dashboard waits for one at BillingURL. AIPaused
+means its free conversations ran out, so its AI agent waits too.
 */
 type BillingCardRequiredMail struct {
 	Name       string `json:"name"`
 	Workspace  string `json:"workspace"`
+	AIPaused   bool   `json:"ai_paused"`
 	BillingURL string `json:"billing_url"`
 }
 
@@ -44,7 +46,7 @@ func (BillingCardRequiredMail) Envelope() mail.Envelope {
 Content renders the mail.
 */
 func (m BillingCardRequiredMail) Content(ctx context.Context) (mail.Content, error) {
-	c := mail.View(accounts.BillingCardRequired(m.Name, m.Workspace, m.BillingURL))
+	c := mail.View(accounts.BillingCardRequired(m.Name, m.Workspace, m.AIPaused, m.BillingURL))
 	c.Subject = i18n.T(ctx, "mail.billing_card_required.subject", i18n.Args{"workspace": m.Workspace})
 
 	return c, nil
@@ -52,8 +54,7 @@ func (m BillingCardRequiredMail) Content(ctx context.Context) (mail.Content, err
 
 /*
 BillingFreeUsedMail tells Name that Workspace, without a card, used
-Used of the month's Free conversations, and where to add a card:
-BillingURL.
+Used of its Free conversations, and where to add a card: BillingURL.
 */
 type BillingFreeUsedMail struct {
 	Name       string `json:"name"`

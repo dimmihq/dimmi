@@ -29,6 +29,11 @@ refusedProperty finds where the schema names the argument it refused.
 var refusedProperty = regexp.MustCompile(`validating /properties/([^:/]+)[^:]*: `)
 
 /*
+pageSize is the argument that says how many items a page holds.
+*/
+const pageSize = "limit"
+
+/*
 read turns the arguments a model sent into the ones the tool takes, or
 says what to fix.
 */
@@ -45,6 +50,10 @@ func (b built) read(args map[string]any) (map[string]any, error) {
 
 		if target != "" && args[name] != nil {
 			out[target] = coerce(args[name], asMap(properties[target]))
+			if target == pageSize {
+				out[target] = fit(out[target], asMap(properties[target]))
+			}
+
 			problem.wrong = append(problem.wrong, refuseAll(target, out[target], asMap(properties[target]))...)
 		}
 	}
@@ -69,6 +78,8 @@ custom attribute is itself. It reports whether the tool knows the name
 at all.
 */
 func (b built) target(name string, args map[string]any) (string, bool) {
+	name = argumentWords(name)
+
 	if _, ok := asMap(b.schema["properties"])[name]; ok || strings.HasPrefix(name, customFilter) {
 		return name, true
 	}
@@ -118,6 +129,21 @@ func coerce(value any, schema map[string]any) any {
 
 	if _, list := value.([]any); kind == "array" && !list {
 		return []any{value}
+	}
+
+	return value
+}
+
+/*
+fit lowers a page size above the largest its schema allows to that one:
+a model that asks for too many is best served with as many as there are.
+*/
+func fit(value any, schema map[string]any) any {
+	size, number := value.(float64)
+	most, bounded := schema["maximum"].(float64)
+
+	if number && bounded && size > most {
+		return most
 	}
 
 	return value

@@ -1,9 +1,10 @@
 /*
- * What a workspace without a card sees as it uses up the month's free
+ * What a workspace without a card sees as it uses up its free
  * conversations. Past half of them, the sidebar shows owners and admins
  * how many are left and where to add a card. Once the workspace owes
  * money, the dashboard closes and this screen says why, briefly, and
- * that nothing customers see has stopped. Only owners and admins
+ * what customers notice: the AI agent stops once the free conversations
+ * are used up, and their messages keep arriving. Only owners and admins
  * can add a card, so everyone else is told to ask one of them.
  */
 import { RiArrowRightSLine } from "@remixicon/react";
@@ -13,7 +14,7 @@ import { Link, useNavigate } from "@tanstack/react-router";
 import { Button } from "@/components/base/buttons/button";
 import { Notification } from "@/components/base/notification/notification";
 import { ProgressBar, ProgressTrack } from "@/components/base/progress/progress";
-import { type BillingUsage, billingQuery, billingUsageQuery, conversationsUsed } from "@/lib/api/billing";
+import { type BillingUsage, billingQuery, billingUsageQuery } from "@/lib/api/billing";
 import { callerQuery } from "@/lib/api/workspace";
 import { cx } from "@/utils/cx";
 
@@ -30,22 +31,40 @@ function useCanAddCard(workspace: string): boolean {
 }
 
 /*
- * FreeUsed draws how many of the month's free conversations are gone.
+ * FreeUsed draws how many of the free conversations are gone.
  */
 function FreeUsed({ usage }: { usage: BillingUsage }) {
-  const used = conversationsUsed(usage);
+  const used = usage.free_conversations_used;
   const free = usage.free_conversations;
 
   return (
     <ProgressBar
-      aria-label="Free conversations used this month"
-      label="Free conversations this month"
-      value={Math.min(used, free)}
+      aria-label="Free conversations used"
+      label="Free conversations"
+      value={used}
       maxValue={free}
-      valueLabel={`${Math.min(used, free)} of ${free} used`}
-      description={used > free ? `${used - free} more since then, waiting to be billed` : undefined}
+      valueLabel={`${used} of ${free} used`}
+      description={usage.free_conversations_once ? "Given once. They don't renew each month." : undefined}
     />
   );
+}
+
+/*
+ * customersNotice says what customers see while the dashboard is closed.
+ * Only owners and admins can read billing, so for anyone else paused is
+ * unknown and it says what always holds.
+ */
+function customersNotice(paused?: boolean): { title: string; description: string } {
+  if (paused === undefined) {
+    return { title: "Customers can still write to you", description: "Their messages wait in your inbox." };
+  }
+
+  return paused
+    ? {
+        title: "Your AI agent stopped answering",
+        description: "Customers can still write to you, and their messages wait in your inbox.",
+      }
+    : { title: "Your customers notice nothing", description: "Messenger, AI agent and automations keep running." };
 }
 
 /*
@@ -58,6 +77,8 @@ export function CardGatePanel() {
   const workspace = account.workspace.id;
   const canAdd = useCanAddCard(workspace);
   const { data: usage } = useQuery({ ...billingUsageQuery(workspace), enabled: canAdd });
+  const { data: billing } = useQuery({ ...billingQuery(workspace), enabled: canAdd });
+  const notice = customersNotice(billing ? billing.ai_paused_at !== null : undefined);
   const navigate = useNavigate();
   const why = cardReason(name, usage);
 
@@ -77,8 +98,8 @@ export function CardGatePanel() {
 
         <Notification
           status="information"
-          title="Your customers notice nothing"
-          description="Messenger, AI agent and automations keep running."
+          title={notice.title}
+          description={notice.description}
           dismissible={false}
           className="w-full"
         />
@@ -103,7 +124,7 @@ export function CardGatePanel() {
 
 /*
  * FreeConversationsMeter sits at the foot of the sidebar for owners and
- * admins of a workspace without a card, once half the month's free
+ * admins of a workspace without a card, once half its free
  * conversations are gone: how many are left, and where to add a card.
  */
 export function FreeConversationsMeter({ workspace }: { workspace: string }) {
@@ -117,7 +138,7 @@ export function FreeConversationsMeter({ workspace }: { workspace: string }) {
     return null;
   }
 
-  const used = Math.min(conversationsUsed(usage), usage.free_conversations);
+  const used = usage.free_conversations_used;
   const share = (used / usage.free_conversations) * 100;
   if (share < 50) {
     return null;
@@ -141,8 +162,8 @@ export function FreeConversationsMeter({ workspace }: { workspace: string }) {
       <ProgressTrack percentage={share} size="sm" />
       <span className="text-caption-1-medium text-text-secondary">
         {share >= 100
-          ? "All used. Add a card now so the dashboard stays open."
-          : "Add a card before they run out to keep the dashboard open."}
+          ? "All used. Add a card now so your AI agent keeps answering."
+          : "They don't renew. Add a card before they run out."}
       </span>
     </Link>
   );

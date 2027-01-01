@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"net/url"
+	"strings"
 
 	"github.com/dimmihq/dimmi/framework/httpclient"
 
@@ -57,18 +58,33 @@ func browserLauncher(a *app.App) (*browser.Launcher, error) {
 	if err != nil || u.Host == "" {
 		return nil, errBrowserURL
 	}
-	out.HTTP, err = reaching(a, u.Host)
+	out.HTTP, err = reaching(a, u)
 	return out, err
 }
 
 /*
-reaching is an HTTP client that may also call one host on the install's
-own network.
+reaching is an HTTP client that may also call one address on the
+install's own network.
 */
-func reaching(a *app.App, host string) (*httpclient.Client, error) {
+func reaching(a *app.App, u *url.URL) (*httpclient.Client, error) {
 	own := a.Application.Config.HTTPClient
-	own.AllowHosts = append([]string{host}, own.AllowHosts...)
+	own.AllowHosts = append([]string{hostPort(u)}, own.AllowHosts...)
 	return httpclient.New(own)
+}
+
+/*
+hostPort is the address's host and port, the port its scheme implies
+when it names none.
+*/
+func hostPort(u *url.URL) string {
+	switch {
+	case u.Port() != "":
+		return u.Host
+	case u.Scheme == "https", u.Scheme == "wss":
+		return strings.TrimSuffix(u.Host, ":") + ":443"
+	default:
+		return strings.TrimSuffix(u.Host, ":") + ":80"
+	}
 }
 
 /*

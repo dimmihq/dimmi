@@ -175,14 +175,14 @@ export const RIVALS: Record<string, Rival> = {
       {
         label: "AI agent billing",
         rival: "$0.99 per Fin outcome on every plan",
-        dimmi: "From $0.10/conversation, or $0.05 with your own model key",
+        dimmi: "From $0.15/conversation, or $0.075 with your own model key",
         source: "https://www.intercom.com/pricing",
         checkedOn: CHECKED_ON_ISO,
       },
       {
         label: "Workflow builder and SLAs",
         rival: "Workflows on Advanced ($85/seat); SLAs and SSO on Expert ($132/seat)",
-        dimmi: "Included on every workspace, including the free tier and self-hosted",
+        dimmi: "Included on every workspace, cloud or self-hosted",
         source: "https://www.intercom.com/pricing",
         checkedOn: CHECKED_ON_ISO,
       },
@@ -204,13 +204,13 @@ export const RIVALS: Record<string, Rival> = {
       "Unlimited free seats so engineers, product managers, and founders can answer bugs without raising the bill.",
       "Bring your own OpenAI or Anthropic key to drop AI conversations to the human rate instead of paying $0.99 per outcome.",
       "MIT open-source code you can self-host on one Linux server with SAML SSO, SLAs, and workflows included.",
-      "100 free conversations every month on dimmi Cloud with no credit card and no 14-day countdown.",
+      "100 free conversations to start on dimmi Cloud, with no credit card and no 14-day countdown.",
     ],
     switchTriggers: [
       {
         trigger: "Fin outcome meter ($0.99/outcome)",
         rivalReality: "Every resolved chat or completed procedure adds $0.99 on top of paid seats.",
-        dimmiReality: "First 100 conversations free monthly, then $0.10/AI conversation or $0.05 with your own key.",
+        dimmiReality: "First 100 conversations free, then from $0.15/AI conversation or $0.075 with your own key.",
         sourceLabel: "Intercom pricing",
         sourceUrl: "https://www.intercom.com/pricing",
       },
@@ -245,7 +245,7 @@ export const RIVALS: Record<string, Rival> = {
         conversations: 400,
         aiShare: 0.7,
         pick: "dimmi",
-        reason: "Free seats plus 100 free conversations keep the monthly cloud bill tiny, with workflows included.",
+        reason: "Free seats and per-conversation pricing keep the monthly cloud bill small, with workflows included.",
         rivalPlanLabel: "Essential ($29) + Fin",
       },
       {
@@ -360,7 +360,7 @@ export const RIVALS: Record<string, Rival> = {
         rivalReality:
           "After 5 to 10 automated resolutions per agent/month, extra AI resolutions cost $2.00 pay-as-you-go ($1.50 committed).",
         dimmiReality:
-          "Bring your own OpenAI or Anthropic key to drop Cloud AI fees by 50% to 83%, or self-host for $0.",
+          "Bring your own OpenAI or Anthropic key to drop Cloud AI fees by 50% to 80%, or self-host for $0.",
         sourceLabel: "Zendesk pricing",
         sourceUrl: "https://www.zendesk.com/pricing/",
       },
@@ -483,7 +483,7 @@ export const RIVALS: Record<string, Rival> = {
         trigger: "$0.75 per Envoy AI resolution",
         rivalReality:
           "After the introductory trial, Envoy bills $0.75 on every resolved AI thread on top of user seats.",
-        dimmiReality: "AI starts at $0.10/conversation on Cloud, or drops to human rates with your own model key.",
+        dimmiReality: "AI starts at $0.15/conversation on Cloud, or drops to human rates with your own model key.",
         sourceLabel: "Help Scout pricing",
         sourceUrl: "https://www.helpscout.com/pricing/",
       },
@@ -617,7 +617,7 @@ export const RIVALS: Record<string, Rival> = {
         trigger: "Autopilot at $0.39/conversation on top of seats",
         rivalReality: "Front Autopilot starts at $0.39 per conversation with no option to bring your own LLM API key.",
         dimmiReality:
-          "Cloud AI starts at $0.10/conversation, or drops to human rates when you connect your own API key.",
+          "Cloud AI starts at $0.15/conversation, or drops to human rates when you connect your own API key.",
         sourceLabel: "Front pricing",
         sourceUrl: "https://front.com/pricing",
       },
@@ -739,7 +739,7 @@ export const RIVALS: Record<string, Rival> = {
         rivalReality:
           "Freddy AI Agent bills $49 per 100 sessions (with 72-hour email windows) that expire at the end of the billing cycle.",
         dimmiReality:
-          "Pay only for real conversations after 100 free monthly chats, or plug in your own OpenAI/Anthropic key.",
+          "Pay only for real conversations after your first 100 free chats, or plug in your own OpenAI/Anthropic key.",
         sourceLabel: "Freshdesk pricing",
         sourceUrl: "https://www.freshworks.com/freshdesk/pricing/",
       },
@@ -784,7 +784,7 @@ export const RIVALS: Record<string, Rival> = {
         aiShare: 0,
         pick: "rival",
         reason:
-          "If you use zero AI and only need basic ticketing without multiple SLAs, Freshdesk Growth ($38/mo) beats dimmi Cloud ($60/mo) on paper (though self-hosting dimmi is $0).",
+          "If you use zero AI and only need basic ticketing without multiple SLAs, Freshdesk Growth ($38/mo) beats dimmi Cloud ($87.50/mo) on paper (though self-hosting dimmi is $0).",
         rivalPlanLabel: "Freshdesk Growth ($19 x 2)",
       },
       {
@@ -871,7 +871,7 @@ export const RIVALS: Record<string, Rival> = {
       {
         label: "Cloud seat pricing",
         rival: "$0 Hacker (2 agents, 500 chats) or $19 to $99/agent/mo",
-        dimmi: "$0 per seat (unlimited teammates), 100 free conversations/mo",
+        dimmi: "$0 per seat (unlimited teammates), first 100 conversations free",
         source: "https://www.chatwoot.com/pricing",
         checkedOn: CHECKED_ON_ISO,
       },
@@ -1166,7 +1166,7 @@ export const RIVALS: Record<string, Rival> = {
       {
         label: "Core chat price",
         rival: "$0 forever with unlimited agents (branding removal $29/mo)",
-        dimmi: "100 free conversations/mo on Cloud, or $0 forever self-hosted under MIT",
+        dimmi: "First 100 conversations free on Cloud, or $0 forever self-hosted under MIT",
         source: "https://www.tawk.to/pricing/",
         checkedOn: CHECKED_ON_ISO,
       },

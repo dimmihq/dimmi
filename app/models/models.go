@@ -673,6 +673,9 @@ type BillingAccount struct {
 	UpdatedAt         time.Time   `json:"updated_at"`
 	FreeNoticeMonth   pgtype.Date `json:"free_notice_month"`
 	FreeNoticePercent int32       `json:"free_notice_percent"`
+	FreeUsed          int64       `json:"free_used"`
+	FreeUsedUntil     *time.Time  `json:"free_used_until"`
+	AiPausedAt        *time.Time  `json:"ai_paused_at"`
 }
 
 type BillingCharge struct {
@@ -2671,6 +2674,7 @@ type OperatorRoutine struct {
 	CreatedAt              time.Time         `json:"created_at"`
 	UpdatedAt              time.Time         `json:"updated_at"`
 	MergeRunAt             *time.Time        `json:"merge_run_at"`
+	FromAssistant          bool              `json:"from_assistant"`
 	WebhookTokenHash       []byte            `json:"webhook_token_hash"`
 	WebhookTokenEncrypted  encryption.Sealed `json:"webhook_token_encrypted"`
 	WebhookRunAt           *time.Time        `json:"webhook_run_at"`

@@ -114,6 +114,7 @@ type built struct {
 build makes the tool of an operation.
 */
 func build(op mcp.Operation, doc Doc, tools map[string]string) built {
+	doc = doc.forTools()
 	b := built{op: op, doc: doc, names: namingOf(op), tools: tools}
 	b.written = writtenTexts()[strings.TrimPrefix(toolName(op, doc), toolPrefix)]
 	b.schema = b.inputSchema()
@@ -176,7 +177,7 @@ func (b built) inputSchema() map[string]any {
 	fields := asMap(input["properties"])
 	properties := map[string]any{}
 
-	for name := range b.names.api {
+	for shown, name := range b.names.api {
 		schema := b.describeFields(maps.Clone(asMap(fields[name])), name)
 		if text, _ := schema["description"].(string); text != "" && b.tools != nil {
 			schema["description"] = toolWords(text, b.tools)
@@ -184,7 +185,8 @@ func (b built) inputSchema() map[string]any {
 			schema["description"] = b.argumentText(name, schema)
 		}
 
-		properties[name] = schema
+		schema["description"] = argumentWords(fmt.Sprint(schema["description"]))
+		properties[shown] = schema
 	}
 
 	if riskOf(b.op, b.doc).confirms() {

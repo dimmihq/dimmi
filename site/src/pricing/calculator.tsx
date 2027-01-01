@@ -40,6 +40,7 @@ export function Calculator() {
   const { currency, prices, format, short, unit, fromDollars } = useCurrency();
   const usage = { conversations, aiShare: aiShare / 100, operator, ownModel };
   const result = bill(usage, currency);
+  const firstMonth = bill({ ...usage, firstMonth: true }, currency);
   const included = bill({ ...usage, ownModel: false }, currency);
   const saving = included.total - bill({ ...usage, ownModel: true }, currency).total;
   // Competitors publish dollar prices; each is converted into the currency on show.
@@ -68,7 +69,6 @@ export function Calculator() {
           }}
           max={10000}
           curve
-          freeUpTo={prices.free}
         />
         <Range
           label="Answered by the AI agent"
@@ -140,9 +140,14 @@ export function Calculator() {
             {result.custom
               ? "Above 10,000 conversations a month we agree a price with you."
               : result.total === 0
-                ? `Free: inside this month's ${prices.free} conversations and ${format(prices.freeCredits)} of credits.`
+                ? `Free: no conversations, and inside the month's ${format(prices.freeCredits)} of credits.`
                 : `${seats} ${seats === 1 ? "seat" : "seats"} included free. No subscription.`}
           </span>
+          {firstMonth.waived > 0 && !result.custom ? (
+            <span className="text-[14px] leading-5 font-medium text-accent-700 tabular-nums dark:text-accent-300">
+              {format(firstMonth.total)} in your first month: {prices.free} conversations are on us.
+            </span>
+          ) : null}
           <Savings saved={result.custom ? 0 : saved} against="Intercom" format={format} short={short} />
         </div>
 
@@ -152,12 +157,6 @@ export function Calculator() {
             label="Human conversations"
             detail={result.human.toLocaleString("en-US")}
             value={format(result.humanCost)}
-          />
-          <Line
-            label={`First ${prices.free} conversations`}
-            detail="every month"
-            value={result.waived > 0 ? `−${format(result.waived)}` : "free"}
-            accent
           />
           <Line
             label="AI credits"

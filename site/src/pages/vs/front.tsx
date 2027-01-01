@@ -26,7 +26,7 @@ const ROWS: VsRow[] = [
   },
   {
     label: "AI agent",
-    dimmi: { value: "$0.06 to $0.10 a conversation", note: "Gets cheaper as your volume climbs" },
+    dimmi: { value: "$0.05 to $0.15 a conversation", note: "Gets cheaper as your volume climbs" },
     rival: { value: "Autopilot, from $0.39", note: "A conversation, on top of seats" },
   },
   {
@@ -36,7 +36,7 @@ const ROWS: VsRow[] = [
   },
   {
     label: "Automation",
-    dimmi: { value: "Visual workflows", note: "On the free plan as well" },
+    dimmi: { value: "Visual workflows", note: "In every workspace" },
     rival: { value: "10 or 20 rules", note: "Unlimited rules need Enterprise" },
   },
   {
@@ -70,11 +70,11 @@ const QUESTIONS = [
   {
     question: "How does Autopilot compare with dimmi's AI agent?",
     answer:
-      "Autopilot starts at $0.39 a conversation on top of seats. On dimmi, AI runs $0.06 to $0.10 a conversation, sticks to the playbooks you write, and acts in your systems once you approve.",
+      "Autopilot starts at $0.39 a conversation on top of seats. On dimmi, AI runs $0.05 to $0.15 a conversation, sticks to the playbooks you write, and acts in your systems once you approve.",
   },
   {
     question: "Do automations cost extra?",
-    answer: `No. Build routing, follow-ups, and SLA alerts on a visual canvas on any plan, including the free tier with ${FREE_CONVERSATIONS} conversations a month.`,
+    answer: `No. Build routing, follow-ups, and SLA alerts on a visual canvas in every workspace, including during your first ${FREE_CONVERSATIONS} free conversations.`,
   },
   {
     question: "What about teammates who only read threads?",

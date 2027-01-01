@@ -96,7 +96,7 @@ const PAID_CLOUD_OFFER = {
   name: "dimmi Cloud",
   price: (FIRST_BAND.human / 100).toFixed(2),
   priceCurrency: "USD",
-  description: `First ${FREE_CONVERSATIONS} conversations free each month, then from ${cents(FIRST_BAND.ai)} per AI conversation and ${cents(FIRST_BAND.human)} per human conversation with unlimited free seats.`,
+  description: `First ${FREE_CONVERSATIONS} conversations free, then from ${cents(FIRST_BAND.ai)} per AI conversation and ${cents(FIRST_BAND.human)} per human conversation with unlimited free seats.`,
   priceSpecification: [
     {
       "@type": "UnitPriceSpecification",
@@ -135,10 +135,10 @@ const SOFTWARE_SCHEMA = {
     },
     {
       "@type": "Offer",
-      name: "dimmi Cloud Free Tier",
+      name: "dimmi Cloud free start",
       price: "0",
       priceCurrency: "USD",
-      description: `${FREE_CONVERSATIONS} free conversations every month with unlimited free seats and every feature unlocked.`,
+      description: `${FREE_CONVERSATIONS} free conversations to start, with unlimited free seats and every feature unlocked.`,
     },
     PAID_CLOUD_OFFER,
   ],

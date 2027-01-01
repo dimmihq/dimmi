@@ -44,6 +44,11 @@ registered worker: nothing would ever run it.
 var ErrUnknownKind = errors.New("queue: no worker registered for job kind")
 
 /*
+Default is the queue a job waits in when its kind names none.
+*/
+const Default = river.QueueDefault
+
+/*
 Config configures the queue.
 
 Queues maps each queue name to how many of its jobs one node runs at
@@ -226,7 +231,7 @@ func (q *Queue) riverConfig(ctx context.Context, cfg Config) *river.Config {
 
 func (c Config) withDefaults() Config {
 	if len(c.Queues) == 0 {
-		c.Queues = map[string]int{river.QueueDefault: 10}
+		c.Queues = map[string]int{Default: 10}
 	}
 
 	c.MaxConns = cmp.Or(c.MaxConns, 10)

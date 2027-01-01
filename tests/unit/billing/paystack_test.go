@@ -66,7 +66,7 @@ func TestPaystackEvents(t *testing.T) {
 func TestPriceBook(t *testing.T) {
 	t.Parallel()
 
-	book, err := billing.LoadPriceBook("2026-12")
+	book, err := billing.LoadPriceBook("2027-01")
 	require.NoError(t, err)
 	assert.Equal(t, "usage", book.Model)
 

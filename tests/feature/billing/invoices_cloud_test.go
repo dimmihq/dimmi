@@ -170,14 +170,13 @@ func TestMonthlyInvoices(t *testing.T) {
 		require.NoError(t, err)
 
 		// September: 120, 20 past the free 100 at 7.5¢ is $1.50, carried.
-		// October: the same again, with September's $1.50: $3.00, carried too.
+		// October: all 120 at 7.5¢, since the free 100 never renew, is $9.00.
+		// With September's $1.50 that is $10.50, past the carry-over amount.
 		invoices := owner.GetJSON("/api/v1/billing/invoices").AssertOK().
-			AssertJSONPath("data.0.status", "carried").
-			AssertJSONPath("data.0.total_minor", 300).
-			AssertJSONPath("data.1.status", "carried").
+			AssertJSONPath("data.0.total_minor", 1050).
 			AssertJSONPath("data.1.total_minor", 150)
 		owner.GetJSON("/api/v1/billing/invoices/"+invoices.String("data.0.id")).AssertOK().
-			AssertJSONPath("data.lines.2.description", "Carried from September 2026")
+			AssertJSONPath("data.lines.1.description", "Carried from September 2026")
 		owner.GetJSON("/api/v1/billing/usage").AssertOK().AssertJSONPath("data.currency", "USD")
 	})
 }

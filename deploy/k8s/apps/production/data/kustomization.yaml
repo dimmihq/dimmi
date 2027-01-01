@@ -140,6 +140,15 @@ patches:
       - op: add
         path: /data/DIMMI_AI__CALLS__PROVIDER
         value: openai
+      # Videos have a queue of their own: as many at once as the recorder on
+      # Cloudflare has machines (max_instances in deploy/recorder/wrangler.jsonc).
+      # Naming one queue turns the built-in list off, so both are named.
+      - op: add
+        path: /data/DIMMI_QUEUE__QUEUES__DEFAULT
+        value: "10"
+      - op: add
+        path: /data/DIMMI_QUEUE__QUEUES__VIDEOS
+        value: "1000"
   - target:
       kind: StatefulSet
       name: seaweedfs

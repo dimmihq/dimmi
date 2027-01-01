@@ -15,9 +15,9 @@ const ROWS: VsRow[] = [
     rival: { value: "$25 to $75 a user", note: "Capped at 25 or 50 below Pro" },
   },
   {
-    label: "Free plan",
-    dimmi: { value: `${FREE_CONVERSATIONS} conversations a month`, note: "With unlimited users" },
-    rival: { value: "5 users, 1 inbox", note: "And 1 Docs site" },
+    label: "Free to start",
+    dimmi: { value: `First ${FREE_CONVERSATIONS} conversations`, note: "With unlimited users" },
+    rival: { value: "Free plan: 5 users, 1 inbox", note: "And 1 Docs site" },
   },
   {
     label: "Inboxes",
@@ -26,12 +26,12 @@ const ROWS: VsRow[] = [
   },
   {
     label: "AI agent",
-    dimmi: { value: "$0.06 to $0.10 a conversation", note: "Lower again with your own model key" },
+    dimmi: { value: "$0.05 to $0.15 a conversation", note: "Lower again with your own model key" },
     rival: { value: "Envoy, $0.75 a resolution", note: "Billed monthly on top of users" },
   },
   {
     label: "Round robin",
-    dimmi: { value: "Every workspace", note: "With business hours, on the free plan too" },
+    dimmi: { value: "Every workspace", note: "With business hours, from day one" },
     rival: { value: "Plus, $45 a user", note: "Not on Standard" },
   },
   {
@@ -50,7 +50,7 @@ const QUESTIONS = [
   {
     question: "What does Envoy cost next to dimmi's agent?",
     answer:
-      "Envoy is $0.75 for each conversation it resolves, billed on top of your users. dimmi's AI agent costs $0.06 to $0.10 a conversation, whether it resolves it or hands it over, and less with your own key.",
+      "Envoy is $0.75 for each conversation it resolves, billed on top of your users. dimmi's AI agent costs $0.05 to $0.15 a conversation, whether it resolves it or hands it over, and less with your own key.",
   },
   {
     question: "What happens when we grow past 25 users?",
@@ -94,7 +94,7 @@ export function VsHelpScoutPage() {
     <VsPage
       rival="Help Scout"
       title="A friendly shared inbox, without paying for every user."
-      lede="Help Scout charges $25 to $75 a user, plus $0.75 each time Envoy resolves a chat. With dimmi, every user is free, and each AI conversation costs $0.06 to $0.10."
+      lede="Help Scout charges $25 to $75 a user, plus $0.75 each time Envoy resolves a chat. With dimmi, every user is free, and each AI conversation costs $0.05 to $0.15."
       checks={["Unlimited users", "Unlimited inboxes", "AI for cents a chat"]}
       table={{
         title: "Help Scout and dimmi, side by side.",

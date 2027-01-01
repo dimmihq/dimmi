@@ -50,11 +50,14 @@ type PriceBook struct {
 /*
 Prices are a book's prices in one currency. Every amount is in the
 currency's minor unit, cents or kobo, and band rates may hold fractions
-of one; only invoice lines round to whole minor units.
+of one; only invoice lines round to whole minor units. FreeOnce means
+the free conversations are given once, to a new workspace; without it
+they come back every month.
 */
 type Prices struct {
 	MinorUnit          int64   `json:"minor_unit"`
 	FreeConversations  int64   `json:"free_conversations"`
+	FreeOnce           bool    `json:"free_once"`
 	PublishedLimit     int64   `json:"published_limit"`
 	Bands              []Band  `json:"bands"`
 	EmailPerThousand   int64   `json:"email_per_thousand"`

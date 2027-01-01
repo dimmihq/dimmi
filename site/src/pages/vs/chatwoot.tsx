@@ -109,7 +109,7 @@ const QUESTIONS = [
   },
   {
     question: "Do seats cost anything on dimmi Cloud?",
-    answer: `No. You pay per conversation, and the first ${FREE_CONVERSATIONS} each month are free. Add engineers, founders, and part-time helpers without changing the bill.`,
+    answer: `No. You pay per conversation, and your first ${FREE_CONVERSATIONS} are free. Add engineers, founders, and part-time helpers without changing the bill.`,
   },
   {
     question: "Can you help me move from Chatwoot?",

@@ -33,6 +33,7 @@ type BillingAccount struct {
 	Country        string        `json:"country"`
 	TaxID          string        `json:"tax_id"`
 	CardRequiredAt *time.Time    `json:"card_required_at"`
+	AIPausedAt     *time.Time    `json:"ai_paused_at"`
 	Cards          []BillingCard `json:"cards"`
 }
 
@@ -83,6 +84,7 @@ func NewBillingAccount(a billing.Account) BillingAccount {
 		Country:        a.Account.Country,
 		TaxID:          a.Account.TaxID,
 		CardRequiredAt: a.Account.CardRequiredAt,
+		AIPausedAt:     a.Account.AiPausedAt,
 		Cards:          cards,
 	}
 }

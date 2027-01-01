@@ -31,6 +31,7 @@ import (
 	"github.com/dimmihq/dimmi/app/auth/authz"
 	"github.com/dimmihq/dimmi/app/exceptions"
 	"github.com/dimmihq/dimmi/app/models"
+	"github.com/dimmihq/dimmi/app/support/assistants"
 )
 
 /*
@@ -288,6 +289,7 @@ func (a *Routines) Create(ctx context.Context, in RoutineInput) (RoutineView, er
 		if err := a.apply(ctx, q, &r, in); err != nil {
 			return err
 		}
+		r.FromAssistant = assistants.Asked(ctx)
 		row, err := q.CreateOperatorRoutine(ctx, createParams(r, a.Clock.Now()))
 		if err != nil {
 			return fmt.Errorf("create routine: %w", err)
@@ -352,6 +354,7 @@ func (a *Routines) Update(ctx context.Context, id ids.UUID, in RoutineInput) (Ro
 		if err := a.apply(ctx, q, &r, in); err != nil {
 			return err
 		}
+		r.FromAssistant = setOutside(ctx, before, r, in)
 		row, err := a.save(ctx, tx, edit{before: before, after: r, in: in})
 		if err != nil {
 			return err

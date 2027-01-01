@@ -76,6 +76,33 @@ function OpenRouterMark({ className }: { className?: string }) {
   );
 }
 
+/*
+ * FishAudioMark is the Fish Audio mark: a fish drawn as the bars of a
+ * sound wave, with the paler bars of its shadow. It is far wider than it
+ * is tall, so it runs a little past its box to weigh the same as the
+ * other marks.
+ */
+function FishAudioMark({ className }: { className?: string }) {
+  return (
+    <svg
+      viewBox="86 86 340 340"
+      overflow="visible"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="16"
+      strokeLinecap="round"
+      aria-hidden
+      className={className}
+    >
+      <path d="M46.1 208v3.4M79 210.7v14.7M111.9 206.4v61.4M144.9 200v4M144.9 253.4v42.3M176.6 243.1v84.8M208.6 230.4v86.2M240.6 212.1v99.8M272.5 198.2v104.1M305.1 189.9v91.1M336.9 185v71.8M368.9 183v70.6M400.9 186.1v59.4M432.7 193.2v44.2M464.7 212.1v22" />
+      <path
+        opacity=".5"
+        d="M305.1 307.3v5.4M464.7 257.9v11.1M432.7 264.6v31.4M400.9 272.3v36.1M368.9 278.7v35.6M336.9 284.4v30"
+      />
+    </svg>
+  );
+}
+
 function DimmiMark({ className }: { className?: string }) {
   return <DimmiIconSmall title="" aria-hidden className={className} />;
 }
@@ -116,6 +143,7 @@ const providers: Record<string, Look> = {
   openrouter: { mark: OpenRouterMark },
   google: { mark: RiGeminiFill, color: "#4285F4" },
   meta: { mark: RiMetaFill, color: "#0668E1" },
+  fishaudio: { mark: FishAudioMark },
   chatgpt: { mark: RiOpenaiFill, color: "#10A37F" },
   openai_compatible: { mark: RiPlug2Line },
   dimmi: { mark: DimmiMark },
@@ -196,9 +224,9 @@ function Logo({ look, size, tile }: { look: Look; size: LogoSize; tile: boolean 
 
 /*
  * ProviderLogo is a provider's mark: Anthropic, OpenAI, OpenRouter,
- * Google, Meta, a ChatGPT plan,
- * an OpenAI-compatible server, dimmi's own models, SubQ, or a monogram for a
- * provider without a mark of its own, such as Engy.
+ * Google, Meta, Fish Audio, a ChatGPT plan, an OpenAI-compatible server,
+ * dimmi's own models, SubQ, or a monogram for a provider without a mark of
+ * its own, such as Engy.
  */
 export function ProviderLogo({
   provider,

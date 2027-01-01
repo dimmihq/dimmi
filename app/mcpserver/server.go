@@ -19,11 +19,13 @@ import (
 	"errors"
 	"fmt"
 	"slices"
+	"strconv"
 	"sync"
 
 	"github.com/dimmihq/dimmi/framework/clock"
 	"github.com/dimmihq/dimmi/framework/encryption"
 	fhttp "github.com/dimmihq/dimmi/framework/http"
+	"github.com/dimmihq/dimmi/framework/http/pagination"
 	"github.com/dimmihq/dimmi/framework/mcp"
 	"github.com/dimmihq/dimmi/framework/routing"
 )
@@ -177,12 +179,23 @@ func (b built) input() map[string]any {
 }
 
 /*
-run makes the operation's request and renders its answer.
+run makes the operation's request and renders its answer. A page size
+the API refuses as too large is asked again at the largest it allows.
 */
 func (b built) run(ctx context.Context, api fhttp.Handler, args map[string]any) (any, error) {
-	a, err := call(ctx, api, b.op, args)
+	request := b.names.request(args)
+
+	a, err := call(ctx, api, b.op, request)
 	if err != nil {
 		return nil, err
+	}
+
+	if most, ok := largestPage(a, request[pageSize]); ok {
+		request[pageSize] = most
+
+		if a, err = call(ctx, api, b.op, request); err != nil {
+			return nil, err
+		}
 	}
 
 	if a.Status >= fhttp.StatusBadRequest {
@@ -190,6 +203,26 @@ func (b built) run(ctx context.Context, api fhttp.Handler, args map[string]any) 
 	}
 
 	return render(b.doc, b.def.Name, a), nil
+}
+
+/*
+largestPage is the page size to ask for instead when the API refused
+the one sent for being above its largest.
+*/
+func largestPage(a mcp.Response, sent any) (string, bool) {
+	if a.Status != fhttp.StatusBadRequest {
+		return "", false
+	}
+
+	body := asMap(a.Decoded())
+	most, known := body["max"].(float64)
+	size, err := strconv.ParseFloat(fmt.Sprint(sent), 64)
+
+	if body["code"] != pagination.ErrInvalidLimit.Code() || !known || err != nil || size <= most {
+		return "", false
+	}
+
+	return strconv.Itoa(int(most)), true
 }
 
 /*

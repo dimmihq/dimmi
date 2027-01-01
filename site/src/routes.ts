@@ -94,7 +94,7 @@ export const routes: Route[] = [
     path: "/pricing",
     title: "Pricing: pay per conversation, not per seat | dimmi",
     description:
-      "Unlimited free seats, 100 free conversations every month, and 50% to 80% off AI fees with your own model keys. Free to self-host under MIT.",
+      "Unlimited free seats, your first 100 conversations free, and 50% to 80% off AI fees with your own model keys. Free to self-host under MIT.",
     ogImage: "/og/pricing.png",
     load: () => import("./pages/pricing").then((m) => m.PricingPage),
   },
@@ -262,7 +262,7 @@ export const routes: Route[] = [
       reviewedBy: "frantz-kati",
       reviewedOn: "2026-11-27",
       keyword: "intercom alternative",
-      answer: "dimmi puts every channel in one inbox, with an AI agent at $0.06 to $0.10 a conversation",
+      answer: "dimmi puts every channel in one inbox, with an AI agent at $0.05 to $0.15 a conversation",
       proof: ["/shots/vs-byo-key-light.webp", "/shots/vs-reports-light.webp"],
       rivals: [{ name: "Intercom", checkedOn: "2026-11-27", source: "https://www.intercom.com/pricing" }],
     },
@@ -354,7 +354,7 @@ export const routes: Route[] = [
     path: "/vs/zendesk",
     title: "dimmi vs Zendesk: open-source Zendesk alternative",
     description:
-      "dimmi vs Zendesk: free seats instead of $55 to $115 each, AI at $0.06 to $0.10 a conversation instead of $2 a resolution, and Operator included.",
+      "dimmi vs Zendesk: free seats instead of $55 to $115 each, AI at $0.05 to $0.15 a conversation instead of $2 a resolution, and Operator included.",
     ogImage: "/og/vs-zendesk.png",
     load: () => import("./pages/vs/zendesk").then((m) => m.VsZendeskPage),
     meta: {
@@ -375,7 +375,7 @@ export const routes: Route[] = [
     path: "/vs/help-scout",
     title: "dimmi vs Help Scout: open-source Help Scout alternative",
     description:
-      "dimmi vs Help Scout: unlimited users and inboxes instead of $25 to $75 a user, and AI at $0.06 to $0.10 a conversation instead of $0.75 a resolution.",
+      "dimmi vs Help Scout: unlimited users and inboxes instead of $25 to $75 a user, and AI at $0.05 to $0.15 a conversation instead of $0.75 a resolution.",
     ogImage: "/og/vs-help-scout.png",
     load: () => import("./pages/vs/help-scout").then((m) => m.VsHelpScoutPage),
     meta: {
@@ -396,7 +396,7 @@ export const routes: Route[] = [
     path: "/vs/front",
     title: "dimmi vs Front: open-source Front alternative",
     description:
-      "dimmi vs Front: free seats instead of $25 to $105 each, every channel on every plan, WhatsApp with no 20% fee, and AI from $0.06 a conversation.",
+      "dimmi vs Front: free seats instead of $25 to $105 each, every channel on every plan, WhatsApp with no 20% fee, and AI from $0.05 a conversation.",
     ogImage: "/og/vs-front.png",
     load: () => import("./pages/vs/front").then((m) => m.VsFrontPage),
     meta: {

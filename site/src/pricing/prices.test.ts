@@ -5,9 +5,9 @@ import { bill, FREE_CREDITS, money, pricesIn, TYPICAL_OPERATOR_RUN, unitPrice } 
 describe("bill in naira", () => {
   it("prices from the naira book, not converted dollars", () => {
     const month = bill({ conversations: 400, aiShare: 1, operator: 0, ownModel: false }, "NGN");
-    // 300 AI conversations past the free 100, at ₦100 each.
-    expect(month.total).toBe(30000);
-    expect(money(month.total, "NGN")).toBe("₦30,000");
+    // 400 AI conversations at ₦100 each.
+    expect(month.total).toBe(40000);
+    expect(money(month.total, "NGN")).toBe("₦40,000");
   });
 
   it("names a unit price in naira", () => {
@@ -23,9 +23,16 @@ describe("bill in naira", () => {
 
 describe("bill", () => {
   it("keeps Operator out of the conversation count and the free 100", () => {
-    const month = bill({ conversations: 100, aiShare: 1, operator: 200, ownModel: false });
+    const month = bill({ conversations: 100, aiShare: 1, operator: 200, ownModel: false, firstMonth: true });
     expect(month.ai).toBe(100);
     expect(month.aiCost).toBe(0);
+  });
+
+  it("gives the free 100 in the first month only", () => {
+    const usage = { conversations: 300, aiShare: 1, operator: 0, ownModel: false };
+    expect(bill({ ...usage, firstMonth: true }).total).toBe(30);
+    expect(bill(usage).total).toBe(45);
+    expect(bill(usage).waived).toBe(0);
   });
 
   it("charges Operator runs in credits past the free allowance", () => {

@@ -16,7 +16,10 @@
 
 package mcpserver
 
-import "maps"
+import (
+	"maps"
+	"slices"
+)
 
 /*
 Risk is how carefully an agent must treat a tool.
@@ -54,7 +57,9 @@ and abilities when set. Params explains arguments the API document
 leaves unexplained, by the API's name of each. Hint is shown with a
 failure of this tool, to steer the agent to the fix it most often
 needs. Name is the tool's name, without the dimmi_ prefix, when the one
-worked out from the operation does not say what the tool does.
+worked out from the operation does not say what the tool does. Hides
+names fields of a record that agents are not shown, and Beside what the
+answer holds next to its data that they need to read.
 */
 type Doc struct {
 	Name    string
@@ -65,6 +70,22 @@ type Doc struct {
 	Risk    *Risk
 	Params  map[string]string
 	Hint    string
+	Hides   []string
+	Beside  []string
+}
+
+/*
+forTools is the entry with filters named the way the tools show them.
+*/
+func (d Doc) forTools() Doc {
+	d.Use, d.Returns, d.Hint = argumentWords(d.Use), argumentWords(d.Returns), argumentWords(d.Hint)
+	d.Next = slices.Clone(d.Next)
+
+	for i, text := range d.Next {
+		d.Next[i] = argumentWords(text)
+	}
+
+	return d
 }
 
 /*
@@ -103,6 +124,8 @@ func excluded() map[string]string {
 		billingOnly = "Billing is managed by a person in the dashboard, never by an agent."
 		productOnly = "A product's test account is managed in the dashboard, so its password never reaches a model."
 		captureOnly = "Marks on a screenshot are placed by a person who looks at it."
+		makesMedia  = "Videos, voices and presenters are made in the dashboard: Claude's store allows no " +
+			"connector that makes them."
 	)
 
 	return map[string]string{
@@ -127,11 +150,13 @@ func excluded() map[string]string {
 		"channels.instagram.signups.store":       "Finishes Meta's sign-in in a browser; only the browser calls it.",
 		"migrations.records.store": "Records carry customer data, which never passes through an AI model; " +
 			"the dimmi CLI sends them.",
-		"product-connections.index":        productOnly,
 		"product-connections.store":        productOnly,
 		"product-connections.update":       productOnly,
 		"product-connections.destroy":      productOnly,
 		"product-connections.tests.store":  productOnly,
+		"article-videos.recordings.store":  makesMedia,
+		"video-presenters.store":           makesMedia,
+		"video-settings.voices.show":       makesMedia,
 		"article-captures.index":           captureOnly,
 		"article-captures.update":          captureOnly,
 		"article-captures.original.show":   captureOnly,
