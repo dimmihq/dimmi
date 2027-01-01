@@ -94,9 +94,9 @@ type Recorder interface {
 	Film(ctx context.Context, id string, in film.Shoot) (film.Take, error)
 
 	/*
-		Make turns a recording into its video.
+		Make turns a recording into its video and hands it to keep.
 	*/
-	Make(ctx context.Context, id string, in recorder.Script) (recorder.Made, error)
+	Make(ctx context.Context, id string, in recorder.Script, keep func(recorder.Made) error) error
 
 	/*
 		Delete has the machine forget a recording.

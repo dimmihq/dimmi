@@ -168,18 +168,20 @@ func (e *Engine) make(ctx context.Context, s *session, row models.ArticleVideo) 
 	if row, err = v.Store.Move(ctx, row, videos.StatusRendering); err != nil {
 		return err
 	}
-	made, err := v.Recorder.Make(ctx, on.job, script)
+	/* Only the plan is kept while the video is made: the sound and the footage are large. */
+	plan = script.Plan
+	err = v.Recorder.Make(ctx, on.job, script, func(made recorder.Made) error {
+		_, err := v.Store.Finish(ctx, row, videos.Made{
+			Video: made.Video, Poster: made.Poster, Captions: made.Captions, Seconds: made.Seconds, Plan: plan,
+			Settings: on.settings,
+		})
+		return err
+	})
 	if err != nil {
 		return err
 	}
-	if _, err = v.Store.Finish(ctx, row, videos.Made{
-		Video: made.Video, Poster: made.Poster, Captions: made.Captions, Seconds: made.Seconds, Plan: script.Plan,
-		Settings: on.settings,
-	}); err != nil {
-		return err
-	}
 	/* The video is there by now, so it is charged for even when the job is being stopped. */
-	e.chargeFee(context.WithoutCancel(ctx), s, script.Plan)
+	e.chargeFee(context.WithoutCancel(ctx), s, plan)
 	return nil
 }
 

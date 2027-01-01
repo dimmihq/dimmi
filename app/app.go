@@ -30,6 +30,7 @@ import (
 	"github.com/dimmihq/dimmi/framework/foundation"
 	"github.com/dimmihq/dimmi/framework/mail"
 	"github.com/dimmihq/dimmi/framework/oauth"
+	"github.com/dimmihq/dimmi/framework/queue"
 	"github.com/dimmihq/dimmi/framework/view/vite"
 
 	"github.com/dimmihq/dimmi/app/actions/contacts"
@@ -38,6 +39,7 @@ import (
 	"github.com/dimmihq/dimmi/app/actions/knowledge"
 	"github.com/dimmihq/dimmi/app/actions/workspaces"
 	"github.com/dimmihq/dimmi/app/ai/aidecision"
+	aijobs "github.com/dimmihq/dimmi/app/ai/jobs"
 	"github.com/dimmihq/dimmi/app/ai/pipeline"
 	"github.com/dimmihq/dimmi/app/ai/voicecalls"
 	"github.com/dimmihq/dimmi/app/auth"
@@ -197,6 +199,7 @@ Each identity provider with a client id becomes a social login provider
 of the same name, see configureSocialLogin.
 */
 func (a *App) ConfigureFramework(cfg *foundation.Config) {
+	configureQueues(cfg)
 	a.configureSocialLogin(cfg)
 	a.configureOAuthClient(cfg)
 
@@ -217,6 +220,33 @@ func (a *App) ConfigureFramework(cfg *foundation.Config) {
 
 	mailer["level"] = cmp.Or(mailer.String("level"), "warn")
 	mailer["content"] = cmp.Or(mailer.String("content"), "links")
+}
+
+/*
+How many jobs one node runs at once unless the operator says otherwise:
+the product's jobs and the videos, which have a queue of their own.
+*/
+const (
+	defaultJobs   = 10
+	defaultVideos = 10
+)
+
+/*
+configureQueues adds the queue of videos to those a node works. A node
+whose operator named other queues and left out the default one is meant
+for those alone, so nothing is added there.
+*/
+func configureQueues(cfg *foundation.Config) {
+	if len(cfg.Queue.Queues) == 0 {
+		cfg.Queue.Queues = map[string]int{queue.Default: defaultJobs}
+	}
+
+	_, works := cfg.Queue.Queues[queue.Default]
+	_, named := cfg.Queue.Queues[aijobs.VideoQueue]
+
+	if works && !named {
+		cfg.Queue.Queues[aijobs.VideoQueue] = defaultVideos
+	}
 }
 
 /*
