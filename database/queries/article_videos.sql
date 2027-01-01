@@ -62,11 +62,11 @@ SELECT * FROM video_settings WHERE workspace_id = @workspace_id;
 INSERT INTO video_settings (
     workspace_id, voice, language, backdrop, captions, accent, music, music_path, music_name, pronunciations,
     presenter, presenter_place, presenter_style, caption_font, caption_size, caption_color, caption_box,
-    updated_by_member_id, created_at, updated_at
+    presenters_enabled, updated_by_member_id, created_at, updated_at
 ) VALUES (
     @workspace_id, @voice, @language, @backdrop, @captions, @accent, @music, @music_path, @music_name,
     @pronunciations, @presenter, @presenter_place, @presenter_style, @caption_font, @caption_size,
-    @caption_color, @caption_box, @updated_by_member_id, @now::timestamptz, @now::timestamptz
+    @caption_color, @caption_box, @presenters_enabled, @updated_by_member_id, @now::timestamptz, @now::timestamptz
 )
 ON CONFLICT (workspace_id) DO UPDATE SET
     voice = excluded.voice, language = excluded.language, backdrop = excluded.backdrop,
@@ -76,6 +76,7 @@ ON CONFLICT (workspace_id) DO UPDATE SET
     presenter_style = excluded.presenter_style,
     caption_font = excluded.caption_font, caption_size = excluded.caption_size,
     caption_color = excluded.caption_color, caption_box = excluded.caption_box,
+    presenters_enabled = excluded.presenters_enabled,
     updated_by_member_id = excluded.updated_by_member_id, updated_at = excluded.updated_at
 RETURNING *;
 

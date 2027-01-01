@@ -43,6 +43,11 @@ export interface VideoSettings {
 
 export type VideoSettingsChange = Partial<Omit<VideoSettings, "object" | "music_name">>;
 
+/* Turning presenters on is saved at once, apart from what the page changes. */
+export interface PresentersChange {
+  presenters_enabled: boolean;
+}
+
 export interface VideoChoice {
   key: string;
   name: string;
@@ -73,8 +78,14 @@ export interface VideoSettingsView {
   };
   /* Whether this install has a recorder and a voice to make videos with. */
   videos_available: boolean;
-  /* Whether there are keys to draw presenters and put them on camera. */
+  /* Whether presenters are on, with the keys to draw them and put them on camera. */
   presenters_available: boolean;
+  /* Whether the workspace has them turned on, with a working key or without. */
+  presenters_enabled: boolean;
+  /* Whether there is a key for their clips that passed its check. */
+  presenters_key_ready: boolean;
+  /* What dimmi charges for each video with a presenter, 0 for nothing. */
+  presenter_video_fee_usd: number;
 }
 
 export const OWN_MUSIC = "own";
@@ -91,7 +102,7 @@ export function videoSettingsQuery(workspace: string) {
   });
 }
 
-export function updateVideoSettings(workspace: string, change: VideoSettingsChange) {
+export function updateVideoSettings(workspace: string, change: VideoSettingsChange | PresentersChange) {
   return requestBody<VideoSettingsView>("PATCH", "/video-settings", change, { workspace });
 }
 

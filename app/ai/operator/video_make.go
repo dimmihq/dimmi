@@ -172,11 +172,14 @@ func (e *Engine) make(ctx context.Context, s *session, row models.ArticleVideo) 
 	if err != nil {
 		return err
 	}
-	_, err = v.Store.Finish(ctx, row, videos.Made{
+	if _, err = v.Store.Finish(ctx, row, videos.Made{
 		Video: made.Video, Poster: made.Poster, Captions: made.Captions, Seconds: made.Seconds, Plan: script.Plan,
 		Settings: on.settings,
-	})
-	return err
+	}); err != nil {
+		return err
+	}
+	e.chargeFee(ctx, s, script.Plan)
+	return nil
 }
 
 /*
@@ -228,7 +231,14 @@ func (e *Engine) setUp(ctx context.Context, s *session, row models.ArticleVideo)
 	if on.settings, on.wishes, err = e.Services.Videos.Settings.For(ctx, row); err != nil {
 		return on, err
 	}
-	on.presents = on.settings.Presenter != "" && e.CanPresent(ctx, row.WorkspaceID)
+	if on.settings.Presenter != "" {
+		err := e.CheckPresenters(ctx, row.WorkspaceID)
+		on.presents = err == nil
+		/* Turned off is what the workspace wants, so nobody is missing from the video. */
+		if errors.Is(err, videos.ErrPresentersOff) {
+			on.settings.Presenter = ""
+		}
+	}
 	if on.brief.Slides {
 		return on, nil
 	}

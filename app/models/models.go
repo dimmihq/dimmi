@@ -3526,6 +3526,7 @@ type VideoSetting struct {
 	CaptionSize       string          `json:"caption_size"`
 	CaptionColor      string          `json:"caption_color"`
 	CaptionBox        string          `json:"caption_box"`
+	PresentersEnabled *bool           `json:"presenters_enabled"`
 }
 
 type VoiceCall struct {

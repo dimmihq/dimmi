@@ -49,7 +49,11 @@ func schemaTextsVideos() map[string]map[string]string {
 		},
 		"VideoSettingsOutputBody": {
 			"presenters_available": "Whether this server can put a presenter on camera.",
-			"videos_available":     "Whether this server has a recorder and a voice to make videos with.",
+			"presenters_enabled":   "Whether presenters are turned on for the workspace.",
+			"presenters_key_ready": "Whether there is a key that makes clips of a presenter and passed its check.",
+			"presenter_video_fee_usd": "The flat price of a video with a presenter in US dollars, on top of what its " +
+				"models cost; 0 on a self-hosted server.",
+			"videos_available": "Whether this server has a recorder and a voice to make videos with.",
 		},
 		"VideoOptions": videoOptionTexts(),
 		"VideoPronunciation": {

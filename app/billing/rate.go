@@ -14,7 +14,8 @@ the workspace's own key (priced at the human rate), Human with no AI
 reply; the Extra counts are the further units every 10 AI replies add.
 CreditCostMicros is what Operator runs, routines and simulations cost on
 dimmi's models, in US dollar micros. VideoCostMicros is what the models
-and the voice of narrated videos cost, in the same unit. Emails are
+and the voice of narrated videos cost, in the same unit, and PresenterMicros
+the flat prices of the PresenterVideos among them. Emails are
 broadcast and series sends. CallCostMicros is what the voice of the Calls
 cost.
 */
@@ -27,6 +28,8 @@ type Usage struct {
 	CreditRuns       int64
 	CreditCostMicros int64
 	VideoCostMicros  int64
+	PresenterVideos  int64
+	PresenterMicros  int64
 	Emails           int64
 	Calls            int64
 	CallCostMicros   int64
@@ -55,6 +58,7 @@ const (
 	LineCredits            LineKind = "credits"
 	LineFreeCredits        LineKind = "free_credits"
 	LineVideos             LineKind = "videos"
+	LinePresenterVideos    LineKind = "presenter_videos"
 	LineEmail              LineKind = "email"
 	LineVoiceCalls         LineKind = "voice_calls"
 	LineCarried            LineKind = "carried"
@@ -94,6 +98,7 @@ func Rate(currency Currency, prices Prices, usage Usage) Bill {
 	bill.conversations(prices, usage)
 	bill.credits(prices, usage)
 	bill.videos(prices, usage)
+	bill.presenters(prices, usage)
 	bill.email(prices, usage)
 	bill.calls(prices, usage)
 
@@ -203,6 +208,25 @@ func (b *Bill) videos(prices Prices, usage Usage) {
 		Kind:        LineVideos,
 		Description: "Narrated videos, AI and voice at cost",
 		AmountMinor: int64(math.Round(float64(usage.VideoCostMicros) * float64(prices.UsdRate) / 1e6)),
+	})
+}
+
+/*
+presenters adds the flat price of each video with a presenter. Each was
+charged the price of its day, so the rate is what they cost on average.
+*/
+func (b *Bill) presenters(prices Prices, usage Usage) {
+	if usage.PresenterVideos <= 0 || usage.PresenterMicros <= 0 {
+		return
+	}
+
+	amount := math.Round(float64(usage.PresenterMicros) * float64(prices.UsdRate) / 1e6)
+	b.add(Line{
+		Kind:        LinePresenterVideos,
+		Description: "Videos with a presenter",
+		Quantity:    usage.PresenterVideos,
+		Rate:        money(b.Currency, prices, math.Round(amount/float64(usage.PresenterVideos))),
+		AmountMinor: int64(amount),
 	})
 }
 

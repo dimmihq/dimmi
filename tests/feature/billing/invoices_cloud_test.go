@@ -115,7 +115,7 @@ func TestMonthlyInvoices(t *testing.T) {
 		assert.Equal(t, 0, again, "a month already invoiced is left as it is")
 	})
 
-	t.Run("bills narrated videos at cost on a line of their own", func(t *testing.T) {
+	t.Run("bills narrated videos at cost, and a flat price for those with a presenter", func(t *testing.T) {
 		t.Parallel()
 		tc, _ := newBillingCase(t)
 		owner := tc.ActingAsOwner()
@@ -127,7 +127,9 @@ func TestMonthlyInvoices(t *testing.T) {
 				FROM ai_agents LIMIT 1 RETURNING id, workspace_id
 			)
 			INSERT INTO ai_run_steps (workspace_id, run_id, seq, kind, provider, status, cost_micros)
-			SELECT workspace_id, id, 1, 'tool_call', 'voice:fish-audio', 'ok', 12000000 FROM run;
+			SELECT workspace_id, id, seq, 'tool_call', provider, 'ok', cost FROM run, (VALUES
+				(1, 'voice:fish-audio', 12000000), (2, 'own:presenter:muse', 2000000),
+				(3, 'video:presenter', 500000), (4, 'video:presenter', 500000)) AS made (seq, provider, cost);
 			UPDATE billing_accounts SET created_at = '2026-09-01T00:00:00Z';`)
 		require.NoError(t, err)
 
@@ -135,8 +137,10 @@ func TestMonthlyInvoices(t *testing.T) {
 		require.NoError(t, err)
 
 		id := owner.GetJSON("/api/v1/billing/invoices").AssertOK().
-			AssertJSONPath("data.0.total_minor", 1200).String("data.0.id")
-		owner.GetJSON("/api/v1/billing/invoices/"+id).AssertOK().AssertJSONPath("data.lines.0.kind", "videos")
+			AssertJSONPath("data.0.total_minor", 1300).String("data.0.id")
+		owner.GetJSON("/api/v1/billing/invoices/"+id).AssertOK().AssertJSONPath("data.lines.0.kind", "videos").
+			AssertJSONPath("data.lines.1.kind", "presenter_videos").AssertJSONPath("data.lines.1.quantity", 2).
+			AssertJSONPath("data.lines.1.rate", "$0.50").AssertJSONPath("data.lines.1.amount_minor", 100)
 	})
 
 	t.Run("carries a small month into the next one", func(t *testing.T) {

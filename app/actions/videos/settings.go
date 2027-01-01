@@ -76,7 +76,24 @@ type Settings struct { //nolint:recvcheck // The checks tidy what they read.
 	CaptionColor string `json:"caption_color"`
 	CaptionBox   string `json:"caption_box"`
 
-	musicPath string
+	/* Whether the workspace turned presenters on or off, nil when it never chose. */
+	presenters *bool
+	musicPath  string
+}
+
+/*
+Presents refuses presenters to a workspace that turned them off, or that
+never turned them on where that takes its own key.
+*/
+func (s Settings) Presents(needOwn bool) error {
+	switch {
+	case s.presenters != nil && !*s.presenters:
+		return ErrPresentersOff
+	case s.presenters == nil && needOwn:
+		return ErrPresentersNeedKey
+	default:
+		return nil
+	}
 }
 
 /*
@@ -146,6 +163,7 @@ type Preferences struct {
 	Clock      clock.Clock
 	Images     *helpcenters.Images
 	Presenters *Presenters
+	Keys       *PresenterKeys
 }
 
 /*
@@ -252,7 +270,7 @@ func settingsOf(row models.VideoSetting) Settings {
 	out := Settings{
 		Voice: row.Voice, Language: row.Language, Backdrop: row.Backdrop, Captions: row.Captions, Accent: row.Accent,
 		Music: row.Music, Pronunciations: []voice.Pronunciation{}, Presenter: row.Presenter,
-		PresenterPlace: row.PresenterPlace, PresenterStyle: row.PresenterStyle,
+		PresenterPlace: row.PresenterPlace, PresenterStyle: row.PresenterStyle, presenters: row.PresentersEnabled,
 		CaptionFont: row.CaptionFont,
 		CaptionSize: row.CaptionSize, CaptionColor: row.CaptionColor, CaptionBox: row.CaptionBox,
 	}
@@ -287,10 +305,12 @@ type Change struct {
 	CaptionSize    *string
 	CaptionColor   *string
 	CaptionBox     *string
+	Presenters     *bool
 }
 
 /*
-Update changes the settings.
+Update changes the settings. Presenters are turned on only with a key for
+their clips that passed its check.
 */
 func (p *Preferences) Update(ctx context.Context, m authz.Membership, in Change) (Settings, error) {
 	if err := products.RequireManage(m); err != nil {
@@ -328,6 +348,16 @@ func (p *Preferences) Update(ctx context.Context, m authz.Membership, in Change)
 
 	if err := next.check(); err != nil {
 		return next, err
+	}
+
+	if in.Presenters != nil {
+		if *in.Presenters {
+			if err := p.Keys.Ready(ctx, m.Workspace.ID); err != nil {
+				return next, err
+			}
+		}
+
+		next.presenters = in.Presenters
 	}
 
 	if in.Presenter != nil {
@@ -456,7 +486,7 @@ func (p *Preferences) save(ctx context.Context, m authz.Membership, s Settings) 
 			MusicName: nilable(s.MusicName), Pronunciations: encode(s.Pronunciations),
 			Presenter: s.Presenter, PresenterPlace: s.PresenterPlace, PresenterStyle: s.PresenterStyle,
 			CaptionFont: s.CaptionFont, CaptionSize: s.CaptionSize, CaptionColor: s.CaptionColor,
-			CaptionBox: s.CaptionBox, UpdatedByMemberID: &m.Member.ID, Now: p.Clock.Now(),
+			CaptionBox: s.CaptionBox, PresentersEnabled: s.presenters, UpdatedByMemberID: &m.Member.ID, Now: p.Clock.Now(),
 		})
 
 		return err

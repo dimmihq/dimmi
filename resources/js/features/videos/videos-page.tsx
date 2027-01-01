@@ -32,6 +32,7 @@ import { cx } from "@/utils/cx";
 import { CaptionLook } from "./caption-look";
 import { backdropNames, lookOf } from "./look";
 import { Notice, type Part } from "./parts";
+import { PresenterAccess } from "./presenter-access";
 import { PresenterSection } from "./presenters";
 import { Pronunciations } from "./pronunciations";
 import { Remembered } from "./remembered";
@@ -323,7 +324,9 @@ function Music({ settings, options, disabled, onChange, sound, held }: Part & { 
 
 function Sections({ held, view, settings }: { held: Held; view: VideoSettingsView; settings: VideoSettings }) {
   const sound = useSound();
-  const part = { settings, options: view.options, disabled: !held.manage, onChange: held.change };
+  /* A presenter that was picked before changes nothing while presenters are off. */
+  const seen = view.presenters_available ? settings : { ...settings, presenter: "" };
+  const part = { settings: seen, options: view.options, disabled: !held.manage, onChange: held.change };
 
   return (
     <>
@@ -333,7 +336,8 @@ function Sections({ held, view, settings }: { held: Held; view: VideoSettingsVie
           providers. You can choose how videos will look and sound now.
         </Notice>
       )}
-      <PresenterSection {...part} available={view.presenters_available} held={held} />
+      <PresenterAccess view={view} workspace={held.workspace} disabled={!held.manage} />
+      {view.presenters_available ? <PresenterSection {...part} held={held} /> : null}
       <LookSection {...part} round={held.round} />
       <Voice {...part} sound={sound} workspace={held.workspace} />
       <Music {...part} sound={sound} held={held} />

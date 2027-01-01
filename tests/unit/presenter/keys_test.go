@@ -24,6 +24,8 @@ func (h held) All(context.Context, ids.UUID, enums.AIFeature) ([]managers.AIAcce
 	return h, nil
 }
 
+func (held) NeedsOwn(enums.AIFeature) bool { return true }
+
 func TestPresenterKeysTakeTheFirstServiceThatFits(t *testing.T) {
 	t.Parallel()
 
@@ -45,4 +47,21 @@ func TestPresenterKeysTakeTheFirstServiceThatFits(t *testing.T) {
 	none, err := (&videos.PresenterKeys{Keys: held{}}).Clips(t.Context(), ids.UUID{})
 	require.NoError(t, err)
 	assert.False(t, none.Configured())
+}
+
+func TestPresentersTurnOnWithACheckedKey(t *testing.T) {
+	t.Parallel()
+
+	for name, c := range map[string]struct {
+		keys held
+		want error
+	}{
+		"no key":                  {nil, videos.ErrPresentersNeedKey},
+		"a key that did not pass": {held{{Provider: enums.AIProviderMeta}}, videos.ErrPresentersNeedKey},
+		"one that did":            {held{{Provider: enums.AIProviderMeta}, {Checked: true}}, nil},
+	} {
+		keys := &videos.PresenterKeys{Keys: c.keys}
+		require.ErrorIs(t, keys.Ready(t.Context(), ids.UUID{}), c.want, name)
+		assert.True(t, keys.NeedOwn(), name)
+	}
 }

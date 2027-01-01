@@ -15,9 +15,12 @@ package config
 /*
 AIVideosConfig names the machine. RecorderURL is where
 dimmi-recorder runs, such as http://recorder:8090, and RecorderToken the
-secret both know.
+secret both know. PresenterFeeUSD is what dimmi Cloud charges, in US
+dollars, for each video with a presenter and each new recording of one, on
+top of what its models cost. A self-hosted install never charges it.
 */
 type AIVideosConfig struct {
-	RecorderURL   string `koanf:"recorder_url"`
-	RecorderToken string `koanf:"recorder_token"     secret:"true"`
+	RecorderURL     string  `koanf:"recorder_url"`
+	RecorderToken   string  `koanf:"recorder_token"     secret:"true"`
+	PresenterFeeUSD float64 `default:"0.5"              koanf:"presenter_fee_usd"`
 }

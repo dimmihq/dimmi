@@ -11,7 +11,9 @@
 | key has what Muse does, and dimmi's own cloud runs on direct keys.
 |
 | A feature declares itself with Offer when it starts, so the settings
-| never promise something this install does not do.
+| never promise something this install does not do. One that costs more
+| than the install can carry asks for the workspace's own key with
+| RequireOwn, and the install's keys never do it.
 |
 */
 
@@ -45,7 +47,8 @@ var ErrNoAIKey = errors.New("no key turns this feature on")
 AIAccess is how to reach the model of one feature: the provider, its
 address, the model under the provider's name and the key. KeyID is the
 workspace's own connection, nil when the install's key is used and the
-cost is the workspace's to pay dimmi. APIKey is a secret: it goes into a
+cost is the workspace's to pay dimmi. Checked says the key passed its last
+check; the install's are taken as they are. APIKey is a secret: it goes into a
 request and nowhere else.
 */
 type AIAccess struct {
@@ -54,6 +57,7 @@ type AIAccess struct {
 	Model    string
 	APIKey   string
 	KeyID    *ids.UUID
+	Checked  bool
 }
 
 /*
@@ -82,6 +86,7 @@ type AIKeys struct {
 
 	mu      sync.RWMutex
 	offered []enums.AIFeature
+	ownOnly []enums.AIFeature
 }
 
 /*
@@ -124,6 +129,25 @@ func (k *AIKeys) Offered() []enums.AIFeature {
 }
 
 /*
+RequireOwn has the features done on a workspace's own key only, never on
+the install's.
+*/
+func (k *AIKeys) RequireOwn(features ...enums.AIFeature) {
+	k.mu.Lock()
+	defer k.mu.Unlock()
+	k.ownOnly = append(k.ownOnly, features...)
+}
+
+/*
+NeedsOwn reports whether only a workspace's own key does the feature.
+*/
+func (k *AIKeys) NeedsOwn(feature enums.AIFeature) bool {
+	k.mu.RLock()
+	defer k.mu.RUnlock()
+	return slices.Contains(k.ownOnly, feature)
+}
+
+/*
 For is the key to do the feature with for a workspace, ErrNoAIKey when
 none turns it on.
 */
@@ -163,6 +187,7 @@ func (k *AIKeys) All(ctx context.Context, workspaceID ids.UUID, feature enums.AI
 		out = append(out, AIAccess{
 			Provider: provider, BaseURL: cmp.Or(str(row.BaseUrl), aikeys.BaseURLOf(provider)),
 			Model: aikeys.ModelFor(provider, feature), APIKey: creds.APIKey, KeyID: &row.ID,
+			Checked: row.Status == "valid",
 		})
 	}
 	return append(out, k.Installed(feature)...), nil
@@ -170,9 +195,12 @@ func (k *AIKeys) All(ctx context.Context, workspaceID ids.UUID, feature enums.AI
 
 /*
 Installed lists the install's own keys that do the feature, in the order
-to try them.
+to try them. There is none for a feature that needs the workspace's own.
 */
 func (k *AIKeys) Installed(feature enums.AIFeature) []AIAccess {
+	if k.NeedsOwn(feature) {
+		return nil
+	}
 	var out []AIAccess
 	for _, provider := range aikeys.Order(feature) {
 		up := k.upstream(provider)
@@ -181,7 +209,7 @@ func (k *AIKeys) Installed(feature enums.AIFeature) []AIAccess {
 		}
 		out = append(out, AIAccess{
 			Provider: provider, BaseURL: cmp.Or(up.BaseURL, aikeys.BaseURLOf(provider)),
-			Model: aikeys.ModelFor(provider, feature), APIKey: up.APIKey,
+			Model: aikeys.ModelFor(provider, feature), APIKey: up.APIKey, Checked: true,
 		})
 	}
 	return out

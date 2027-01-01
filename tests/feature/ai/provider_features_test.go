@@ -156,7 +156,7 @@ func TestProviderFeatures(t *testing.T) {
 		stubProviders(d)
 		connect(t, d, "openrouter")
 
-		all, err := d.TC.App.AIKeys.All(t.Context(), d.TC.Workspace.Workspace.ID, enums.AIFeatureVideo)
+		all, err := d.TC.App.AIKeys.All(t.Context(), d.TC.Workspace.Workspace.ID, enums.AIFeatureImages)
 
 		require.NoError(t, err)
 		require.Len(t, all, 3)
@@ -164,6 +164,27 @@ func TestProviderFeatures(t *testing.T) {
 		assert.Equal(t, enums.AIProviderMeta, all[1].Provider)
 		assert.False(t, all[1].Own())
 		assert.Equal(t, enums.AIProviderOpenRouter, all[2].Provider)
+	})
+
+	t.Run("never does on the install's keys what needs a workspace's own", func(t *testing.T) {
+		t.Parallel()
+		d := tests.NewDesk(t, tests.WithEnv(metaKeyEnv, routerKeyEnv))
+		stubProviders(d)
+		d.TC.App.AIKeys.RequireOwn(enums.AIFeatureVideo)
+		workspace := d.TC.Workspace.Workspace.ID
+
+		_, err := d.TC.App.AIKeys.For(t.Context(), workspace, enums.AIFeatureVideo)
+		require.ErrorIs(t, err, managers.ErrNoAIKey)
+		d.Owner.PatchJSON("/api/v1/video-settings", testkit.JSON{"presenters_enabled": true}).AssertStatus(409).
+			AssertJSONPath("code", "presenters_need_key")
+
+		connect(t, d, "openrouter")
+		all, err := d.TC.App.AIKeys.All(t.Context(), workspace, enums.AIFeatureVideo)
+		require.NoError(t, err)
+		require.Len(t, all, 1)
+		assert.True(t, all[0].Own() && all[0].Checked)
+		d.Owner.PatchJSON("/api/v1/video-settings", testkit.JSON{"presenters_enabled": true}).AssertOK().
+			AssertJSONPath("presenters_enabled", true).AssertJSONPath("presenters_key_ready", true)
 	})
 
 	t.Run("lists only providers whose key does something here", func(t *testing.T) {

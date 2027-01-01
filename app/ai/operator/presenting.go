@@ -46,6 +46,8 @@ be talked at for long.
 const (
 	providerPicture = "presenter:openai"
 	providerClip    = "presenter:muse"
+	providerFee     = "video:presenter"
+	ownProvider     = "own:"
 	maxOnCamera     = 3
 	maxWithPanel    = 4
 	maxCameraLine   = 220
@@ -100,6 +102,11 @@ type PresenterKeys interface {
 		Clips is how they are put on camera.
 	*/
 	Clips(ctx context.Context, workspaceID ids.UUID) (presenter.Access, error)
+
+	/*
+		NeedOwn reports whether the one for clips has to be the workspace's.
+	*/
+	NeedOwn() bool
 }
 
 /*
@@ -108,13 +115,22 @@ stage is what a workspace's presenters are made with.
 type stage struct{ pictures, clips presenter.Access }
 
 /*
-stageOf finds the keys of a workspace, ErrNoPresenters when it lacks one:
-a face that can never speak is of no use.
+stageOf finds the keys of a workspace that has presenters turned on. It is
+ErrNoPresenters when a key is missing, since a face that can never speak is
+of no use, and videos.ErrPresentersNeedKey when that is the key for clips
+and the workspace has to bring it.
 */
 func (e *Engine) stageOf(ctx context.Context, workspaceID ids.UUID) (stage, error) {
 	v := e.Services.Videos
 	if v == nil || v.Presenters == nil || v.Keys == nil {
 		return stage{}, ErrNoPresenters
+	}
+	settings, err := v.Settings.Of(ctx, workspaceID)
+	if err != nil {
+		return stage{}, err
+	}
+	if err := settings.Presents(v.Keys.NeedOwn()); err != nil {
+		return stage{}, err
 	}
 	pictures, err := v.Keys.Pictures(ctx, workspaceID)
 	if err != nil {
@@ -123,6 +139,9 @@ func (e *Engine) stageOf(ctx context.Context, workspaceID ids.UUID) (stage, erro
 	clips, err := v.Keys.Clips(ctx, workspaceID)
 	if err != nil {
 		return stage{}, err
+	}
+	if !clips.Configured() && v.Keys.NeedOwn() {
+		return stage{}, videos.ErrPresentersNeedKey
 	}
 	if !pictures.Configured() || !clips.Configured() {
 		return stage{}, ErrNoPresenters
@@ -137,7 +156,7 @@ leaves out.
 */
 func paidTo(with presenter.Access, provider string) string {
 	if with.Own {
-		return "own:" + provider
+		return ownProvider + provider
 	}
 	return provider
 }
@@ -146,9 +165,17 @@ func paidTo(with presenter.Access, provider string) string {
 CanPresent reports whether a workspace can put somebody on camera.
 */
 func (e *Engine) CanPresent(ctx context.Context, workspaceID ids.UUID) bool {
+	return e.CheckPresenters(ctx, workspaceID) == nil
+}
+
+/*
+CheckPresenters says why a workspace can put nobody on camera, nil when it
+can.
+*/
+func (e *Engine) CheckPresenters(ctx context.Context, workspaceID ids.UUID) error {
 	_, err := e.stageOf(ctx, workspaceID)
 
-	return err == nil
+	return err
 }
 
 /*
@@ -156,6 +183,37 @@ ErrNoPresenters refuses a presenter on an install that cannot make any.
 */
 var ErrNoPresenters = fault.New(fault.Conflict, "presenters_not_configured",
 	"Presenters need a key for pictures and one for video clips, and one of them is missing.")
+
+/*
+noPresenter refuses an order that asks for a presenter the workspace
+cannot have. A teammate in a chat can have them turned on, so they choose;
+a routine has nobody to ask.
+*/
+func (e *Engine) noPresenter(ctx context.Context, s *session, l videos.Look) error {
+	if l.Presenter == videos.NoPresenter || l.Presenter+l.PresenterPlace+l.PresenterStyle == "" {
+		return nil
+	}
+	err := e.CheckPresenters(ctx, s.m.Workspace.ID)
+	switch {
+	case err == nil:
+		return nil
+	case canTurnOn(err) && s.routine == nil && !s.background:
+		return fmt.Errorf("%w: no video was started. %s Do not make a video now. Tell the teammate this, with where "+
+			"to turn them on. Offer the same video without a presenter, where the voice tells it, and make it when "+
+			"they say yes, with presenter none in look", errBadArguments, refusal(err))
+	default:
+		return fmt.Errorf("%w: no video was started. %s Make it without one, with presenter none in look, and say so",
+			errBadArguments, refusal(err))
+	}
+}
+
+/*
+canTurnOn reports whether an admin of the workspace can do something about
+it having no presenters.
+*/
+func canTurnOn(err error) bool {
+	return errors.Is(err, videos.ErrPresentersOff) || errors.Is(err, videos.ErrPresentersNeedKey)
+}
 
 /*
 presenting is the person of one video, dressed for it.
@@ -301,6 +359,27 @@ func (on filming) presenterRules() string {
 }
 
 /*
+chargeFee bills the flat price of a video somebody is on camera in, for the
+machines that made it. Each new recording is made anew and pays it again; a
+video that came out without them does not.
+*/
+func (e *Engine) chargeFee(ctx context.Context, s *session, plan film.Plan) {
+	fee := e.Services.Videos.PresenterFee
+	if fee == 0 || !slices.ContainsFunc(plan.Scenes, showsPresenter) {
+		return
+	}
+	e.record(ctx, s, step{
+		kind: enums.AIRunStepKindToolCall, name: "presenter_video", started: e.Clock.Now(), provider: providerFee,
+		cost: fee,
+	})
+}
+
+/*
+showsPresenter reports whether a scene has footage of the presenter.
+*/
+func showsPresenter(s film.Scene) bool { return s.Kind == film.SceneClip || s.Kind == film.SceneHost }
+
+/*
 isOnCamera reports whether the presenter says a scene.
 */
 func isOnCamera(s film.Scene) bool { return s.OnCamera }
@@ -420,7 +499,7 @@ func plainPresenter(err error) string {
 	switch {
 	case errors.Is(err, presenter.ErrRefused):
 		return "No picture can be drawn of this description. Leave out names of real people and try other words."
-	case errors.Is(err, ErrNoPresenters), errors.Is(err, ErrNoModel), errors.Is(err, ErrCapped):
+	case canTurnOn(err), errors.Is(err, ErrNoPresenters), errors.Is(err, ErrNoModel), errors.Is(err, ErrCapped):
 		return refusal(err)
 	default:
 		return "The pictures could not be drawn. Try again in a little while."

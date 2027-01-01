@@ -128,6 +128,13 @@ func meter(ctx context.Context, q *models.Queries, workspaceID ids.UUID, period 
 		return Usage{}, fmt.Errorf("meter videos: %w", err)
 	}
 
+	presenters, err := q.BillingPresenterVideoUsage(ctx, models.BillingPresenterVideoUsageParams{
+		WorkspaceID: workspaceID, Since: period.Start, Until: period.End,
+	})
+	if err != nil {
+		return Usage{}, fmt.Errorf("meter presenter videos: %w", err)
+	}
+
 	emails, err := q.BillingEmailUsage(ctx, models.BillingEmailUsageParams{
 		WorkspaceID: workspaceID, Since: &period.Start, Until: &period.End,
 	})
@@ -151,6 +158,8 @@ func meter(ctx context.Context, q *models.Queries, workspaceID ids.UUID, period 
 		CreditRuns:       credits.Runs,
 		CreditCostMicros: credits.CostMicros,
 		VideoCostMicros:  videos.CostMicros,
+		PresenterVideos:  presenters.Videos,
+		PresenterMicros:  presenters.CostMicros,
 		Emails:           emails,
 		Calls:            calls.Calls,
 		CallCostMicros:   calls.CostMicros,

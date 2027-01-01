@@ -14,6 +14,7 @@ const names: Record<BillingLine["kind"], string> = {
   credits: "AI credits past the free ones",
   free_credits: "AI credits past the free ones",
   videos: "narrated videos",
+  presenter_videos: "videos with a presenter",
   email: "broadcast and series emails",
   voice_calls: "voice calls",
   carried: "earlier months",

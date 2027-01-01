@@ -141,7 +141,10 @@ record prices and writes one step in its own transaction.
 func (e *Engine) record(ctx context.Context, s *session, in step) {
 	s.tally.seq++
 	cost := in.cost
-	s.tally.cost += in.cost
+	/* What the workspace's own provider bills is no part of what it spends on dimmi. */
+	if !strings.HasPrefix(in.provider, ownProvider) {
+		s.tally.cost += in.cost
+	}
 	if in.kind == enums.AIRunStepKindGenerate {
 		cost = e.price(s, in.usage)
 		if in.firstToken > 0 && s.tally.firstToken == 0 {

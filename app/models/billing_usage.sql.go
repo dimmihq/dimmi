@@ -171,6 +171,34 @@ func (q *Queries) BillingEmailUsage(ctx context.Context, arg BillingEmailUsagePa
 	return column_1, err
 }
 
+const billingPresenterVideoUsage = `-- name: BillingPresenterVideoUsage :one
+SELECT count(*)::bigint AS videos, coalesce(sum(s.cost_micros), 0)::bigint AS cost_micros
+FROM ai_runs r
+JOIN ai_run_steps s ON s.run_id = r.id
+WHERE r.workspace_id = $1 AND r.kind = 'task' AND r.config_snapshot->>'purpose' = 'video'
+  AND s.provider = 'video:presenter' AND r.created_at >= $2 AND r.created_at < $3
+`
+
+type BillingPresenterVideoUsageParams struct {
+	WorkspaceID ids.UUID  `json:"workspace_id"`
+	Since       time.Time `json:"since"`
+	Until       time.Time `json:"until"`
+}
+
+type BillingPresenterVideoUsageRow struct {
+	Videos     int64 `json:"videos"`
+	CostMicros int64 `json:"cost_micros"`
+}
+
+// BillingPresenterVideoUsage counts the videos with a presenter that were
+// made in a period, new recordings too, and sums the flat price each had.
+func (q *Queries) BillingPresenterVideoUsage(ctx context.Context, arg BillingPresenterVideoUsageParams) (BillingPresenterVideoUsageRow, error) {
+	row := q.db.QueryRow(ctx, billingPresenterVideoUsage, arg.WorkspaceID, arg.Since, arg.Until)
+	var i BillingPresenterVideoUsageRow
+	err := row.Scan(&i.Videos, &i.CostMicros)
+	return i, err
+}
+
 const billingVideoUsage = `-- name: BillingVideoUsage :one
 SELECT
     count(DISTINCT r.id)::bigint AS runs,
@@ -195,7 +223,8 @@ type BillingVideoUsageRow struct {
 
 // BillingVideoUsage sums what making videos cost in a period: the model
 // calls on dimmi's managed models, the voice and the presenter. The machines that browse,
-// record and render are not charged for.
+// record and render are charged for only when a presenter is in the video,
+// by BillingPresenterVideoUsage.
 func (q *Queries) BillingVideoUsage(ctx context.Context, arg BillingVideoUsageParams) (BillingVideoUsageRow, error) {
 	row := q.db.QueryRow(ctx, billingVideoUsage, arg.WorkspaceID, arg.Since, arg.Until)
 	var i BillingVideoUsageRow

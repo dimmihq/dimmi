@@ -25,7 +25,8 @@ type VideoPronunciationInput struct {
 UpdateVideoSettingsRequest is the input of PATCH /video-settings. Fields
 left out stay as they are; an empty music plays none and an empty presenter
 puts nobody on camera. The caption box is a color, or none for words
-without a box.
+without a box. Presenters are turned on once a key for their clips passed its
+check.
 */
 type UpdateVideoSettingsRequest struct {
 	Body struct {
@@ -43,6 +44,7 @@ type UpdateVideoSettingsRequest struct {
 		Presenter      *string                    `json:"presenter,omitempty"      validate:"omitempty,max=60"`
 		PresenterPlace *string                    `json:"presenter_place,omitempty" validate:"omitempty,max=40"`
 		PresenterStyle *string                    `json:"presenter_style,omitempty" validate:"omitempty,max=40"`
+		Presenters     *bool                      `json:"presenters_enabled,omitempty"`
 	}
 }
 
