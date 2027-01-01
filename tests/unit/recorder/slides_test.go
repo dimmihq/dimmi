@@ -56,6 +56,23 @@ func machine(t *testing.T) *recorder.Client {
 }
 
 /*
+bringBack has a recorder make a video and returns what came back.
+*/
+func bringBack(t *testing.T, client *recorder.Client, id string, in recorder.Script) (recorder.Made, error) {
+	t.Helper()
+
+	var out recorder.Made
+
+	err := client.Make(t.Context(), id, in, func(made recorder.Made) error {
+		out = made
+
+		return nil
+	})
+
+	return out, err
+}
+
+/*
 made has ffmpeg make a file from what it can draw and play by itself.
 */
 func made(t *testing.T, name string, args ...string) []byte {
@@ -85,7 +102,7 @@ func TestAVideoOfASlideAndAClip(t *testing.T) {
 
 	defer func() { _ = client.Delete(t.Context(), id) }()
 
-	out, err := client.Make(t.Context(), id, recorder.Script{
+	out, err := bringBack(t, client, id, recorder.Script{
 		Plan: film.Plan{Scenes: []film.Scene{
 			{Kind: film.SceneSlide, Narration: "Hello.", Slide: &film.Slide{Layout: film.LayoutTitle, Title: "Hello"}},
 			{Kind: film.SceneClip, Narration: "On camera."},
@@ -137,7 +154,7 @@ func TestAVideoWithAHost(t *testing.T) {
 			{From: 2, Video: made(t, "two.mp4", "-f", "lavfi", "-i", "color=blue:s=1280x720:r=24:d=4")},
 		},
 	}
-	out, err := client.Make(t.Context(), id, script)
+	out, err := bringBack(t, client, id, script)
 	require.NoError(t, err)
 	assert.InDelta(t, 6.7, out.Seconds, 0.1)
 	assert.NotEmpty(t, out.Video)
@@ -151,20 +168,20 @@ func TestAVideoWithAHost(t *testing.T) {
 	panel.Plan.Scenes[2].Slide = &film.Slide{
 		Layout: film.LayoutPoints, Title: "Bye", Points: []film.Point{{Title: "One", Phrase: "Goodby"}},
 	}
-	listed, err := client.Make(t.Context(), "0197a000-0000-7000-8000-000000000005", panel)
+	listed, err := bringBack(t, client, "0197a000-0000-7000-8000-000000000005", panel)
 	require.NoError(t, err)
 	assert.NotEmpty(t, listed.Video)
 	require.NoError(t, client.Delete(t.Context(), "0197a000-0000-7000-8000-000000000005"))
 
 	script.Host = nil
-	_, err = client.Make(t.Context(), "0197a000-0000-7000-8000-000000000004", script)
+	_, err = bringBack(t, client, "0197a000-0000-7000-8000-000000000004", script)
 	require.ErrorIs(t, err, film.ErrPlan)
 }
 
 func TestARecordingThatIsNotThereIsRefused(t *testing.T) {
 	t.Parallel()
 
-	_, err := machine(t).Make(t.Context(), "0197a000-0000-7000-8000-000000000002", recorder.Script{
+	_, err := bringBack(t, machine(t), "0197a000-0000-7000-8000-000000000002", recorder.Script{
 		Plan: film.Plan{Scenes: []film.Scene{{Kind: film.SceneLook, Narration: "Here."}}},
 	})
 	require.ErrorIs(t, err, recorder.ErrFailed)

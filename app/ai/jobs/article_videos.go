@@ -32,17 +32,23 @@ type MakeArticleVideoArgs struct {
 }
 
 /*
+VideoQueue is the queue videos wait in. A video takes minutes, mostly
+waiting for other machines, so it never takes a place from the jobs that
+answer customers.
+*/
+const VideoQueue = "videos"
+
+/*
 Kind names the job.
 */
 func (MakeArticleVideoArgs) Kind() string { return "make_article_video" }
 
 /*
-Options try a video again when the worker making it was stopped, behind
-the jobs that answer customers. A video is in the works once at a time,
-and can be made again later.
+Options try a video again when the worker making it was stopped. A video
+is in the works once at a time, and can be made again later.
 */
 func (MakeArticleVideoArgs) Options() queue.Options {
-	return queue.Options{MaxAttempts: 3, Priority: 3, Unique: queue.UniqueOpts{
+	return queue.Options{Queue: VideoQueue, MaxAttempts: 3, Unique: queue.UniqueOpts{
 		ByArgs: true,
 		ByState: []queue.State{
 			queue.StateAvailable, queue.StatePending, queue.StateRunning, queue.StateScheduled, queue.StateRetryable,
