@@ -3,8 +3,8 @@ package providers
 import (
 	"context"
 	"errors"
-	"net"
 	"net/url"
+	"strings"
 
 	"github.com/dimmihq/dimmi/framework/httpclient"
 
@@ -77,14 +77,14 @@ hostPort is the address's host and port, the port its scheme implies
 when it names none.
 */
 func hostPort(u *url.URL) string {
-	port := u.Port()
-	if port == "" {
-		port = "80"
-		if u.Scheme == "https" || u.Scheme == "wss" {
-			port = "443"
-		}
+	switch {
+	case u.Port() != "":
+		return u.Host
+	case u.Scheme == "https", u.Scheme == "wss":
+		return strings.TrimSuffix(u.Host, ":") + ":443"
+	default:
+		return strings.TrimSuffix(u.Host, ":") + ":80"
 	}
-	return net.JoinHostPort(u.Hostname(), port)
 }
 
 /*
