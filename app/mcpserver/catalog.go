@@ -16,7 +16,10 @@
 
 package mcpserver
 
-import "maps"
+import (
+	"maps"
+	"slices"
+)
 
 /*
 Risk is how carefully an agent must treat a tool.
@@ -65,6 +68,20 @@ type Doc struct {
 	Risk    *Risk
 	Params  map[string]string
 	Hint    string
+}
+
+/*
+forTools is the entry with filters named the way the tools show them.
+*/
+func (d Doc) forTools() Doc {
+	d.Use, d.Returns, d.Hint = argumentWords(d.Use), argumentWords(d.Returns), argumentWords(d.Hint)
+	d.Next = slices.Clone(d.Next)
+
+	for i, text := range d.Next {
+		d.Next[i] = argumentWords(text)
+	}
+
+	return d
 }
 
 /*

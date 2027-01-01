@@ -6,10 +6,12 @@
 | A tool's arguments carry the very names the API gives them, in the
 | path, the query and the body, so what a model reads from one tool it
 | can send to another and what the API reference says holds for the
-| tools too. Clarity comes from each argument's description, not from a
-| second vocabulary. A model that half remembers a name is still read:
-| article_id for article, search_text for q, filter_status for
-| filter[status], id for the record a path ends with.
+| tools too. Filters are the one exception: assistants drop a tool whose
+| argument names hold brackets, so filter[status] is filter_status here.
+| Clarity comes from each argument's description, not from a second
+| vocabulary. A model that half remembers a name is still read:
+| article_id for article, search_text for q, filter[status] for
+| filter_status, id for the record a path ends with.
 |
 */
 
@@ -17,6 +19,7 @@ package mcpserver
 
 import (
 	"maps"
+	"regexp"
 	"slices"
 	"strings"
 
@@ -24,11 +27,29 @@ import (
 )
 
 /*
+filterPrefix starts a filter's name as a tool shows it.
+*/
+const filterPrefix = "filter_"
+
+/*
 customFilter starts the filters by a custom attribute, such as
-filter[custom.plan], which no schema can list since the keys are the
+filter_custom.plan, which no schema can list since the keys are the
 workspace's own.
 */
-const customFilter = "filter[custom."
+const customFilter = filterPrefix + "custom."
+
+/*
+apiFilter finds a filter by the name the API gives it.
+*/
+var apiFilter = regexp.MustCompile(`filter\[([\w<][\w.<>]*)\]`)
+
+/*
+argumentWords writes the API's names of filters in a text, or a name
+itself, the way the tools show them: filter[status] is filter_status.
+*/
+func argumentWords(text string) string {
+	return apiFilter.ReplaceAllString(text, filterPrefix+"$1")
+}
 
 /*
 bareWords are argument names that say nothing alone, so each is also
@@ -40,8 +61,9 @@ func bareWords() []string {
 }
 
 /*
-naming is the arguments of one tool by name, and the other names each
-is still read under.
+naming is the arguments of one tool, each by the name the tool shows
+with the one the API gives it, and the other names each is still read
+under.
 */
 type naming struct {
 	api     map[string]string
@@ -57,7 +79,7 @@ func namingOf(op mcp.Operation) naming {
 	path := pathArguments(op.Path)
 
 	for name := range asMap(op.Input["properties"]) {
-		n.api[name] = name
+		n.api[argumentWords(name)] = name
 	}
 
 	for name := range n.api {
@@ -85,9 +107,8 @@ func aliasesOf(op mcp.Operation, name string, path []string) []string {
 		}
 	}
 
-	if field, ok := strings.CutPrefix(name, "filter["); ok {
-		field = strings.TrimSuffix(field, "]")
-		out = append(out, field, "filter_"+field, "filter_"+field+"_id")
+	if field, ok := strings.CutPrefix(name, filterPrefix); ok {
+		out = append(out, field, name+"_id")
 	}
 
 	switch name {
@@ -99,6 +120,25 @@ func aliasesOf(op mcp.Operation, name string, path []string) []string {
 
 	if word := resourceWord(op.ID); word != "" && slices.Contains(bareWords(), name) {
 		out = append(out, word+"_"+name)
+	}
+
+	return out
+}
+
+/*
+request names a call's arguments as the API does.
+*/
+func (n naming) request(args map[string]any) map[string]any {
+	out := make(map[string]any, len(args))
+
+	for name, value := range args {
+		if field, ok := strings.CutPrefix(name, customFilter); ok {
+			name = "filter[custom." + field + "]"
+		} else if own, ok := n.api[name]; ok {
+			name = own
+		}
+
+		out[name] = value
 	}
 
 	return out
