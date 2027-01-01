@@ -71,7 +71,7 @@ func TestArticleMedia(t *testing.T) {
 		for _, said := range []string{
 			"dimmi_ask_operator", "dimmi_list_workspace_items (kind products)",
 			"dimmi_list_workspace_items (kind video_settings)", "Settings, Screenshots", "With a side panel",
-			"8 cents", "made by AI",
+			"8 cents", "made by AI", "cannot be made from here",
 		} {
 			assert.Contains(t, chapter.Text, said)
 		}
@@ -81,11 +81,14 @@ func TestArticleMedia(t *testing.T) {
 		t.Parallel()
 		c := everyday(t, tests.NewDesk(t))
 
-		for _, skill := range []string{"write_article_with_screenshots", "write_article_with_video"} {
+		for skill, said := range map[string]string{
+			"write_article_with_screenshots": "Ask for the article with dimmi_ask_operator",
+			"write_article_with_video":       "Videos are made only for people who ask Operator in dimmi itself",
+		} {
 			res, err := c.CallTool(t.Context(), "dimmi_get_skill_by_name", map[string]any{"skill": skill})
 
 			require.NoError(t, err)
-			assert.Contains(t, res.Text, "Ask for the article with dimmi_ask_operator")
+			assert.Contains(t, res.Text, said)
 		}
 	})
 }

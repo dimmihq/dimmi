@@ -12,7 +12,9 @@ import (
 	fhttp "github.com/dimmihq/dimmi/framework/http"
 	"github.com/dimmihq/dimmi/framework/httpclient"
 	"github.com/dimmihq/dimmi/framework/mcp"
+	"github.com/dimmihq/dimmi/framework/testkit"
 
+	"github.com/dimmihq/dimmi/app/drivers/llm/fake"
 	"github.com/dimmihq/dimmi/app/mcpserver"
 )
 
@@ -85,5 +87,58 @@ func TestAskOverMCP(t *testing.T) {
 			require.NoError(ct, err)
 			assert.Contains(ct, read.Text, "Two are waiting.")
 		}, 10*time.Second, 200*time.Millisecond)
+	})
+}
+
+/*
+TestVideosOverMCP holds Operator to making videos only for who asks in
+dimmi: the assistants' stores allow no connector that makes them.
+*/
+func TestVideosOverMCP(t *testing.T) {
+	t.Parallel()
+
+	refused := func(t *testing.T) (*desk, *camera, *string) {
+		t.Helper()
+		k, told := newDesk(t), ""
+		k.withProduct(k.filmCrew(func(turn int, read string) fake.Step {
+			if turn == 0 {
+				return videoAsk()
+			}
+			told = read
+
+			return reply("Ask me in dimmi for the video.")
+		}, rehearsed, func(int, string) fake.Step { return scriptFor("The dialog opens.") }))
+		cam, _ := k.withVideos()
+
+		return k, cam, &told
+	}
+
+	t.Run("makes none for an assistant, and tells Operator where to send the person", func(t *testing.T) {
+		t.Parallel()
+		k, cam, told := refused(t)
+
+		res, err := k.assistant().CallTool(t.Context(), "dimmi_ask_operator",
+			map[string]any{"body": "Make a video of sharing a board"})
+
+		require.NoError(t, err)
+		require.False(t, res.IsError, res.Text)
+		assert.Contains(t, *told, "videos are only made for who asks in dimmi itself")
+		assert.Empty(t, cam.filmed)
+		assert.Equal(t, 0, k.count("SELECT count(*) FROM article_videos"))
+	})
+
+	t.Run("makes none in a routine an assistant starts", func(t *testing.T) {
+		t.Parallel()
+		k, cam, told := refused(t)
+		routine := k.routine(testkit.JSON{"name": "Board video", "prompt": "Make a video of sharing a board."})
+
+		res, err := k.assistant().CallTool(t.Context(), "dimmi_run_operator_routine",
+			map[string]any{"routine": routine})
+		require.NoError(t, err)
+		require.False(t, res.IsError, res.Text)
+		k.d.TC.Drain()
+
+		assert.Contains(t, *told, "videos are only made for who asks in dimmi itself")
+		assert.Empty(t, cam.filmed)
 	})
 }

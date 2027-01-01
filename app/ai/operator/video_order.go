@@ -21,6 +21,7 @@ import (
 
 	"github.com/dimmihq/dimmi/app/actions/videos"
 	"github.com/dimmihq/dimmi/app/models"
+	"github.com/dimmihq/dimmi/app/support/assistants"
 )
 
 /*
@@ -115,6 +116,9 @@ askVideo opens a video and has it rehearsed, or made at once when it is
 made of slides.
 */
 func (e *Engine) askVideo(ctx context.Context, s *session, args json.RawMessage) (result, error) {
+	if assistants.Asked(ctx) {
+		return result{}, errAskedOutside
+	}
 	var in videoOrder
 	/* A model puts what belongs in look beside it now and then. That counts too, and look wins. */
 	if err := errors.Join(decode(args, &in.Look), decode(args, &in)); err != nil {
@@ -164,6 +168,14 @@ errNoVoice answers for a workspace no key gives a voice.
 var errNoVoice = fmt.Errorf("%w: there is no voice to speak the narration, so no video can be made. Write the article "+
 	"without one, and tell the teammate that a Fish Audio or OpenRouter key under Settings, AI providers turns "+
 	"videos on", errBadArguments)
+
+/*
+errAskedOutside answers for an ask that came from an assistant such as
+Claude, whose stores allow no connector that makes video with AI.
+*/
+var errAskedOutside = fmt.Errorf("%w: this was asked from an assistant outside dimmi, and videos are only made for "+
+	"who asks in dimmi itself. Do not try again. Do the rest of the work, with screenshots when a product is "+
+	"connected, and tell the teammate to open the article in dimmi and ask you there for the video", errBadArguments)
 
 /*
 errNothingToFilm answers for a workspace that connected no product.

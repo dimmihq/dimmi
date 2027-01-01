@@ -296,10 +296,14 @@ Operator's own browser and recorder, which no other agent has.
 */
 func outsideNote(name string) string {
 	switch name {
-	case "write_article_with_screenshots", "write_article_with_video":
-		return "Operator does this one. take_screenshots, read_screenshots, make_video, read_videos and " +
-			"save_video_preference are its own tools, and no other agent has them. Ask for the article with " +
-			"dimmi_ask_operator and give it the facts. The steps below show what it will do.\n\n"
+	case "write_article_with_screenshots":
+		return "Operator does this one. take_screenshots and read_screenshots are its own tools, and no other agent " +
+			"has them. Ask for the article with dimmi_ask_operator and give it the facts. The steps below show what " +
+			"it will do.\n\n"
+	case "write_article_with_video":
+		return "Videos are made only for people who ask Operator in dimmi itself. Do not ask for one with " +
+			"dimmi_ask_operator, it refuses. Write the article, then tell the person to open it in dimmi and ask " +
+			"Operator there. The steps below show what it will do.\n\n"
 	case skillFactCheck:
 		return "Only Operator can open the product to check a statement there. Ask it with dimmi_ask_operator " +
 			"when the product has to prove something.\n\n"

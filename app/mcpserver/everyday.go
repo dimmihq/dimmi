@@ -34,9 +34,9 @@ func Everyday() *Selection {
 		},
 		About: `This connection covers the team's daily work: the inbox, customers, tickets, the help center, the
 changelog, feature requests, AI agents and procedures, workflows, broadcasts, series, audiences, reports and
-Operator with its routines. Operator can also open the customer's own product to take screenshots for help articles
-and record narrated videos, with a presenter on camera if they want one: read dimmi_guide with topic
-screenshots_and_videos before a how-to article or a video. This connection cannot delete records or change settings,
+Operator with its routines. Operator can also open the customer's own product to take screenshots for help articles:
+read dimmi_guide with topic screenshots_and_videos before a how-to article. Narrated videos and presenters are made in
+the dimmi dashboard, and the same topic explains them. This connection cannot delete records or change settings,
 members, channels, keys or billing: for those, tell the person to open the dimmi dashboard.`,
 		Jobs: everydayJobs,
 	}
@@ -365,8 +365,10 @@ const everydayJobs = `How common jobs are done:
 	- Write a how-to article about the product: dimmi_list_workspace_items with kind=products. When one is connected,
    tell the person that Operator will take screenshots, which needs a few minutes and spends AI budget, and ask
    it for the article with dimmi_ask_operator. When none is, write it yourself and say how to connect one.
-	- Add screenshots, a narrated video or a presenter to an article: dimmi_guide with topic screenshots_and_videos,
-   then dimmi_ask_operator with the article in viewing. Say what a presenter costs before asking for one.
+	- Add screenshots to an article: dimmi_guide with topic screenshots_and_videos, then dimmi_ask_operator with the
+   article in viewing.
+	- Add a narrated video or a presenter: these are made in dimmi, not from here. dimmi_guide with topic
+   screenshots_and_videos says what to tell the person.
 	- Suggest help content for a teammate to review instead: dimmi_list_recent_suggestions, then
    dimmi_propose_new_article or dimmi_propose_article_edit.
 	- Announce a change: dimmi_save_changelog_entry, then dimmi_publish_content.

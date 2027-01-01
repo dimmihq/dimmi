@@ -3,10 +3,12 @@
 | The Guide On Screenshots, Videos And Presenters
 |--------------------------------------------------------------------------
 |
-| Operator is the one that opens a customer's product, takes pictures of
-| it and has videos made, so an assistant asks Operator for them. This
-| chapter says what it can ask for, what has to be set up first and what
-| to tell the person. It names the API's own tools; a selection puts its
+| Operator is the one that opens a customer's product and takes pictures
+| of it, so an assistant asks Operator for them. Videos are made only for
+| who asks in dimmi itself, because the assistants' stores allow no
+| connector that makes them; an assistant explains them and sends the
+| person there. This chapter says what has to be set up first and what to
+| tell the person. It names the API's own tools; a selection puts its
 | own in their place.
 |
 */
@@ -22,12 +24,14 @@ func MediaGuide() string {
 }
 
 /*
-mediaSteps is when to have pictures or a video made, and how.
+mediaSteps is when to have pictures taken, and how, and where videos
+are made.
 */
 const mediaSteps = `Screenshots, narrated videos and presenters for help articles:
 You cannot open the customer's product yourself. Operator can: it signs in with a test account, takes and marks
-the pictures, records the videos and writes the article's steps from what it saw. You ask it with
-dimmi_ask_operator, and the article comes back as a suggestion to review.
+the pictures and writes the article's steps from what it saw. You ask it with dimmi_ask_operator, and the article
+comes back as a suggestion to review. Videos and presenters cannot be made from here. Operator makes them for
+people who ask in dimmi itself, so explain them and send the person there.
 
 When to use it:
 	- An article that tells readers how to do something in the product: have Operator write it with screenshots
@@ -35,8 +39,8 @@ When to use it:
    person in a sentence that Operator takes them, that it needs a few minutes and that it spends the
    workspace's AI budget.
 	- A policy, a price, a rule or a small text fix: write it yourself. It needs no pictures.
-	- A video: only when the person asks for one or says yes to your offer.
-	- A person on camera: say what it costs first, unless they asked for one by name.
+	- A video or a presenter: do not ask Operator for one, it refuses. Write the article, then tell the person to
+   open it in dimmi, open Operator there and ask. Give them the sentence to paste.
 
 Check what is set up:
 	- dimmi_list_product_connections shows the connected products. signed_in_at says when Operator last got in and
@@ -52,16 +56,12 @@ Check what is set up:
 
 Ask Operator:
 	- Say what the article is for and who reads it, what to show, and the names of the pages or buttons you know.
-   Name the product when there are several. Ask for the article with screenshots, or with a video.
+   Name the product when there are several. Ask for the article with screenshots.
 	- For an article that exists, send viewing with page article and its id, and say what to change or add.
-	- For a video give it every fact it may say that is not on the screens, such as limits, plans and prices.
-   Never fill a gap with a guess.
-	- Say how this one should be, in plain words: "with Daniel, in the office", "without a presenter", "about 30
-   seconds".
 	- When the answer says Operator is still working, tell the person, and read the thread again in a minute or
    two. Do not ask a second time: that starts and pays for the work twice.
 	- Then show the person the suggestion, apply it once they agree, and publish when they ask. Tell them about
-   every picture or video Operator could not make, and why.`
+   every picture Operator could not take, and why.`
 
 /*
 mediaFacts is what to tell a person about each kind.
@@ -69,6 +69,13 @@ mediaFacts is what to tell a person about each kind.
 const mediaFacts = `What screenshots are:
 	- Up to 8 pictures of the real product at a time, with an arrow, a frame or numbers drawn on them. In the
    article's editor the person can take one again, mark it, blur it or crop it.
+
+Send the person to dimmi for a video:
+	- They open the article in dimmi, open Operator and ask. A good ask names the kind, what to show in the product
+   and every fact that is not on the screens, such as limits and prices. Write it for them, such as: "Make a launch
+   video for our Kanban view and add it to this article. It is free for everybody. Show how a card is dragged to
+   another column."
+	- They can add how this one should be: "with Daniel, in the office", "without a presenter", "under a minute".
 
 What videos are:
 	- A real recording of the product, slides, or both, with a voice and captions. One takes a few minutes, and

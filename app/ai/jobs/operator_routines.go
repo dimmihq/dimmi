@@ -22,6 +22,7 @@ import (
 	"github.com/dimmihq/dimmi/framework/tenancy"
 
 	"github.com/dimmihq/dimmi/app/ai/operator"
+	"github.com/dimmihq/dimmi/app/support/assistants"
 )
 
 /*
@@ -62,16 +63,20 @@ PushRoutineRun queues a run's job in the transaction that created it.
 */
 func PushRoutineRun(q *queue.Queue) operator.PushRun {
 	return func(ctx context.Context, tx *database.Tx, workspaceID, runID ids.UUID) error {
-		return q.PushTx(ctx, tx, RunOperatorRoutineArgs{WorkspaceID: workspaceID, RunID: runID})
+		return q.PushTx(ctx, tx, RunOperatorRoutineArgs{
+			WorkspaceID: workspaceID, RunID: runID, Assistant: assistants.Asked(ctx),
+		})
 	}
 }
 
 /*
-RunOperatorRoutineArgs names the run to carry out.
+RunOperatorRoutineArgs names the run to carry out, and whether an
+assistant started it over MCP.
 */
 type RunOperatorRoutineArgs struct {
 	WorkspaceID ids.UUID `json:"workspace_id"`
 	RunID       ids.UUID `json:"run_id" river:"unique"`
+	Assistant   bool     `json:"assistant,omitempty"`
 }
 
 /*
@@ -106,5 +111,8 @@ Handle runs it.
 */
 func (w *RunOperatorRoutine) Handle(ctx context.Context, job *queue.Job[RunOperatorRoutineArgs]) error {
 	ctx = tenancy.With(ctx, job.Args.WorkspaceID.String())
+	if job.Args.Assistant {
+		ctx = assistants.Asking(ctx)
+	}
 	return w.Operator.RunRoutine(ctx, job.Args.WorkspaceID, job.Args.RunID)
 }
