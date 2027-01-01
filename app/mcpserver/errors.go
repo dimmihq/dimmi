@@ -61,7 +61,7 @@ func refusal(b built, sent map[string]any, a mcp.Response) *apiError {
 		e.fields = map[string][]string{}
 		for name, list := range fields {
 			for _, item := range asList(list) {
-				e.fields[name] = append(e.fields[name], fmt.Sprint(item))
+				e.fields[argumentWords(name)] = append(e.fields[argumentWords(name)], fmt.Sprint(item))
 			}
 		}
 	}

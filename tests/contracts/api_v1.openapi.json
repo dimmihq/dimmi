@@ -81825,7 +81825,7 @@
             }
           },
           {
-            "description": "How many results of each kind to return.",
+            "description": "How many results of each kind to return: 5 by default, 100 at most.",
             "in": "query",
             "name": "limit",
             "schema": {

@@ -284,6 +284,8 @@ func TestSearch(t *testing.T) {
 
 		d.owner.GetJSON("/api/v1/search?q=" + strings.Repeat("a", 257)).AssertValidationError("q")
 		d.owner.GetJSON("/api/v1/search?q=a&limit=0").AssertStatus(400)
+		d.owner.GetJSON("/api/v1/search?q=a&limit=100").AssertOK()
+		d.owner.GetJSON("/api/v1/search?q=a&limit=101").AssertStatus(400).AssertJSONPath("max", 100)
 		d.owner.GetJSON("/api/v1/search?q=a&limit=x").AssertStatus(400)
 		d.owner.GetJSON("/api/v1/search").AssertOK().AssertJSONPath("data.conversations", []any{})
 
