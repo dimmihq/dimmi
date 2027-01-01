@@ -465,8 +465,8 @@ const matrixGroups: { title: string; rows: MatrixRow[] }[] = [
         intercom: { status: "no", label: "$29 to $132/seat" },
       },
       {
-        feature: "Free tier with every feature",
-        dimmi: { status: "yes", label: "100 chats / mo" },
+        feature: "Free start with every feature",
+        dimmi: { status: "yes", label: "First 100 chats" },
         helply: { status: "no", label: "Trial only" },
         chatbase: { status: "partial", label: "Limited free" },
         intercom: { status: "no", label: "14-day trial" },

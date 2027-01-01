@@ -24,12 +24,12 @@ const TEAMS: CostOption[] = [5, 10, 25, 50].map((seats) => ({
 const ROWS: VsRow[] = [
   {
     label: "Seats",
-    dimmi: { value: "Unlimited, free", note: "On every plan, including the free one" },
+    dimmi: { value: "Unlimited, free", note: "For every workspace" },
     rival: { value: "4, 10, or 20 by plan", note: "$10 a month for each extra seat" },
   },
   {
     label: "How you pay",
-    dimmi: { value: "Per conversation", note: `The first ${FREE_CONVERSATIONS} each month are free` },
+    dimmi: { value: "Per conversation", note: `Your first ${FREE_CONVERSATIONS} are free` },
     rival: { value: "$45 to $295 a month", note: "One flat price per workspace" },
   },
   {
@@ -44,7 +44,7 @@ const ROWS: VsRow[] = [
   },
   {
     label: "Workflows and help center",
-    dimmi: { value: "Every workspace", note: "The free plan too" },
+    dimmi: { value: "Every workspace", note: "From your first conversation" },
     rival: { value: "Essentials, $95 a month", note: "Not on Free or Mini" },
   },
   {
@@ -68,7 +68,7 @@ const QUESTIONS = [
   {
     question: "Isn't a flat monthly price easier to budget?",
     answer:
-      "It can be, if your team and your AI use stay small. Crisp's flat price comes with a fixed AI budget of $5 to $75 a month. dimmi charges per conversation, with the first 100 free, and you can cap your monthly spend.",
+      "It can be, if your team and your AI use stay small. Crisp's flat price comes with a fixed AI budget of $5 to $75 a month. dimmi charges per conversation, with your first 100 free, and you can cap your monthly spend.",
   },
   {
     question: "Do I need a higher plan for tickets?",
@@ -81,8 +81,8 @@ const QUESTIONS = [
       "Yes. Once it's linked to your billing or order system, through your API or an MCP server, it can check an order or refund a charge. Changes only go through after the customer or someone on your team says yes.",
   },
   {
-    question: "How do the free plans compare?",
-    answer: `Crisp's free plan has 2 seats and no AI credits. dimmi's free tier covers ${FREE_CONVERSATIONS} conversations a month with unlimited seats, the AI agent, tickets, and workflows, and it doesn't ask for a card.`,
+    question: "Is there a free plan?",
+    answer: `Crisp's free plan has 2 seats and no AI credits. On dimmi, your first ${FREE_CONVERSATIONS} conversations are free without a card, with unlimited seats, the AI agent, tickets, and workflows. After that you pay per conversation.`,
   },
   {
     question: "Can I keep my data on my own server?",

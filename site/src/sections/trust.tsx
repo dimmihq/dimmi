@@ -15,7 +15,7 @@ const security = [
 
 const pricing = [
   { value: "$0", label: "Self-hosted on your own server, every feature included" },
-  { value: "100 free", label: "Conversations every month on dimmi Cloud, no card needed" },
+  { value: "100 free", label: "Conversations to start on dimmi Cloud, no card needed" },
   { value: "Per thread", label: "Rates drop as you grow, and seats are always free" },
 ];
 

@@ -163,6 +163,22 @@ func SpendCapped(ctx context.Context, q *models.Queries, now time.Time, agent mo
 }
 
 /*
+AgentPaused reports whether the agent may not spend on customers now:
+its month reached the spend cap, or the workspace used up its free
+conversations and has no card.
+*/
+func AgentPaused(ctx context.Context, q *models.Queries, now time.Time, agent models.AiAgent) (bool, error) {
+	paused, err := q.BillingAIPaused(ctx, agent.WorkspaceID)
+	if err != nil {
+		return false, fmt.Errorf("read billing pause: %w", err)
+	}
+	if paused {
+		return true, nil
+	}
+	return SpendCapped(ctx, q, now, agent)
+}
+
+/*
 outcomeCounts are the run, answered, unknown, handoff and silent
 counts one run adds.
 */

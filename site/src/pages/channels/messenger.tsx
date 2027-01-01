@@ -116,7 +116,7 @@ const questions = [
   {
     question: "Does adding live chat cost extra per site or per teammate?",
     answer:
-      "No. Unlimited seats and multiple messengers are included. dimmi Cloud gives you 100 free conversations every month, and self-hosting is $0.",
+      "No. Unlimited seats and multiple messengers are included. dimmi Cloud gives you 100 free conversations to start, and self-hosting is $0.",
   },
 ];
 

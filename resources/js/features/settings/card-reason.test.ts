@@ -12,7 +12,7 @@ function usage(...lines: BillingLine[]): BillingUsage {
     period_start: "2026-12-01T00:00:00Z",
     period_end: "2027-01-01T00:00:00Z",
     currency: "USD",
-    price_book: "2026-12",
+    price_book: "2027-01",
     counts: {
       ai_conversations: 1,
       ai_on_own_key: 0,
@@ -22,6 +22,8 @@ function usage(...lines: BillingLine[]): BillingUsage {
       emails: 0,
     },
     free_conversations: 100,
+    free_conversations_once: true,
+    free_conversations_used: 100,
     lines,
     total_minor: lines.reduce((total, { amount_minor }) => total + amount_minor, 0),
   };
