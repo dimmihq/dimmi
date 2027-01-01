@@ -23,12 +23,13 @@ Written to `/opt/dimmi/.env` during installation:
 
 ## First install
 
-Prefix every variable below with `DIMMI_INSTALL__`. Only the `install` command reads them, on [hosting platforms](/self-hosting/hosting-platforms/) without a terminal. `dimmictl` does this work for you.
+Prefix every variable below with `DIMMI_INSTALL__`. The `install` command reads them, on [hosting platforms](/self-hosting/hosting-platforms/) without a terminal. `dimmictl` does this work for you.
 
 | Variable | Default | Description |
 | --- | --- | --- |
 | `DATABASE_ADMIN_URL` | Empty | Postgres address of a role that can create databases, roles, and extensions. When empty, the database must exist already. |
 | `WAIT` | `2m` | How long to wait for Postgres and Valkey to start, together. |
+| `ON_SERVE` | `false` | Set `true` to run `install` each time the app starts. Use it where you cannot run a command before the app. |
 | `OWNER__EMAIL` | Empty | Email of the first Owner account. When empty, no account is created. |
 | `OWNER__PASSWORD` | Empty | Password of that account, at least `10` characters. |
 | `OWNER__NAME` | `Owner` | Full name on the account. |

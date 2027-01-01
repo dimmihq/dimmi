@@ -26,7 +26,7 @@ const ROWS: VsRow[] = [
   },
   {
     label: "AI agent",
-    dimmi: { value: "$0.06 to $0.10 a conversation", note: "Lower again with your own model key" },
+    dimmi: { value: "$0.05 to $0.15 a conversation", note: "Lower again with your own model key" },
     rival: { value: "Envoy, $0.75 a resolution", note: "Billed monthly on top of users" },
   },
   {
@@ -50,7 +50,7 @@ const QUESTIONS = [
   {
     question: "What does Envoy cost next to dimmi's agent?",
     answer:
-      "Envoy is $0.75 for each conversation it resolves, billed on top of your users. dimmi's AI agent costs $0.06 to $0.10 a conversation, whether it resolves it or hands it over, and less with your own key.",
+      "Envoy is $0.75 for each conversation it resolves, billed on top of your users. dimmi's AI agent costs $0.05 to $0.15 a conversation, whether it resolves it or hands it over, and less with your own key.",
   },
   {
     question: "What happens when we grow past 25 users?",
@@ -94,7 +94,7 @@ export function VsHelpScoutPage() {
     <VsPage
       rival="Help Scout"
       title="A friendly shared inbox, without paying for every user."
-      lede="Help Scout charges $25 to $75 a user, plus $0.75 each time Envoy resolves a chat. With dimmi, every user is free, and each AI conversation costs $0.06 to $0.10."
+      lede="Help Scout charges $25 to $75 a user, plus $0.75 each time Envoy resolves a chat. With dimmi, every user is free, and each AI conversation costs $0.05 to $0.15."
       checks={["Unlimited users", "Unlimited inboxes", "AI for cents a chat"]}
       table={{
         title: "Help Scout and dimmi, side by side.",

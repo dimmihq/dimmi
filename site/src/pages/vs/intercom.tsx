@@ -25,7 +25,7 @@ const ROWS: VsRow[] = [
   },
   {
     label: "AI agent",
-    dimmi: { value: "$0.06 to $0.10 a conversation", note: "Cheaper as you grow, less with your own key" },
+    dimmi: { value: "$0.05 to $0.15 a conversation", note: "Cheaper as you grow, less with your own key" },
     rival: { value: "$0.99 per Fin resolution", note: "On top of seats" },
   },
   {
@@ -68,7 +68,7 @@ const ROWS: VsRow[] = [
 const EXTRAS: VsExtra[] = [
   {
     title: "Your own model key",
-    body: "Connect OpenAI or Anthropic, and AI conversations bill at the human rate. That's 50% to 83% off the AI price.",
+    body: "Connect OpenAI or Anthropic, and AI conversations bill at the human rate. That's 50% to 80% off the AI price.",
     shot: "vs-byo-key",
     alt: "dimmi AI providers settings with managed models connected and a button to add your own provider key",
   },
@@ -129,7 +129,7 @@ export function VsIntercomPage() {
     <VsPage
       rival="Intercom"
       title="Open-source support with free seats and no $0.99 resolution fees."
-      lede="dimmi puts every channel in one inbox, with an AI agent at $0.06 to $0.10 a conversation instead of $0.99 a resolution. Bring your Intercom history over for free."
+      lede="dimmi puts every channel in one inbox, with an AI agent at $0.05 to $0.15 a conversation instead of $0.99 a resolution. Bring your Intercom history over for free."
       checks={["Unlimited seats", `First ${FREE_CONVERSATIONS} free, every month`, "Free migration"]}
       table={{
         title: "How dimmi and Intercom compare.",

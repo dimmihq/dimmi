@@ -56,7 +56,7 @@ Most helpdesks charge per seat, bill $0.99 per AI resolution, and gate SAML SSO 
 
 - **No per-seat pricing:** invite engineers, founders, and support teammates for $0.
 - **Unlimited support agents:** run dedicated agents per queue, policy, or brand in one workspace.
-- **Bring your own AI keys:** connect Anthropic, OpenAI, DeepSeek, Mistral, or OpenRouter to save 50% to 83%.
+- **Bring your own AI keys:** connect Anthropic, OpenAI, DeepSeek, Mistral, or OpenRouter to save 50% to 80%.
 - **Open source under MIT:** self-hosting runs the same code as dimmi Cloud, with zero enterprise paywalls.
 
 ## What you get
@@ -107,7 +107,11 @@ curl -fsSL https://github.com/dimmihq/dimmi/releases/latest/download/install.sh 
   | bash -s -- --domain support.example.com --email ops@example.com
 ```
 
-Create your owner account with `dimmictl admin`, read the [self-hosting guide](https://trydimmi.com/docs/self-hosting/?utm_source=github&utm_medium=readme&utm_content=get_started), or pull `ghcr.io/dimmihq/dimmi`.
+No server? Deploy dimmi with Postgres, Valkey, and file storage on Railway. You fill in your email, and Railway makes the passwords and keys.
+
+[![Deploy on Railway](https://railway.com/button.svg)](https://railway.com/deploy/dimmi)
+
+On your own server, create your owner account with `dimmictl admin`, read the [self-hosting guide](https://trydimmi.com/docs/self-hosting/?utm_source=github&utm_medium=readme&utm_content=get_started), or pull `ghcr.io/dimmihq/dimmi`.
 
 ## Build on dimmi
 

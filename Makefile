@@ -78,9 +78,10 @@ test-cloud:
 
 # The self-hosted build, connected as the tables' owner, on the packages
 # that differ between the editions (scripts/edition-packages.ts). The
-# rest compile to the same code in both and test-cloud covers them.
+# rest compile to the same code in both and test-cloud covers them. They
+# share one machine, so on a slow runner the largest take over 15 minutes.
 test-self-host:
-	pkgs="$$(node scripts/edition-packages.ts)" && $(WITH_ENV) go test -race -shuffle=on -timeout 25m $$pkgs
+	pkgs="$$(node scripts/edition-packages.ts)" && $(WITH_ENV) go test -race -shuffle=on -timeout=25m $$pkgs
 
 # Every package in the self-hosted build as the tables' owner.
 test-go:
