@@ -147,6 +147,8 @@ func render(doc Doc, tool string, a mcp.Response) Output {
 	var b strings.Builder
 
 	envelope := asMap(data)
+	hide(envelope["data"], doc.Hides)
+
 	switch inner := envelope["data"].(type) {
 	case []any:
 		writeList(&b, title(doc, tool), inner, envelope)
@@ -160,9 +162,32 @@ func render(doc Doc, tool string, a mcp.Response) Output {
 		}
 	}
 
+	for _, key := range doc.Beside {
+		if value, ok := envelope[key]; ok {
+			writeValue(&b, field{key: key}, value, fromTeam)
+		}
+	}
+
 	writeNext(&b, doc)
 
 	return Output{text: cut(b.String()), data: data}
+}
+
+/*
+hide takes fields out of a record, or out of every record of a page.
+*/
+func hide(data any, fields []string) {
+	records, ok := data.([]any)
+	if !ok {
+		records = []any{data}
+	}
+
+	for _, raw := range records {
+		record := asMap(raw)
+		for _, name := range fields {
+			delete(record, name)
+		}
+	}
 }
 
 /*

@@ -28,6 +28,7 @@ import (
 
 	"github.com/dimmihq/dimmi/app/contracts"
 	"github.com/dimmihq/dimmi/app/models"
+	"github.com/dimmihq/dimmi/app/support/assistants"
 	"github.com/dimmihq/dimmi/app/support/prompts"
 )
 
@@ -53,6 +54,9 @@ func (e *Engine) RunRoutine(ctx context.Context, workspaceID, runID ids.UUID) er
 		return err
 	}
 	defer s.routine.code.close()
+	if s.routine.row.FromAssistant {
+		ctx = assistants.Asking(ctx)
+	}
 	runCtx, cancel := context.WithTimeout(ctx, routineTimeout)
 	if reason := e.nothingToSee(runCtx, s); reason != "" {
 		cancel()

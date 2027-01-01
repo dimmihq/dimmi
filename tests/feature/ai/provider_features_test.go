@@ -199,6 +199,24 @@ func TestProviderFeatures(t *testing.T) {
 		assert.Contains(t, after, `"id":"fishaudio"`)
 	})
 
+	t.Run("no longer offers three providers, and keeps their saved keys working", func(t *testing.T) {
+		t.Parallel()
+		d := tests.NewDesk(t)
+		f := httpclienttest.New(d.TC.App.HTTP).PreventStrayRequests()
+		f.Stub("GET https://inference.baseten.co/v1/models*", jsonReply(fhttp.StatusOK,
+			`{"object":"list","data":[{"id":"zai-org/GLM-5.3-Flash","object":"model"}]}`))
+		id := connect(t, d, "baseten")
+
+		body := string(d.Owner.GetJSON(agentPath(t, d)).AssertOK().Body)
+
+		assert.Contains(t, body, `"id":"anthropic"`)
+		for _, gone := range []string{"baseten", "subq", "thinkingmachines"} {
+			assert.NotContains(t, body, `"id":"`+gone+`"`)
+		}
+		assert.Equal(t, id, coverageOf(t, d)["answers"])
+		d.Owner.PostJSON("/api/v1/ai/keys/"+id+"/test", nil).AssertOK().AssertJSONPath("data.status", "valid")
+	})
+
 	t.Run("speaks narration once a workspace brings a key", func(t *testing.T) {
 		t.Parallel()
 		d := tests.NewDesk(t)

@@ -113,7 +113,7 @@ function Connect({
     <>
       <ModalHeader
         title={`Connect ${providerName(descriptor.id)}`}
-        description={["dimmi checks the connection before it saves.", turnsOn(descriptor)].filter(Boolean).join(" ")}
+        description={turnsOn(descriptor) || "dimmi checks the connection before it saves."}
       >
         <LinkButton
           variant="secondary"

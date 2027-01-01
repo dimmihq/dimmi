@@ -48,7 +48,7 @@ func bootVideos(a *app.App) error {
 		if err != nil || u.Host == "" {
 			return errRecorderURL
 		}
-		if machine.HTTP, err = reaching(a, u.Host); err != nil {
+		if machine.HTTP, err = reaching(a, u); err != nil {
 			return err
 		}
 	}

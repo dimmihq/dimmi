@@ -152,7 +152,8 @@ func managedModelIDs(cfg config.AIConfig) []string {
 
 /*
 providers lists the connectable providers, marking which the install
-can actually serve.
+can actually serve. Baseten, SubQ and Thinking Machines are no longer
+offered; a connection to one saved earlier keeps working.
 */
 func providers(cfg config.AIConfig) []ProviderDescriptor {
 	return []ProviderDescriptor{
@@ -171,9 +172,6 @@ func providers(cfg config.AIConfig) []ProviderDescriptor {
 			AuthType: "oauth", Available: cfg.ChatGPT.Enabled,
 		},
 		byKey(enums.AIProviderEngy, "Engy (open weight)", "https://engy.ai"),
-		byKey(enums.AIProviderBaseten, "Baseten (open weight)", "https://www.baseten.co"),
-		byKey(enums.AIProviderSubQ, "SubQ", "https://console.subq.ai/api-keys"),
-		byKey(enums.AIProviderThinkingMachines, "Thinking Machines", "https://tinker.thinkingmachines.ai"),
 		{
 			ID: enums.AIProviderOpenAICompatible, Name: "OpenAI-compatible",
 			AuthType: "api_key", Available: true,
