@@ -245,7 +245,8 @@ func (e *Engine) saveWishes(ctx context.Context, s *session, args json.RawMessag
 	kept := "Kept. Every next video of this kind follows it."
 	if who := in.Look.Presenter; who != "" && who != videos.NoPresenter {
 		if err := e.CheckPresenters(ctx, s.m.Workspace.ID); canTurnOn(err) {
-			kept += " The presenter is in them only from when presenters are on. " + refusal(err) + " Tell the teammate so."
+			kept += " The presenter is in them only from when presenters are on. " + refusal(err) +
+				" Tell the teammate so."
 		}
 	}
 

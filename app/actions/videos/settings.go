@@ -486,7 +486,8 @@ func (p *Preferences) save(ctx context.Context, m authz.Membership, s Settings) 
 			MusicName: nilable(s.MusicName), Pronunciations: encode(s.Pronunciations),
 			Presenter: s.Presenter, PresenterPlace: s.PresenterPlace, PresenterStyle: s.PresenterStyle,
 			CaptionFont: s.CaptionFont, CaptionSize: s.CaptionSize, CaptionColor: s.CaptionColor,
-			CaptionBox: s.CaptionBox, PresentersEnabled: s.presenters, UpdatedByMemberID: &m.Member.ID, Now: p.Clock.Now(),
+			CaptionBox: s.CaptionBox, PresentersEnabled: s.presenters, UpdatedByMemberID: &m.Member.ID,
+			Now: p.Clock.Now(),
 		})
 
 		return err

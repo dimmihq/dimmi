@@ -346,8 +346,8 @@ func toldVideo(row models.ArticleVideo, unpresented error, ownClips bool) string
 			where = "in only a part of it"
 		}
 		out.WriteString("The presenter is " + where + ": the workspace's own OpenRouter or Meta key made no " +
-			"clip, so the voice speaks over slides there. A key can be valid while its account cannot pay. Your answer has " +
-			"to tell the teammate to check billing and credit with that provider, then ask for the video again.\n")
+			"clip, so the voice speaks over slides there. A key can be valid while its account cannot pay. Your " +
+			"answer has to tell the teammate to check billing and credit with that provider, then ask for the video again.\n")
 	case missed:
 		out.WriteString("The presenter is not in it, or not in all of it: they could not be put on camera, so the " +
 			"voice speaks over slides there. Tell the teammate so. They can ask for the video again later.\n")

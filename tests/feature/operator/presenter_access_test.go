@@ -79,7 +79,7 @@ func TestPresentersOnTheWorkspacesKey(t *testing.T) {
 		assert.Equal(t, 0, k.fees())
 	})
 
-	t.Run("cost the flat price for each video and new recording, and the clips go on the workspace's key", func(t *testing.T) {
+	t.Run("cost the flat price for each video and recording, with clips on the workspace's key", func(t *testing.T) {
 		t.Parallel()
 		k, _, s := crew(t, presented, askedFor("daniel"), read)
 		k.switchPresenters(true)
@@ -93,8 +93,8 @@ func TestPresentersOnTheWorkspacesKey(t *testing.T) {
 
 		var video ids.UUID
 		require.NoError(t, k.d.TC.Operator().QueryRow(t.Context(), "SELECT id FROM article_videos").Scan(&video))
-		k.d.Owner.PostJSON("/api/v1/article-videos/"+models.PublicID(models.PrefixArticleVideo, video)+"/recordings", nil).
-			AssertStatus(202)
+		id := models.PublicID(models.PrefixArticleVideo, video)
+		k.d.Owner.PostJSON("/api/v1/article-videos/"+id+"/recordings", nil).AssertStatus(202)
 		assert.Eventually(t, func() bool { return k.fees() == 2 }, 10*time.Second, 50*time.Millisecond)
 	})
 
