@@ -19,6 +19,8 @@ import (
 
 	fhttp "github.com/dimmihq/dimmi/framework/http"
 	"github.com/dimmihq/dimmi/framework/mcp"
+
+	"github.com/dimmihq/dimmi/app/support/assistants"
 )
 
 /*
@@ -54,5 +56,5 @@ call makes the API request for an operation with the given arguments.
 func call(ctx context.Context, api fhttp.Handler, op mcp.Operation, args map[string]any) (mcp.Response, error) {
 	from, _ := ctx.Value(originKey{}).(mcp.Origin)
 
-	return op.Call(ctx, mcp.API{Handler: api, Prefix: apiPrefix}, args, from)
+	return op.Call(assistants.Asking(ctx), mcp.API{Handler: api, Prefix: apiPrefix}, args, from)
 }

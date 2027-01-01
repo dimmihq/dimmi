@@ -93,15 +93,15 @@ INSERT INTO operator_routines (
     workspace_id, name, description, template_key, prompt, cadence, cron_expr, run_at, timezone, next_run_at,
     created_by_member_id, owner_member_id, permissions, tool_groups, inbox_ids, write_policies, scope, model,
     effort, max_model_calls, max_tool_calls, monthly_budget_micros, notify_policy, delivery, status,
-    created_at, updated_at
+    from_assistant, created_at, updated_at
 ) VALUES (
     $1, $2, $3, $4, $5, $6, $7,
     $8, $9, $10, $11,
     $12, $13, $14, $15, $16, $17,
     $18, $19, $20, $21, $22,
-    $23, $24, $25, $26, $26
+    $23, $24, $25, $26, $27, $27
 )
-RETURNING id, workspace_id, name, description, template_key, prompt, cadence, cron_expr, run_at, timezone, next_run_at, created_by_member_id, owner_member_id, permissions, tool_groups, inbox_ids, write_policies, scope, model, effort, max_model_calls, max_tool_calls, monthly_budget_micros, notify_policy, delivery, state, status, pause_reason, consecutive_failures, max_consecutive_failures, last_run_at, last_success_at, last_outcome, deleted_at, created_at, updated_at, merge_run_at
+RETURNING id, workspace_id, name, description, template_key, prompt, cadence, cron_expr, run_at, timezone, next_run_at, created_by_member_id, owner_member_id, permissions, tool_groups, inbox_ids, write_policies, scope, model, effort, max_model_calls, max_tool_calls, monthly_budget_micros, notify_policy, delivery, state, status, pause_reason, consecutive_failures, max_consecutive_failures, last_run_at, last_success_at, last_outcome, deleted_at, created_at, updated_at, merge_run_at, from_assistant
 `
 
 type CreateOperatorRoutineParams struct {
@@ -130,6 +130,7 @@ type CreateOperatorRoutineParams struct {
 	NotifyPolicy        string          `json:"notify_policy"`
 	Delivery            json.RawMessage `json:"delivery"`
 	Status              string          `json:"status"`
+	FromAssistant       bool            `json:"from_assistant"`
 	Now                 time.Time       `json:"now"`
 }
 
@@ -161,6 +162,7 @@ func (q *Queries) CreateOperatorRoutine(ctx context.Context, arg CreateOperatorR
 		arg.NotifyPolicy,
 		arg.Delivery,
 		arg.Status,
+		arg.FromAssistant,
 		arg.Now,
 	)
 	var i OperatorRoutine
@@ -202,6 +204,7 @@ func (q *Queries) CreateOperatorRoutine(ctx context.Context, arg CreateOperatorR
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.MergeRunAt,
+		&i.FromAssistant,
 	)
 	return i, err
 }
@@ -404,7 +407,7 @@ func (q *Queries) FindActiveOperatorRoutineRun(ctx context.Context, arg FindActi
 }
 
 const findAnyOperatorRoutine = `-- name: FindAnyOperatorRoutine :one
-SELECT id, workspace_id, name, description, template_key, prompt, cadence, cron_expr, run_at, timezone, next_run_at, created_by_member_id, owner_member_id, permissions, tool_groups, inbox_ids, write_policies, scope, model, effort, max_model_calls, max_tool_calls, monthly_budget_micros, notify_policy, delivery, state, status, pause_reason, consecutive_failures, max_consecutive_failures, last_run_at, last_success_at, last_outcome, deleted_at, created_at, updated_at, merge_run_at FROM operator_routines WHERE workspace_id = $1 AND id = $2
+SELECT id, workspace_id, name, description, template_key, prompt, cadence, cron_expr, run_at, timezone, next_run_at, created_by_member_id, owner_member_id, permissions, tool_groups, inbox_ids, write_policies, scope, model, effort, max_model_calls, max_tool_calls, monthly_budget_micros, notify_policy, delivery, state, status, pause_reason, consecutive_failures, max_consecutive_failures, last_run_at, last_success_at, last_outcome, deleted_at, created_at, updated_at, merge_run_at, from_assistant FROM operator_routines WHERE workspace_id = $1 AND id = $2
 `
 
 type FindAnyOperatorRoutineParams struct {
@@ -455,6 +458,7 @@ func (q *Queries) FindAnyOperatorRoutine(ctx context.Context, arg FindAnyOperato
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.MergeRunAt,
+		&i.FromAssistant,
 	)
 	return i, err
 }
@@ -537,7 +541,7 @@ func (q *Queries) FindOperatorChangesetByDedupKey(ctx context.Context, arg FindO
 }
 
 const findOperatorRoutine = `-- name: FindOperatorRoutine :one
-SELECT id, workspace_id, name, description, template_key, prompt, cadence, cron_expr, run_at, timezone, next_run_at, created_by_member_id, owner_member_id, permissions, tool_groups, inbox_ids, write_policies, scope, model, effort, max_model_calls, max_tool_calls, monthly_budget_micros, notify_policy, delivery, state, status, pause_reason, consecutive_failures, max_consecutive_failures, last_run_at, last_success_at, last_outcome, deleted_at, created_at, updated_at, merge_run_at FROM operator_routines WHERE workspace_id = $1 AND id = $2 AND deleted_at IS NULL
+SELECT id, workspace_id, name, description, template_key, prompt, cadence, cron_expr, run_at, timezone, next_run_at, created_by_member_id, owner_member_id, permissions, tool_groups, inbox_ids, write_policies, scope, model, effort, max_model_calls, max_tool_calls, monthly_budget_micros, notify_policy, delivery, state, status, pause_reason, consecutive_failures, max_consecutive_failures, last_run_at, last_success_at, last_outcome, deleted_at, created_at, updated_at, merge_run_at, from_assistant FROM operator_routines WHERE workspace_id = $1 AND id = $2 AND deleted_at IS NULL
 `
 
 type FindOperatorRoutineParams struct {
@@ -587,6 +591,7 @@ func (q *Queries) FindOperatorRoutine(ctx context.Context, arg FindOperatorRouti
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.MergeRunAt,
+		&i.FromAssistant,
 	)
 	return i, err
 }
@@ -909,7 +914,7 @@ func (q *Queries) ListOperatorRoutineThreads(ctx context.Context, arg ListOperat
 }
 
 const listOperatorRoutines = `-- name: ListOperatorRoutines :many
-SELECT id, workspace_id, name, description, template_key, prompt, cadence, cron_expr, run_at, timezone, next_run_at, created_by_member_id, owner_member_id, permissions, tool_groups, inbox_ids, write_policies, scope, model, effort, max_model_calls, max_tool_calls, monthly_budget_micros, notify_policy, delivery, state, status, pause_reason, consecutive_failures, max_consecutive_failures, last_run_at, last_success_at, last_outcome, deleted_at, created_at, updated_at, merge_run_at FROM operator_routines
+SELECT id, workspace_id, name, description, template_key, prompt, cadence, cron_expr, run_at, timezone, next_run_at, created_by_member_id, owner_member_id, permissions, tool_groups, inbox_ids, write_policies, scope, model, effort, max_model_calls, max_tool_calls, monthly_budget_micros, notify_policy, delivery, state, status, pause_reason, consecutive_failures, max_consecutive_failures, last_run_at, last_success_at, last_outcome, deleted_at, created_at, updated_at, merge_run_at, from_assistant FROM operator_routines
 WHERE workspace_id = $1 AND deleted_at IS NULL
   AND ($2::text IS NULL OR status = $2::text)
 ORDER BY created_at DESC, id DESC
@@ -971,6 +976,7 @@ func (q *Queries) ListOperatorRoutines(ctx context.Context, arg ListOperatorRout
 			&i.CreatedAt,
 			&i.UpdatedAt,
 			&i.MergeRunAt,
+			&i.FromAssistant,
 		); err != nil {
 			return nil, err
 		}
@@ -983,7 +989,7 @@ func (q *Queries) ListOperatorRoutines(ctx context.Context, arg ListOperatorRout
 }
 
 const listOperatorRoutinesOnMerge = `-- name: ListOperatorRoutinesOnMerge :many
-SELECT id, workspace_id, name, description, template_key, prompt, cadence, cron_expr, run_at, timezone, next_run_at, created_by_member_id, owner_member_id, permissions, tool_groups, inbox_ids, write_policies, scope, model, effort, max_model_calls, max_tool_calls, monthly_budget_micros, notify_policy, delivery, state, status, pause_reason, consecutive_failures, max_consecutive_failures, last_run_at, last_success_at, last_outcome, deleted_at, created_at, updated_at, merge_run_at FROM operator_routines
+SELECT id, workspace_id, name, description, template_key, prompt, cadence, cron_expr, run_at, timezone, next_run_at, created_by_member_id, owner_member_id, permissions, tool_groups, inbox_ids, write_policies, scope, model, effort, max_model_calls, max_tool_calls, monthly_budget_micros, notify_policy, delivery, state, status, pause_reason, consecutive_failures, max_consecutive_failures, last_run_at, last_success_at, last_outcome, deleted_at, created_at, updated_at, merge_run_at, from_assistant FROM operator_routines
 WHERE workspace_id = $1 AND status = 'active' AND deleted_at IS NULL
   AND scope -> 'github' ->> 'installation_id' = $2::text
   AND scope -> 'github' ->> 'run_on_merge' = 'true'
@@ -1044,6 +1050,7 @@ func (q *Queries) ListOperatorRoutinesOnMerge(ctx context.Context, arg ListOpera
 			&i.CreatedAt,
 			&i.UpdatedAt,
 			&i.MergeRunAt,
+			&i.FromAssistant,
 		); err != nil {
 			return nil, err
 		}
@@ -1111,7 +1118,7 @@ func (q *Queries) ListOperatorRunChangesets(ctx context.Context, arg ListOperato
 }
 
 const lockOperatorRoutine = `-- name: LockOperatorRoutine :one
-SELECT id, workspace_id, name, description, template_key, prompt, cadence, cron_expr, run_at, timezone, next_run_at, created_by_member_id, owner_member_id, permissions, tool_groups, inbox_ids, write_policies, scope, model, effort, max_model_calls, max_tool_calls, monthly_budget_micros, notify_policy, delivery, state, status, pause_reason, consecutive_failures, max_consecutive_failures, last_run_at, last_success_at, last_outcome, deleted_at, created_at, updated_at, merge_run_at FROM operator_routines
+SELECT id, workspace_id, name, description, template_key, prompt, cadence, cron_expr, run_at, timezone, next_run_at, created_by_member_id, owner_member_id, permissions, tool_groups, inbox_ids, write_policies, scope, model, effort, max_model_calls, max_tool_calls, monthly_budget_micros, notify_policy, delivery, state, status, pause_reason, consecutive_failures, max_consecutive_failures, last_run_at, last_success_at, last_outcome, deleted_at, created_at, updated_at, merge_run_at, from_assistant FROM operator_routines
 WHERE workspace_id = $1 AND id = $2 AND deleted_at IS NULL
 FOR UPDATE SKIP LOCKED
 `
@@ -1164,6 +1171,7 @@ func (q *Queries) LockOperatorRoutine(ctx context.Context, arg LockOperatorRouti
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.MergeRunAt,
+		&i.FromAssistant,
 	)
 	return i, err
 }
@@ -1501,9 +1509,10 @@ UPDATE operator_routines SET
     max_model_calls = $17, max_tool_calls = $18,
     monthly_budget_micros = $19, notify_policy = $20,
     delivery = $21, status = $22, pause_reason = $23,
-    consecutive_failures = $24, state = $25, updated_at = $26
-WHERE workspace_id = $27 AND id = $28 AND deleted_at IS NULL
-RETURNING id, workspace_id, name, description, template_key, prompt, cadence, cron_expr, run_at, timezone, next_run_at, created_by_member_id, owner_member_id, permissions, tool_groups, inbox_ids, write_policies, scope, model, effort, max_model_calls, max_tool_calls, monthly_budget_micros, notify_policy, delivery, state, status, pause_reason, consecutive_failures, max_consecutive_failures, last_run_at, last_success_at, last_outcome, deleted_at, created_at, updated_at, merge_run_at
+    consecutive_failures = $24, state = $25,
+    from_assistant = $26, updated_at = $27
+WHERE workspace_id = $28 AND id = $29 AND deleted_at IS NULL
+RETURNING id, workspace_id, name, description, template_key, prompt, cadence, cron_expr, run_at, timezone, next_run_at, created_by_member_id, owner_member_id, permissions, tool_groups, inbox_ids, write_policies, scope, model, effort, max_model_calls, max_tool_calls, monthly_budget_micros, notify_policy, delivery, state, status, pause_reason, consecutive_failures, max_consecutive_failures, last_run_at, last_success_at, last_outcome, deleted_at, created_at, updated_at, merge_run_at, from_assistant
 `
 
 type UpdateOperatorRoutineParams struct {
@@ -1532,6 +1541,7 @@ type UpdateOperatorRoutineParams struct {
 	PauseReason         *string         `json:"pause_reason"`
 	ConsecutiveFailures int32           `json:"consecutive_failures"`
 	State               json.RawMessage `json:"state"`
+	FromAssistant       bool            `json:"from_assistant"`
 	Now                 time.Time       `json:"now"`
 	WorkspaceID         ids.UUID        `json:"workspace_id"`
 	ID                  ids.UUID        `json:"id"`
@@ -1565,6 +1575,7 @@ func (q *Queries) UpdateOperatorRoutine(ctx context.Context, arg UpdateOperatorR
 		arg.PauseReason,
 		arg.ConsecutiveFailures,
 		arg.State,
+		arg.FromAssistant,
 		arg.Now,
 		arg.WorkspaceID,
 		arg.ID,
@@ -1608,6 +1619,7 @@ func (q *Queries) UpdateOperatorRoutine(ctx context.Context, arg UpdateOperatorR
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.MergeRunAt,
+		&i.FromAssistant,
 	)
 	return i, err
 }

@@ -79604,7 +79604,7 @@
     },
     "/product-connections": {
       "get": {
-        "description": "Lists the products Operator can visit to take an article's screenshots, and whether this server has a browser to visit them with. Returns the connections, each with how its last sign-in went, never the password.",
+        "description": "Lists the products Operator can visit to take an article's screenshots and record its videos, and whether this server has a browser to visit them with. Connecting one is done by a person in the dashboard, under Settings, Screenshots. Returns the connections, each with how its last sign-in went, never the password.",
         "operationId": "product-connections.index",
         "responses": {
           "200": {
@@ -87666,7 +87666,7 @@
     },
     "/video-settings": {
       "get": {
-        "description": "Shows how the workspace's narrated videos sound and look, and everything to choose from. Returns the settings, the options, and whether this server can make videos.",
+        "description": "Shows how the workspace's narrated videos sound and look, and everything to choose from. Returns the settings, the options, and whether this server can make videos and has presenters.",
         "operationId": "video-settings.show",
         "responses": {
           "200": {

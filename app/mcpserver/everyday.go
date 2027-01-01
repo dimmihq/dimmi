@@ -34,8 +34,10 @@ func Everyday() *Selection {
 		},
 		About: `This connection covers the team's daily work: the inbox, customers, tickets, the help center, the
 changelog, feature requests, AI agents and procedures, workflows, broadcasts, series, audiences, reports and
-Operator with its routines. It cannot delete records or change settings, members, channels, keys or billing: for
-those, tell the person to open the dimmi dashboard.`,
+Operator with its routines. Operator can also open the customer's own product to take screenshots for help articles:
+read dimmi_guide with topic screenshots_and_videos before a how-to article. Narrated videos and presenters are made in
+the dimmi dashboard, and the same topic explains them. This connection cannot delete records or change settings,
+members, channels, keys or billing: for those, tell the person to open the dimmi dashboard.`,
 		Jobs: everydayJobs,
 	}
 }
@@ -183,12 +185,13 @@ func listWorkspaceItems() Blend {
 				"is set up: teammates, teams, tags, inboxes, saved replies, ticket types and states, help " +
 				"centers, AI agents and their actions, procedures, workflows, Operator routines and threads, " +
 				"broadcasts and their topics, series, audiences, the fields and events an audience rule may " +
-				"read, saved views, office hours, the attributes a conversation can carry and the statuses of " +
-				"feature requests. Also what belongs to one record: the notes on a customer or company, a company's " +
-				"people, a customer's possible duplicates, a conversation's tickets, a ticket's history and " +
-				"links, a feature request's comments and voters, an article's translations, a workflow's " +
-				"recent and failed runs, or the tests of a procedure, AI agent or workflow and how they " +
-				"went.",
+				"read, saved views, office hours, the attributes a conversation can carry, the statuses of " +
+				"feature requests, the products Operator can take screenshots of (products), and how narrated " +
+				"videos sound and look and who can present them (video_settings). Also what belongs to one record: " +
+				"the notes on a customer or company, a company's people, a customer's possible duplicates, a " +
+				"conversation's tickets, a ticket's history and links, a feature request's comments and " +
+				"voters, an article's translations, a workflow's recent and failed runs, or the tests of a " +
+				"procedure, AI agent or workflow and how they went.",
 			Returns: "the items with their ids and status.",
 			Params: map[string]string{
 				"kind":         "The kind of item to list.",
@@ -241,6 +244,8 @@ func workspacePicks() []Pick {
 		{Tool: "list_ai_actions", Kind: "ai_actions", Keep: page},
 		{Tool: "list_conversation_attributes", Kind: "conversation_attributes"},
 		{Tool: "list_feedback_statuses", Kind: "feature_request_statuses"},
+		{Tool: "list_product_connections", Kind: "products"},
+		{Tool: "get_video_settings", Kind: "video_settings"},
 	}
 }
 
@@ -357,6 +362,13 @@ const everydayJobs = `How common jobs are done:
    approval, cannot be undone).
 	- Write help content: dimmi_search_knowledge for what is there, dimmi_save_article for the draft, show the
    person the text, then dimmi_publish_content (needs approval). dimmi_unpublish_content takes it down.
+	- Write a how-to article about the product: dimmi_list_workspace_items with kind=products. When one is connected,
+   tell the person that Operator will take screenshots, which needs a few minutes and spends AI budget, and ask
+   it for the article with dimmi_ask_operator. When none is, write it yourself and say how to connect one.
+	- Add screenshots to an article: dimmi_guide with topic screenshots_and_videos, then dimmi_ask_operator with the
+   article in viewing.
+	- Add a narrated video or a presenter: these are made in dimmi, not from here. dimmi_guide with topic
+   screenshots_and_videos says what to tell the person.
 	- Suggest help content for a teammate to review instead: dimmi_list_recent_suggestions, then
    dimmi_propose_new_article or dimmi_propose_article_edit.
 	- Announce a change: dimmi_save_changelog_entry, then dimmi_publish_content.

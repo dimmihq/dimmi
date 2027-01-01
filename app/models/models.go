@@ -2674,6 +2674,7 @@ type OperatorRoutine struct {
 	CreatedAt              time.Time       `json:"created_at"`
 	UpdatedAt              time.Time       `json:"updated_at"`
 	MergeRunAt             *time.Time      `json:"merge_run_at"`
+	FromAssistant          bool            `json:"from_assistant"`
 }
 
 type OperatorRoutineRun struct {
