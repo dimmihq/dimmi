@@ -133,6 +133,26 @@ Keep the recorder's port private. It opens the addresses it is given, with the t
 
 You can also run it on Cloudflare Containers, where each video gets a machine of its own. The files are in `deploy/recorder`.
 
+### Make more videos at once
+
+Videos wait in their own queue, so they never hold up replies to customers. dimmi works on **10 videos at a time**, and the rest wait their turn.
+
+A recorder on your own server films one video at a time, so keep the default there. With more, videos wait too long for the recorder and fail.
+
+On Cloudflare you can go higher. Set both queues, since naming one replaces the built-in list:
+
+```bash
+dimmictl set <<EOF
+DIMMI_QUEUE__QUEUES__DEFAULT=10
+DIMMI_QUEUE__QUEUES__VIDEOS=100
+EOF
+```
+
+Check 2 other limits before you raise it:
+
+- **Machines:** `max_instances` in `deploy/recorder/wrangler.jsonc` is 1,000. Keep it at or above your number of videos, and within your [Cloudflare account's limits](https://developers.cloudflare.com/containers/platform-details/limits/).
+- **Voices:** Fish Audio allows a [set number of requests at once](https://docs.fish.audio/developer-guide/models-pricing/pricing-and-rate-limits) for each account. Past it, some videos fail and need another try.
+
 ### Presenters
 
 A [presenter](/help-center/videos/#put-a-presenter-on-camera) opens and closes a video on camera. That takes a key for pictures and one for video clips:

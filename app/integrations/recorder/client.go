@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"sync/atomic"
 	"time"
 
 	"github.com/dimmihq/dimmi/framework/clock"
@@ -36,6 +37,12 @@ const (
 )
 
 /*
+carryMost is how many finished videos are brought back at once. Each is
+whole in memory until it is kept, and hundreds may be done together.
+*/
+const carryMost = 10
+
+/*
 Client asks a machine for recordings. URL is where it is, such as
 http://recorder:8090, and Token the secret both know.
 */
@@ -44,6 +51,8 @@ type Client struct {
 	Clock clock.Clock
 	URL   string
 	Token string
+
+	carried atomic.Int32
 }
 
 /*
@@ -86,31 +95,60 @@ type Made struct {
 }
 
 /*
-Make turns a take into its video, waits for it and brings it back.
+Make turns a take into its video, waits for it, brings it back and hands
+it to keep. Only a few videos are in memory at once, each until keep
+returns.
 */
-func (c *Client) Make(ctx context.Context, id string, in Script) (Made, error) {
+func (c *Client) Make(ctx context.Context, id string, in Script, keep func(Made) error) error {
 	if err := c.put(ctx, id+"/video", in); err != nil {
-		return Made{}, err
+		return err
 	}
 
 	status, err := c.wait(ctx, id, StateMade)
 	if err != nil {
-		return Made{}, err
+		return err
 	}
 
 	if status.Result == nil {
-		return Made{}, fmt.Errorf("%w: it has no video", ErrFailed)
+		return fmt.Errorf("%w: it has no video", ErrFailed)
 	}
+
+	if err := c.carry(ctx, id); err != nil {
+		return err
+	}
+	defer c.carried.Add(-1)
 
 	out := Made{Result: *status.Result}
 
 	if out.Video, err = c.get(ctx, id+"/video"); err != nil {
-		return Made{}, err
+		return err
 	}
 
-	out.Poster, err = c.get(ctx, id+"/poster")
+	if out.Poster, err = c.get(ctx, id+"/poster"); err != nil {
+		return err
+	}
 
-	return out, err
+	return keep(out)
+}
+
+/*
+carry waits for a turn to bring a video back. It keeps asking about the
+job meanwhile, since a machine nobody asks stops and loses the video.
+*/
+func (c *Client) carry(ctx context.Context, id string) error {
+	for c.carried.Add(1) > carryMost {
+		c.carried.Add(-1)
+
+		if err := c.rest(ctx, askEvery); err != nil {
+			return err
+		}
+
+		if _, err := c.wait(ctx, id, StateMade); err != nil {
+			return err
+		}
+	}
+
+	return nil
 }
 
 /*

@@ -60,14 +60,14 @@ func (c *camera) Film(_ context.Context, _ string, in film.Shoot) (film.Take, er
 	return take, nil
 }
 
-func (c *camera) Make(_ context.Context, _ string, in recorder.Script) (recorder.Made, error) {
+func (c *camera) Make(_ context.Context, _ string, in recorder.Script, keep func(recorder.Made) error) error {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	c.scripts = append(c.scripts, in)
-	return recorder.Made{
+	return keep(recorder.Made{
 		Result: recorder.Result{Seconds: 12, Captions: []film.Caption{{Until: 2, Text: "Click Share."}}},
 		Video:  []byte("the video"), Poster: []byte("the poster"),
-	}, nil
+	})
 }
 
 func (c *camera) Delete(context.Context, string) error {
