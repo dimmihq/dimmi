@@ -242,18 +242,28 @@ func (e *Engine) saveWishes(ctx context.Context, s *session, args json.RawMessag
 		return result{}, err
 	}
 	s.wishesKept = in.Kind
-	kept := "Kept. Every next video of this kind follows it."
-	if who := in.Look.Presenter; who != "" && who != videos.NoPresenter {
-		if err := e.CheckPresenters(ctx, s.m.Workspace.ID); canTurnOn(err) {
-			kept += " The presenter is in them only from when presenters are on. " + refusal(err) +
-				" Tell the teammate so."
-		}
-	}
 
 	return result{
-		text: kept,
+		text: "Kept. Every next video of this kind follows it." + e.keptPresenter(ctx, s, in.Look.Presenter),
 		step: Step{Tool: toolSaveWishes, Summary: "Noted how you like " + kindInWords(in.Kind)},
 	}, nil
+}
+
+/*
+keptPresenter says what is missing before a kept presenter is in any
+video, empty when nothing is.
+*/
+func (e *Engine) keptPresenter(ctx context.Context, s *session, who string) string {
+	if who == "" || who == videos.NoPresenter {
+		return ""
+	}
+
+	err := e.CheckPresenters(ctx, s.m.Workspace.ID)
+	if !canTurnOn(err) {
+		return ""
+	}
+
+	return " The presenter is in them only from when presenters are on. " + refusal(err) + " Tell the teammate so."
 }
 
 /*

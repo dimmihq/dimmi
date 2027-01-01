@@ -187,18 +187,8 @@ func meter(ctx context.Context, q *models.Queries, workspaceID ids.UUID, period 
 		return Usage{}, fmt.Errorf("meter credits: %w", err)
 	}
 
-	videos, err := q.BillingVideoUsage(ctx, models.BillingVideoUsageParams{
-		WorkspaceID: workspaceID, Since: period.Start, Until: period.End,
-	})
-	if err != nil {
-		return Usage{}, fmt.Errorf("meter videos: %w", err)
-	}
-
-	presenters, err := q.BillingPresenterVideoUsage(ctx, models.BillingPresenterVideoUsageParams{
-		WorkspaceID: workspaceID, Since: period.Start, Until: period.End,
-	})
-	if err != nil {
-		return Usage{}, fmt.Errorf("meter presenter videos: %w", err)
+	if err := meterVideos(ctx, q, workspaceID, period, &usage); err != nil {
+		return Usage{}, err
 	}
 
 	emails, err := q.BillingEmailUsage(ctx, models.BillingEmailUsageParams{
@@ -217,12 +207,35 @@ func meter(ctx context.Context, q *models.Queries, workspaceID ids.UUID, period 
 
 	usage.CreditRuns = credits.Runs
 	usage.CreditCostMicros = credits.CostMicros
-	usage.VideoCostMicros = videos.CostMicros
-	usage.PresenterVideos = presenters.Videos
-	usage.PresenterMicros = presenters.CostMicros
 	usage.Emails = emails
 	usage.Calls = calls.Calls
 	usage.CallCostMicros = calls.CostMicros
 
 	return usage, nil
+}
+
+/*
+meterVideos adds what the workspace's videos cost in the period, and how
+many of them had a presenter.
+*/
+func meterVideos(ctx context.Context, q *models.Queries, workspaceID ids.UUID, period Period, usage *Usage) error {
+	videos, err := q.BillingVideoUsage(ctx, models.BillingVideoUsageParams{
+		WorkspaceID: workspaceID, Since: period.Start, Until: period.End,
+	})
+	if err != nil {
+		return fmt.Errorf("meter videos: %w", err)
+	}
+
+	presenters, err := q.BillingPresenterVideoUsage(ctx, models.BillingPresenterVideoUsageParams{
+		WorkspaceID: workspaceID, Since: period.Start, Until: period.End,
+	})
+	if err != nil {
+		return fmt.Errorf("meter presenter videos: %w", err)
+	}
+
+	usage.VideoCostMicros = videos.CostMicros
+	usage.PresenterVideos = presenters.Videos
+	usage.PresenterMicros = presenters.CostMicros
+
+	return nil
 }

@@ -15,7 +15,6 @@ package videos
 import (
 	"cmp"
 	"context"
-	"embed"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -119,40 +118,6 @@ func Defaults() Settings {
 		CaptionFont: style.CaptionFont, CaptionSize: style.CaptionSize, CaptionColor: style.CaptionColor,
 		CaptionBox: style.CaptionBox,
 	}
-}
-
-/*
-Track is music that comes with dimmi, made for it.
-*/
-type Track struct {
-	Key  string
-	Name string
-}
-
-/*
-Tracks are the music to pick from.
-*/
-func Tracks() []Track {
-	return []Track{{"calm", "Calm"}, {"bright", "Bright"}, {"focus", "Focus"}, {"evening", "Evening"}}
-}
-
-//go:embed music/*.mp3
-var tracks embed.FS
-
-/*
-TrackSound is a track as an MP3 file.
-*/
-func TrackSound(key string) ([]byte, error) {
-	if !slices.ContainsFunc(Tracks(), func(t Track) bool { return t.Key == key }) {
-		return nil, invalid("music", "Choose a track from the list.")
-	}
-
-	raw, err := tracks.ReadFile("music/" + key + ".mp3")
-	if err != nil {
-		return nil, fmt.Errorf("read a track: %w", err)
-	}
-
-	return raw, nil
 }
 
 /*
@@ -350,23 +315,32 @@ func (p *Preferences) Update(ctx context.Context, m authz.Membership, in Change)
 		return next, err
 	}
 
+	if err := p.changePresenters(ctx, m.Workspace.ID, &next, in); err != nil {
+		return next, err
+	}
+
+	return p.save(ctx, m, next)
+}
+
+/*
+changePresenters turns presenters on or off and checks the one chosen.
+*/
+func (p *Preferences) changePresenters(ctx context.Context, workspaceID ids.UUID, next *Settings, in Change) error {
 	if in.Presenters != nil {
 		if *in.Presenters {
-			if err := p.Keys.Ready(ctx, m.Workspace.ID); err != nil {
-				return next, err
+			if err := p.Keys.Ready(ctx, workspaceID); err != nil {
+				return err
 			}
 		}
 
 		next.presenters = in.Presenters
 	}
 
-	if in.Presenter != nil {
-		if err := p.Presenters.check(ctx, m.Workspace.ID, next.Presenter); err != nil {
-			return next, err
-		}
+	if in.Presenter == nil {
+		return nil
 	}
 
-	return p.save(ctx, m, next)
+	return p.Presenters.check(ctx, workspaceID, next.Presenter)
 }
 
 /*
