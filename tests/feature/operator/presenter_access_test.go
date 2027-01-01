@@ -2,7 +2,6 @@ package operator_test
 
 import (
 	"testing"
-	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -75,7 +74,7 @@ func TestPresentersOnTheWorkspacesKey(t *testing.T) {
 
 		assert.Equal(t, 1, k.count("SELECT count(*) FROM article_videos WHERE status = 'ready'"))
 		assert.NotContains(t, d.read.String(), "own OpenRouter")
-		k.closed()
+		k.closed(1)
 		assert.Equal(t, 0, k.fees())
 	})
 
@@ -87,7 +86,8 @@ func TestPresentersOnTheWorkspacesKey(t *testing.T) {
 		k.ask(k.thread(""), "Make an explainer about webhooks with Daniel").AssertOK()
 
 		assert.NotEmpty(t, s.said)
-		assert.Eventually(t, func() bool { return k.fees() == 1 }, 5*time.Second, 50*time.Millisecond)
+		k.closed(1)
+		assert.Equal(t, 1, k.fees())
 		assert.Equal(t, 0, k.count("SELECT count(*) FROM ai_run_steps WHERE provider = 'presenter:muse'"))
 		assert.Equal(t, 1, k.count("SELECT count(*) FROM ai_run_steps WHERE provider = 'own:presenter:muse'"))
 
@@ -95,7 +95,8 @@ func TestPresentersOnTheWorkspacesKey(t *testing.T) {
 		require.NoError(t, k.d.TC.Operator().QueryRow(t.Context(), "SELECT id FROM article_videos").Scan(&video))
 		id := models.PublicID(models.PrefixArticleVideo, video)
 		k.d.Owner.PostJSON("/api/v1/article-videos/"+id+"/recordings", nil).AssertStatus(202)
-		assert.Eventually(t, func() bool { return k.fees() == 2 }, 10*time.Second, 50*time.Millisecond)
+		k.closed(2)
+		assert.Equal(t, 2, k.fees())
 	})
 
 	t.Run("cost no flat price when nobody could be put on camera", func(t *testing.T) {
@@ -108,7 +109,7 @@ func TestPresentersOnTheWorkspacesKey(t *testing.T) {
 
 		assert.Contains(t, d.read.String(), "The presenter is not in it at all")
 		assert.Contains(t, d.read.String(), "check billing and credit with that provider")
-		k.closed()
+		k.closed(1)
 		assert.Equal(t, 0, k.fees())
 	})
 }

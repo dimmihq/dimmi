@@ -139,15 +139,15 @@ func (k *desk) fees() int {
 }
 
 /*
-closed waits until the run that made a video is over, and with it all that
-it charges.
+closed waits until so many runs that made a video are over, and with them
+all that they charge.
 */
-func (k *desk) closed() {
+func (k *desk) closed(runs int) {
 	k.t.Helper()
 	require.Eventually(k.t, func() bool {
 		return k.count("SELECT count(*) FROM ai_runs WHERE config_snapshot->>'purpose' = 'video' "+
-			"AND status = 'completed'") > 0
-	}, 5*time.Second, 20*time.Millisecond)
+			"AND status = 'completed'") == runs
+	}, 10*time.Second, 20*time.Millisecond)
 }
 
 /*

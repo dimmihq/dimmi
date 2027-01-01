@@ -178,7 +178,8 @@ func (e *Engine) make(ctx context.Context, s *session, row models.ArticleVideo) 
 	}); err != nil {
 		return err
 	}
-	e.chargeFee(ctx, s, script.Plan)
+	/* The video is there by now, so it is charged for even when the job is being stopped. */
+	e.chargeFee(context.WithoutCancel(ctx), s, script.Plan)
 	return nil
 }
 
