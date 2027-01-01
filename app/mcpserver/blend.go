@@ -190,6 +190,9 @@ func (p picked) narrow(keep func(name string) bool) picked {
 	names := naming{api: map[string]string{}, aliases: map[string]string{}}
 	for name := range properties {
 		names.api[name] = name
+		if own, ok := p.names.api[name]; ok {
+			names.api[name] = own
+		}
 	}
 
 	for alias, name := range p.names.aliases {
@@ -256,9 +259,9 @@ func (b blended) naming() naming {
 	n := naming{api: map[string]string{}, aliases: map[string]string{}}
 
 	for _, p := range b.picks {
-		for name := range p.names.api {
+		for name, own := range p.names.api {
 			if name != p.As {
-				n.api[name] = name
+				n.api[name] = own
 			}
 		}
 	}
@@ -582,7 +585,7 @@ func (p picked) start(ctx context.Context, api fhttp.Handler, args map[string]an
 		delete(args, name)
 	}
 
-	a, err := call(ctx, api, p.first.op, own)
+	a, err := call(ctx, api, p.first.op, p.first.names.request(own))
 	if err != nil {
 		return "", err
 	}

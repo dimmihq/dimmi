@@ -132,7 +132,7 @@ func conversationListDocs() map[string]Doc {
 			},
 			Params: map[string]string{
 				"q":     "Words, \"a phrase\", -word to leave out, a #number or an id.",
-				"limit": "How many results of each kind to return.",
+				"limit": "How many results of each kind to return: 5 by default, 100 at most.",
 			},
 		},
 	}

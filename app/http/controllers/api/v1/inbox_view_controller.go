@@ -33,7 +33,7 @@ Quick search page sizes: the default and the most results of each kind.
 */
 const (
 	defaultSearchLimit = 5
-	maxSearchLimit     = 20
+	maxSearchLimit     = 100
 )
 
 /*
@@ -145,7 +145,7 @@ func (c *InboxViewController) SearchIndex(ctx context.Context, _ *requests.NoInp
 	if raw := values.Get("limit"); raw != "" {
 		n, err := strconv.Atoi(raw)
 		if err != nil || n < 1 || n > maxSearchLimit {
-			return nil, pagination.ErrInvalidLimit
+			return nil, pagination.ErrInvalidLimit.With("parameter", "limit").With("max", maxSearchLimit)
 		}
 
 		limit = n
