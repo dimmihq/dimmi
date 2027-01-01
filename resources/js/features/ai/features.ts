@@ -19,7 +19,7 @@ export interface FeatureInfo {
 
 export const featureInfo: Record<AiFeature, FeatureInfo> = {
   answers: { name: "Answers", word: "answers", does: "Your agents and Operator write replies" },
-  search: { name: "Smart search", word: "smart search", does: "Finds articles by meaning, beyond matching words" },
+  search: { name: "Smart search", word: "search", does: "Finds articles by meaning, beyond matching words" },
   images: { name: "Pictures", word: "pictures", does: "Makes and edits pictures" },
   voice: { name: "Voices", word: "voices", does: "Reads scripts aloud" },
   music: { name: "Music", word: "music", does: "Makes background music" },

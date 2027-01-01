@@ -209,9 +209,7 @@ export function ChatGPTConnect({
           <ProviderLogo provider="chatgpt" size="lg" />
           <div className="flex min-w-0 flex-col">
             <span className="text-body-medium text-text-primary">ChatGPT subscription</span>
-            <span className="text-body-2-regular text-text-secondary">
-              Answers count against your ChatGPT plan, not a metered key.
-            </span>
+            <span className="text-body-2-regular text-text-secondary">Uses your ChatGPT plan, not a metered key.</span>
           </div>
         </div>
         {descriptor.available ? null : (

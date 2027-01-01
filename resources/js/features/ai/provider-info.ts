@@ -5,7 +5,8 @@
 
 /*
  * ProviderInfo is what the pages say about a provider: its name, the
- * line under it in the picker, and where to find a key.
+ * line under it in the picker, and where to find a key. The blurb has to
+ * fit on one line of the picker, on a phone too.
  */
 export interface ProviderInfo {
   name: string;
@@ -23,43 +24,43 @@ export const providerInfo: Record<string, ProviderInfo> = {
   },
   anthropic: {
     name: "Anthropic",
-    blurb: "Claude models with your own API key.",
+    blurb: "Claude models.",
     keyLabel: "API key",
     keyPlaceholder: "sk-ant-…",
   },
   openai: {
     name: "OpenAI",
-    blurb: "GPT models with your own API key.",
+    blurb: "GPT models.",
     keyLabel: "API key",
     keyPlaceholder: "sk-…",
   },
   openrouter: {
     name: "OpenRouter",
-    blurb: "One key for every model dimmi uses.",
+    blurb: "One key for every model.",
     keyLabel: "API key",
     keyPlaceholder: "sk-or-…",
   },
   google: {
     name: "Google Gemini",
-    blurb: "Gemini models with your own API key.",
+    blurb: "Gemini models.",
     keyLabel: "API key",
     keyPlaceholder: "Your Gemini API key",
   },
   meta: {
     name: "Meta Muse",
-    blurb: "Muse models with your own API key.",
+    blurb: "Muse models.",
     keyLabel: "API key",
     keyPlaceholder: "Your Meta API key",
   },
   fishaudio: {
     name: "Fish Audio",
-    blurb: "Voices only. Your agents still need another provider to answer.",
+    blurb: "Voices only.",
     keyLabel: "API key",
     keyPlaceholder: "Your Fish Audio API key",
   },
   chatgpt: {
     name: "ChatGPT subscription",
-    blurb: "Sign in with a ChatGPT plan instead of a key.",
+    blurb: "No API key needed.",
     keyLabel: "",
     keyPlaceholder: "",
   },
@@ -69,30 +70,22 @@ export const providerInfo: Record<string, ProviderInfo> = {
     keyLabel: "API key",
     keyPlaceholder: "engy-…",
   },
-  baseten: {
-    name: "Baseten",
-    blurb: "Open-weight models such as GLM and Kimi on Baseten, with your own API key.",
-    keyLabel: "API key",
-    keyPlaceholder: "Your Baseten API key",
-  },
-  subq: {
-    name: "SubQ",
-    blurb: "SubQ's Savant model, with a 4M-token window, on your own API key.",
-    keyLabel: "API key",
-    keyPlaceholder: "Your SubQ API key",
-  },
-  thinkingmachines: {
-    name: "Thinking Machines",
-    blurb: "Thinking Machines' Inkling models, with a 1M-token window, on your own Tinker API key.",
-    keyLabel: "API key",
-    keyPlaceholder: "Your Tinker API key",
-  },
   openai_compatible: {
     name: "OpenAI-compatible",
-    blurb: "Ollama, vLLM, LiteLLM or any server that speaks OpenAI.",
+    blurb: "Ollama, vLLM, or LiteLLM.",
     keyLabel: "API key (optional)",
     keyPlaceholder: "Leave empty if the server needs none",
   },
+};
+
+/*
+ * retired names the providers no longer offered. A connection saved
+ * before then keeps working, so its row still needs a name.
+ */
+const retired: Record<string, string> = {
+  baseten: "Baseten",
+  subq: "SubQ",
+  thinkingmachines: "Thinking Machines",
 };
 
 /*
@@ -100,5 +93,5 @@ export const providerInfo: Record<string, ProviderInfo> = {
  * pages.
  */
 export function providerName(provider: string): string {
-  return providerInfo[provider]?.name ?? provider;
+  return providerInfo[provider]?.name ?? retired[provider] ?? provider;
 }
