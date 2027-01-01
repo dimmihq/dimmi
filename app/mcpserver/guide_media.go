@@ -5,7 +5,7 @@
 |
 | Operator is the one that opens a customer's product and takes pictures
 | of it, so an assistant asks Operator for them. Videos are made only for
-| who asks in dimmi itself, because the assistants' stores allow no
+| who asks in dimmi itself, because Claude's store allows no
 | connector that makes them; an assistant explains them and sends the
 | person there. This chapter says what has to be set up first and what to
 | tell the person. It names the API's own tools; a selection puts its
@@ -40,7 +40,8 @@ When to use it:
    workspace's AI budget.
 	- A policy, a price, a rule or a small text fix: write it yourself. It needs no pictures.
 	- A video or a presenter: do not ask Operator for one, it refuses. Write the article, then tell the person to
-   open it in dimmi, open Operator there and ask. Give them the sentence to paste.
+   open it in dimmi, open Operator there and ask. Give them the sentence to paste. A routine you set up makes
+   none either.
 
 Check what is set up:
 	- dimmi_list_product_connections shows the connected products. signed_in_at says when Operator last got in and

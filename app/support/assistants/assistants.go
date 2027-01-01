@@ -10,8 +10,8 @@ package assistants
 |--------------------------------------------------------------------------
 |
 | A tool call becomes an API request like any other, and mostly that is
-| all there is to know about it. The stores that list our connector do
-| not allow one that makes video, voices or people with AI, though, so
+| all there is to know about it. Claude's store does not allow a
+| connector that makes video, voices or people with AI, though, so
 | Operator has to know where an ask came from. The mark travels in the
 | context, which no request can write to.
 |

@@ -124,7 +124,7 @@ func excluded() map[string]string {
 		billingOnly = "Billing is managed by a person in the dashboard, never by an agent."
 		productOnly = "A product's test account is managed in the dashboard, so its password never reaches a model."
 		captureOnly = "Marks on a screenshot are placed by a person who looks at it."
-		makesMedia  = "Videos, voices and presenters are made in the dashboard: the assistants' stores allow no " +
+		makesMedia  = "Videos, voices and presenters are made in the dashboard: Claude's store allows no " +
 			"connector that makes them."
 	)
 

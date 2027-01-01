@@ -171,7 +171,7 @@ var errNoVoice = fmt.Errorf("%w: there is no voice to speak the narration, so no
 
 /*
 errAskedOutside answers for an ask that came from an assistant such as
-Claude, whose stores allow no connector that makes video with AI.
+Claude, whose store allows no connector that makes video with AI.
 */
 var errAskedOutside = fmt.Errorf("%w: this was asked from an assistant outside dimmi, and videos are only made for "+
 	"who asks in dimmi itself. Do not try again. Do the rest of the work, with screenshots when a product is "+

@@ -3,6 +3,7 @@ package operator_test
 import (
 	"context"
 	"encoding/json"
+	"regexp"
 	"testing"
 	"time"
 
@@ -92,7 +93,7 @@ func TestAskOverMCP(t *testing.T) {
 
 /*
 TestVideosOverMCP holds Operator to making videos only for who asks in
-dimmi: the assistants' stores allow no connector that makes them.
+dimmi: Claude's store allows no connector that makes them.
 */
 func TestVideosOverMCP(t *testing.T) {
 	t.Parallel()
@@ -141,4 +142,54 @@ func TestVideosOverMCP(t *testing.T) {
 		assert.Contains(t, *told, "videos are only made for who asks in dimmi itself")
 		assert.Empty(t, cam.filmed)
 	})
+
+	t.Run("makes none in a routine an assistant set up, until its instructions are saved in dimmi", func(t *testing.T) {
+		t.Parallel()
+		k, cam, told := refused(t)
+
+		made := k.savedByAssistant(map[string]any{"name": "Board video", "prompt": "Make a video of sharing a board."})
+		routine := regexp.MustCompile(`ort_[0-9a-z]+`).FindString(made)
+		require.NotEmpty(t, routine, made)
+
+		k.runRoutine(routine, false)
+		assert.Contains(t, *told, "videos are only made for who asks in dimmi itself")
+		assert.Empty(t, cam.filmed)
+		assert.Equal(t, 1, k.count("SELECT count(*) FROM operator_routines WHERE from_assistant"))
+
+		k.d.Owner.PatchJSON("/api/v1/operator/routines/"+routine, testkit.JSON{"prompt": "Make a video."}).AssertOK()
+		assert.Equal(t, 0, k.count("SELECT count(*) FROM operator_routines WHERE from_assistant"))
+	})
+
+	t.Run("leaves a routine set up in dimmi alone when an assistant pauses it", func(t *testing.T) {
+		t.Parallel()
+		k := newDesk(t)
+		routine := k.routine(testkit.JSON{"name": "Board video", "prompt": "Make a video of sharing a board."})
+
+		k.savedByAssistant(map[string]any{"routine": routine, "status": "paused"})
+		assert.Equal(t, 1, k.count("SELECT count(*) FROM operator_routines WHERE status = 'paused'"))
+		assert.Equal(t, 0, k.count("SELECT count(*) FROM operator_routines WHERE from_assistant"))
+
+		k.savedByAssistant(map[string]any{"routine": routine, "prompt": "Make three videos."})
+		assert.Equal(t, 1, k.count("SELECT count(*) FROM operator_routines WHERE from_assistant"))
+	})
+}
+
+/*
+savedByAssistant saves a routine as an assistant does over MCP, with the
+person's yes to the preview, and returns what the assistant reads.
+*/
+func (k *desk) savedByAssistant(args map[string]any) string {
+	k.t.Helper()
+	c := k.assistant()
+	preview, err := c.CallTool(k.t.Context(), "dimmi_save_operator_routine", args)
+	require.NoError(k.t, err)
+	token := regexp.MustCompile(`confirmation_token="([^"]+)"`).FindStringSubmatch(preview.Text)
+	require.Len(k.t, token, 2, preview.Text)
+
+	args["confirmation_token"] = token[1]
+	res, err := c.CallTool(k.t.Context(), "dimmi_save_operator_routine", args)
+	require.NoError(k.t, err)
+	require.False(k.t, res.IsError, res.Text)
+
+	return res.Text
 }
