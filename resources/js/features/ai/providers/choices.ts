@@ -30,7 +30,7 @@ export function providerGroups(providers: AiProviderDescriptor[]): ProviderGroup
     {
       id: "keys",
       name: "API keys",
-      detail: "Your own key. Usage is billed by the provider.",
+      detail: "The provider bills your usage.",
       providers: offered.filter((descriptor) => descriptor.auth_type !== "oauth"),
     },
     {

@@ -18,7 +18,7 @@ const providers = [
 describe("turnsOn", () => {
   it("says what a key turns on in a sentence", () => {
     expect(turnsOn(descriptor("anthropic", ["answers"]))).toBe("Turns on answers.");
-    expect(turnsOn(descriptor("openai", ["answers", "search"]))).toBe("Turns on answers and smart search.");
+    expect(turnsOn(descriptor("openai", ["answers", "search"]))).toBe("Turns on answers and search.");
     expect(turnsOn(descriptor("meta", ["answers", "images", "video"]))).toBe(
       "Turns on answers, pictures, and video clips.",
     );
