@@ -92,7 +92,7 @@ export function PresenterAccess({
       <AddProviderModal
         workspace={workspace}
         providers={clipProviders.flatMap((id) => agent.view.data?.providers.find((each) => each.id === id) ?? [])}
-        description={`Presenters need your own key.${fee > 0 ? ` dimmi adds ${dollars(fee)} for each recording.` : ""}`}
+        description={`Uses your own key${fee > 0 ? `, plus ${dollars(fee)} per recording` : ""}.`}
         isOpen={adding}
         onClose={() => setAdding(false)}
         onAdded={(key) => (key.status === "valid" ? turn.mutate(true) : undefined)}

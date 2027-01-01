@@ -47,6 +47,7 @@ export function UsageSettings() {
 
   const counts = data.counts;
   const ai = counts.ai_conversations + counts.ai_on_own_key;
+  const freeLeft = data.free_conversations - data.free_conversations_used;
 
   return (
     <SettingsPage
@@ -85,6 +86,15 @@ export function UsageSettings() {
           <span className="text-body-regular text-text-primary tabular-nums">{counts.emails.toLocaleString()}</span>
         </Row>
       </Section>
+      {data.free_conversations_once && freeLeft >= 0 ? (
+        <Section title="Free conversations" description="Given once, since the workspace began. They don't renew.">
+          <Row label="Used so far">
+            <span className="text-body-regular text-text-primary tabular-nums">
+              {data.free_conversations_used.toLocaleString()} of {data.free_conversations.toLocaleString()}
+            </span>
+          </Row>
+        </Section>
+      ) : null}
       <Section title="So far" description="What this month comes to if it ended now.">
         {data.lines.length === 0 ? (
           <Empty>Nothing to pay yet this month.</Empty>

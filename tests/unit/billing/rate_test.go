@@ -12,7 +12,7 @@ import (
 func prices(t *testing.T, currency billing.Currency) billing.Prices {
 	t.Helper()
 
-	book, err := billing.LoadPriceBook("2026-12")
+	book, err := billing.LoadPriceBook("2027-01")
 	require.NoError(t, err)
 	p, err := book.In(currency)
 	require.NoError(t, err)
@@ -39,6 +39,23 @@ func TestRate(t *testing.T) {
 		bill := billing.Rate(billing.NGN, prices(t, billing.NGN), billing.Usage{AIManaged: 60, Human: 40})
 
 		assert.Equal(t, int64(0), bill.Total)
+	})
+
+	t.Run("gives the free 100 once", func(t *testing.T) {
+		t.Parallel()
+		usage := billing.Usage{AIManaged: 90, Human: 20}
+
+		usage.FreeUsedBefore = 70
+		bill := billing.Rate(billing.USD, prices(t, billing.USD), usage)
+		assert.Equal(t, int64(60*15+20*7.5), bill.Total, "only 30 are left")
+		assert.Equal(t, "First 100 conversations, free once", bill.Lines[len(bill.Lines)-1].Description)
+		assert.Equal(t, int64(30), bill.Lines[len(bill.Lines)-1].Quantity)
+
+		usage.FreeUsedBefore = 100
+		bill = billing.Rate(billing.USD, prices(t, billing.USD), usage)
+		assert.Equal(t, int64(90*15+20*7.5), bill.Total)
+		assert.Equal(t, "AI conversations, 1–90", bill.Lines[0].Description)
+		assert.Len(t, bill.Lines, 2, "no free line once they are used up")
 	})
 
 	t.Run("prices AI on the workspace's own key at the human rate, above dimmi's AI", func(t *testing.T) {

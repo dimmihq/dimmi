@@ -38,7 +38,7 @@ What dimmi gives a team in one place:
 - **Workflows:** visual automation triggered by messages, events, tags, SLA risks, or schedules, with API request steps and full step-by-step run logs.
 - **Help center, changelog, feedback, and broadcasts:** public or restricted docs on your custom domain, release notes in the messenger and inbox, linked feature request boards and roadmaps, and multi-channel broadcasts and series whose replies land right back in the inbox.
 - **Developer platform:** a versioned REST API (`/api/v1`), signed webhooks, OAuth apps, an MCP server (`/mcp`), `llms.txt`, and typed SDKs for TypeScript, Go, PHP, Laravel, Python, browser, React, Next.js, Vue, Angular, and Svelte.
-- **Transparent economics:** **unlimited free seats** on dimmi Cloud, **100 free conversations every month**, graduated conversation pricing that drops as volume grows, and **BYO model keys** so AI conversations drop to the human rate. Self-hosting costs $0 to dimmi.
+- **Transparent economics:** **unlimited free seats** on dimmi Cloud, **100 free conversations to start** (once per workspace, never monthly), graduated conversation pricing that drops as volume grows, and **BYO model keys** so AI conversations drop to the human rate. Self-hosting costs $0 to dimmi.
 
 ## Who we are talking to
 

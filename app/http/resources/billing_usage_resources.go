@@ -44,7 +44,8 @@ type BillingUsageCounts struct {
 /*
 BillingUsage is the workspace's usage so far this month, rated as it
 would be billed if the month ended now. Free is how many conversations
-its price book gives free each month.
+its price book gives free and FreeUsed how many of them are used: once
+for the workspace when FreeOnce, otherwise each month.
 */
 type BillingUsage struct {
 	Object      string             `json:"object"`
@@ -54,6 +55,8 @@ type BillingUsage struct {
 	PriceBook   string             `json:"price_book"`
 	Counts      BillingUsageCounts `json:"counts"`
 	Free        int64              `json:"free_conversations"`
+	FreeOnce    bool               `json:"free_conversations_once"`
+	FreeUsed    int64              `json:"free_conversations_used"`
 	Lines       []BillingLine      `json:"lines"`
 	TotalMinor  int64              `json:"total_minor"`
 }
@@ -102,7 +105,7 @@ func NewBillingUsage(s billing.Statement) BillingUsage {
 			AIConversations: u.AIManaged, AIOnOwnKey: u.AIOwn, HumanConversations: u.Human,
 			ExtraAIUnits: u.AIManagedExtra + u.AIOwnExtra, CreditRuns: u.CreditRuns, Emails: u.Emails,
 		},
-		Free: s.Free, Lines: lines, TotalMinor: s.Bill.Total,
+		Free: s.Free, FreeOnce: s.FreeOnce, FreeUsed: min(s.FreeUsed, s.Free), Lines: lines, TotalMinor: s.Bill.Total,
 	}
 }
 

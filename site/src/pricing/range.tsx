@@ -19,7 +19,6 @@ export function Range({
   max,
   step = 1,
   curve = false,
-  freeUpTo,
   format,
 }: {
   label: string;
@@ -29,8 +28,6 @@ export function Range({
   max: number;
   step?: number;
   curve?: boolean;
-  /* Marks the start of the track as free, up to this value. */
-  freeUpTo?: number;
   format?: Intl.NumberFormatOptions;
 }) {
   // A share can't pass 100%; volumes can be typed past the slider's end.
@@ -94,12 +91,6 @@ export function Range({
           {({ state }) => (
             <>
               <div className="absolute top-1/2 h-1.5 w-full -translate-y-1/2 rounded-full bg-background-tertiary-default" />
-              {freeUpTo ? (
-                <div
-                  className="absolute top-1/2 h-1.5 -translate-y-1/2 rounded-full bg-accent-200 dark:bg-accent-800"
-                  style={{ width: `${(toSlider(freeUpTo) / (curve ? STEPS : max)) * 100}%` }}
-                />
-              ) : null}
               <div
                 className="absolute top-1/2 h-1.5 -translate-y-1/2 rounded-full bg-accent-500"
                 style={{ width: `${state.getThumbPercent(0) * 100}%` }}
@@ -117,16 +108,6 @@ export function Range({
           )}
         </SliderTrack>
       </Slider>
-      {freeUpTo ? (
-        <div className="relative -mt-1 h-4 text-[12px] leading-4 text-text-tertiary">
-          <span
-            className="absolute -translate-x-1/2 whitespace-nowrap"
-            style={{ left: `${(toSlider(freeUpTo) / (curve ? STEPS : max)) * 100}%` }}
-          >
-            {freeUpTo} free
-          </span>
-        </div>
-      ) : null}
     </div>
   );
 }

@@ -45,5 +45,5 @@ var (
 		"The payment provider couldn't take this request. Try again in a minute.")
 	ErrCardRequired = fault.New(fault.PaymentRequired, "card_required",
 		"This workspace now uses paid features, so it needs a card on file. "+
-			"Your messenger, AI agent and automations are still running.")
+			"Customers can still write to you, and their messages wait in your inbox.")
 )

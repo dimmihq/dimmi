@@ -148,7 +148,7 @@ function Connect({
 export function AddProviderModal({
   workspace,
   providers,
-  description = "Choose where your AI models come from. You can add more later.",
+  description = "Choose who runs your AI models.",
   isOpen,
   onClose,
   onAdded,

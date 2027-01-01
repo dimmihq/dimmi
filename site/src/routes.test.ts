@@ -183,7 +183,7 @@ describe("site routes", () => {
         path: "/vs/intercom",
         title: "dimmi vs Intercom: free seats & BYO AI keys",
         description:
-          "Pick Intercom for SOC 2 and its app marketplace. Pick dimmi for free seats, BYO AI keys, MIT code, and 100 free conversations every month.",
+          "Pick Intercom for SOC 2 and its app marketplace. Pick dimmi for free seats, BYO AI keys, MIT code, and 100 free conversations to start.",
         meta: {
           type: "vs",
           keyword: "intercom alternative",

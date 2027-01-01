@@ -3,8 +3,8 @@
  *
  * Customer conversations are graduated like tax brackets: each band's
  * conversations are charged at that band's price, and AI and human
- * conversations each run up their own bands. The first 100 of the month are
- * free. Bringing your own model key or ChatGPT plan prices every AI
+ * conversations each run up their own bands. A workspace's first 100
+ * conversations are free, once: they never renew. Bringing your own model key or ChatGPT plan prices every AI
  * conversation like a human one, because the model is then paid for.
  *
  * Operator runs (its threads, routines and simulation tests) spend AI
@@ -14,7 +14,7 @@
  * each at a typical run.
  */
 
-import book from "../../../resources/billing/price-books/2026-12.json";
+import book from "../../../resources/billing/price-books/2027-01.json";
 
 export type Band = { upTo: number; ai: number; human: number };
 
@@ -96,6 +96,8 @@ export type Usage = {
   operator: number;
   /* The workspace brings its own model key or ChatGPT plan. */
   ownModel: boolean;
+  /* The workspace's first month, when its free conversations come off. */
+  firstMonth?: boolean;
 };
 
 export type Bill = {
@@ -103,7 +105,7 @@ export type Bill = {
   human: number;
   aiCost: number;
   humanCost: number;
-  /* What the free 100 saved. */
+  /* What the free 100 saved, in the first month. */
   waived: number;
   /* AI credits Operator runs spent, in whole units, before the allowance. */
   credits: number;
@@ -120,8 +122,9 @@ export function bill(usage: Usage, currency: Currency = "USD"): Bill {
   const ai = Math.round(usage.conversations * usage.aiShare);
   const human = usage.conversations - ai;
   // The free 100 go to AI conversations first, then to human ones.
-  const freeAi = Math.min(ai, list.free);
-  const freeHuman = Math.min(human, list.free - freeAi);
+  const free = usage.firstMonth ? list.free : 0;
+  const freeAi = Math.min(ai, free);
+  const freeHuman = Math.min(human, free - freeAi);
   const aiPrice = (band: Band) => (usage.ownModel ? band.human : band.ai);
   const aiCost = graduated(list.bands, ai, freeAi, aiPrice);
   const humanCost = graduated(list.bands, human, freeHuman, (band) => band.human);

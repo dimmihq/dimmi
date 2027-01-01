@@ -85,6 +85,7 @@ facts are what the gate reads besides the rows themselves.
 */
 type facts struct {
 	spendCapped    bool
+	billingPaused  bool
 	assigneeActive bool
 	onlineMembers  int64
 	withinHours    bool
@@ -263,8 +264,9 @@ func (r *Runner) loadConnections(ctx context.Context, q *models.Queries, e *env)
 }
 
 /*
-loadFacts reads the spend period, the assignee's presence, how many
-teammates are online and whether office hours are open now.
+loadFacts reads the spend period, whether the agent waits for a card, the
+assignee's presence, how many teammates are online and whether office
+hours are open now.
 */
 func (r *Runner) loadFacts(ctx context.Context, q *models.Queries, e *env) error {
 	wsID := e.Conversation.WorkspaceID
@@ -277,6 +279,11 @@ func (r *Runner) loadFacts(ctx context.Context, q *models.Queries, e *env) error
 			return fmt.Errorf("read spend period: %w", err)
 		}
 		e.Facts.spendCapped = err == nil && (period.CappedAt != nil || period.CostMicros >= *capMicros)
+	}
+
+	var err error
+	if e.Facts.billingPaused, err = q.BillingAIPaused(ctx, wsID); err != nil {
+		return fmt.Errorf("read billing pause: %w", err)
 	}
 
 	if member := e.Conversation.AssigneeMemberID; member != nil {

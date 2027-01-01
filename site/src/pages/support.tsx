@@ -90,7 +90,7 @@ export function SupportPage() {
             Stuck? Ask the people who build dimmi.
           </h1>
           <p className="max-w-xl text-[18px] leading-7 text-pretty text-text-secondary">
-            We run our own support on dimmi, so your question lands in the same inbox we sell. Free plan included.
+            We run our own support on dimmi, so your question lands in the same inbox we sell. Free workspaces included.
           </p>
         </div>
       </section>

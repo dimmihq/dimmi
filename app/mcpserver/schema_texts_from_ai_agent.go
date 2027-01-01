@@ -210,8 +210,8 @@ func schemaTextsFromAiRun() map[string]map[string]string {
 			"flags": "Things that stepped in during the run, such as link_removed, reply_regenerated, " +
 				"reply_withheld, implied_handoff or enforced_handoff. Empty when nothing did.",
 			"handoff_reason": "Why the agent handed the conversation to the team, such as " +
-				"customer_requested, unknown, max_replies, frustration, spend_cap or provider_error. Null when " +
-				"it did not hand off.",
+				"customer_requested, unknown, max_replies, frustration, spend_cap, billing_paused or " +
+				"provider_error. Null when it did not hand off.",
 			"input_tokens": "Tokens sent to the models during the run.",
 			"kind": "What the run was for: conversation, playground, probe, help_center, task, " +
 				"classify, judge, ticket_fill, ticket_match, ticket_summary or simulation.",

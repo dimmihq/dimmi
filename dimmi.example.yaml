@@ -1198,7 +1198,7 @@ integrations:
 # workspace keeps the book it started on until it is moved.
 billing:
   gateway: paystack  # DIMMI_BILLING__GATEWAY
-  price_book: 2026-12  # DIMMI_BILLING__PRICE_BOOK
+  price_book: 2027-01  # DIMMI_BILLING__PRICE_BOOK
   # IssuerConfig is who issues dimmi Cloud's invoices, printed at the top of
   # each: the legal name, the address as lines, and the tax ID.
   issuer:

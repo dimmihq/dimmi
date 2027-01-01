@@ -108,12 +108,14 @@ export function VsHubPage() {
               </ButtonLink>
             </div>
             <ul className="mt-1 flex flex-wrap justify-center gap-x-6 gap-y-2 text-[15px] leading-6 text-text-primary">
-              {["Unlimited seats", `First ${FREE_CONVERSATIONS} free, every month`, "Free to self-host"].map((item) => (
-                <li key={item} className="inline-flex items-center gap-1.5">
-                  <RiCheckLine className="size-4 text-accent-600 dark:text-accent-400" aria-hidden />
-                  {item}
-                </li>
-              ))}
+              {["Unlimited seats", `First ${FREE_CONVERSATIONS} conversations free`, "Free to self-host"].map(
+                (item) => (
+                  <li key={item} className="inline-flex items-center gap-1.5">
+                    <RiCheckLine className="size-4 text-accent-600 dark:text-accent-400" aria-hidden />
+                    {item}
+                  </li>
+                ),
+              )}
             </ul>
           </div>
         </div>

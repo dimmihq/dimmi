@@ -25,7 +25,7 @@ workspace keeps the book it started on until it is moved.
 */
 type BillingConfig struct {
 	Gateway   string         `koanf:"gateway"    default:"paystack"`
-	PriceBook string         `koanf:"price_book" default:"2026-12"`
+	PriceBook string         `koanf:"price_book" default:"2027-01"`
 	Issuer    IssuerConfig   `koanf:"issuer"`
 	Paystack  PaystackConfig `koanf:"paystack"`
 }

@@ -42,7 +42,7 @@ const ROWS: VsRow[] = [
   },
   {
     label: "Free to start",
-    dimmi: { value: `${FREE_CONVERSATIONS} conversations a month`, note: "Every feature, for as long as you like" },
+    dimmi: { value: `First ${FREE_CONVERSATIONS} conversations`, note: "Every feature, with no time limit" },
     rival: { value: "Free trial", note: "Then a paid plan" },
   },
   {
@@ -70,12 +70,12 @@ const QUESTIONS = [
   },
   {
     question: "What does dimmi charge for, then?",
-    answer: `Conversations. The first ${FREE_CONVERSATIONS} each month are free, the price per conversation drops as your volume grows, and you can set a monthly cap. Seats, Operator, workflows, and SLAs cost nothing extra.`,
+    answer: `Conversations. Your first ${FREE_CONVERSATIONS} are free, the price per conversation drops as your volume grows, and you can set a monthly cap. Seats, Operator, workflows, and SLAs cost nothing extra.`,
   },
   {
     question: "Do we need Suite Professional for SLAs?",
     answer:
-      "On Zendesk, SLA policies and skills-based routing come with Suite Professional, at $115 a seat billed yearly. On dimmi, SLA timers, business hours, and round robin are part of every workspace, the free tier included.",
+      "On Zendesk, SLA policies and skills-based routing come with Suite Professional, at $115 a seat billed yearly. On dimmi, SLA timers, business hours, and round robin are part of every workspace.",
   },
   {
     question: "Does dimmi have a help center?",

@@ -93,7 +93,7 @@ function makeFixture(): { root: string; dist: string; cleanup: () => void } {
     buildHtml({
       title: "Pricing: pay per conversation, never per seat | dimmi",
       description:
-        "Unlimited free seats, 100 free conversations every month, and bring your own AI model keys on dimmi Cloud. Free to self-host under the MIT license forever.",
+        "Unlimited free seats, 100 free conversations to start, and bring your own AI model keys on dimmi Cloud. Free to self-host under the MIT license forever.",
       h1: "Pay for conversations, never for seats",
       mainBody: pricingBody,
     }),
@@ -257,7 +257,7 @@ describe("publish-gate", () => {
     const fx = makeFixture();
     try {
       const copiedDesc =
-        "Unlimited free seats, 100 free conversations every month, and bring your own AI model keys on dimmi Cloud. Free to self-host under the MIT license forever.";
+        "Unlimited free seats, 100 free conversations to start, and bring your own AI model keys on dimmi Cloud. Free to self-host under the MIT license forever.";
       const vs = makeCleanVsPage(fx.root, fx.dist, "acme", "acme", {
         proof: [],
         description: copiedDesc,

@@ -1,8 +1,9 @@
 /*
  * The price book drawn as steps: one column per volume band, with an AI
  * bar and a human bar whose heights are the band's prices, so the way
- * prices fall as a workspace grows reads at a glance. The first 100
- * conversations stand at the start as the free step.
+ * prices fall as a workspace grows reads at a glance. A new workspace's
+ * first 100 conversations stand at the start as the free step; after
+ * them, each month starts at the first band.
  */
 import { cx } from "@/utils/cx";
 
@@ -11,7 +12,7 @@ import { useCurrency } from "./use-currency";
 export function PriceSteps() {
   const { prices, unit } = useCurrency();
   const tallest = Math.max(...prices.bands.map((b) => b.ai));
-  let from = prices.free + 1;
+  let from = 1;
   const steps = prices.bands.map((band) => {
     const step = { from, ...band };
     from = band.upTo + 1;
@@ -41,7 +42,7 @@ export function PriceSteps() {
       </div>
       <div className="grid grid-cols-6 gap-1.5 text-center sm:gap-3">
         <span className="text-[12px] leading-4 text-text-secondary tabular-nums sm:text-[13px]">
-          First {prices.free}
+          First {prices.free}, once
         </span>
         {steps.map((step) => (
           <span key={step.from} className="text-[12px] leading-4 text-text-secondary tabular-nums sm:text-[13px]">
