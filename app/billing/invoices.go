@@ -126,21 +126,18 @@ func open(account models.BillingAccount, period Period) bool {
 }
 
 /*
-closeFree records how many free conversations given once are used by the
-end of the statement's month.
+closeFree records how much of what is given free once is used by the end
+of the statement's month.
 */
 func (b *Billing) closeFree(
 	ctx context.Context, q *models.Queries, account models.BillingAccount, statement Statement,
 ) error {
-	if !statement.FreeOnce {
-		return nil
-	}
-
 	if err := q.CloseBillingFreeMonth(ctx, models.CloseBillingFreeMonthParams{
-		FreeUsed: min(statement.FreeUsed, statement.Free), Until: &statement.Period.End, Now: b.Clock.Now(),
-		WorkspaceID: account.WorkspaceID,
+		FreeUsed:         min(statement.FreeUsed, statement.Free),
+		FreeCreditMicros: statement.Usage.CreditMicrosBefore + statement.Usage.CreditCostMicros,
+		Until:            &statement.Period.End, Now: b.Clock.Now(), WorkspaceID: account.WorkspaceID,
 	}); err != nil {
-		return fmt.Errorf("record free conversations used: %w", err)
+		return fmt.Errorf("record free usage: %w", err)
 	}
 
 	return nil

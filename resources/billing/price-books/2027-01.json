@@ -5,7 +5,6 @@
     "USD": {
       "minor_unit": 100,
       "free_conversations": 100,
-      "free_once": true,
       "published_limit": 10000,
       "bands": [
         { "up_to": 500, "ai": 15, "human": 7.5 },
@@ -25,7 +24,6 @@
     "NGN": {
       "minor_unit": 100,
       "free_conversations": 100,
-      "free_once": true,
       "published_limit": 10000,
       "bands": [
         { "up_to": 500, "ai": 10000, "human": 5000 },

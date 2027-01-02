@@ -35,12 +35,15 @@ describe("bill", () => {
     expect(bill(usage).waived).toBe(0);
   });
 
-  it("charges Operator runs in credits past the free allowance", () => {
-    const month = bill({ conversations: 0, aiShare: 0, operator: 200, ownModel: false });
+  it("gives the free credits in the first month only", () => {
+    const usage = { conversations: 0, aiShare: 0, operator: 200, ownModel: false };
+    const month = bill({ ...usage, firstMonth: true });
     const credits = (200 * TYPICAL_OPERATOR_RUN) / 100;
     expect(month.credits).toBeCloseTo(credits);
     expect(month.freeCredits).toBe(FREE_CREDITS);
     expect(month.total).toBeCloseTo(credits - FREE_CREDITS);
+    expect(bill(usage).freeCredits).toBe(0);
+    expect(bill(usage).total).toBeCloseTo(credits);
   });
 
   it("charges nothing for Operator runs on the workspace's own key", () => {
@@ -50,7 +53,7 @@ describe("bill", () => {
   });
 
   it("charges nothing for credits inside the allowance", () => {
-    const month = bill({ conversations: 0, aiShare: 0, operator: 10, ownModel: false });
+    const month = bill({ conversations: 0, aiShare: 0, operator: 10, ownModel: false, firstMonth: true });
     expect(month.creditsCost).toBe(0);
     expect(month.total).toBe(0);
   });

@@ -468,13 +468,13 @@ export function TermsPage() {
         anchor="free-and-beta"
         number="11"
         title="Free use and beta features"
-        summary="The 100 free conversations each Workspace gets once, the monthly free AI Credits, and optional Beta Features are provided as-is without SLA commitments. We give 30 days' notice before changing the free allowance."
+        summary="The 100 free conversations and $2 of AI credits each Workspace gets once, and optional Beta Features are provided as-is without SLA commitments. We give 30 days' notice before changing the free allowance."
       >
         <p>
-          Every Workspace receives a one-time allowance of 100 free Conversations, which does not renew, and US$2 of
-          free AI Credits each calendar month, as described in Clause 12. Free-tier usage and optional Beta Features are
-          provided strictly "AS IS" and "AS AVAILABLE," without warranties, service-level commitments, or IP
-          indemnification from dimmi, and subject to the liability caps in Clause 18.
+          Every Workspace receives a one-time allowance of 100 free Conversations and US$2 of free AI Credits, which
+          does not renew, as described in Clause 12. Free-tier usage and optional Beta Features are provided strictly
+          "AS IS" and "AS AVAILABLE," without warranties, service-level commitments, or IP indemnification from dimmi,
+          and subject to the liability caps in Clause 18.
         </p>
         <p>
           We may modify or discontinue any Beta Feature at any time, and we may adjust the free Conversation and AI
@@ -486,7 +486,7 @@ export function TermsPage() {
         anchor="fees"
         number="12"
         title="Fees and payment"
-        summary="Unlimited free seats, 100 free conversations once per Workspace, $2 of AI credits every month, graduated conversation pricing up to 10,000/month, AI credits for Operator runs, and $0.50 per 1,000 broadcast emails. Billed in USD through Paystack or another payment processor we name at checkout. Refunds for billing errors, unused prepaid credits, and service failures."
+        summary="Unlimited free seats, 100 free conversations and $2 of AI credits once per Workspace, graduated conversation pricing up to 10,000/month, AI credits for Operator runs, and $0.50 per 1,000 broadcast emails. Billed in USD through Paystack or another payment processor we name at checkout. Refunds for billing errors, unused prepaid credits, and service failures."
       >
         <p>
           dimmi Cloud uses transparent usage-based pricing with unlimited free Team Member seats, free help centers, and
@@ -525,8 +525,8 @@ export function TermsPage() {
               <strong className="font-medium text-text-primary">AI Credits:</strong> Operator threads, routines, and
               simulation tests ("Operator runs") spend AI Credits instead of counting as Conversations. An Operator run
               on dimmi's built-in models costs the model provider's list price for the tokens it used, multiplied by 2.
-              An Operator run on Customer's own AI provider key spends no AI Credits. Each Workspace receives US$2 of AI
-              Credits free every calendar month; unused free credits do not carry over.
+              An Operator run on Customer's own AI provider key spends no AI Credits. The first US$2 of a Workspace's AI
+              Credits is free once, and does not renew.
             </>,
             <>
               <strong className="font-medium text-text-primary">Broadcast and series email:</strong> Charged at US$0.50
@@ -537,8 +537,8 @@ export function TermsPage() {
               <strong className="font-medium text-text-primary">Minimum billing threshold and payment method:</strong>{" "}
               No payment card is required to start; there is no expiring trial period. A valid payment method is
               required after the Workspace's first 100 Conversations, before sending your first email broadcast, or once
-              a month's free AI Credits are spent. Until one is added, the dashboard stays closed, and after the first
-              100 Conversations AI Agent replies pause too; incoming messages are still received and stored. A calendar
+              its free AI Credits are spent. Until one is added, the dashboard stays closed, and after the first 100
+              Conversations AI Agent replies pause too; incoming messages are still received and stored. A calendar
               month whose total charges are under US$10.00 is not charged that month; its charges carry over and are
               billed with the next month that reaches US$10.00.
             </>,
@@ -969,7 +969,7 @@ export function TermsPage() {
             [
               `v${LEGAL_VERSION.version}`,
               LEGAL_VERSION.effectiveDate,
-              "Named PostShiba as the email provider in place of AWS. Made the 100 free conversations a one-time allowance instead of a monthly one.",
+              "Named PostShiba as the email provider in place of AWS. Made the 100 free conversations and the $2 of free AI credits a one-time allowance instead of a monthly one.",
             ],
             [
               `v${FIRST_LEGAL_VERSION.version}`,

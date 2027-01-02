@@ -44,7 +44,7 @@ function FreeUsed({ usage }: { usage: BillingUsage }) {
       value={used}
       maxValue={free}
       valueLabel={`${used} of ${free} used`}
-      description={usage.free_conversations_once ? "Given once. They don't renew each month." : undefined}
+      description="Given once. They don't renew each month."
     />
   );
 }

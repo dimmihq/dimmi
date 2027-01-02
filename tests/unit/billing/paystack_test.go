@@ -79,6 +79,10 @@ func TestPriceBook(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, int64(200), dollars.CardCheck)
 
+	// The last book with monthly free conversations is gone for good.
+	_, err = billing.LoadPriceBook("2026-12")
+	require.ErrorIs(t, err, billing.ErrUnknownPriceBook)
+
 	_, err = billing.LoadPriceBook("../secrets")
 	assert.ErrorIs(t, err, billing.ErrUnknownPriceBook)
 }

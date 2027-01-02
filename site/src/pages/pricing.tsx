@@ -215,7 +215,7 @@ function AiCredits() {
       body: `Each Operator thread, routine, and simulation test spends credits. A typical run costs ${unit(prices.typicalRun * 0.6)} to ${unit(prices.typicalRun)}.`,
     },
     {
-      title: `${format(prices.freeCredits)} free, every month`,
+      title: `${format(prices.freeCredits)} free, once`,
       body: `That covers about ${Math.round((prices.freeCredits * 100) / prices.typicalRun)} Operator runs. Past it, we ask for a card and bill each run at the same rate.`,
     },
     {
@@ -425,7 +425,7 @@ function questionsIn(prices: ReturnType<typeof useCurrency>["prices"], format: (
     },
     {
       question: "Why isn't an Operator run a flat price, like a conversation?",
-      answer: `A customer conversation costs us about the same every time. An Operator run costs whatever its work takes: one quick answer, or an afternoon of reading your workspace. Credits charge each run for what it used, and the first ${format(prices.freeCredits)} a month is on us.`,
+      answer: `A customer conversation costs us about the same every time. An Operator run costs whatever its work takes: one quick answer, or an afternoon of reading your workspace. Credits charge each run for what it used, and your first ${format(prices.freeCredits)} is on us.`,
     },
     {
       question: "Is dimmi ever the more expensive one?",
@@ -437,11 +437,11 @@ function questionsIn(prices: ReturnType<typeof useCurrency>["prices"], format: (
     },
     {
       question: "When do I need a card?",
-      answer: `After your first ${prices.free} conversations, before your first email broadcast, or once a month's free ${format(prices.freeCredits)} of AI credits runs out.`,
+      answer: `After your first ${prices.free} conversations, before your first email broadcast, or once your free ${format(prices.freeCredits)} of AI credits runs out.`,
     },
     {
       question: `Do the ${prices.free} free conversations come back each month?`,
-      answer: `No. Each workspace gets ${prices.free} free conversations once, and they last until you use them. After that you pay per conversation.`,
+      answer: `No. Each workspace gets ${prices.free} free conversations and ${format(prices.freeCredits)} of AI credits once, and they last until you use them. After that you pay for what you use.`,
     },
     {
       question: `What happens at conversation ${prices.free + 1} without a card?`,
