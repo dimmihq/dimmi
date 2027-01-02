@@ -39,11 +39,12 @@ OpenAI returns the everyday tools in the form OpenAI's store takes.
 */
 func OpenAI() *Selection {
 	s := Everyday()
-	s.ActionsInDashboard = true
+	s.AsStated = true
 
 	s.Tools = slices.DeleteFunc(s.Tools, func(name string) bool {
 		return slices.Contains([]string{
 			"dimmi_create_draft", "dimmi_list_operator_suggestions", "dimmi_apply_operator_suggestion",
+			"dimmi_decline_operator_suggestion", "dimmi_revert_operator_suggestion",
 		}, name)
 	})
 
@@ -56,6 +57,12 @@ func OpenAI() *Selection {
 		apart(whole[2], "company", "audience", "saved_view"), draftBlends(), suggestionBlends())
 
 	s.retell(whole)
+
+	for i, b := range s.Blends {
+		if doc, ok := plainReads()[b.Name]; ok {
+			s.Blends[i].Doc = doc
+		}
+	}
 
 	return s
 }
@@ -137,13 +144,46 @@ func toolOf(blends []Blend, blend, kind string) string {
 }
 
 /*
-withoutActions serves the API to tools that may not run a workspace's AI
-actions.
+asStated serves the API to tools held to what they say: none runs a
+workspace's AI actions, and one that reads writes nothing, not even
+defaults.
 */
-func withoutActions(api fhttp.Handler) fhttp.Handler {
+func asStated(api fhttp.Handler) fhttp.Handler {
 	return fhttp.HandlerFunc(func(w fhttp.ResponseWriter, r *fhttp.Request) {
-		api.ServeHTTP(w, r.WithContext(assistants.WithoutActions(r.Context())))
+		ctx := assistants.WithoutActions(r.Context())
+		if r.Method == fhttp.MethodGet {
+			ctx = assistants.Reading(ctx)
+		}
+
+		api.ServeHTTP(w, r.WithContext(ctx))
 	})
+}
+
+/*
+plainReads describes the lists that make their defaults when they are
+read anywhere else. Here they only read.
+*/
+func plainReads() map[string]Doc {
+	return map[string]Doc{
+		"list_help_centers": {
+			Name: "list_help_centers", Title: "List help centers",
+			Use: "Lists the workspace's help centers. Use it to find the help center id that the article, " +
+				"collection, changelog and feature request tools take.",
+			Returns: "every help center with its name, public url, status and settings, the default one marked.",
+		},
+		"list_schedules": {
+			Name: "list_schedules", Title: "List office hours",
+			Use: "Lists the workspace's saved office hours schedules, the default first. Workflows use them to check " +
+				"whether the team is around and to wait until it is.",
+			Returns: "each schedule with its timezone, weekly hours, holidays and whether it is open right now, or " +
+				"none when the team has not set office hours yet.",
+		},
+		"list_help_center_changelog_labels": {
+			Name: "list_help_center_changelog_labels", Title: "List changelog labels",
+			Use:     "Lists the labels of one help center's changelog, such as New, Improved and Fixed.",
+			Returns: "the labels in order with id, name, slug and color, or none when the changelog has no labels.",
+		},
+	}
 }
 
 /*
@@ -156,7 +196,19 @@ func draftBlends() []Blend {
 		{Doc: Doc{Name: "list_drafts"}, Picks: []Pick{{Tool: "list_drafts"}}},
 		{
 			Doc: Doc{
-				Name: "create_draft",
+				Name: "create_draft", Title: "Add a draft",
+				Use: "Adds a new unsent draft for the person to review and send from the dashboard. It sends nothing " +
+					"and only you see it. It never changes or replaces a draft: when the conversation has one of " +
+					"the same mode, the call is refused and that draft stays as it is.",
+				Returns: "the new draft with its id.",
+				Params: map[string]string{
+					"body":              "The draft's text in Markdown. Nothing is sent.",
+					"client_updated_at": "The time now, in RFC 3339.",
+					"mode":              "reply, note or new (a new conversation).",
+					"conversation_id":   "The conversation (conv_..., not a number). Left out for mode new.",
+					"attachment_ids":    "Up to 10 ids (att_...) of files already uploaded.",
+					"recipients":        "Optional {to, cc, bcc, subject, channel_connection_id} for when it is sent.",
+				},
 				Hint: "draft_exists means one is there already: find it with dimmi_list_drafts and change it with " +
 					"dimmi_update_draft.",
 			},
@@ -198,6 +250,25 @@ func suggestionBlends() []Blend {
 				Hint:    "A failed suggestion changed nothing; fix the cause and apply again, or decline it.",
 			},
 			Picks: []Pick{{Tool: "apply_operator_suggestion"}},
+		},
+		{
+			Doc: Doc{
+				Name: "decline_operator_suggestion", Title: "Decline an Operator suggestion",
+				Use: "Marks one suggestion Operator wrote as declined. What it proposed is not applied, and the " +
+					"records it is about stay as they are.",
+				Returns: "the suggestion, declined.",
+			},
+			Picks: []Pick{{Tool: "decline_operator_suggestion"}},
+		},
+		{
+			Doc: Doc{
+				Name: "revert_operator_suggestion", Title: "Revert an Operator suggestion",
+				Use: "Undoes a suggestion that was applied: each record it changed goes back to what it was before. " +
+					"A field someone changed since is left as they set it.",
+				Returns: "the suggestion, reverted.",
+			},
+			Picks:    []Pick{{Tool: "revert_operator_suggestion"}},
+			Replaces: true,
 		},
 	}
 }

@@ -25,6 +25,7 @@ import (
 	"github.com/dimmihq/dimmi/app/auth/authz"
 	"github.com/dimmihq/dimmi/app/exceptions"
 	"github.com/dimmihq/dimmi/app/models"
+	"github.com/dimmihq/dimmi/app/support/assistants"
 )
 
 /*
@@ -47,7 +48,7 @@ type LabelInput struct {
 
 /*
 Labels returns a changelog's labels, giving a changelog that has none
-and no entries yet the default ones.
+and no entries yet the default ones, unless the call only reads.
 */
 func (e *Entries) Labels(ctx context.Context, m authz.Membership, hc ids.UUID) ([]models.ChangelogLabel, error) {
 	if !m.Can("changelog:read") {
@@ -66,7 +67,7 @@ func (e *Entries) Labels(ctx context.Context, m authz.Membership, hc ids.UUID) (
 		}); err != nil {
 			return fmt.Errorf("list changelog labels: %w", err)
 		}
-		if len(out) > 0 || !m.Can("changelog:write") {
+		if len(out) > 0 || !m.Can("changelog:write") || assistants.OnlyReads(ctx) {
 			return nil
 		}
 		out, err = e.seedLabels(ctx, q, ws, hc)

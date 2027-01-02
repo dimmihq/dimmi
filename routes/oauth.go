@@ -77,7 +77,7 @@ apps, on their own session.
 */
 func oauthAppRoutes(api *routing.Router, a *app.App) {
 	c := &v1.OAuthAppController{
-		Authorize: &oauthapps.Authorize{DB: a.DB, Server: a.Authorizer},
+		Authorize: &oauthapps.Authorize{DB: a.DB, Server: a.Authorizer, Defaults: a.ConnectionInitializers},
 		Connected: &oauthapps.Connected{DB: a.DB, Server: a.Authorizer},
 		IDs:       a.IDs,
 	}

@@ -24,6 +24,7 @@ import (
 
 	"github.com/dimmihq/dimmi/app/actions/helpcenters"
 	"github.com/dimmihq/dimmi/app/models"
+	"github.com/dimmihq/dimmi/app/support/assistants"
 )
 
 /*
@@ -120,12 +121,16 @@ func statusOfRow(r models.FeedbackStatus) Status {
 
 /*
 ordered returns the workspace's statuses in its order, giving a
-workspace without any the built-in ones first.
+workspace without any the built-in ones first. A call that only reads
+gets the built-in ones without storing them.
 */
 func ordered(ctx context.Context, q *models.Queries, ws ids.UUID) ([]Status, error) {
 	rows, err := q.ListFeedbackStatuses(ctx, ws)
 	if err != nil {
 		return nil, fmt.Errorf("list feature request statuses: %w", err)
+	}
+	if len(rows) == 0 && assistants.OnlyReads(ctx) {
+		return Statuses(), nil
 	}
 	if len(rows) == 0 {
 		for i, s := range Statuses() {
