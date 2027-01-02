@@ -86,7 +86,7 @@ export function UsageSettings() {
           <span className="text-body-regular text-text-primary tabular-nums">{counts.emails.toLocaleString()}</span>
         </Row>
       </Section>
-      {data.free_conversations_once && freeLeft >= 0 ? (
+      {freeLeft >= 0 ? (
         <Section title="Free conversations" description="Given once, since the workspace began. They don't renew.">
           <Row label="Used so far">
             <span className="text-body-regular text-text-primary tabular-nums">

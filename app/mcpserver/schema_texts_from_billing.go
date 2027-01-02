@@ -82,10 +82,9 @@ func schemaTextsFromBillingUsage() map[string]map[string]string {
 			"counts":             "What the workspace used, counted by the published rules.",
 			"currency":           "The currency the bill is in: USD or NGN.",
 			"free_conversations": "How many conversations the workspace's price book gives free.",
-			"free_conversations_once": "Whether the free conversations are given once, to a new workspace. " +
-				"False when they come back every month.",
-			"free_conversations_used": "How many of the free conversations are used: since the workspace " +
-				"began when they are given once, otherwise this month.",
+			"free_conversations_once": "Always true: the free conversations are given once per workspace " +
+				"and don't come back.",
+			"free_conversations_used": "How many of the free conversations are used, since the workspace began.",
 			"lines":        "The bill so far, line by line.",
 			"period_end":   "When the month ends, as a UTC time.",
 			"period_start": "When the month began, as a UTC time.",

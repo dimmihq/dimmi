@@ -19,7 +19,7 @@ the flat prices of the PresenterVideos among them. Emails are
 broadcast and series sends. CallCostMicros is what the voice of the Calls
 cost. FreeUsedBefore is how many free conversations given once the
 workspace used before the period, and CreditMicrosBefore what its runs
-cost by then; both stay 0 when the free ones come back monthly.
+cost by then.
 */
 type Usage struct {
 	AIManaged        int64
@@ -138,7 +138,7 @@ func (b *Bill) conversations(prices Prices, usage Usage) {
 	if free := freeAI + freeHuman; free > 0 {
 		b.add(Line{
 			Kind:        LineFreeConversations,
-			Description: fmt.Sprintf("First %d conversations, %s", prices.FreeConversations, prices.given()),
+			Description: fmt.Sprintf("First %d conversations, free once", prices.FreeConversations),
 			Quantity:    free,
 			Rate:        "free",
 		})
@@ -196,7 +196,7 @@ func (b *Bill) credits(prices Prices, usage Usage) {
 		allowance := money(b.Currency, prices, float64(prices.FreeCredits))
 		b.add(Line{
 			Kind:        LineFreeCredits,
-			Description: "First " + allowance + " of AI credits, " + prices.given(),
+			Description: "First " + allowance + " of AI credits, free once",
 			AmountMinor: -free,
 		})
 	}
@@ -208,17 +208,6 @@ currency's minor unit, with the markup.
 */
 func (p Prices) credits(costMicros int64) int64 {
 	return int64(math.Round(float64(costMicros) * p.CreditMarkup * float64(p.UsdRate) / 1e6))
-}
-
-/*
-given says how often the free allowances are given.
-*/
-func (p Prices) given() string {
-	if p.FreeOnce {
-		return "free once"
-	}
-
-	return "free every month"
 }
 
 /*

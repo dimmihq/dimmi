@@ -12,7 +12,6 @@ import (
 
 	"github.com/dimmihq/dimmi/framework/encryption"
 	"github.com/dimmihq/dimmi/framework/ids"
-	"github.com/jackc/pgx/v5/pgtype"
 )
 
 const billingAIPaused = `-- name: BillingAIPaused :one
@@ -610,29 +609,23 @@ func (q *Queries) PauseBillingAI(ctx context.Context, arg PauseBillingAIParams) 
 }
 
 const recordBillingFreeNotice = `-- name: RecordBillingFreeNotice :execrows
-UPDATE billing_accounts SET free_notice_month = $1, free_notice_percent = $2, updated_at = $3
-WHERE workspace_id = $4
-    AND (free_notice_month IS DISTINCT FROM $1 OR free_notice_percent < $2)
+UPDATE billing_accounts SET free_notice_month = NULL, free_notice_percent = $1, updated_at = $2
+WHERE workspace_id = $3
+    AND (free_notice_month IS NOT NULL OR free_notice_percent < $1)
 `
 
 type RecordBillingFreeNoticeParams struct {
-	Month       pgtype.Date `json:"month"`
-	Percent     int32       `json:"percent"`
-	Now         time.Time   `json:"now"`
-	WorkspaceID ids.UUID    `json:"workspace_id"`
+	Percent     int32     `json:"percent"`
+	Now         time.Time `json:"now"`
+	WorkspaceID ids.UUID  `json:"workspace_id"`
 }
 
 // RecordBillingFreeNotice records that the workspace heard it used the
-// percent of its free conversations, unless it already heard as much. A
-// null month is for free conversations given once; with a month, it
-// hears again in the next one.
+// percent of its free conversations, unless it already heard as much.
+// A notice with a month is from when they came back monthly, and does
+// not count.
 func (q *Queries) RecordBillingFreeNotice(ctx context.Context, arg RecordBillingFreeNoticeParams) (int64, error) {
-	result, err := q.db.Exec(ctx, recordBillingFreeNotice,
-		arg.Month,
-		arg.Percent,
-		arg.Now,
-		arg.WorkspaceID,
-	)
+	result, err := q.db.Exec(ctx, recordBillingFreeNotice, arg.Percent, arg.Now, arg.WorkspaceID)
 	if err != nil {
 		return 0, err
 	}

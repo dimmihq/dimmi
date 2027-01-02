@@ -136,7 +136,7 @@ func (b *Billing) gateCard(ctx context.Context, workspaceID ids.UUID) (bool, err
 	statement := month.statement
 	paused := false
 
-	if statement.FreeOnce && statement.FreeUsed > statement.Free {
+	if statement.FreeUsed > statement.Free {
 		if paused, err = b.pauseAI(ctx, workspaceID); err != nil {
 			return false, err
 		}
@@ -210,9 +210,8 @@ func (b *Billing) cardless(ctx context.Context, workspaceID ids.UUID) (*cardless
 
 /*
 noticeFree tells the workspace's owners and admins that it used half,
-most or all of its free conversations, each once, or once a month when
-they come back monthly, and only the largest when it went past several
-at once.
+most or all of its free conversations, each once, and only the largest
+when it went past several at once.
 */
 func (b *Billing) noticeFree(ctx context.Context, workspaceID ids.UUID, statement Statement) error {
 	used, free := statement.FreeUsed, statement.Free
@@ -235,10 +234,6 @@ func (b *Billing) noticeFree(ctx context.Context, workspaceID ids.UUID, statemen
 	}
 
 	notice := models.RecordBillingFreeNoticeParams{Percent: percent, Now: b.Clock.Now(), WorkspaceID: workspaceID}
-	// Free conversations given once have no month to start over in.
-	if !statement.FreeOnce {
-		notice.Month = database.Date(statement.Period.Start)
-	}
 
 	var noted int64
 

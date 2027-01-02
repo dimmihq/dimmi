@@ -132,10 +132,6 @@ of the statement's month.
 func (b *Billing) closeFree(
 	ctx context.Context, q *models.Queries, account models.BillingAccount, statement Statement,
 ) error {
-	if !statement.FreeOnce {
-		return nil
-	}
-
 	if err := q.CloseBillingFreeMonth(ctx, models.CloseBillingFreeMonthParams{
 		FreeUsed:         min(statement.FreeUsed, statement.Free),
 		FreeCreditMicros: statement.Usage.CreditMicrosBefore + statement.Usage.CreditCostMicros,

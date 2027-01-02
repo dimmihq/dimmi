@@ -6234,11 +6234,11 @@
             "type": "integer"
           },
           "free_conversations_once": {
-            "description": "Whether the free conversations are given once, to a new workspace. False when they come back every month.",
+            "description": "Always true: the free conversations are given once per workspace and don't come back.",
             "type": "boolean"
           },
           "free_conversations_used": {
-            "description": "How many of the free conversations are used: since the workspace began when they are given once, otherwise this month.",
+            "description": "How many of the free conversations are used, since the workspace began.",
             "format": "int64",
             "type": "integer"
           },

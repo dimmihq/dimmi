@@ -167,12 +167,12 @@ WHERE a.workspace_id = @workspace_id
 
 -- name: RecordBillingFreeNotice :execrows
 -- RecordBillingFreeNotice records that the workspace heard it used the
--- percent of its free conversations, unless it already heard as much. A
--- null month is for free conversations given once; with a month, it
--- hears again in the next one.
-UPDATE billing_accounts SET free_notice_month = @month, free_notice_percent = @percent, updated_at = @now
+-- percent of its free conversations, unless it already heard as much.
+-- A notice with a month is from when they came back monthly, and does
+-- not count.
+UPDATE billing_accounts SET free_notice_month = NULL, free_notice_percent = @percent, updated_at = @now
 WHERE workspace_id = @workspace_id
-    AND (free_notice_month IS DISTINCT FROM @month OR free_notice_percent < @percent);
+    AND (free_notice_month IS NOT NULL OR free_notice_percent < @percent);
 
 -- name: PauseBillingAI :execrows
 -- PauseBillingAI stops the AI agent of a workspace that used up its free
