@@ -50,7 +50,7 @@ func TestSchemasLoadInAssistants(t *testing.T) {
 	d := tests.NewDesk(t)
 	_, token := d.TC.MintToken(d.TC.Workspace.Owner, "*")
 
-	for _, path := range []string{"/mcp", "/mcp/all"} {
+	for _, path := range []string{"/mcp", "/mcp/openai", "/mcp/all"} {
 		client := agentAt(t, d, path, token)
 		cursor, seen := "", 0
 

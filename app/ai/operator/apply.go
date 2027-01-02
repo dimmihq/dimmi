@@ -32,6 +32,7 @@ import (
 	"github.com/dimmihq/dimmi/app/auth/authz"
 	"github.com/dimmihq/dimmi/app/exceptions"
 	"github.com/dimmihq/dimmi/app/models"
+	"github.com/dimmihq/dimmi/app/support/assistants"
 )
 
 /*
@@ -67,6 +68,15 @@ var ErrPreview = fault.New(fault.Conflict, "changeset_preview",
 	"This is a dry run's preview, so it cannot be applied or declined.")
 
 /*
+ErrActionOutside refuses an AI action approved from ChatGPT: it can move
+money in the customer's own systems, and OpenAI's store takes no tool
+that runs what has no tool of its own.
+*/
+var ErrActionOutside = fault.New(fault.Forbidden, "action_needs_dashboard",
+	"This suggestion runs an action in a connected system. Ask the person to open Operator in dimmi and "+
+		"approve it there.")
+
+/*
 Apply applies a pending changeset as the teammate deciding.
 */
 func (e *Engine) Apply(ctx context.Context, m authz.Membership, id ids.UUID) (models.OperatorChangeset, error) {
@@ -80,6 +90,10 @@ func (e *Engine) Apply(ctx context.Context, m authz.Membership, id ids.UUID) (mo
 			return err
 		}
 		ops := Operations(c.Operations)
+		if assistants.ActionsBarred(ctx) &&
+			slices.ContainsFunc(ops, func(o Operation) bool { return o.Kind == KindAction }) {
+			return ErrActionOutside
+		}
 		for i := range ops {
 			if err := e.applyOp(ctx, m, &ops[i]); err != nil {
 				failure = fmt.Errorf("%s: %w", ops[i].Label, err)

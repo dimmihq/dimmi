@@ -33,6 +33,12 @@ mcpResourcePath is where the protected resource metadata of /mcp lives.
 const mcpResourcePath = "/.well-known/oauth-protected-resource" + mcpPath
 
 /*
+mcpOpenAIResourcePath is where the protected resource metadata of
+/mcp/openai lives.
+*/
+const mcpOpenAIResourcePath = "/.well-known/oauth-protected-resource" + mcpOpenAIPath
+
+/*
 mcpAllResourcePath is where the protected resource metadata of /mcp/all
 lives.
 */
@@ -48,6 +54,8 @@ func OAuth(a *app.App) {
 	everyday := resource(a, mcpPath, append(mcpserver.Everyday().Scopes, appauth.OfflineAccess))
 	a.Router.Handle(fhttp.MethodGet, mcpResourcePath, "oauth.resource.mcp", everyday)
 	a.Router.Handle(fhttp.MethodGet, "/.well-known/oauth-protected-resource", "oauth.resource", everyday)
+	a.Router.Handle(fhttp.MethodGet, mcpOpenAIResourcePath, "oauth.resource.mcp-openai",
+		resource(a, mcpOpenAIPath, append(mcpserver.OpenAI().Scopes, appauth.OfflineAccess)))
 	a.Router.Handle(fhttp.MethodGet, mcpAllResourcePath, "oauth.resource.mcp-all",
 		resource(a, mcpAllPath, appauth.OAuthScopes()))
 }

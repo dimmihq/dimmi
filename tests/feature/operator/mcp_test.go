@@ -23,12 +23,19 @@ import (
 assistant connects the owner's assistant to /mcp.
 */
 func (k *desk) assistant() *mcp.Client {
+	return k.assistantAt("/mcp")
+}
+
+/*
+assistantAt connects the owner's assistant to one of the addresses.
+*/
+func (k *desk) assistantAt(path string) *mcp.Client {
 	k.t.Helper()
 	_, token := k.d.TC.MintToken(k.d.TC.Workspace.Owner, mcpserver.Everyday().Scopes...)
 	hc, err := httpclient.New(httpclient.Config{AllowPrivateNetworks: true})
 	require.NoError(k.t, err)
 
-	c, err := mcp.Connect(k.t.Context(), k.d.TC.URL()+"/mcp", mcp.ClientOptions{
+	c, err := mcp.Connect(k.t.Context(), k.d.TC.URL()+path, mcp.ClientOptions{
 		Name: "test-agent", Version: "1.0.0", HTTP: hc,
 		Headers: fhttp.Header{"Authorization": {"Bearer " + token}},
 	})

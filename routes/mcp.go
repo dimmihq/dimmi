@@ -8,9 +8,11 @@
 | It offers the tools of a team's daily work and runs each call through
 | the API itself, so an agent can do exactly what the token's owner
 | could through the API, and nothing more. Only the application's own
-| origin may call it from a browser. The dimmi plugins for Claude and
-| ChatGPT connect to it, and their stores hold its address, so it never
-| moves.
+| origin may call it from a browser. The dimmi plugin for Claude
+| connects to it, and the store holds its address, so it never moves.
+|
+| /mcp/openai is the same work for ChatGPT, cut into the smaller tools
+| OpenAI's store asks for. Its listing holds that address.
 |
 | /mcp/all is the same server with every API operation as a tool, for
 | agents that set a workspace up and clients that search their tools.
@@ -33,12 +35,13 @@ import (
 )
 
 /*
-Where the server with the everyday tools lives, and the one with a tool
-for every operation.
+Where the server with the everyday tools lives, the one with the same
+work for ChatGPT, and the one with a tool for every operation.
 */
 const (
-	mcpPath    = "/mcp"
-	mcpAllPath = "/mcp/all"
+	mcpPath       = "/mcp"
+	mcpOpenAIPath = "/mcp/openai"
+	mcpAllPath    = "/mcp/all"
 )
 
 /*
@@ -58,6 +61,8 @@ MCP declares the MCP endpoints.
 func MCP(a *app.App) {
 	a.Router.Describe(mcpserver.DescribeAPI)
 	a.Router.Handle(http.MethodPost, mcpPath, "mcp.store", mcpHandler(a, mcpResourcePath, mcpserver.Everyday()))
+	a.Router.Handle(http.MethodPost, mcpOpenAIPath, "mcp.openai.store",
+		mcpHandler(a, mcpOpenAIResourcePath, mcpserver.OpenAI()))
 	a.Router.Handle(http.MethodPost, mcpAllPath, "mcp.all.store", mcpHandler(a, mcpAllResourcePath, nil))
 
 	font := &web.CardFontController{Font: mcpserver.CardFont}

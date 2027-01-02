@@ -290,7 +290,7 @@ func TestListArguments(t *testing.T) {
 			"dimmi_list_conversations":                {"filter_view": "all", "limit": 500},
 			"dimmi_list_tickets":                      {"limit": 500},
 		} {
-			for _, path := range []string{"/mcp", "/mcp/all"} {
+			for _, path := range []string{"/mcp", "/mcp/openai", "/mcp/all"} {
 				res, err := agentAt(t, d, path, token).CallTool(t.Context(), tool, args)
 				require.NoError(t, err)
 				assert.False(t, res.IsError, res.Text)

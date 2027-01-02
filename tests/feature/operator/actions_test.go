@@ -1,6 +1,7 @@
 package operator_test
 
 import (
+	"encoding/json"
 	"maps"
 	"testing"
 
@@ -141,6 +142,33 @@ func TestOperatorActions(t *testing.T) {
 		k.d.Owner.PostJSON("/api/v1/operator/changesets/"+id+"/reversions", testkit.JSON{}).AssertOK().
 			AssertJSONPath("data.operations.0.outcome", "skipped")
 		assert.Len(t, api.Sent(), 1)
+	})
+
+	t.Run("leaves approving an action to the dashboard when ChatGPT asks", func(t *testing.T) {
+		t.Parallel()
+		k := newDesk(t)
+		api, conn := k.shop()
+		k.action(conn, refund("teammate"))
+		thread := k.thread(k.conversation("Refund order 1042 please."))
+		k.llm.Script(tools(call("action_refund_order", map[string]any{"order_id": "1042", "amount_cents": 2000})),
+			reply("I proposed the refund."))
+		id := k.ask(thread, "Refund $20").AssertOK().String("data.changesets.0.id")
+		c := k.assistantAt("/mcp/openai")
+		args := map[string]any{"changeset": id}
+
+		held, err := c.CallTool(t.Context(), "dimmi_apply_operator_suggestion", args)
+		require.NoError(t, err)
+		var asked struct {
+			Token string `json:"confirmation_token"`
+		}
+		require.NoError(t, json.Unmarshal(held.Structured, &asked))
+		args["confirmation_token"] = asked.Token
+		res, err := c.CallTool(t.Context(), "dimmi_apply_operator_suggestion", args)
+		require.NoError(t, err)
+
+		assert.True(t, res.IsError)
+		assert.Contains(t, res.Text, "approve it there")
+		assert.Empty(t, api.Sent())
 	})
 
 	t.Run("needs an admin to apply an action only admins approve", func(t *testing.T) {
