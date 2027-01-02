@@ -16,7 +16,7 @@ const ROWS: VsRow[] = [
   {
     label: "Seats",
     dimmi: { value: "Free, unlimited", note: "Engineers and founders join at no cost" },
-    rival: { value: "$29, $85, or $132 a seat", note: "Billed yearly" },
+    rival: { value: "$19, $85, or $132 a seat", note: "Billed yearly, $19 is for new customers" },
   },
   {
     label: "Free to start",
@@ -135,11 +135,11 @@ export function VsIntercomPage() {
         title: "How dimmi and Intercom compare.",
         body: "Intercom keeps workflows, SLAs, and SSO for its pricier seats. We put them in every workspace, including the free one.",
         rows: ROWS,
-        source: "Intercom prices from intercom.com/pricing, checked November 27, 2026, a month and billed yearly.",
+        source: "Intercom prices from intercom.com/pricing, checked January 2, 2027, a month and billed yearly.",
       }}
       cost={{
         title: "Stop paying $0.99 every time Fin closes a chat.",
-        body: "Pick your monthly volume. Intercom's number is Essential at $29 a seat, plus Fin on 6 in 10 of the chats it answers.",
+        body: "Pick your monthly volume. Intercom's number is Essential at $19 a seat, its yearly price for new customers, plus Fin on 6 in 10 of the chats it answers.",
         chart: <CompareBars only="Intercom" />,
       }}
       extras={{

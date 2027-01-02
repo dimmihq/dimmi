@@ -218,7 +218,8 @@ export function Calculator() {
           <p className="flex gap-1.5 text-[13px] leading-5 text-text-tertiary">
             <RiInformation2Line className="mt-0.5 size-3.5 shrink-0" aria-hidden />
             <span>
-              Each vendor's cheapest plan with an AI agent, at list price. The i prices the plan with everything.
+              Each vendor's cheapest plan with an AI agent, at its published price. The i prices the plan with
+              everything.
             </span>
           </p>
         </div>

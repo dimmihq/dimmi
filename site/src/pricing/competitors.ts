@@ -8,12 +8,12 @@
  * cheapest plan leaves out, as the vendor's own page lists it; the
  * comparison still uses the cheapest plan, so it flatters them.
  *
- * Crisp prices a workspace, not a seat. Its plans cap seats and features,
- * so a growing team moves up a plan; the comparison follows it there.
+ * Crisp prices a workspace, not a seat. Essentials holds 10 seats, so a
+ * bigger team moves up to Plus; the comparison follows it there.
  */
 import type { Usage } from "./prices";
 
-export const CHECKED_ON = "19 November 2026";
+export const CHECKED_ON = "2 January 2027";
 
 /* The share of AI-answered conversations a competitor counts as resolved. */
 export const RESOLUTION_RATE = 0.6;
@@ -56,11 +56,11 @@ function crispPlus(seats: number): Workspace {
 }
 
 /*
- * Essentials holds 10 seats and has no ticketing system. A team past 10
- * seats or 1,000 conversations a month runs on Plus.
+ * Essentials holds 10 seats, whatever the volume. A bigger team runs on
+ * Plus, which is also the plan with ticketing.
  */
-function crispPlan(conversations: number, seats: number): Workspace {
-  if (seats > 10 || conversations >= 1000) {
+function crispPlan(seats: number): Workspace {
+  if (seats > 10) {
     return crispPlus(seats);
   }
   return { name: "Essentials", price: 95, credits: 25 };
@@ -69,9 +69,10 @@ function crispPlan(conversations: number, seats: number): Workspace {
 export const COMPETITORS: Competitor[] = [
   {
     name: "Intercom",
-    seat: () => 29,
+    // What a new customer pays, billed yearly. Intercom lists the seat at $29.
+    seat: () => 19,
     ai: { per: "resolution", price: 0.99 },
-    basis: "Essential, $29 a seat, plus Fin at $0.99 per resolution.",
+    basis: "Essential, $19 a seat billed yearly for new customers ($29 list), plus Fin at $0.99 per resolution.",
     gated:
       "Not on this plan: the workflow builder, round robin, or more than one team inbox (Advanced, $85). SLAs need Expert, $132.",
     full: { plan: "Expert", seat: 132, adds: "workflow builder, round robin, or SLAs" },
@@ -123,14 +124,14 @@ export const COMPETITORS: Competitor[] = [
   },
   {
     name: "Crisp",
-    workspace: crispPlan,
-    note: (conversations, seats) =>
-      crispPlan(conversations, seats).name === "Plus"
-        ? "Priced on Crisp Plus, $295 a workspace. From 1,000 conversations a month a team needs its ticketing system, unlimited automations and advanced analytics, and Essentials stops at 10 seats."
+    workspace: (_conversations, seats) => crispPlan(seats),
+    note: (_conversations, seats) =>
+      crispPlan(seats).name === "Plus"
+        ? "Priced on Crisp Plus, $295 a workspace. Essentials, at $95, stops at 10 seats."
         : undefined,
     ai: { per: "conversation", price: 0.05 },
     basis:
-      "Essentials, $95 a workspace for 10 seats with $25 of AI credits. Plus, $295 for 20 seats with $75, from 1,000 conversations a month or above 10 seats. Hugo from $0.05 a conversation after the credits.",
+      "Essentials, $95 a workspace for 10 seats with $25 of AI credits. Plus, $295 for 20 seats with $75, above 10 seats. Hugo from $0.05 a conversation after the credits.",
     gated:
       "Mini, $45, has no knowledge base or omnichannel AI. Essentials caps 10 seats and 50,000 customer profiles, with no ticketing (Plus, $295).",
     full: {

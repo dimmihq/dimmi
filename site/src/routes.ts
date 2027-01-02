@@ -250,7 +250,7 @@ export const routes: Route[] = [
     path: "/vs/intercom",
     title: "dimmi vs Intercom: open-source Intercom alternative",
     description:
-      "dimmi vs Intercom: free seats instead of $29 to $132 each, your own AI key instead of $0.99 per Fin outcome, and MIT code you can self-host for $0.",
+      "dimmi vs Intercom: free seats instead of $19 to $132 each, your own AI key instead of $0.99 per Fin outcome, and MIT code you can self-host for $0.",
     ogImage: "/og/vs-intercom.png",
     load: () => import("./pages/vs/intercom").then((m) => m.VsIntercomPage),
     meta: {

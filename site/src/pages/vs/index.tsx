@@ -27,7 +27,7 @@ const COMPARISONS: ComparisonCard[] = [
     href: "/vs/intercom",
     rival: "Intercom",
     summary:
-      "Free seats and AI at $0.05 to $0.15 a conversation, against $29 to $132 a seat plus $0.99 for each Fin resolution.",
+      "Free seats and AI at $0.05 to $0.15 a conversation, against $19 to $132 a seat plus $0.99 for each Fin resolution.",
   },
   {
     href: "/vs/chatwoot",

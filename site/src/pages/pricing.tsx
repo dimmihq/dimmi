@@ -307,7 +307,7 @@ function Comparison() {
       />
       <CompareBars />
       <p className="max-w-[760px] text-[14px] leading-6 text-text-tertiary">
-        Each vendor's cheapest plan with an AI agent, at list price, checked {CHECKED_ON}:{" "}
+        Each vendor's cheapest plan with an AI agent, at its published price, checked {CHECKED_ON}:{" "}
         {COMPETITORS.map((c, i) => (
           <span key={c.name}>
             <a href={c.source} title={c.basis} className="underline underline-offset-4 hover:text-text-secondary">
@@ -317,8 +317,8 @@ function Comparison() {
           </span>
         ))}
         The AI answers {Math.round(SCENARIOS[0].aiShare * 100)}% of conversations and theirs resolves{" "}
-        {Math.round(RESOLUTION_RATE * 100)}% of those. Crisp is on Plus from 1,000 conversations a month or past 10
-        seats. Side-by-side:{" "}
+        {Math.round(RESOLUTION_RATE * 100)}% of those. Intercom is at its yearly price for new customers, $19 a seat
+        instead of $29. Up to 10 seats, Crisp is on Essentials, which has no ticketing. Side-by-side:{" "}
         <a href="/vs/intercom" className="underline underline-offset-4 hover:text-text-secondary">
           Intercom
         </a>
