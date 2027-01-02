@@ -127,11 +127,9 @@ func excluded() map[string]string {
 		billingOnly = "Billing is managed by a person in the dashboard, never by an agent."
 		productOnly = "A product's test account is managed in the dashboard, so its password never reaches a model."
 		captureOnly = "Marks on a screenshot are placed by a person who looks at it."
-		makesMedia  = "Videos, voices and presenters are made in the dashboard: Claude's store allows no " +
-			"connector that makes them."
 	)
 
-	return map[string]string{
+	out := map[string]string{
 		"billing.show":                           billingOnly,
 		"billing.update":                         billingOnly,
 		"billing.card-checks.store":              billingOnly,
@@ -157,9 +155,6 @@ func excluded() map[string]string {
 		"product-connections.update":       productOnly,
 		"product-connections.destroy":      productOnly,
 		"product-connections.tests.store":  productOnly,
-		"article-videos.recordings.store":  makesMedia,
-		"video-presenters.store":           makesMedia,
-		"video-settings.voices.show":       makesMedia,
 		"article-captures.index":           captureOnly,
 		"article-captures.update":          captureOnly,
 		"article-captures.original.show":   captureOnly,
@@ -168,4 +163,7 @@ func excluded() map[string]string {
 		"help-centers.themes.archive.show": "Answers with a zip file; the dimmi CLI downloads it.",
 		"help-centers.theme-preview.show":  "Feeds the dimmi CLI's local theme preview, which renders it.",
 	}
+	maps.Copy(out, excludedVideos())
+
+	return out
 }

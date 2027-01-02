@@ -111,9 +111,9 @@ func guideChapters() []mcpserver.Chapter {
 			Text: operator.SeriesGuide(),
 		},
 		{
-			Topic: "screenshots_and_videos",
-			Useful: "pictures of the product for help articles, and how videos and presenters are made in dimmi: " +
-				"what must be set up, how to ask Operator and what to tell the person, before writing a how-to article",
+			Topic: "screenshots",
+			Useful: "pictures of the product for help articles: what must be set up, how to ask Operator and what " +
+				"to tell the person, before writing a how-to article",
 			Text: mcpserver.MediaGuide(),
 		},
 	}

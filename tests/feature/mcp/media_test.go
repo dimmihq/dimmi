@@ -1,6 +1,7 @@
 package mcp_test
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -13,8 +14,9 @@ import (
 
 /*
 TestArticleMedia holds the server to what an assistant must know before a
-help article gets screenshots or a video: what is set up, what Operator
-can do, and that no account of the customer's product is shown.
+help article gets screenshots: what is set up, what Operator can do, and
+that no account of the customer's product is shown. Nothing it reads may
+help to prepare a video.
 */
 func TestArticleMedia(t *testing.T) {
 	t.Parallel()
@@ -41,54 +43,61 @@ func TestArticleMedia(t *testing.T) {
 		}
 	})
 
-	t.Run("says how videos look, who can present them and whether the server makes any", func(t *testing.T) {
-		t.Parallel()
-		c := everyday(t, tests.NewDesk(t))
-
-		res, err := c.CallTool(t.Context(), "dimmi_list_workspace_items", map[string]any{"kind": "video_settings"})
-
-		require.NoError(t, err)
-		require.False(t, res.IsError, res.Text)
-
-		for _, said := range []string{
-			"videos_available: false", "presenters_available: false", "Daniel", "side panel",
-		} {
-			assert.Contains(t, res.Text, said)
-		}
-	})
-
-	t.Run("explains screenshots, videos and presenters when asked", func(t *testing.T) {
+	t.Run("explains screenshots and says nothing about making a video but where", func(t *testing.T) {
 		t.Parallel()
 		c := everyday(t, tests.NewDesk(t))
 
 		whole, err := c.CallTool(t.Context(), "dimmi_guide", map[string]any{})
 		require.NoError(t, err)
-		chapter, err := c.CallTool(t.Context(), "dimmi_guide", map[string]any{"topic": "screenshots_and_videos"})
+		chapter, err := c.CallTool(t.Context(), "dimmi_guide", map[string]any{"topic": "screenshots"})
 		require.NoError(t, err)
 
-		assert.Contains(t, whole.Text, "screenshots_and_videos")
+		assert.Contains(t, whole.Text, "screenshots (pictures of the product")
 
 		for _, said := range []string{
-			"dimmi_ask_operator", "dimmi_list_workspace_items (kind products)",
-			"dimmi_list_workspace_items (kind video_settings)", "Settings, Screenshots", "With a side panel",
-			"8 cents", "made by AI", "cannot be made from here",
+			"dimmi_ask_operator", "dimmi_list_workspace_items (kind products)", "Settings, Screenshots",
+			"https://trydimmi.com/docs/help-center/videos/",
 		} {
 			assert.Contains(t, chapter.Text, said)
 		}
+
+		for _, drafting := range []string{"presenter", "voice", "narrat", "launch", "paste"} {
+			assert.NotContains(t, strings.ToLower(chapter.Text), drafting)
+		}
 	})
 
-	t.Run("sends an agent to Operator for the skills only Operator can carry out", func(t *testing.T) {
+	t.Run("offers nothing that sets up or prepares a video", func(t *testing.T) {
 		t.Parallel()
 		c := everyday(t, tests.NewDesk(t))
 
-		for skill, said := range map[string]string{
-			"write_article_with_screenshots": "Ask for the article with dimmi_ask_operator",
-			"write_article_with_video":       "Videos are made only for people who ask Operator in dimmi itself",
-		} {
-			res, err := c.CallTool(t.Context(), "dimmi_get_skill_by_name", map[string]any{"skill": skill})
+		settings, err := c.CallTool(t.Context(), "dimmi_list_workspace_items", map[string]any{"kind": "video_settings"})
+		require.NoError(t, err)
+		skills, err := c.CallTool(t.Context(), "dimmi_list_skills", map[string]any{})
+		require.NoError(t, err)
+		skill, err := c.CallTool(t.Context(), "dimmi_get_skill_by_name",
+			map[string]any{"skill": "write_article_with_video"})
+		require.NoError(t, err)
 
-			require.NoError(t, err)
-			assert.Contains(t, res.Text, said)
-		}
+		assert.True(t, settings.IsError)
+		assert.NotContains(t, skills.Text, "write_article_with_video")
+		assert.True(t, skill.IsError)
+	})
+
+	t.Run("keeps the video skill for those who call the API", func(t *testing.T) {
+		t.Parallel()
+		d := tests.NewDesk(t)
+
+		d.Owner.GetJSON("/api/v1/operator/skills/write_article_with_video").AssertOK()
+	})
+
+	t.Run("sends an agent to Operator for the skill only Operator can carry out", func(t *testing.T) {
+		t.Parallel()
+		c := everyday(t, tests.NewDesk(t))
+
+		res, err := c.CallTool(t.Context(), "dimmi_get_skill_by_name",
+			map[string]any{"skill": "write_article_with_screenshots"})
+
+		require.NoError(t, err)
+		assert.Contains(t, res.Text, "Ask for the article with dimmi_ask_operator")
 	})
 }

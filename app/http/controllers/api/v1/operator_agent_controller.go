@@ -209,8 +209,8 @@ func (c *OperatorAgentController) SearchKnowledge(ctx context.Context, in *reque
 /*
 Skills lists the skills, without their steps.
 */
-func (c *OperatorAgentController) Skills(_ context.Context, _ *requests.NoInput) (*OperatorSkillsOutput, error) {
-	items := resources.NewOperatorSkills(operator.AllSkills())
+func (c *OperatorAgentController) Skills(ctx context.Context, _ *requests.NoInput) (*OperatorSkillsOutput, error) {
+	items := resources.NewOperatorSkills(operator.AllSkills(ctx))
 	page := pagination.Page[resources.OperatorSkill]{Items: items, Limit: len(items)}
 	return &OperatorSkillsOutput{Body: fhttp.NewCollection(page)}, nil
 }
@@ -219,10 +219,10 @@ func (c *OperatorAgentController) Skills(_ context.Context, _ *requests.NoInput)
 Skill reads one skill's steps; an unknown name is answered with the
 names there are.
 */
-func (c *OperatorAgentController) Skill(_ context.Context, in *requests.OperatorSkillRequest,
+func (c *OperatorAgentController) Skill(ctx context.Context, in *requests.OperatorSkillRequest,
 ) (*OperatorSkillOutput, error) {
 	var names []string
-	for _, s := range operator.AllSkills() {
+	for _, s := range operator.AllSkills(ctx) {
 		if s.Name == in.Skill {
 			return &OperatorSkillOutput{Body: fhttp.NewResource(resources.NewOperatorSkill(s))}, nil
 		}

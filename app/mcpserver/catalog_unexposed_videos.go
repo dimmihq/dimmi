@@ -5,7 +5,7 @@
 |
 | How videos sound and look is chosen by listening and looking, and a
 | video is made again from the article it is in. Both are done in the
-| dashboard; an agent has videos made by asking Operator for them.
+| dashboard. An agent can only find the videos there are.
 |
 */
 
@@ -183,5 +183,31 @@ func unexposedDocsFromArticleVideosIndex() map[string]Doc {
 			Returns: "the video, whose path changes once the new version is there.",
 			Params:  video,
 		},
+	}
+}
+
+/*
+excludedVideos names what makes a video or settles how one will be, which
+is no tool at all.
+*/
+func excludedVideos() map[string]string {
+	const reason = "Videos, voices and presenters are made and set up in the dashboard: Claude's store lists no " +
+		"connector that makes them or prepares them."
+
+	return map[string]string{
+		"article-videos.recordings.store": reason,
+		"video-presenters.index":          reason,
+		"video-presenters.store":          reason,
+		"video-presenters.update":         reason,
+		"video-presenters.destroy":        reason,
+		"video-presenters.pictures.show":  reason,
+		"video-preferences.index":         reason,
+		"video-preferences.update":        reason,
+		"video-preferences.destroy":       reason,
+		"video-settings.show":             reason,
+		"video-settings.update":           reason,
+		"video-settings.music.store":      reason,
+		"video-settings.music.show":       reason,
+		"video-settings.voices.show":      reason,
 	}
 }

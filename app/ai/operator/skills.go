@@ -58,7 +58,7 @@ func articleSkills() []skill {
 			chat: true,
 		},
 		{
-			name: "write_article_with_video",
+			name: skillVideo,
 			when: "the routine or a teammate asks for a video, such as a guide, a launch video, a tour or " +
 				"an explainer, for a help article with a video, or says how they like their videos",
 			chat: true,
@@ -71,6 +71,11 @@ func articleSkills() []skill {
 		},
 	}
 }
+
+/*
+skillVideo is the skill that plans and makes a video.
+*/
+const skillVideo = "write_article_with_video"
 
 /*
 skillFactCheck is the skill that makes every fix need its proof.
