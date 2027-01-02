@@ -191,7 +191,7 @@ func TestFreeCreditsAreGivenOnce(t *testing.T) {
 	owner := tc.ActingAsOwner()
 	owner.GetJSON("/api/v1/billing").AssertOK()
 
-	// run records an Operator run that cost 60 cents, $1.20 of credits.
+	// Each run costs 60 cents, which is $1.20 of credits.
 	run := func(at string) {
 		_, err := tc.Operator().Exec(t.Context(), `
 			WITH run AS (
