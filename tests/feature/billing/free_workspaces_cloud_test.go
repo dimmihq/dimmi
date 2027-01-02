@@ -64,7 +64,7 @@ func TestFreeWorkspacesAreNeverBilled(t *testing.T) {
 		// Adding a card would start the plan of any other workspace.
 		tc.App.Billing.FreeWorkspaces = []ids.UUID{tc.Workspace.Workspace.ID}
 		saveCard(owner, gateway)
-		_, err := tc.App.Billing.GateCards(t.Context())
+		_, err = tc.App.Billing.GateCards(t.Context())
 		require.NoError(t, err)
 
 		tc.Clock.Freeze(november)

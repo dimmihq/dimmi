@@ -94,8 +94,9 @@ func prorated(fee int64, at time.Time) int64 {
 startPlan starts the plan of a workspace whose free start ended and that
 has a card, and queues its first charge. A workspace that is not there
 yet, or whose plan already runs, is left as it is, so it is safe to call
-at any time. Callers leave out a workspace that is never billed. What is left of the month is free when it comes to less
-than the smallest amount a card is charged.
+at any time. Callers leave out a workspace that is never billed. What is
+left of the month is free when it comes to less than the smallest amount
+a card is charged.
 */
 func (b *Billing) startPlan(ctx context.Context, workspaceID ids.UUID) error {
 	var due *models.BillingInvoice
