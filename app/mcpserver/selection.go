@@ -42,7 +42,8 @@ tools it takes as they are, the blends that stand for several, the
 scopes that open all of them, and what agents are told about it besides
 the rules every server gives. Jobs is its guide's chapter on common
 jobs. Cards names the tools whose results show as a card. A nil
-Selection is the whole API, one tool for each operation.
+Selection is the whole API, one tool for each operation. With
+ActionsInDashboard, a suggestion to run an AI action is not applied here.
 */
 type Selection struct {
 	Tools  []string
@@ -51,6 +52,8 @@ type Selection struct {
 	Scopes []string
 	About  string
 	Jobs   string
+
+	ActionsInDashboard bool
 }
 
 /*

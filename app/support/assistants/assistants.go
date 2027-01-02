@@ -25,6 +25,11 @@ key is the context key of the mark.
 type key struct{}
 
 /*
+dashboardKey is the context key of work that may not run an AI action.
+*/
+type dashboardKey struct{}
+
+/*
 Asking marks the work under the context as asked for by an assistant.
 */
 func Asking(ctx context.Context) context.Context {
@@ -38,4 +43,21 @@ func Asked(ctx context.Context) bool {
 	asked, _ := ctx.Value(key{}).(bool)
 
 	return asked
+}
+
+/*
+WithoutActions marks the work under the context as asked for through a
+store that takes no tool running a workspace's AI actions.
+*/
+func WithoutActions(ctx context.Context) context.Context {
+	return context.WithValue(ctx, dashboardKey{}, true)
+}
+
+/*
+ActionsBarred reports whether the work may not run an AI action.
+*/
+func ActionsBarred(ctx context.Context) bool {
+	barred, _ := ctx.Value(dashboardKey{}).(bool)
+
+	return barred
 }

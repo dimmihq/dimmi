@@ -114,6 +114,41 @@ func everyday(t *testing.T, d tests.Desk) *mcp.Client {
 	return agentAt(t, d, "/mcp", token)
 }
 
+/*
+explained checks that the server names only tools it offers and explains
+every argument.
+*/
+func explained(t *testing.T, c *mcp.Client) {
+	t.Helper()
+
+	tools, next, err := c.ListTools(t.Context(), "")
+	require.NoError(t, err)
+	require.Empty(t, next)
+
+	offered := make([]string, 0, len(tools))
+	for _, tool := range tools {
+		offered = append(offered, tool.Name)
+	}
+
+	guide, err := c.CallTool(t.Context(), "dimmi_guide", map[string]any{})
+	require.NoError(t, err)
+
+	texts := map[string]string{"guide": guide.Text}
+	for _, tool := range tools {
+		texts[tool.Name] = tool.Description + string(tool.InputSchema)
+		assert.NotContains(t, string(tool.InputSchema), `"description":""`, tool.Name)
+		assert.NotEmpty(t, tool.Description, tool.Name)
+	}
+
+	for where, text := range texts {
+		assert.NotRegexp(t, `(GET|POST|PATCH|PUT|DELETE) /`, text, where)
+
+		for _, name := range regexp.MustCompile(`\bdimmi_[a-z0-9_]+`).FindAllString(text, -1) {
+			assert.Contains(t, offered, name, where)
+		}
+	}
+}
+
 func TestEverydayTools(t *testing.T) {
 	t.Parallel()
 
@@ -139,35 +174,7 @@ func TestEverydayTools(t *testing.T) {
 
 	t.Run("names only tools it offers and explains every argument", func(t *testing.T) {
 		t.Parallel()
-		d := tests.NewDesk(t)
-		c := everyday(t, d)
-
-		tools, next, err := c.ListTools(t.Context(), "")
-		require.NoError(t, err)
-		require.Empty(t, next)
-
-		offered := make([]string, 0, len(tools))
-		for _, tool := range tools {
-			offered = append(offered, tool.Name)
-		}
-
-		guide, err := c.CallTool(t.Context(), "dimmi_guide", map[string]any{})
-		require.NoError(t, err)
-
-		texts := map[string]string{"guide": guide.Text}
-		for _, tool := range tools {
-			texts[tool.Name] = tool.Description + string(tool.InputSchema)
-			assert.NotContains(t, string(tool.InputSchema), `"description":""`, tool.Name)
-			assert.NotEmpty(t, tool.Description, tool.Name)
-		}
-
-		for where, text := range texts {
-			assert.NotRegexp(t, `(GET|POST|PATCH|PUT|DELETE) /`, text, where)
-
-			for _, name := range regexp.MustCompile(`\bdimmi_[a-z0-9_]+`).FindAllString(text, -1) {
-				assert.Contains(t, offered, name, where)
-			}
-		}
+		explained(t, everyday(t, tests.NewDesk(t)))
 	})
 }
 
@@ -283,8 +290,9 @@ func TestEverydayConnection(t *testing.T) {
 		url := tc.App.Application.Config.App.URL
 
 		for path, scopes := range map[string][]string{
-			"/mcp":     append(mcpserver.Everyday().Scopes, appauth.OfflineAccess),
-			"/mcp/all": appauth.OAuthScopes(),
+			"/mcp":        append(mcpserver.Everyday().Scopes, appauth.OfflineAccess),
+			"/mcp/openai": append(mcpserver.OpenAI().Scopes, appauth.OfflineAccess),
+			"/mcp/all":    appauth.OAuthScopes(),
 		} {
 			tc.Client().PostJSON(path, testkit.JSON{}).AssertUnauthorized().AssertHeader("WWW-Authenticate",
 				`Bearer resource_metadata="`+url+`/.well-known/oauth-protected-resource`+path+`"`)
