@@ -105,7 +105,7 @@ export function VsFreshdeskPage() {
       checks={["Unlimited seats", "No AI session packs", "Audit logs on every plan"]}
       table={{
         title: "How Freshdesk and dimmi line up.",
-        body: "Freshdesk sells seats, then AI sessions, copilot seats, and MCP actions on top. dimmi rolls them into one price per conversation.",
+        body: "Freshdesk sells seats, then AI sessions, copilot seats, and MCP actions on top. dimmi is $19 a month for the whole team, then one price per conversation.",
         rows: ROWS,
         source:
           "Freshdesk prices from freshworks.com/freshdesk/pricing, checked November 30, 2026, per seat a month, billed yearly.",

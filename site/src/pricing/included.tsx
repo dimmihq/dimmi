@@ -29,10 +29,10 @@ const first: Item[] = [
   { title: "WhatsApp and Instagram", note: "vs Crisp $95" },
   { title: "Single sign-on", note: "vs Front $65 a seat" },
   { title: "No dimmi badge", note: "vs Chatbase $99" },
-  { title: "Ticketing", note: "vs Crisp $295" },
 ];
 
 const more: Item[] = [
+  { title: "Ticketing", note: "vs Crisp $295" },
   { title: "Unlimited contacts", note: "vs Crisp $45 for 5,000" },
   { title: "Round robin", note: "vs Help Scout $45 a seat" },
   { title: "Multilingual help center", note: "vs Zendesk $115 a seat" },
@@ -54,7 +54,6 @@ const more: Item[] = [
   { title: "Linear, Jira, and GitHub", note: "Linked to your tickets" },
   { title: "API and webhooks", note: "No extra fee" },
   { title: "MCP server", note: "vs Freshdesk $15 per 1,000 uses" },
-  { title: "Your own AI key", note: "Connect your own provider" },
   { title: "IP allowlist", note: "For the dashboard and the API" },
   { title: "Import from Intercom", note: "Bring your history with you" },
 ];
@@ -75,7 +74,11 @@ export function Included() {
   const { prices, format } = useCurrency();
   const [open, setOpen] = useState(false);
   const list = useId();
-  const items = [{ title: `${prices.included} conversations`, note: "Every month, AI and human" }, ...first];
+  const items = [
+    { title: `${prices.included} conversations`, note: "Every month, AI and human" },
+    { title: `${prices.videos} tutorial videos a month`, note: "Made by AI, with a voice" },
+    ...first,
+  ];
 
   return (
     <div className="relative flex flex-col items-center gap-6 px-5 pb-16 sm:px-12">

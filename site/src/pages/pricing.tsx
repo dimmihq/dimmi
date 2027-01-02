@@ -153,6 +153,7 @@ function ThePlan() {
       title: `In the ${format(prices.monthlyFee)} plan`,
       rows: [
         ["Conversations", `${prices.included} a month, AI or human`],
+        ["Tutorial videos", `${prices.videos} a month`],
         ["Teammates", "unlimited"],
         ["Channels, workflows, and reports", "included"],
         ["Help center and changelogs", "included"],
@@ -165,7 +166,8 @@ function ThePlan() {
         ["Extra human conversations", `${unit(first.human)}, then less`],
         ["Operator runs and routines", `about ${unit(prices.typicalRun)} each`],
         ["Broadcast and series emails", `${format(prices.emailPerThousand)} per 1,000`],
-        ["AI voice calls and narrated videos", "by length"],
+        ["Extra tutorial videos", `${unit(prices.videoPrice)} each`],
+        ["AI voice calls", "by length"],
       ],
     },
   ];
@@ -296,8 +298,8 @@ function AiCredits() {
         ))}
       </dl>
       <p className="mx-auto max-w-[560px] text-center text-[14px] leading-6 text-text-tertiary">
-        Your monthly spend cap covers credits too. When you hit it, Operator pauses and your AI agent keeps answering
-        customers.
+        Your monthly spend cap covers credits too. When you hit it, Operator and your AI agents pause, and your team
+        keeps answering.
       </p>
     </Section>
   );
@@ -500,8 +502,12 @@ function questionsIn(prices: ReturnType<typeof useCurrency>["prices"], format: (
         "You connect your own carrier account, and they bill you for messages and minutes. If your AI agent talks on a call, we add its voice at about 2¢ a minute.",
     },
     {
+      question: "Can someone present my tutorial videos on camera?",
+      answer: `Yes, an AI presenter can, with your own OpenRouter or Meta key. They bill you about 8¢ for each second on camera. The video still counts as one of your ${prices.videos}, and so does a new recording.`,
+    },
+    {
       question: "When do I need a card?",
-      answer: `After your first ${prices.free} conversations or ${prices.freeDays} days, before your first email broadcast, or once your free ${format(prices.freeCredits)} of AI credits runs out.`,
+      answer: `After your first ${prices.free} conversations or ${prices.freeDays} days, before your first email broadcast, after ${prices.freeVideos} tutorial videos, or once your free ${format(prices.freeCredits)} of AI credits runs out.`,
     },
     {
       question: "What happens when my free start ends and I have no card?",

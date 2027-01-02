@@ -113,25 +113,20 @@ export const RIVALS: Record<string, Rival> = {
         promoNote: "New customers save 35% on annual billing ($19/seat/mo vs $29 list in Intercom FAQ).",
         billingNote: "Billed annually",
         highlights: ["Messenger live chat", "Shared inbox and ticketing", "Public help center", "Basic automation"],
-        missing: ["Workflow automation builder", "Multiple team inboxes", "Round robin", "SLAs and SSO"],
+        missing: ["Workflow automation builder", "Multiple team inboxes", "Round robin", "SLAs"],
       },
       {
         name: "Advanced",
         seatPrice: 85,
         billingNote: "Billed annually",
         highlights: ["Workflow automation builder", "Multiple team inboxes", "Round robin", "20 free Lite seats"],
-        missing: ["SLAs", "SAML SSO", "Multibrand help center"],
+        missing: ["SLAs", "Multibrand help center"],
       },
       {
         name: "Expert",
         seatPrice: 132,
         billingNote: "Billed annually",
-        highlights: [
-          "SLAs",
-          "SSO and identity management",
-          "Multibrand Messenger and Help Center",
-          "50 free Lite seats",
-        ],
+        highlights: ["SLAs", "Multibrand Messenger and Help Center", "50 free Lite seats"],
       },
     ],
     addOns: [
@@ -181,7 +176,7 @@ export const RIVALS: Record<string, Rival> = {
       },
       {
         label: "Workflow builder and SLAs",
-        rival: "Workflows on Advanced ($85/seat); SLAs and SSO on Expert ($132/seat)",
+        rival: "Workflows on Advanced ($85/seat); SLAs on Expert ($132/seat)",
         dimmi: "Included on every workspace, cloud or self-hosted",
         source: "https://www.intercom.com/pricing",
         checkedOn: CHECKED_ON_ISO,
@@ -204,20 +199,20 @@ export const RIVALS: Record<string, Rival> = {
       "Unlimited free seats so engineers, product managers, and founders can answer bugs without raising the bill.",
       "Bring your own OpenAI or Anthropic key to drop AI conversations to the human rate instead of paying $0.99 per outcome.",
       "MIT open-source code you can self-host on one Linux server with SAML SSO, SLAs, and workflows included.",
-      "100 free conversations to start on dimmi Cloud, with no credit card and no 14-day countdown.",
+      "100 free conversations to start on dimmi Cloud, with 30 days to use them and no credit card.",
     ],
     switchTriggers: [
       {
         trigger: "Fin outcome meter ($0.99/outcome)",
         rivalReality: "Every resolved chat or completed procedure adds $0.99 on top of paid seats.",
-        dimmiReality: "First 100 conversations free, then from $0.15/AI conversation or $0.075 with your own key.",
+        dimmiReality:
+          "$19 a month covers 300 conversations. After that, an AI conversation is $0.15 or less, and half that with your own key.",
         sourceLabel: "Intercom pricing",
         sourceUrl: "https://www.intercom.com/pricing",
       },
       {
         trigger: "Per-seat upgrades for basic ops",
-        rivalReality:
-          "Workflow builder and round robin require Advanced ($85/seat); SLAs and SSO require Expert ($132/seat).",
+        rivalReality: "Workflow builder and round robin require Advanced ($85/seat); SLAs require Expert ($132/seat).",
         dimmiReality: "Workflows, round robin, multiple inboxes, SLAs, and SAML SSO ship on every plan.",
         sourceLabel: "Intercom pricing",
         sourceUrl: "https://www.intercom.com/pricing",
@@ -738,8 +733,7 @@ export const RIVALS: Record<string, Rival> = {
         trigger: "Expiring 100-session Freddy AI packs ($49/pack)",
         rivalReality:
           "Freddy AI Agent bills $49 per 100 sessions (with 72-hour email windows) that expire at the end of the billing cycle.",
-        dimmiReality:
-          "Pay only for real conversations after your first 100 free chats, or plug in your own OpenAI/Anthropic key.",
+        dimmiReality: "$19 a month covers 300 conversations, and you can plug in your own OpenAI/Anthropic key.",
         sourceLabel: "Freshdesk pricing",
         sourceUrl: "https://www.freshworks.com/freshdesk/pricing/",
       },
@@ -871,7 +865,7 @@ export const RIVALS: Record<string, Rival> = {
       {
         label: "Cloud seat pricing",
         rival: "$0 Hacker (2 agents, 500 chats) or $19 to $99/agent/mo",
-        dimmi: "$0 per seat (unlimited teammates), first 100 conversations free",
+        dimmi: "$19 a month for unlimited teammates and 300 conversations",
         source: "https://www.chatwoot.com/pricing",
         checkedOn: CHECKED_ON_ISO,
       },
@@ -1166,7 +1160,7 @@ export const RIVALS: Record<string, Rival> = {
       {
         label: "Core chat price",
         rival: "$0 forever with unlimited agents (branding removal $29/mo)",
-        dimmi: "First 100 conversations free on Cloud, or $0 forever self-hosted under MIT",
+        dimmi: "$19 a month on Cloud after 100 free conversations, or $0 forever self-hosted under MIT",
         source: "https://www.tawk.to/pricing/",
         checkedOn: CHECKED_ON_ISO,
       },
@@ -1236,7 +1230,7 @@ export const RIVALS: Record<string, Rival> = {
         aiShare: 0.7,
         pick: "dimmi",
         reason:
-          "Avoids stacking $29 branding removal + AI Assist + separate changelog tools; dimmi Cloud starts with 100 free chats.",
+          "Avoids stacking $29 branding removal + AI Assist + separate changelog tools; dimmi Cloud is $19 a month with all of it.",
         rivalPlanLabel: "Tawk.to + Branding + AI ($58+)",
       },
       {

@@ -4,7 +4,7 @@
  */
 import { getAuthor } from "./data/authors";
 import { GITHUB_URL } from "./links";
-import { BANDS, cents, FREE_CONVERSATIONS } from "./pricing/prices";
+import { BANDS, cents, FREE_CONVERSATIONS, FREE_DAYS, INCLUDED_CONVERSATIONS, MONTHLY_FEE } from "./pricing/prices";
 import { DEFAULT_TITLE, type Route } from "./routes";
 
 export const SITE_URL = "https://trydimmi.com";
@@ -94,9 +94,9 @@ export function syncHead(route: Route | undefined) {
 const PAID_CLOUD_OFFER = {
   "@type": "Offer",
   name: "dimmi Cloud",
-  price: (FIRST_BAND.human / 100).toFixed(2),
+  price: MONTHLY_FEE.toFixed(2),
   priceCurrency: "USD",
-  description: `First ${FREE_CONVERSATIONS} conversations free, then from ${cents(FIRST_BAND.ai)} per AI conversation and ${cents(FIRST_BAND.human)} per human conversation with unlimited free seats.`,
+  description: `$${MONTHLY_FEE} a month with ${INCLUDED_CONVERSATIONS} conversations and unlimited seats, then from ${cents(FIRST_BAND.ai)} per AI conversation and ${cents(FIRST_BAND.human)} per human conversation.`,
   priceSpecification: [
     {
       "@type": "UnitPriceSpecification",
@@ -138,7 +138,7 @@ const SOFTWARE_SCHEMA = {
       name: "dimmi Cloud free start",
       price: "0",
       priceCurrency: "USD",
-      description: `${FREE_CONVERSATIONS} free conversations to start, with unlimited free seats and every feature unlocked.`,
+      description: `${FREE_CONVERSATIONS} free conversations in your first ${FREE_DAYS} days, with unlimited seats and every feature.`,
     },
     PAID_CLOUD_OFFER,
   ],

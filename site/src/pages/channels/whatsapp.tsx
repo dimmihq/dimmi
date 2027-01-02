@@ -91,7 +91,7 @@ const questions = [
   {
     question: "Does dimmi charge extra per WhatsApp message or phone number?",
     answer:
-      "No. You pay Meta directly for template messages with $0 markup from dimmi. On dimmi Cloud, WhatsApp chats use normal conversation pricing after your first 100 free conversations.",
+      "No. You pay Meta directly for template messages with $0 markup from dimmi. On dimmi Cloud, WhatsApp chats count toward the 300 conversations in your $19 plan.",
   },
   {
     question: "Can we still use the WhatsApp Business app on our phone?",

@@ -65,6 +65,9 @@ export type PriceList = {
   bands: Band[];
   free: number;
   freeDays: number;
+  videos: number;
+  freeVideos: number;
+  videoPrice: number;
   publishedLimit: number;
   emailPerThousand: number;
   freeCredits: number;
@@ -83,6 +86,9 @@ export function pricesIn(currency: Currency): PriceList {
     bands: c.bands.map((band) => ({ upTo: band.up_to, ai: band.ai, human: band.human })),
     free: c.free_conversations,
     freeDays: c.free_days,
+    videos: c.included_videos,
+    freeVideos: c.free_videos,
+    videoPrice: c.video_price / c.minor_unit,
     publishedLimit: c.published_limit,
     emailPerThousand: c.email_per_thousand / c.minor_unit,
     freeCredits: c.free_credits / c.minor_unit,

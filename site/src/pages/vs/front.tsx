@@ -55,7 +55,7 @@ const QUESTIONS = [
   {
     question: "Can our sales and success teams use dimmi too?",
     answer:
-      "Yes, and they don't cost anything. Seats are free, so anyone who talks to customers can work from the same inbox. You pay for conversations, not for the people answering them.",
+      "Yes, and they don't add to the bill. One $19 plan covers everyone who talks to customers. Past 300 conversations a month you pay for conversations, never for people.",
   },
   {
     question: "Do we need a bigger plan for chat and email together?",

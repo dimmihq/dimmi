@@ -17,7 +17,7 @@ import { Intro, MonoLink, Panel, Section, Tag } from "../components/container";
 import { Questions } from "../components/product-page";
 import { ProductShot } from "../components/product-shot";
 import { APP_URL, GITHUB_URL } from "../links";
-import { FREE_CONVERSATIONS } from "../pricing/prices";
+import { FREE_CONVERSATIONS, MONTHLY_FEE } from "../pricing/prices";
 import { SERVERS } from "../pricing/servers";
 import { TerminalScene } from "../scenes/terminal-scene";
 import { SDK_COUNT } from "../sdks";
@@ -31,7 +31,7 @@ const CLOUD_VS_SELF_HOST = [
   {
     area: "What you pay dimmi",
     selfHosted: "$0",
-    cloud: `First ${FREE_CONVERSATIONS} conversations free, then per conversation`,
+    cloud: `$${MONTHLY_FEE} a month after ${FREE_CONVERSATIONS} free conversations`,
   },
   { area: "Features", selfHosted: "Every one, SSO included", cloud: "Every one, SSO included" },
   { area: "Email, Slack, and Meta", selfHosted: "Your own app credentials", cloud: "Ready to connect" },

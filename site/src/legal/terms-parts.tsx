@@ -79,7 +79,7 @@ export function TermsProductSchedule() {
 
         <SubHeading>Spend caps and fair use</SubHeading>
         <p>
-          AI Features are subject to Workspace spend caps (defaulting to US$25 per month for AI usage) and fair-use rate
+          AI Features are subject to Workspace spend caps (defaulting to US$10 per month for AI usage) and fair-use rate
           limits. When a Workspace reaches its configured AI spend cap, automated AI agent replies and Operator runs
           pause until Customer raises the cap or the next billing cycle begins; human inbox replies continue unaffected.
         </p>

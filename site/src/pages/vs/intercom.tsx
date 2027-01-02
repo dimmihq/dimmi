@@ -20,7 +20,7 @@ const ROWS: VsRow[] = [
   },
   {
     label: "Free to start",
-    dimmi: { value: `First ${FREE_CONVERSATIONS} conversations`, note: "Every feature, no card" },
+    dimmi: { value: `First ${FREE_CONVERSATIONS} conversations`, note: "30 days, every feature, no card" },
     rival: { value: "14-day trial", note: "Then a paid plan" },
   },
   {
@@ -44,8 +44,8 @@ const ROWS: VsRow[] = [
     rival: { value: "From $85 a seat", note: "SLAs need Expert at $132" },
   },
   {
-    label: "SAML SSO",
-    dimmi: { value: "Every workspace", note: "Audit logs included" },
+    label: "More than one brand",
+    dimmi: { value: "Every workspace", note: "Unlimited help centers and agents" },
     rival: { value: "Expert, $132 a seat", note: "Billed yearly" },
   },
   {
@@ -133,7 +133,7 @@ export function VsIntercomPage() {
       checks={["Unlimited seats", `First ${FREE_CONVERSATIONS} conversations free`, "Free migration"]}
       table={{
         title: "How dimmi and Intercom compare.",
-        body: "Intercom keeps workflows, SLAs, and SSO for its pricier seats. We put them in every workspace, including the free one.",
+        body: "Intercom keeps workflows, SLAs, and extra brands for its pricier seats. We put them in every workspace for $19 a month.",
         rows: ROWS,
         source: "Intercom prices from intercom.com/pricing, checked January 2, 2027, a month and billed yearly.",
       }}

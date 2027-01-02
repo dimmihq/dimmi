@@ -83,7 +83,7 @@ const more = [
   {
     icon: CurrencyDollar,
     title: "No social add-on fee",
-    body: "Instagram DMs count toward your first 100 free conversations on dimmi Cloud, and cost $0 self-hosted.",
+    body: "Instagram DMs count toward the 300 conversations in your $19 plan, and cost $0 self-hosted.",
   },
 ];
 

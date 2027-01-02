@@ -5,7 +5,7 @@
  */
 
 import { CompareBars } from "../../pricing/comparison";
-import { FREE_CONVERSATIONS } from "../../pricing/prices";
+import { FREE_CONVERSATIONS, MONTHLY_FEE } from "../../pricing/prices";
 import { VsPage, type VsRow } from "../../vs/vs-page";
 
 const ROWS: VsRow[] = [
@@ -16,7 +16,10 @@ const ROWS: VsRow[] = [
   },
   {
     label: "Free to start",
-    dimmi: { value: `First ${FREE_CONVERSATIONS} conversations`, note: "With unlimited users" },
+    dimmi: {
+      value: `First ${FREE_CONVERSATIONS} conversations`,
+      note: `Then $${MONTHLY_FEE} a month, unlimited users`,
+    },
     rival: { value: "Free plan: 5 users, 1 inbox", note: "And 1 Docs site" },
   },
   {
