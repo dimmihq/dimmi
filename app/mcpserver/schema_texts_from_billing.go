@@ -85,11 +85,11 @@ func schemaTextsFromBillingUsage() map[string]map[string]string {
 			"free_conversations_once": "Always true: the free conversations are given once per workspace " +
 				"and don't come back.",
 			"free_conversations_used": "How many of the free conversations are used, since the workspace began.",
-			"lines":        "The bill so far, line by line.",
-			"period_end":   "When the month ends, as a UTC time.",
-			"period_start": "When the month began, as a UTC time.",
-			"price_book":   "The price book the bill is rated on.",
-			"total_minor":  "What the month comes to so far, in the currency's minor unit.",
+			"lines":                   "The bill so far, line by line.",
+			"period_end":              "When the month ends, as a UTC time.",
+			"period_start":            "When the month began, as a UTC time.",
+			"price_book":              "The price book the bill is rated on.",
+			"total_minor":             "What the month comes to so far, in the currency's minor unit.",
 		},
 	}
 }
