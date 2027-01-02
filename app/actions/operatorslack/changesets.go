@@ -67,7 +67,7 @@ func ChangesetCard(c models.OperatorChangeset, by string) slackdriver.Card {
 		lines = append(lines, slackdriver.Escape(c.Reason))
 	}
 
-	card := slackdriver.Card{Text: "Proposed change: " + c.Title, Lines: lines}
+	card := slackdriver.Card{Text: "Proposed change: " + slackdriver.Escape(c.Title), Lines: lines}
 
 	switch c.Status {
 	case "pending":

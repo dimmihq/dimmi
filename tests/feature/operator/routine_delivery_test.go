@@ -1,6 +1,8 @@
 package operator_test
 
 import (
+	"encoding/json"
+	"net/url"
 	"strings"
 	"testing"
 
@@ -106,6 +108,39 @@ func TestOperatorRoutineDelivery(t *testing.T) {
 		s.press(ownerSlack, operatorslack.ActionApply, changeset)
 		s.d.Owner.GetJSON("/api/v1/operator/changesets?filter[routine]="+routine).AssertOK().
 			AssertJSONPath("data.0.status", "applied")
+	})
+
+	t.Run("never lets a report ping the Slack channel", func(t *testing.T) {
+		t.Parallel()
+		s := newSlackDesk(t)
+		routine := s.routine(testkit.JSON{
+			"name": "Deploys <!here>", "prompt": "Say what was deployed.", "notify_policy": "always",
+			"delivery": testkit.JSON{"slack_destination_ids": []string{s.slackDestination()}},
+		})
+		s.llm.Script(reply("**v41** is live: <!channel> <@U123> [notes](https://example.com/notes)"))
+
+		s.runRoutine(routine, false)
+		s.d.TC.Drain()
+
+		var posted []url.Values
+		for _, c := range s.slack.called("chat.postMessage") {
+			if c.Form.Get("channel") == teamRoom {
+				posted = append(posted, c.Form)
+			}
+		}
+		require.Len(t, posted, 1)
+		var blocks []struct {
+			Type string          `json:"type"`
+			Text json.RawMessage `json:"text"`
+		}
+		require.NoError(t, json.Unmarshal([]byte(posted[0].Get("blocks")), &blocks))
+		require.NotEmpty(t, blocks)
+		require.Equal(t, "markdown", blocks[0].Type)
+		var report string
+		require.NoError(t, json.Unmarshal(blocks[0].Text, &report))
+		assert.Equal(t,
+			"**v41** is live: &lt;!channel&gt; &lt;@U123&gt; [notes](https://example.com/notes)", report)
+		assert.NotContains(t, posted[0].Get("text"), "<!here>")
 	})
 
 	t.Run("stays quiet when a run on findings found nothing", func(t *testing.T) {
