@@ -84,6 +84,7 @@ func askBuiltInModel(
 
 func TestManagedOpenWeightHosts(t *testing.T) {
 	t.Parallel()
+	selfHostOnly(t)
 
 	t.Run("answers from wafer first when every host is set", func(t *testing.T) {
 		t.Parallel()

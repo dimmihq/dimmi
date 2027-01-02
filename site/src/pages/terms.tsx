@@ -468,17 +468,18 @@ export function TermsPage() {
         anchor="free-and-beta"
         number="11"
         title="Free use and beta features"
-        summary="The 100 free conversations and $2 of AI credits each Workspace gets once, and optional Beta Features are provided as-is without SLA commitments. We give 30 days' notice before changing the free allowance."
+        summary="The free start each Workspace gets once (100 conversations or 30 days, 3 tutorial videos, and $2 of AI credits), and optional Beta Features are provided as-is without SLA commitments. We give 30 days' notice before changing the free allowance."
       >
         <p>
-          Every Workspace receives a one-time allowance of 100 free Conversations and US$2 of free AI Credits, which
-          does not renew, as described in Clause 12. Free-tier usage and optional Beta Features are provided strictly
-          "AS IS" and "AS AVAILABLE," without warranties, service-level commitments, or IP indemnification from dimmi,
-          and subject to the liability caps in Clause 18.
+          Every Workspace begins with a free start, once: up to 100 Conversations within 30 days of its creation,
+          whichever ends first, up to 3 tutorial videos, and US$2 of AI Credits. It does not renew, as described in
+          Clause 12. Free-tier usage and optional Beta Features are provided strictly "AS IS" and "AS AVAILABLE,"
+          without warranties, service-level commitments, or IP indemnification from dimmi, and subject to the liability
+          caps in Clause 18.
         </p>
         <p>
-          We may modify or discontinue any Beta Feature at any time, and we may adjust the free Conversation and AI
-          Credit allowances on at least 30 days' advance notice by email and in-app.
+          We may modify or discontinue any Beta Feature at any time, and we may adjust the free start on at least 30
+          days' advance notice by email and in-app.
         </p>
       </Clause>
 
@@ -486,13 +487,15 @@ export function TermsPage() {
         anchor="fees"
         number="12"
         title="Fees and payment"
-        summary="Unlimited free seats, 100 free conversations and $2 of AI credits once per Workspace, graduated conversation pricing up to 10,000/month, AI credits for Operator runs, and $0.50 per 1,000 broadcast emails. Billed in USD through Paystack or another payment processor we name at checkout. Refunds for billing errors, unused prepaid credits, and service failures."
+        summary="A monthly plan of US$19 (or ₦12,500) with unlimited seats, 300 conversations, and 25 tutorial videos, after a free start. Use past that is billed by published rates, with AI credits for Operator runs and $0.50 per 1,000 broadcast emails. Billed through Paystack or another payment processor we name at checkout. Refunds for billing errors, unused prepaid credits, and service failures."
       >
         <p>
-          dimmi Cloud uses transparent usage-based pricing with unlimited free Team Member seats, free help centers, and
-          free changelogs, as published on our <LegalLink href="/pricing">Pricing</LegalLink> page (or in an executed
-          Order Form). We may also offer other pricing options, such as prepaid AI Credit or usage packs, committed
-          volume, or annual prepayment; their price and terms are shown at purchase and apply alongside this section:
+          dimmi Cloud costs US$19 a month (₦12,500 for a Workspace billed in naira), with unlimited Team Member seats,
+          300 Conversations and 25 tutorial videos a month, help centers, and changelogs. Use past what the plan
+          includes is charged at the rates below, as published on our <LegalLink href="/pricing">Pricing</LegalLink>{" "}
+          page (or in an executed Order Form). We may also offer other pricing options, such as prepaid AI Credit or
+          usage packs, committed volume, or annual prepayment; their price and terms are shown at purchase and apply
+          alongside this section:
         </p>
         <LegalTable
           caption="dimmi Cloud monthly conversation rates"
@@ -502,8 +505,12 @@ export function TermsPage() {
             "Human conversation (or AI with BYO key)",
           ]}
           rows={[
-            ["First 100 conversations, once per Workspace", "Free (applied to AI first, then human)", "Free"],
-            ["1 to 500", "15¢ per conversation", "7.5¢ per conversation"],
+            [
+              "First 300 conversations each month",
+              "Included in the plan (applied to AI first)",
+              "Included in the plan",
+            ],
+            ["Up to 500", "15¢ per conversation", "7.5¢ per conversation"],
             ["501 to 1,000", "12¢ per conversation", "6¢ per conversation"],
             ["1,001 to 2,500", "8¢ per conversation", "2¢ per conversation"],
             ["2,501 to 5,000", "5¢ per conversation", "1.5¢ per conversation"],
@@ -516,10 +523,27 @@ export function TermsPage() {
             <>
               <strong className="font-medium text-text-primary">Conversation counting:</strong> Each Conversation counts
               once until it has remained quiet for 7 consecutive days. A Conversation counts at the AI rate if a dimmi
-              agent replies at least once, and every 10 AI replies within the same Conversation count as one additional
-              Conversation. Messages Customer sends first remain free until the End Customer replies. Bringing your own
-              AI provider API key prices AI Conversations at the human rate. The first 100 Conversations of a Workspace
-              are free once, whenever they happen, and do not renew.
+              agent replies at least once, and every 10 AI replies, or every US$0.10 of built-in AI use if that adds up
+              to more, within the same Conversation count as one additional Conversation. Messages Customer sends first
+              remain free until the End Customer replies. Bringing your own AI provider API key prices AI Conversations
+              at the human rate. Conversations the plan includes and does not use end with the month and do not roll
+              over.
+            </>,
+            <>
+              <strong className="font-medium text-text-primary">Monthly plan:</strong> The plan begins when the free
+              start has ended and the Workspace has a payment method. The first charge covers the days left in that
+              calendar month. After that, the plan is charged on the 1st of each month for the month ahead, together
+              with use past the plan in the month before.
+            </>,
+            <>
+              <strong className="font-medium text-text-primary">Tutorial videos:</strong> Each finished video counts as
+              one, and so does each new recording of it. Videos past the 25 in the plan cost US$0.25 (₦375) each. A
+              video with an on-camera presenter needs Customer's own AI provider key, and that provider bills Customer
+              for the presenter's footage.
+            </>,
+            <>
+              <strong className="font-medium text-text-primary">Voice calls:</strong> The voice of AI voice calls is
+              charged at what the voice provider charges dimmi, plus 10%.
             </>,
             <>
               <strong className="font-medium text-text-primary">AI Credits:</strong> Operator threads, routines, and
@@ -535,28 +559,28 @@ export function TermsPage() {
             </>,
             <>
               <strong className="font-medium text-text-primary">Minimum billing threshold and payment method:</strong>{" "}
-              No payment card is required to start; there is no expiring trial period. A valid payment method is
-              required after the Workspace's first 100 Conversations, before sending your first email broadcast, or once
-              its free AI Credits are spent. Until one is added, the dashboard stays closed, and after the first 100
-              Conversations AI Agent replies pause too; incoming messages are still received and stored. A calendar
-              month whose total charges are under US$10.00 is not charged that month; its charges carry over and are
-              billed with the next month that reaches US$10.00.
+              No payment card is required for the free start. A valid payment method is required when the free start
+              ends, before sending your first email broadcast, before a fourth tutorial video, or once its free AI
+              Credits are spent. Until one is added, the dashboard stays closed (a fourth video is only refused), and
+              when the free start has ended AI Agent replies pause too; incoming messages are still received and stored.
+              Before the plan begins, a calendar month whose total charges are under US$10.00 is not charged that month;
+              its charges carry over to the next invoice.
             </>,
             <>
               <strong className="font-medium text-text-primary">Spend caps:</strong> Workspaces can set monthly spend
-              caps with pre-cap alerts. The AI spend cap defaults to US$25 per month until changed by Customer and
+              caps with pre-cap alerts. The AI spend cap defaults to US$10 per month until changed by Customer and
               covers AI Credits. When an AI spend cap is reached, automated AI replies and Operator runs pause while
               human inbox replies continue uninterrupted.
             </>,
             <>
-              <strong className="font-medium text-text-primary">Billing, currency, and payment processor:</strong> Usage
-              charges are billed monthly in arrears, and prepaid options are billed at purchase, in United States
-              Dollars (USD). Payments are processed through{" "}
-              <strong className="font-medium text-text-primary">Paystack Payments Limited</strong>, through another
-              payment processor or authorized reseller that we name at checkout (which may act as merchant of record and
-              issue the invoice under its own buyer terms), or by invoice under an executed Order Form. Customer
-              authorizes dimmi and its named payment processor to charge Customer's designated payment method for
-              accrued usage charges and for prepaid options Customer buys.
+              <strong className="font-medium text-text-primary">Billing, currency, and payment processor:</strong> The
+              monthly plan is billed in advance and usage charges monthly in arrears, and prepaid options are billed at
+              purchase, in United States Dollars (USD) or, where Customer chooses it, Nigerian Naira (NGN). Payments are
+              processed through <strong className="font-medium text-text-primary">Paystack Payments Limited</strong>,
+              through another payment processor or authorized reseller that we name at checkout (which may act as
+              merchant of record and issue the invoice under its own buyer terms), or by invoice under an executed Order
+              Form. Customer authorizes dimmi and its named payment processor to charge Customer's designated payment
+              method for the monthly plan, accrued usage charges, and prepaid options Customer buys.
             </>,
             <>
               <strong className="font-medium text-text-primary">Taxes and withholding:</strong> All stated fees exclude
@@ -969,7 +993,7 @@ export function TermsPage() {
             [
               `v${LEGAL_VERSION.version}`,
               LEGAL_VERSION.effectiveDate,
-              "Named PostShiba as the email provider in place of AWS. Made the 100 free conversations and the $2 of free AI credits a one-time allowance instead of a monthly one.",
+              "Named PostShiba as the email provider in place of AWS. Made the 100 free conversations and the $2 of free AI credits a one-time allowance instead of a monthly one. Introduced the US$19 monthly plan and a 30-day limit on the free start.",
             ],
             [
               `v${FIRST_LEGAL_VERSION.version}`,

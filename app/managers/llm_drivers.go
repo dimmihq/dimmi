@@ -39,7 +39,9 @@ import (
 	"github.com/dimmihq/dimmi/app/drivers/llm/wafer"
 	"github.com/dimmihq/dimmi/app/enums"
 	"github.com/dimmihq/dimmi/app/models"
+	"github.com/dimmihq/dimmi/app/support/aimodels"
 	"github.com/dimmihq/dimmi/app/support/llmretry"
+	"github.com/dimmihq/dimmi/config"
 )
 
 /*
@@ -195,7 +197,9 @@ func (m *LLMManager) managedDriver(hc *httpclient.Client) (contracts.LLM, error)
 		})
 	}
 
-	drv := managed.New(families, offered).WithHosts(hosts)
+	drv := managed.New(families, offered).WithHosts(hosts).WithOffered(func(model string) bool {
+		return aimodels.BuiltIn(config.BuiltEdition, model)
+	})
 	if cfg.OpenRouter.APIKey != "" {
 		drv = drv.WithRest(openrouter.New(openrouter.Options{
 			BaseURL: cfg.OpenRouter.BaseURL, APIKey: cfg.OpenRouter.APIKey, HTTP: hc.StdClient(), Clock: m.clock,

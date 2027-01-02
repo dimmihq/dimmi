@@ -157,18 +157,17 @@ func TestConversationMemory(t *testing.T) {
 		assert.Len(t, sources, 1, "the carried passage is cited like a search result")
 	})
 
-	t.Run("hands the conversation over once the agent's spend on it reaches the cap", func(t *testing.T) {
+	t.Run("keeps answering however much the conversation cost", func(t *testing.T) {
 		t.Parallel()
 		h := newHarness(t, nil)
 		conv, trigger := h.conversation("How much is Pro?")
 		h.operator("UPDATE conversations SET ai_state = 'active', ai_reply_count = 3, ai_cost_micros = 100000 "+
 			"WHERE id = $1", conv)
+		h.llm.answer.Script(search("pro price"), reply("Pro is $12 per seat each month [1]."))
 
 		res := h.run(conv, trigger)
 
-		assert.Equal(t, "handoff", res.Outcome)
-		assert.Equal(t, "conversation_cost", res.HandoffReason)
-		assert.Empty(t, h.llm.answer.Sent())
+		assert.Equal(t, "answered", res.Outcome)
 	})
 }
 

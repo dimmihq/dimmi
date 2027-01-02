@@ -150,6 +150,10 @@ func (e *Engine) askVideo(ctx context.Context, s *session, args json.RawMessage)
 	if err := e.checkHost(ctx, s, in.Look); err != nil {
 		return result{}, err
 	}
+	if err := e.allowVideo(ctx, s.m.Workspace.ID); err != nil {
+		return result{}, fmt.Errorf("%w: no video was started. %s Write without one, and tell the teammate this",
+			errBadArguments, refusal(err))
+	}
 	r, of, err := e.startVideo(ctx, s, in)
 	if err != nil {
 		return result{}, err

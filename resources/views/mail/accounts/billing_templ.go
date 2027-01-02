@@ -438,12 +438,21 @@ func BillingCardRequired(name, workspace string, aiPaused bool, billingURL strin
 }
 
 /*
+FreeUsed is what the free conversations mail says, every number already
+written for a reader.
+*/
+type FreeUsed struct {
+	Name, Workspace, Used, Free, Ends, Fee, Included, BillingURL string
+	All                                                          bool
+}
+
+/*
 BillingFreeUsed tells an owner or admin of a workspace without a card
-how many of its free conversations it used, why a card is
-needed before it goes past them, and where to add one.
+how many of its free conversations it used, when the free start ends,
+what the plan then costs, and where to add a card.
 */
 
-func BillingFreeUsed(name, workspace, used, free string, all bool, billingURL string) templ.Component {
+func BillingFreeUsed(m FreeUsed) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
@@ -472,7 +481,7 @@ func BillingFreeUsed(name, workspace, used, free string, all bool, billingURL st
 				}()
 			}
 			ctx = templ.InitializeContext(ctx)
-			templ_7745c5c3_Err = greeting(name).Render(ctx, templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = greeting(m.Name).Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -481,9 +490,9 @@ func BillingFreeUsed(name, workspace, used, free string, all bool, billingURL st
 				return templ_7745c5c3_Err
 			}
 			var templ_7745c5c3_Var23 string
-			templ_7745c5c3_Var23, templ_7745c5c3_Err = templ.JoinStringErrs(i18n.T(ctx, "mail.billing_free_used.intro", i18n.Args{"workspace": workspace, "used": used, "free": free}))
+			templ_7745c5c3_Var23, templ_7745c5c3_Err = templ.JoinStringErrs(i18n.T(ctx, "mail.billing_free_used.intro", i18n.Args{"workspace": m.Workspace, "used": m.Used, "free": m.Free, "ends": m.Ends}))
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `mail/accounts/billing.templ`, Line: 88, Col: 113}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `mail/accounts/billing.templ`, Line: 97, Col: 135}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var23))
 			if templ_7745c5c3_Err != nil {
@@ -493,15 +502,15 @@ func BillingFreeUsed(name, workspace, used, free string, all bool, billingURL st
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			if all {
+			if m.All {
 				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 21, "<p>")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
 				var templ_7745c5c3_Var24 string
-				templ_7745c5c3_Var24, templ_7745c5c3_Err = templ.JoinStringErrs(i18n.T(ctx, "mail.billing_free_used.all", i18n.Args{"free": free}))
+				templ_7745c5c3_Var24, templ_7745c5c3_Err = templ.JoinStringErrs(i18n.T(ctx, "mail.billing_free_used.all", i18n.Args{"fee": m.Fee, "included": m.Included}))
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `mail/accounts/billing.templ`, Line: 90, Col: 74}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `mail/accounts/billing.templ`, Line: 99, Col: 98}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var24))
 				if templ_7745c5c3_Err != nil {
@@ -517,9 +526,9 @@ func BillingFreeUsed(name, workspace, used, free string, all bool, billingURL st
 					return templ_7745c5c3_Err
 				}
 				var templ_7745c5c3_Var25 string
-				templ_7745c5c3_Var25, templ_7745c5c3_Err = templ.JoinStringErrs(i18n.T(ctx, "mail.billing_free_used.some", i18n.Args{"free": free}))
+				templ_7745c5c3_Var25, templ_7745c5c3_Err = templ.JoinStringErrs(i18n.T(ctx, "mail.billing_free_used.some", i18n.Args{"fee": m.Fee, "included": m.Included}))
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `mail/accounts/billing.templ`, Line: 92, Col: 75}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `mail/accounts/billing.templ`, Line: 101, Col: 99}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var25))
 				if templ_7745c5c3_Err != nil {
@@ -537,7 +546,7 @@ func BillingFreeUsed(name, workspace, used, free string, all bool, billingURL st
 			var templ_7745c5c3_Var26 string
 			templ_7745c5c3_Var26, templ_7745c5c3_Err = templ.JoinStringErrs(i18n.T(ctx, "mail.billing_free_used.why", nil))
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `mail/accounts/billing.templ`, Line: 94, Col: 53}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `mail/accounts/billing.templ`, Line: 103, Col: 53}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var26))
 			if templ_7745c5c3_Err != nil {
@@ -547,13 +556,13 @@ func BillingFreeUsed(name, workspace, used, free string, all bool, billingURL st
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = button(billingURL, i18n.T(ctx, "mail.billing_free_used.action", nil)).Render(ctx, templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = button(m.BillingURL, i18n.T(ctx, "mail.billing_free_used.action", nil)).Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 			return nil
 		})
-		templ_7745c5c3_Err = layout(i18n.T(ctx, "mail.billing_free_used.subject", i18n.Args{"workspace": workspace, "used": used, "free": free})).Render(templ.WithChildren(ctx, templ_7745c5c3_Var22), templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = layout(i18n.T(ctx, "mail.billing_free_used.subject", i18n.Args{"workspace": m.Workspace, "used": m.Used, "free": m.Free})).Render(templ.WithChildren(ctx, templ_7745c5c3_Var22), templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

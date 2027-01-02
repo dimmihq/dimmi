@@ -87,6 +87,7 @@ func TestCardGate(t *testing.T) {
 		require.Len(t, notices, 1, "each share is told once")
 		assert.Equal(t, appmail.BillingFreeUsedMail{
 			Name: notices[0].Name, Workspace: tc.Workspace.Workspace.Name, Used: 50, Free: 100,
+			Ends: notices[0].Ends, Fee: "$19", Included: 300,
 			BillingURL: notices[0].BillingURL,
 		}, notices[0])
 		for _, sent := range outbox.Sent() {
@@ -148,10 +149,10 @@ func TestFreeConversationsAreGivenOnce(t *testing.T) {
 		require.NoError(t, err)
 		tc.Clock.Freeze(time.Date(2026, 11, 3, 9, 0, 0, 0, time.UTC))
 
-		// 30 more make 110: the last 10 at 7.5¢.
+		// 30 more make 110: the last 10 are past the free start, so the plan is due.
 		owner.GetJSON("/api/v1/billing/usage").AssertOK().
 			AssertJSONPath("data.free_conversations_used", float64(100)).
-			AssertJSONPath("data.total_minor", float64(75))
+			AssertJSONPath("data.lines.0.quantity", float64(20))
 		closed, err := tc.App.Billing.GateCards(t.Context())
 		require.NoError(t, err)
 		assert.Equal(t, 1, closed)

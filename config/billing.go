@@ -3,8 +3,8 @@
 | Billing Settings
 |--------------------------------------------------------------------------
 |
-| dimmi Cloud bills each workspace monthly in arrears through Paystack:
-| Paystack keeps the card and charges it, dimmi meters, rates and
+| dimmi Cloud bills each workspace on the 1st through Paystack, its plan
+| for the month ahead and its usage of the month before: Paystack keeps the card and charges it, dimmi meters, rates and
 | invoices. Self-hosted installs never bill, so these settings only take
 | effect on the cloud edition.
 |
@@ -25,7 +25,7 @@ workspace keeps the book it started on until it is moved.
 */
 type BillingConfig struct {
 	Gateway   string         `koanf:"gateway"    default:"paystack"`
-	PriceBook string         `koanf:"price_book" default:"2027-01"`
+	PriceBook string         `koanf:"price_book" default:"2027-02"`
 	Issuer    IssuerConfig   `koanf:"issuer"`
 	Paystack  PaystackConfig `koanf:"paystack"`
 }

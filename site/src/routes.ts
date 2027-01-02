@@ -92,9 +92,9 @@ export const routes: Route[] = [
   },
   {
     path: "/pricing",
-    title: "Pricing: pay per conversation, not per seat | dimmi",
+    title: "Pricing: $19 a month for your whole team | dimmi",
     description:
-      "Unlimited free seats, your first 100 conversations free, and 50% to 80% off AI fees with your own model keys. Free to self-host under MIT.",
+      "$19 a month covers 300 conversations, unlimited seats, and every feature. Your first 100 conversations are free, and self-hosting is free under MIT.",
     ogImage: "/og/pricing.png",
     load: () => import("./pages/pricing").then((m) => m.PricingPage),
   },
@@ -250,7 +250,7 @@ export const routes: Route[] = [
     path: "/vs/intercom",
     title: "dimmi vs Intercom: open-source Intercom alternative",
     description:
-      "dimmi vs Intercom: free seats instead of $29 to $132 each, your own AI key instead of $0.99 per Fin outcome, and MIT code you can self-host for $0.",
+      "dimmi vs Intercom: free seats instead of $19 to $132 each, your own AI key instead of $0.99 per Fin outcome, and MIT code you can self-host for $0.",
     ogImage: "/og/vs-intercom.png",
     load: () => import("./pages/vs/intercom").then((m) => m.VsIntercomPage),
     meta: {

@@ -4,7 +4,7 @@
  * many AI agents as you need, procedures the AI follows, Operator, and a smaller, cheaper
  * server to run it on. Written for buyers, so no stack talk.
  */
-import { bill, FREE_CONVERSATIONS } from "../../pricing/prices";
+import { bill, INCLUDED_CONVERSATIONS, MONTHLY_FEE } from "../../pricing/prices";
 import { SERVERS } from "../../pricing/servers";
 import { CostBars, type CostOption } from "../../vs/cost-bars";
 import { VsPage, type VsRow } from "../../vs/vs-page";
@@ -109,7 +109,7 @@ const QUESTIONS = [
   },
   {
     question: "Do seats cost anything on dimmi Cloud?",
-    answer: `No. You pay per conversation, and your first ${FREE_CONVERSATIONS} are free. Add engineers, founders, and part-time helpers without changing the bill.`,
+    answer: `No. The plan is $${MONTHLY_FEE} a month for the whole team, with ${INCLUDED_CONVERSATIONS} conversations included. Add engineers, founders, and part-time helpers without changing the bill.`,
   },
   {
     question: "Can you help me move from Chatwoot?",
@@ -134,7 +134,7 @@ export function VsChatwootPage() {
       }}
       cost={{
         title: "Add every teammate you want, and the bill stays put.",
-        body: "Chatwoot Cloud charges per seat. We charge per conversation, so hiring doesn't change the price. We compare Chatwoot's Business plan, which has the teams and automation rules dimmi includes.",
+        body: "Chatwoot Cloud charges per seat. We charge $19 a month and then per conversation, so hiring doesn't change the price. We compare Chatwoot's Business plan, which has the teams and automation rules dimmi includes.",
         chart: <CostBars rival="Chatwoot" label="Seats" options={TEAMS} start={1} />,
       }}
       extras={{

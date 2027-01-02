@@ -6,7 +6,7 @@
  */
 
 import { CompareBars } from "../../pricing/comparison";
-import { FREE_CONVERSATIONS } from "../../pricing/prices";
+import { FREE_CONVERSATIONS, INCLUDED_CONVERSATIONS, MONTHLY_FEE } from "../../pricing/prices";
 import { VsPage, type VsRow } from "../../vs/vs-page";
 
 const ROWS: VsRow[] = [
@@ -42,7 +42,7 @@ const ROWS: VsRow[] = [
   },
   {
     label: "Free to start",
-    dimmi: { value: `First ${FREE_CONVERSATIONS} conversations`, note: "Every feature, with no time limit" },
+    dimmi: { value: `First ${FREE_CONVERSATIONS} conversations`, note: "Take 30 days to try it all" },
     rival: { value: "Free trial", note: "Then a paid plan" },
   },
   {
@@ -70,7 +70,7 @@ const QUESTIONS = [
   },
   {
     question: "What does dimmi charge for, then?",
-    answer: `Conversations. Your first ${FREE_CONVERSATIONS} are free, the price per conversation drops as your volume grows, and you can set a monthly cap. Seats, Operator, workflows, and SLAs cost nothing extra.`,
+    answer: `One fee of $${MONTHLY_FEE} covers ${INCLUDED_CONVERSATIONS} conversations each month. Beyond those, every extra one has a price that falls as your volume climbs, and a cap keeps the total in check. Seats, workflows, and SLAs cost nothing extra.`,
   },
   {
     question: "Do we need Suite Professional for SLAs?",

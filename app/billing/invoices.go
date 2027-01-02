@@ -28,6 +28,15 @@ const (
 const kindInvoice = "invoice"
 
 /*
+The kinds of invoice: a closed month with the plan for the next one, or
+the first charge of a plan that started inside a month.
+*/
+const (
+	invoiceOfMonth     = "month"
+	invoiceOfPlanStart = "plan_start"
+)
+
+/*
 Invoice is an invoice with its lines.
 */
 type Invoice struct {
@@ -37,10 +46,10 @@ type Invoice struct {
 
 /*
 CloseMonth invoices every billing account for the month before the
-time: it meters and rates the month, adds what earlier months carried,
-and queues a charge for each invoice that is due. A month with nothing
-to pay makes no invoice. It is safe to run again: a month already
-invoiced is left as it is.
+time: it meters and rates the month, adds the plan for the month ahead
+and what earlier months carried, and queues a charge for each invoice
+that is due. A month with nothing to pay makes no invoice. It is safe to
+run again: a month already invoiced is left as it is.
 */
 func (b *Billing) CloseMonth(ctx context.Context, at time.Time) (int, error) {
 	period := MonthOf(MonthOf(at).Start.AddDate(0, 0, -1))
@@ -89,16 +98,9 @@ func (b *Billing) invoiceMonth(ctx context.Context, workspaceID ids.UUID, period
 			return fmt.Errorf("lock billing account: %w", err)
 		}
 
-		statement, err := b.statement(ctx, q, account, period)
-		if err != nil {
-			return err
-		}
+		due, err = b.closeAccount(ctx, q, account, period)
 
-		if due, err = b.issue(ctx, q, account, statement); err != nil {
-			return err
-		}
-
-		return b.closeFree(ctx, q, account, statement)
+		return err
 	})
 	if err != nil || due == nil {
 		return false, err
@@ -111,6 +113,40 @@ func (b *Billing) invoiceMonth(ctx context.Context, workspaceID ids.UUID, period
 	}
 
 	return true, nil
+}
+
+/*
+closeAccount rates the account's month, adds the plan for the month ahead
+when it is due, and records both. It returns the invoice, or nil when
+there is nothing to pay.
+*/
+func (b *Billing) closeAccount(
+	ctx context.Context, q *models.Queries, account models.BillingAccount, period Period,
+) (*models.BillingInvoice, error) {
+	statement, err := b.statement(ctx, q, account, period)
+	if err != nil {
+		return nil, err
+	}
+
+	ahead := MonthOf(period.End)
+	billed := planDue(account, ahead)
+
+	if billed {
+		statement.Bill.charge(planLine(ahead, statement.Plan.FeeMinor))
+	}
+
+	due, err := b.issue(ctx, q, account, statement)
+	if err != nil {
+		return nil, err
+	}
+
+	if billed && due != nil {
+		if err := b.recordPlanCharge(ctx, q, account, ahead); err != nil {
+			return nil, err
+		}
+	}
+
+	return due, b.closeFree(ctx, q, account, statement)
 }
 
 /*
@@ -146,7 +182,8 @@ func (b *Billing) closeFree(
 /*
 issue writes the statement as an invoice, with what earlier months
 carried. A total under the price book's carry-over amount is carried to
-the next month instead of charged; nothing to pay makes no invoice.
+the next month instead of charged, unless it holds the plan; nothing to
+pay makes no invoice.
 */
 func (b *Billing) issue(
 	ctx context.Context, q *models.Queries, account models.BillingAccount, statement Statement,
@@ -170,11 +207,13 @@ func (b *Billing) issue(
 	}
 
 	status := InvoiceOpen
-	if total < prices.CarryUnder {
+	if !statement.Bill.hasPlan() && total < prices.CarryUnder {
 		status = InvoiceCarried
 	}
 
-	invoice, err := createInvoice(ctx, q, draft{account: account, statement: statement, status: status, total: total})
+	invoice, err := createInvoice(ctx, q, draft{
+		account: account, statement: statement, kind: invoiceOfMonth, status: status, total: total,
+	})
 	if err != nil || invoice == nil {
 		return nil, err
 	}
@@ -195,12 +234,13 @@ func (b *Billing) issue(
 }
 
 /*
-draft is an invoice about to be recorded: whose, the month it rates, how
-it stands, and its total with what earlier months carried.
+draft is an invoice about to be recorded: whose, the month it rates, its
+kind, how it stands, and its total with what earlier months carried.
 */
 type draft struct {
 	account   models.BillingAccount
 	statement Statement
+	kind      string
 	status    string
 	total     int64
 }
@@ -224,6 +264,7 @@ func createInvoice(ctx context.Context, q *models.Queries, d draft) (*models.Bil
 		WorkspaceID: account.WorkspaceID, PeriodStart: database.Date(statement.Period.Start),
 		PeriodEnd: database.Date(statement.Period.End), Currency: account.Currency, PriceBook: account.PriceBook,
 		Status: d.status, SubtotalMinor: statement.Bill.Total, TotalMinor: d.total, Details: details,
+		Kind: d.kind,
 	})
 	if errors.Is(err, database.ErrNotFound) {
 		return nil, nil

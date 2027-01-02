@@ -12,7 +12,7 @@ import (
 func prices(t *testing.T, currency billing.Currency) billing.Prices {
 	t.Helper()
 
-	book, err := billing.LoadPriceBook("2027-01")
+	book, err := billing.LoadPriceBook("2027-02")
 	require.NoError(t, err)
 	p, err := book.In(currency)
 	require.NoError(t, err)
@@ -27,62 +27,83 @@ func TestRate(t *testing.T) {
 		t.Parallel()
 		bill := billing.Rate(billing.USD, prices(t, billing.USD), billing.Usage{AIManaged: 700, Human: 300})
 
-		// 400 × 15¢ + 200 × 12¢ for AI past the free 100, 300 × 7.5¢ for human.
-		assert.Equal(t, int64(6000+2400+2250), bill.Total)
-		assert.Equal(t, "AI conversations, 101–500", bill.Lines[0].Description)
+		// 200 × 15¢ + 200 × 12¢ for AI past the plan's 300, 300 × 7.5¢ for
+		// human. With the $19 fee, charged for the month ahead, that is $95.50.
+		assert.Equal(t, int64(3000+2400+2250), bill.Total)
+		assert.Equal(t, "AI conversations, 301–500", bill.Lines[0].Description)
 		assert.Equal(t, "$0.15", bill.Lines[0].Rate)
-		assert.Equal(t, billing.LineFreeConversations, bill.Lines[len(bill.Lines)-1].Kind)
+		included := bill.Lines[len(bill.Lines)-1]
+		assert.Equal(t, billing.LineIncluded, included.Kind)
+		assert.Equal(t, int64(300), included.Quantity)
+		assert.Equal(t, "included", included.Rate)
 	})
 
-	t.Run("costs nothing inside the free 100", func(t *testing.T) {
+	t.Run("costs nothing inside the 300 the plan includes, AI or human", func(t *testing.T) {
 		t.Parallel()
-		bill := billing.Rate(billing.NGN, prices(t, billing.NGN), billing.Usage{AIManaged: 60, Human: 40})
+		bill := billing.Rate(billing.NGN, prices(t, billing.NGN), billing.Usage{AIManaged: 160, Human: 140})
 
 		assert.Equal(t, int64(0), bill.Total)
+		assert.Len(t, bill.Lines, 1)
 	})
 
-	t.Run("gives the free 100 once", func(t *testing.T) {
+	t.Run("takes what is left of the free start off before the plan's conversations", func(t *testing.T) {
 		t.Parallel()
-		usage := billing.Usage{AIManaged: 90, Human: 20}
+		usage := billing.Usage{AIManaged: 340, Human: 20, FreeLeft: 30}
 
-		usage.FreeUsedBefore = 70
 		bill := billing.Rate(billing.USD, prices(t, billing.USD), usage)
-		assert.Equal(t, int64(60*15+20*7.5), bill.Total, "only 30 are left")
-		assert.Equal(t, "First 100 conversations, free once", bill.Lines[len(bill.Lines)-1].Description)
-		assert.Equal(t, int64(30), bill.Lines[len(bill.Lines)-1].Quantity)
-
-		usage.FreeUsedBefore = 100
-		bill = billing.Rate(billing.USD, prices(t, billing.USD), usage)
-		assert.Equal(t, int64(90*15+20*7.5), bill.Total)
-		assert.Equal(t, "AI conversations, 1–90", bill.Lines[0].Description)
-		assert.Len(t, bill.Lines, 2, "no free line once they are used up")
+		assert.Equal(t, int64(10*15+20*7.5), bill.Total)
+		free := bill.Lines[len(bill.Lines)-2]
+		assert.Equal(t, "First 100 conversations, free once", free.Description)
+		assert.Equal(t, int64(30), free.Quantity)
+		assert.Equal(t, int64(300), bill.Lines[len(bill.Lines)-1].Quantity)
 	})
 
 	t.Run("prices AI on the workspace's own key at the human rate, above dimmi's AI", func(t *testing.T) {
 		t.Parallel()
-		bill := billing.Rate(billing.NGN, prices(t, billing.NGN), billing.Usage{AIManaged: 150, AIOwn: 50})
+		bill := billing.Rate(billing.NGN, prices(t, billing.NGN), billing.Usage{AIManaged: 350, AIOwn: 50})
 
-		// 50 managed past the free 100 at ₦100, then 50 own-key at ₦50.
+		// 50 managed past the plan's 300 at ₦100, then 50 own-key at ₦50.
 		assert.Equal(t, int64(50*10000+50*5000), bill.Total)
-		assert.Equal(t, "AI conversations on your own key, 151–200", bill.Lines[1].Description)
+		assert.Equal(t, "AI conversations on your own key, 351–400", bill.Lines[1].Description)
 	})
 
-	t.Run("counts every 10 AI replies as one more conversation", func(t *testing.T) {
+	t.Run("bills the further units of long AI threads like conversations", func(t *testing.T) {
 		t.Parallel()
-		bill := billing.Rate(billing.USD, prices(t, billing.USD), billing.Usage{AIManaged: 100, AIManagedExtra: 3})
+		bill := billing.Rate(billing.USD, prices(t, billing.USD), billing.Usage{AIManaged: 300, AIManagedExtra: 3})
 
 		assert.Equal(t, int64(3*15), bill.Total)
 	})
 
-	t.Run("adds the flat price of each video with a presenter", func(t *testing.T) {
+	t.Run("passes the cost of calls on with 10% for taking the payment", func(t *testing.T) {
 		t.Parallel()
-		usage := billing.Usage{PresenterVideos: 3, PresenterMicros: 1_500_000}
+		usage := billing.Usage{Calls: 2, CallCostMicros: 1_000_000}
 		bill := billing.Rate(billing.USD, prices(t, billing.USD), usage)
 
-		assert.Equal(t, int64(150), bill.Total)
-		assert.Equal(t, billing.LinePresenterVideos, bill.Lines[0].Kind)
-		assert.Equal(t, int64(3), bill.Lines[0].Quantity)
-		assert.Equal(t, "$0.50", bill.Lines[0].Rate)
+		assert.Equal(t, int64(110), bill.Lines[0].AmountMinor)
+	})
+
+	t.Run("charges for videos past the plan's 25", func(t *testing.T) {
+		t.Parallel()
+		usd := billing.Rate(billing.USD, prices(t, billing.USD), billing.Usage{Videos: 28})
+		ngn := billing.Rate(billing.NGN, prices(t, billing.NGN), billing.Usage{Videos: 28})
+
+		assert.Equal(t, int64(3*25), usd.Total)
+		assert.Equal(t, int64(3*37500), ngn.Total)
+		assert.Equal(t, billing.Line{
+			Kind: billing.LineVideos, Description: "Tutorial videos", Quantity: 3, Rate: "$0.25", AmountMinor: 75,
+		}, usd.Lines[0])
+		assert.Equal(t, billing.Line{
+			Kind: billing.LineIncludedVideos, Description: "Tutorial videos in your plan, 25 a month", Quantity: 25,
+			Rate: "included",
+		}, usd.Lines[1])
+	})
+
+	t.Run("charges for videos past what is left of the free start's 3", func(t *testing.T) {
+		t.Parallel()
+		bill := billing.Rate(billing.USD, prices(t, billing.USD), billing.Usage{Videos: 2, VideosLeft: new(int64(1))})
+
+		assert.Equal(t, int64(25), bill.Total)
+		assert.Equal(t, "First 3 tutorial videos, free once", bill.Lines[1].Description)
 	})
 
 	t.Run("charges credits past the free allowance in the bill's currency", func(t *testing.T) {

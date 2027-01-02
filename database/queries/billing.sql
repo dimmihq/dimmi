@@ -199,3 +199,18 @@ SELECT EXISTS (
 -- cost on dimmi's models.
 UPDATE billing_accounts SET free_used = @free_used, free_credit_micros = @free_credit_micros, free_used_until = @until, updated_at = @now
 WHERE workspace_id = @workspace_id;
+
+-- name: EndBillingFreeStart :execrows
+-- EndBillingFreeStart records when the workspace's free start ended. One
+-- that already ended keeps its time.
+UPDATE billing_accounts SET free_ended_at = @ended_at, updated_at = @now
+WHERE workspace_id = @workspace_id AND free_ended_at IS NULL;
+
+-- name: RecordBillingPlanCharge :exec
+-- RecordBillingPlanCharge records that the plan is billed until the time,
+-- and when it started, the first time it is.
+UPDATE billing_accounts SET
+    plan_started_at = coalesce(plan_started_at, @started_at),
+    plan_billed_until = @billed_until,
+    updated_at = @now
+WHERE workspace_id = @workspace_id;

@@ -66,9 +66,9 @@ func TestPaystackEvents(t *testing.T) {
 func TestPriceBook(t *testing.T) {
 	t.Parallel()
 
-	book, err := billing.LoadPriceBook("2027-01")
+	book, err := billing.LoadPriceBook("2027-02")
 	require.NoError(t, err)
-	assert.Equal(t, "usage", book.Model)
+	assert.Equal(t, "plan", book.Model)
 
 	naira, err := book.In(billing.NGN)
 	require.NoError(t, err)
@@ -78,9 +78,12 @@ func TestPriceBook(t *testing.T) {
 	dollars, err := book.In(billing.USD)
 	require.NoError(t, err)
 	assert.Equal(t, int64(200), dollars.CardCheck)
+	assert.Equal(t, int64(1900), dollars.MonthlyFee)
+	assert.Equal(t, int64(1250000), naira.MonthlyFee)
+	assert.Equal(t, int64(300), dollars.IncludedConversations)
 
-	// The last book with monthly free conversations is gone for good.
-	_, err = billing.LoadPriceBook("2026-12")
+	// The last book without a monthly plan is gone for good.
+	_, err = billing.LoadPriceBook("2027-01")
 	require.ErrorIs(t, err, billing.ErrUnknownPriceBook)
 
 	_, err = billing.LoadPriceBook("../secrets")

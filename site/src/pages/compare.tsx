@@ -462,7 +462,7 @@ const matrixGroups: { title: string; rows: MatrixRow[] }[] = [
         dimmi: { status: "yes", label: "Free" },
         helply: { status: "yes", label: "Included" },
         chatbase: { status: "yes", label: "Core tiers+" },
-        intercom: { status: "no", label: "$29 to $132/seat" },
+        intercom: { status: "no", label: "$19 to $132/seat" },
       },
       {
         feature: "Free start with every feature",
@@ -669,7 +669,7 @@ function SupportCostScenario() {
               Full helpdesk comparison across team sizes
             </h3>
             <p className="text-[15px] leading-6 text-text-secondary">
-              Cheapest AI-capable helpdesk plans at list price, checked {CHECKED_ON}.
+              Cheapest AI-capable helpdesk plans at their published prices, checked {CHECKED_ON}.
             </p>
           </div>
           <MonoLink href="/pricing">Open interactive calculator</MonoLink>

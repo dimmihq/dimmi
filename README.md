@@ -96,7 +96,7 @@ Most helpdesks charge per seat, bill $0.99 per AI resolution, and gate SAML SSO 
 
 ### dimmi Cloud
 
-[Sign up](https://trydimmi.com/signup?utm_source=github&utm_medium=readme&utm_content=get_started) with no card needed: **100 free conversations to start**, unlimited seats, and all features included. Follow the [quickstart](https://trydimmi.com/docs/quickstart/?utm_source=github&utm_medium=readme&utm_content=get_started) to launch.
+[Sign up](https://trydimmi.com/signup?utm_source=github&utm_medium=readme&utm_content=get_started) with no card needed: **100 free conversations in your first 30 days**, with unlimited seats and all features. After that, dimmi Cloud is $19 a month with 300 conversations included. Follow the [quickstart](https://trydimmi.com/docs/quickstart/?utm_source=github&utm_medium=readme&utm_content=get_started) to launch.
 
 ### Self-host
 

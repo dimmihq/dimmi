@@ -162,6 +162,5 @@ func (c *VideoSettingsController) output(
 	people := c.Operator.Services.Videos
 	out.Body.Enabled = s.Presents(people.Keys.NeedOwn()) == nil
 	out.Body.KeyReady = c.Preferences.Keys.Ready(ctx, membership(ctx).Workspace.ID) == nil
-	out.Body.FeeUSD = float64(people.PresenterFee) / 1e6
 	return out, nil
 }

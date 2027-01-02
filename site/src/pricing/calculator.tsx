@@ -31,7 +31,7 @@ function trackCalculatorChange(field: "conversations" | "ai_share" | "operator" 
 }
 
 export function Calculator() {
-  const [conversations, setConversations] = useState(100);
+  const [conversations, setConversations] = useState(300);
   const [aiShare, setAiShare] = useState(70);
   const [operator, setOperator] = useState(0);
   const [seats, setSeats] = useState(3);
@@ -40,11 +40,6 @@ export function Calculator() {
   const { currency, prices, format, short, unit, fromDollars } = useCurrency();
   const usage = { conversations, aiShare: aiShare / 100, operator, ownModel };
   const result = bill(usage, currency);
-  const firstMonth = bill({ ...usage, firstMonth: true }, currency);
-  const gifts = [
-    firstMonth.waived > 0 ? `${prices.free} conversations` : null,
-    firstMonth.freeCredits > 0 ? `${format(prices.freeCredits)} of AI credits` : null,
-  ].filter((gift) => gift !== null);
   const included = bill({ ...usage, ownModel: false }, currency);
   const saving = included.total - bill({ ...usage, ownModel: true }, currency).total;
   // Competitors publish dollar prices; each is converted into the currency on show.
@@ -102,7 +97,7 @@ export function Calculator() {
         />
         <Range
           label="Teammates"
-          hint="Free on dimmi. Only prices the competitors."
+          hint="Included on dimmi. Only changes the competitors' prices."
           value={seats}
           onChange={(value) => {
             if (value !== seats) {
@@ -143,23 +138,30 @@ export function Calculator() {
           <span className="text-[14px] leading-5 text-text-secondary">
             {result.custom
               ? "Above 10,000 conversations a month we agree a price with you."
-              : result.total === 0
-                ? "Free: no conversations and no Operator runs on our models."
-                : `${seats} ${seats === 1 ? "seat" : "seats"} included free. No subscription.`}
+              : `${prices.included} conversations and unlimited seats included.`}
           </span>
-          {firstMonth.total < result.total && !result.custom ? (
+          {result.custom ? null : (
             <span className="text-[14px] leading-5 font-medium text-accent-700 tabular-nums dark:text-accent-300">
-              {format(firstMonth.total)} in your first month: {gifts.join(" and ")} are on us.
+              Free for your first {prices.free} conversations or {prices.freeDays} days, whichever ends first.
             </span>
-          ) : null}
+          )}
           <Savings saved={result.custom ? 0 : saved} against="Intercom" format={format} short={short} />
         </div>
 
         <dl className="flex flex-col divide-y divide-separator-border border-y border-separator-border text-[15px] leading-6">
-          <Line label="AI conversations" detail={result.ai.toLocaleString("en-US")} value={format(result.aiCost)} />
           <Line
-            label="Human conversations"
-            detail={result.human.toLocaleString("en-US")}
+            label="Monthly plan"
+            detail={`${prices.included} conversations, AI or human`}
+            value={format(result.fee)}
+          />
+          <Line
+            label="Extra AI conversations"
+            detail={`${result.extraAi.toLocaleString("en-US")} past the plan`}
+            value={format(result.aiCost)}
+          />
+          <Line
+            label="Extra human conversations"
+            detail={`${result.extraHuman.toLocaleString("en-US")} past the plan`}
             value={format(result.humanCost)}
           />
           <Line
@@ -167,11 +169,11 @@ export function Calculator() {
             detail={`${operator.toLocaleString("en-US")} Operator runs`}
             value={format(result.credits)}
           />
-          <Line label="Seats" detail={`${seats}, or any number`} value="free" />
+          <Line label="Seats" detail={`${seats}, or any number`} value="included" />
           <Line
             label="Saved with your own keys"
             detail={ownModel ? "you pay your AI provider directly" : "if you bring your own keys or ChatGPT plan"}
-            value={`−${format(saving)}`}
+            value={saving > 0 ? `−${format(saving)}` : format(0)}
             accent={ownModel}
           />
         </dl>
@@ -218,7 +220,8 @@ export function Calculator() {
           <p className="flex gap-1.5 text-[13px] leading-5 text-text-tertiary">
             <RiInformation2Line className="mt-0.5 size-3.5 shrink-0" aria-hidden />
             <span>
-              Each vendor's cheapest plan with an AI agent, at list price. The i prices the plan with everything.
+              Each vendor's cheapest plan with an AI agent, at its published price. The i prices the plan with
+              everything.
             </span>
           </p>
         </div>
@@ -259,7 +262,7 @@ function Savings({
           </span>
         </>
       ) : (
-        <span className="text-text-secondary">Seats stay free at any volume.</span>
+        <span className="text-text-secondary">Seats stay included at any volume.</span>
       )}
     </div>
   );
