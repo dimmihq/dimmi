@@ -138,20 +138,16 @@ func TestTOTP(t *testing.T) {
 		t.Parallel()
 		clk := newClock()
 		factor, cred, secret := enroll(t, store, clk)
-		now := clk.Now()
-		valid := []string{
-			codeAt(t, secret, now.Add(-30*time.Second)),
-			codeAt(t, secret, now),
-			codeAt(t, secret, now.Add(30*time.Second)),
+		valid := []string{codeAt(t, secret, clk.Now())}
+		for _, by := range []time.Duration{-30, 30} {
+			valid = append(valid, codeAt(t, secret, clk.Now().Add(by*time.Second)))
 		}
 
-		// Two steps of a random secret can share a 6-digit code, so take the
-		// first old code that is not also valid now.
-		old := now.Add(-90 * time.Second)
-		for slices.Contains(valid, codeAt(t, secret, old)) {
-			old = old.Add(-30 * time.Second)
+		// An old step can share its 6 digits with a valid one, so skip those.
+		stale := valid[0]
+		for old := clk.Now().Add(-90 * time.Second); slices.Contains(valid, stale); old = old.Add(-30 * time.Second) {
+			stale = codeAt(t, secret, old)
 		}
-		stale := codeAt(t, secret, old)
 
 		for _, code := range []string{stale, "12345", "1234567", "abcdef"} {
 			require.ErrorIs(t, factor.Verify(t.Context(), &cred, code), twofactor.ErrInvalidCode, code)
