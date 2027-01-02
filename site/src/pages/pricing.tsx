@@ -1,5 +1,7 @@
 import { RiCheckLine, RiServerLine } from "@remixicon/react";
 
+import { cx } from "@/utils/cx";
+
 import { Intro, MonoLink, Section, Tag } from "../components/container";
 import { GitHubStars } from "../components/github-stars";
 import { Questions } from "../components/product-page";
@@ -18,7 +20,7 @@ import { track } from "../track";
 const mono = "font-mono text-[12px] leading-5 font-medium tracking-[0.04em] uppercase";
 
 function Hero() {
-  const { prices } = useCurrency();
+  const { prices, format } = useCurrency();
   return (
     <section className="relative bg-background-full">
       <div className="relative mx-auto w-full max-w-[1200px] overflow-hidden border-x border-separator-border">
@@ -29,10 +31,14 @@ function Hero() {
         <div className="relative flex flex-col items-center gap-6 px-5 pt-20 pb-16 text-center sm:px-12 md:pt-28">
           <Tag className="self-center">Pricing</Tag>
           <h1 className="max-w-3xl text-[60px] leading-[1.04] font-medium tracking-[-0.035em] text-balance text-text-primary max-md:text-[46px] max-sm:text-[36px]">
-            Pay for conversations. Never for seats.
+            {format(prices.monthlyFee)} a month for your whole team.
           </h1>
+          <p className="max-w-[560px] text-[18px] leading-8 text-pretty text-text-secondary max-sm:text-[16px] max-sm:leading-7">
+            The plan covers {prices.included} customer conversations a month, whether the AI or your team answers. Past
+            that, you pay per conversation, and the price drops as you grow.
+          </p>
           <ul className="mt-1 flex flex-wrap justify-center gap-x-6 gap-y-2 text-[15px] leading-6 text-text-primary">
-            {["Unlimited seats", "AI included", `First ${prices.free} conversations free`, "No sales call"].map(
+            {[`${prices.included} conversations`, "Unlimited seats", "AI included", "Free to start, no card"].map(
               (item) => (
                 <li key={item} className="inline-flex items-center gap-1.5">
                   <RiCheckLine className="size-4 text-accent-600 dark:text-accent-400" aria-hidden />
@@ -57,12 +63,12 @@ function Hero() {
 }
 
 /*
- * A busy month next to one with 60% less support. dimmi's bill follows
- * the volume; Intercom's seat fees charge both months the same, and only
+ * A busy month next to one with 60% less support. Past the small monthly
+ * plan, dimmi's bill follows the volume; Intercom's seat fees charge both months the same, and only
  * its AI resolutions shrink.
  */
 function QuietMonths() {
-  const { currency, format, fromDollars } = useCurrency();
+  const { currency, prices, format, fromDollars } = useCurrency();
   const busy = 2000;
   const quiet = Math.round(busy * 0.4);
   const seats = 4;
@@ -78,9 +84,9 @@ function QuietMonths() {
   const columns = [
     {
       name: "dimmi",
-      note: "Priced per conversation, so the whole bill follows your volume.",
+      note: `${format(prices.monthlyFee)} covers your first ${prices.included} conversations. The rest of the bill follows your volume.`,
       totals: [bill(month(busy), currency).total, bill(month(quiet), currency).total],
-      fixed: 0,
+      fixed: prices.monthlyFee,
       own: true,
     },
     {
@@ -120,19 +126,7 @@ function QuietMonths() {
                       {format(Math.round(total))}
                     </span>
                   </div>
-                  <span className="flex h-3 overflow-hidden rounded-full bg-background-secondary-default">
-                    {column.fixed > 0 ? (
-                      <span
-                        title="Seats"
-                        className="block h-full bg-foreground-icon-tertiary"
-                        style={{ width: `${(column.fixed / highest) * 100}%` }}
-                      />
-                    ) : null}
-                    <span
-                      className={`block h-full rounded-e-full ${column.own ? "rounded-s-full bg-accent-500" : "bg-foreground-icon-tertiary/40"}`}
-                      style={{ width: `${((total - column.fixed) / highest) * 100}%` }}
-                    />
-                  </span>
+                  <MonthBar total={total} fixed={column.fixed} highest={highest} own={column.own} />
                 </li>
               ))}
             </ul>
@@ -143,18 +137,92 @@ function QuietMonths() {
   );
 }
 
+/* One month as a bar: the part that never changes, then the part that follows the volume. */
+function MonthBar({ total, fixed, highest, own }: { total: number; fixed: number; highest: number; own: boolean }) {
+  return (
+    <span className="flex h-3 overflow-hidden rounded-full bg-background-secondary-default">
+      <span
+        title={own ? "Monthly plan" : "Seats"}
+        className={cx("block h-full", own ? "bg-accent-700 dark:bg-accent-300" : "bg-foreground-icon-tertiary")}
+        style={{ width: `${(fixed / highest) * 100}%` }}
+      />
+      <span
+        className={cx("block h-full rounded-e-full", own ? "bg-accent-500" : "bg-foreground-icon-tertiary/40")}
+        style={{ width: `${((total - fixed) / highest) * 100}%` }}
+      />
+    </span>
+  );
+}
+
+/*
+ * What the monthly plan covers and what is billed on top of it, side by
+ * side, so nothing on the first bill is a surprise.
+ */
+function ThePlan() {
+  const { prices, format, unit } = useCurrency();
+  const [first] = prices.bands;
+  const columns = [
+    {
+      title: `In the ${format(prices.monthlyFee)} plan`,
+      rows: [
+        ["Conversations", `${prices.included} a month, AI or human`],
+        ["Teammates", "unlimited"],
+        ["Channels, workflows, and reports", "included"],
+        ["Help center and changelogs", "included"],
+      ],
+    },
+    {
+      title: "Billed by use, only if you use it",
+      rows: [
+        ["Extra AI conversations", `${unit(first.ai)}, then less`],
+        ["Extra human conversations", `${unit(first.human)}, then less`],
+        ["Operator runs", `about ${unit(prices.typicalRun)} each`],
+        ["Broadcast and series emails", `${format(prices.emailPerThousand)} per 1,000`],
+        ["AI voice calls and narrated videos", "by length"],
+      ],
+    },
+  ];
+  return (
+    <Section frameClassName="flex flex-col gap-12">
+      <Intro
+        title="What does the plan cover?"
+        body={`Start free with ${prices.free} conversations or ${prices.freeDays} days, whichever ends first. Then add a card and the plan begins.`}
+      />
+      <div className="grid grid-cols-1 gap-px overflow-hidden border border-border-button-default bg-separator-border lg:grid-cols-2 [&>*]:min-w-0">
+        {columns.map((column) => (
+          <div key={column.title} className="flex flex-col gap-4 bg-background-full p-7">
+            <h3 className="text-[18px] leading-7 font-medium tracking-[-0.015em] text-text-primary">{column.title}</h3>
+            <dl className="flex flex-col divide-y divide-separator-border border-t border-separator-border text-[15px] leading-6">
+              {column.rows.map(([label, value]) => (
+                <div key={label} className="flex justify-between gap-4 py-3">
+                  <dt className="text-text-secondary">{label}</dt>
+                  <dd className="shrink-0 text-end text-text-primary tabular-nums">{value}</dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+        ))}
+      </div>
+    </Section>
+  );
+}
+
 function WhatCounts() {
+  const { prices, unit } = useCurrency();
   const rules = [
     { title: "One thread, one charge", body: "A conversation counts once until it stays quiet for 7 days." },
     { title: "AI or human rate", body: "It counts as AI if the dimmi agent replies at least once." },
-    { title: "Long AI threads", body: "Every 10 AI replies in the same thread count as one more." },
+    {
+      title: "Long AI threads",
+      body: `The AI keeps answering. Every 10 replies or ${unit(prices.aiCostPerConversation)} of AI use counts as one more, whichever adds up to more.`,
+    },
     { title: "Messages you send first", body: "Outbound messages stay free until the customer replies." },
   ];
   return (
     <Section frameClassName="flex flex-col gap-12">
       <Intro
-        title="What you pay for."
-        body="Customer conversations, plus AI credits when your team runs Operator. Nothing else."
+        title="What counts as a conversation?"
+        body="The same 4 rules apply to the conversations in your plan and the ones past it."
       />
       <dl className="grid grid-cols-1 gap-px overflow-hidden border border-border-button-default bg-separator-border sm:grid-cols-2 [&>*]:min-w-0">
         {rules.map((rule, i) => (
@@ -181,15 +249,16 @@ function PriceBook() {
           Like tax brackets, except the rate goes down as you grow. Past 10,000 a month, we agree a price with you.
         </p>
         <p className="max-w-[340px] text-[16px] leading-7 text-text-secondary">
-          Your first {prices.free} conversations are free, once. They don't renew each month.
+          Your {prices.included} included conversations come back every month. AI conversations use them first, because
+          those cost more.
         </p>
       </div>
       <div className="flex flex-col gap-8">
         <PriceSteps />
         <dl className="grid grid-cols-1 gap-x-8 gap-y-4 sm:grid-cols-3">
           {[
-            { label: "Seats", value: "free, unlimited" },
-            { label: "Help center & changelogs", value: "free" },
+            { label: "Seats", value: "included, unlimited" },
+            { label: "Help center & changelogs", value: "included" },
             { label: "Broadcast & series emails", value: `${format(prices.emailPerThousand)} per 1,000` },
           ].map((item) => (
             <div key={item.label} className="flex flex-col justify-between gap-0.5">
@@ -416,12 +485,19 @@ function questionsIn(prices: ReturnType<typeof useCurrency>["prices"], format: (
     {
       question: "Then how do you make money?",
       answer:
-        "From conversations and AI credits on dimmi Cloud. If you self-host, you pay us nothing and we're fine with it.",
+        "From the monthly plan, extra conversations, and AI credits on dimmi Cloud. If you self-host, you pay us nothing and we're fine with it.",
     },
     {
       question: "Can my bill surprise me?",
-      answer:
-        "Not if you set a spend cap. It covers AI credits too, and we alert you before you reach it. A month under $10 rolls into the next one instead of hitting your card.",
+      answer: "Not if you set a spend cap. It covers AI credits too, and we alert you before you reach it.",
+    },
+    {
+      question: "When do you charge my card?",
+      answer: `On the 1st of each month: ${format(prices.monthlyFee)} for the month ahead, plus anything you used past the plan in the month before. Your first plan charge covers only the days left in that month.`,
+    },
+    {
+      question: "Do unused conversations roll over?",
+      answer: `No. You get ${prices.included} on the 1st of each month, and whatever is left ends with the month.`,
     },
     {
       question: "Why isn't an Operator run a flat price, like a conversation?",
@@ -433,18 +509,15 @@ function questionsIn(prices: ReturnType<typeof useCurrency>["prices"], format: (
     },
     {
       question: "Do WhatsApp, SMS, and phone calls cost extra?",
-      answer: "Not from us. You connect your own carrier account and they bill you for messages and minutes.",
+      answer:
+        "You connect your own carrier account, and they bill you for messages and minutes. If your AI agent talks on a call, we add its voice at about 2¢ a minute.",
     },
     {
       question: "When do I need a card?",
-      answer: `After your first ${prices.free} conversations, before your first email broadcast, or once your free ${format(prices.freeCredits)} of AI credits runs out.`,
+      answer: `After your first ${prices.free} conversations or ${prices.freeDays} days, before your first email broadcast, or once your free ${format(prices.freeCredits)} of AI credits runs out.`,
     },
     {
-      question: `Do the ${prices.free} free conversations come back each month?`,
-      answer: `No. Each workspace gets ${prices.free} free conversations and ${format(prices.freeCredits)} of AI credits once, and they last until you use them. After that you pay for what you use.`,
-    },
-    {
-      question: `What happens at conversation ${prices.free + 1} without a card?`,
+      question: "What happens when my free start ends and I have no card?",
       answer:
         "Your AI agent stops and your dashboard asks for a card. Customers can still write to you, and their messages are waiting in your inbox once you add one.",
     },
@@ -460,6 +533,7 @@ export function PricingPage() {
   return (
     <CurrencyProvider>
       <Hero />
+      <ThePlan />
       <QuietMonths />
       <WhatCounts />
       <PriceBook />
