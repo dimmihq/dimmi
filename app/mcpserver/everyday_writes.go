@@ -312,8 +312,8 @@ func askOperator() Blend {
 				"for its answer; long work goes on by itself and the result says where to read it. It " +
 				"can dig through conversations, reports, connected code and knowledge, " +
 				"and propose changes for review. It can open the customer's product to write a help article " +
-				"with screenshots: read dimmi_guide with topic screenshots_and_videos first. It makes no " +
-				"videos when asked from here; people ask for those in dimmi. Without thread it goes " +
+				"with screenshots: read dimmi_guide with topic screenshots first. It makes no " +
+				"videos when asked from here. Without thread it goes " +
 				"on with your latest thread, or the one about conversation_id. Every question spends the workspace's " +
 				"AI budget, so answer from the other tools when they are enough.",
 			Returns: "Operator's answer and the suggestions it made.",

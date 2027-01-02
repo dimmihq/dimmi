@@ -38,7 +38,7 @@ func unexposedDocsFromProductConnectionsIndex() map[string]Doc {
 	return map[string]Doc{
 		"product-connections.index": {
 			Title: "List connected products",
-			Use: "Lists the products Operator can visit to take an article's screenshots and record its videos, " +
+			Use: "Lists the products Operator can visit to take an article's screenshots, " +
 				"and whether this server has a browser to visit them with. Connecting one is done by a person " +
 				"in the dashboard, under Settings, Screenshots.",
 			Returns: "the connections, each with how its last sign-in went, never the password.",

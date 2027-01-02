@@ -31,6 +31,7 @@ import (
 	"github.com/dimmihq/dimmi/app/auth/authz"
 	"github.com/dimmihq/dimmi/app/exceptions"
 	"github.com/dimmihq/dimmi/app/models"
+	"github.com/dimmihq/dimmi/app/support/assistants"
 )
 
 /*
@@ -281,10 +282,15 @@ type Skill struct {
 
 /*
 AllSkills lists the skills, in the order the routine prompt names them.
+An assistant that came over MCP is not offered the one that makes videos,
+because Claude's store lists no connector that prepares them.
 */
-func AllSkills() []Skill {
+func AllSkills(ctx context.Context) []Skill {
 	out := make([]Skill, 0, len(skills()))
 	for _, s := range skills() {
+		if s.name == skillVideo && assistants.Asked(ctx) {
+			continue
+		}
 		out = append(out, Skill{Name: s.name, Use: s.when, Body: outsideNote(s.name) + skillBody(s.name)})
 	}
 	return out
@@ -300,7 +306,7 @@ func outsideNote(name string) string {
 		return "Operator does this one. take_screenshots and read_screenshots are its own tools, and no other agent " +
 			"has them. Ask for the article with dimmi_ask_operator and give it the facts. The steps below show what " +
 			"it will do.\n\n"
-	case "write_article_with_video":
+	case skillVideo:
 		return "Videos are made only for people who ask Operator in dimmi itself. Do not ask for one with " +
 			"dimmi_ask_operator, it refuses. Write the article, then tell the person to open it in dimmi and ask " +
 			"Operator there. The steps below show what it will do.\n\n"
