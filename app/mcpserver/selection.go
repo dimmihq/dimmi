@@ -43,7 +43,8 @@ scopes that open all of them, and what agents are told about it besides
 the rules every server gives. Jobs is its guide's chapter on common
 jobs. Cards names the tools whose results show as a card. A nil
 Selection is the whole API, one tool for each operation. With
-ActionsInDashboard, a suggestion to run an AI action is not applied here.
+AsStated, a tool does no more than it says: a suggestion to run an AI
+action is not applied, and a read makes no defaults.
 */
 type Selection struct {
 	Tools  []string
@@ -53,7 +54,7 @@ type Selection struct {
 	About  string
 	Jobs   string
 
-	ActionsInDashboard bool
+	AsStated bool
 }
 
 /*

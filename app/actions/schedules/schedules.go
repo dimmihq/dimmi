@@ -31,6 +31,7 @@ import (
 	"github.com/dimmihq/dimmi/app/auth/authz"
 	"github.com/dimmihq/dimmi/app/exceptions"
 	"github.com/dimmihq/dimmi/app/models"
+	"github.com/dimmihq/dimmi/app/support/assistants"
 	"github.com/dimmihq/dimmi/app/support/officehours"
 )
 
@@ -78,7 +79,7 @@ type Input struct {
 
 /*
 List returns the workspace's schedules, the default first, making the
-default when the workspace has none yet.
+default when the workspace has none yet, unless the call only reads.
 */
 func (s *Schedules) List(ctx context.Context, m authz.Membership) ([]models.Schedule, error) {
 	if !m.Can("conversations:read") {
@@ -88,8 +89,10 @@ func (s *Schedules) List(ctx context.Context, m authz.Membership) ([]models.Sche
 	var out []models.Schedule
 	err := s.DB.Transaction(ctx, func(ctx context.Context, tx *database.Tx) error {
 		q := models.New(tx)
-		if _, err := Default(ctx, q, m.Workspace.ID, s.Clock); err != nil {
-			return err
+		if !assistants.OnlyReads(ctx) {
+			if _, err := Default(ctx, q, m.Workspace.ID, s.Clock); err != nil {
+				return err
+			}
 		}
 
 		var err error

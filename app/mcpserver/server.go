@@ -78,8 +78,8 @@ func New(opts Options) (*mcp.Server, error) {
 	}
 
 	offer := opts.Selection
-	if offer != nil && offer.ActionsInDashboard {
-		api = withoutActions(api)
+	if offer != nil && offer.AsStated {
+		api = asStated(api)
 	}
 
 	tools, err := toolsOf(ops, offer)
