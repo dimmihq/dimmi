@@ -1,13 +1,15 @@
 import { describe, expect, it } from "vitest";
 
-import { bill, FREE_CREDITS, money, pricesIn, TYPICAL_OPERATOR_RUN, unitPrice } from "./prices";
+import { bill, MONTHLY_FEE, money, pricesIn, TYPICAL_OPERATOR_RUN, unitPrice } from "./prices";
+
+const month = { conversations: 0, aiShare: 1, operator: 0, ownModel: false };
 
 describe("bill in naira", () => {
   it("prices from the naira book, not converted dollars", () => {
-    const month = bill({ conversations: 400, aiShare: 1, operator: 0, ownModel: false }, "NGN");
-    // 400 AI conversations at ₦100 each.
-    expect(month.total).toBe(40000);
-    expect(money(month.total, "NGN")).toBe("₦40,000");
+    // The ₦12,500 plan, then 100 AI conversations past the included 300 at ₦100 each.
+    const total = bill({ ...month, conversations: 400 }, "NGN").total;
+    expect(total).toBe(22500);
+    expect(money(total, "NGN")).toBe("₦22,500");
   });
 
   it("names a unit price in naira", () => {
@@ -22,39 +24,34 @@ describe("bill in naira", () => {
 });
 
 describe("bill", () => {
-  it("keeps Operator out of the conversation count and the free 100", () => {
-    const month = bill({ conversations: 100, aiShare: 1, operator: 200, ownModel: false, firstMonth: true });
-    expect(month.ai).toBe(100);
-    expect(month.aiCost).toBe(0);
+  it("charges the plan alone up to 300 conversations, whoever answers", () => {
+    expect(MONTHLY_FEE).toBe(19);
+    expect(bill(month).total).toBe(19);
+    expect(bill({ ...month, conversations: 300 }).total).toBe(19);
+    expect(bill({ ...month, conversations: 300, aiShare: 0.5 }).total).toBe(19);
+    expect(bill({ ...month, conversations: 300, aiShare: 0 }).total).toBe(19);
   });
 
-  it("gives the free 100 in the first month only", () => {
-    const usage = { conversations: 300, aiShare: 1, operator: 0, ownModel: false };
-    expect(bill({ ...usage, firstMonth: true }).total).toBe(30);
-    expect(bill(usage).total).toBe(45);
-    expect(bill(usage).waived).toBe(0);
+  it("includes AI conversations first, then human ones", () => {
+    // 200 AI and 200 human: all the AI ones and 100 human ones are included.
+    const bought = bill({ ...month, conversations: 400, aiShare: 0.5 });
+    expect(bought.extraAi).toBe(0);
+    expect(bought.extraHuman).toBe(100);
+    expect(bought.total).toBeCloseTo(19 + 7.5);
   });
 
-  it("gives the free credits in the first month only", () => {
-    const usage = { conversations: 0, aiShare: 0, operator: 200, ownModel: false };
-    const month = bill({ ...usage, firstMonth: true });
+  it("steps down through the bands past the included ones", () => {
+    // 200 at 15 cents, 500 at 12 cents, 500 at 8 cents.
+    expect(bill({ ...month, conversations: 1500 }).total).toBeCloseTo(19 + 30 + 60 + 40);
+  });
+
+  it("prices extra AI conversations like human ones on the workspace's own key", () => {
+    expect(bill({ ...month, conversations: 400, ownModel: true }).total).toBeCloseTo(19 + 7.5);
+  });
+
+  it("adds Operator runs on top of the plan", () => {
     const credits = (200 * TYPICAL_OPERATOR_RUN) / 100;
-    expect(month.credits).toBeCloseTo(credits);
-    expect(month.freeCredits).toBe(FREE_CREDITS);
-    expect(month.total).toBeCloseTo(credits - FREE_CREDITS);
-    expect(bill(usage).freeCredits).toBe(0);
-    expect(bill(usage).total).toBeCloseTo(credits);
-  });
-
-  it("charges nothing for Operator runs on the workspace's own key", () => {
-    const month = bill({ conversations: 0, aiShare: 0, operator: 500, ownModel: true });
-    expect(month.credits).toBe(0);
-    expect(month.total).toBe(0);
-  });
-
-  it("charges nothing for credits inside the allowance", () => {
-    const month = bill({ conversations: 0, aiShare: 0, operator: 10, ownModel: false, firstMonth: true });
-    expect(month.creditsCost).toBe(0);
-    expect(month.total).toBe(0);
+    expect(bill({ ...month, operator: 200 }).total).toBeCloseTo(19 + credits);
+    expect(bill({ ...month, operator: 200, ownModel: true }).total).toBe(19);
   });
 });

@@ -1,10 +1,10 @@
 /*
  * What a workspace without a card sees as it uses up its free
- * conversations. Past half of them, the sidebar shows owners and admins
- * how many are left and where to add a card. Once the workspace owes
- * money, the dashboard closes and this screen says why, briefly, and
- * what customers notice: the AI agent stops once the free conversations
- * are used up, and their messages keep arriving. Only owners and admins
+ * conversations and free days. Past half of them, the sidebar shows owners
+ * and admins how many are left and where to add a card. Once the free start
+ * ends or the workspace owes money, the dashboard closes and this screen says why, briefly, and
+ * what customers notice: the AI agent stops once the free start
+ * ends, and their messages keep arriving. Only owners and admins
  * can add a card, so everyone else is told to ask one of them.
  */
 import { RiArrowRightSLine } from "@remixicon/react";
@@ -31,6 +31,23 @@ function useCanAddCard(workspace: string): boolean {
 }
 
 /*
+ * day writes a day for a reader, such as 31 January.
+ */
+function day(at: string): string {
+  return new Intl.DateTimeFormat(undefined, { day: "numeric", month: "long" }).format(new Date(at));
+}
+
+/*
+ * daysShare is how much of the free days are gone, from 0 to 100. They are
+ * 30, counted back from the day they end.
+ */
+function daysShare(usage: BillingUsage): number {
+  const left = (new Date(usage.free_ends_at).getTime() - Date.now()) / 86_400_000;
+
+  return Math.min(Math.max(((30 - left) / 30) * 100, 0), 100);
+}
+
+/*
  * FreeUsed draws how many of the free conversations are gone.
  */
 function FreeUsed({ usage }: { usage: BillingUsage }) {
@@ -44,7 +61,9 @@ function FreeUsed({ usage }: { usage: BillingUsage }) {
       value={used}
       maxValue={free}
       valueLabel={`${used} of ${free} used`}
-      description="Given once. They don't renew each month."
+      description={
+        usage.free_ended ? "Your free start is over." : `Free until they run out or ${day(usage.free_ends_at)}.`
+      }
     />
   );
 }
@@ -125,7 +144,8 @@ export function CardGatePanel() {
 /*
  * FreeConversationsMeter sits at the foot of the sidebar for owners and
  * admins of a workspace without a card, once half its free
- * conversations are gone: how many are left, and where to add a card.
+ * conversations or free days are gone: how many are left, and where to add
+ * a card.
  */
 export function FreeConversationsMeter({ workspace }: { workspace: string }) {
   const { cloud } = useAccount();
@@ -140,7 +160,7 @@ export function FreeConversationsMeter({ workspace }: { workspace: string }) {
 
   const used = usage.free_conversations_used;
   const share = (used / usage.free_conversations) * 100;
-  if (share < 50) {
+  if (Math.max(share, daysShare(usage)) < 50) {
     return null;
   }
 
@@ -163,7 +183,7 @@ export function FreeConversationsMeter({ workspace }: { workspace: string }) {
       <span className="text-caption-1-medium text-text-secondary">
         {share >= 100
           ? "All used. Add a card now so your AI agent keeps answering."
-          : "They don't renew. Add a card before they run out."}
+          : `Free until they run out or ${day(usage.free_ends_at)}. Then add a card.`}
       </span>
     </Link>
   );

@@ -111,13 +111,12 @@ func (k *desk) withPresenters() *studio {
 
 /*
 onOwnKey has presenters as dimmi Cloud does: on the workspace's own key for
-clips, for a flat price a video, and off until they are turned on.
+clips, and off until they are turned on.
 */
 func (k *desk) onOwnKey() {
 	k.t.Helper()
 	v := k.d.TC.App.Actions.OperatorAgent.Engine.Services.Videos
 	v.Keys = ring{key: presenter.Access{Service: presenter.OpenRouter, Key: "k", Own: true}, needOwn: true}
-	v.PresenterFee = 500_000
 }
 
 /*
@@ -131,11 +130,11 @@ func (k *desk) switchPresenters(on bool) {
 }
 
 /*
-fees counts the flat prices charged, half a dollar each.
+made counts the videos dimmi Cloud would bill.
 */
-func (k *desk) fees() int {
+func (k *desk) made() int {
 	k.t.Helper()
-	return k.count("SELECT count(*) FROM ai_run_steps WHERE provider = 'video:presenter' AND cost_micros = 500000")
+	return k.count("SELECT count(*) FROM ai_run_steps WHERE provider = 'video:made' AND cost_micros = 0")
 }
 
 /*

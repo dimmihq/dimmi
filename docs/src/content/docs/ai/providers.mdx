@@ -24,7 +24,7 @@ You can add up to 20 connections per workspace.
 
 | Provider | What you enter | Turns on |
 | --- | --- | --- |
-| **dimmi** | Nothing. It works out of the box on dimmi cloud. On a self-hosted server, it appears after you add [AI provider keys](/self-hosting/ai-providers/). | Answers, smart search |
+| **dimmi** | Nothing. It works out of the box on dimmi Cloud, with Claude Haiku 5.5 and GPT-6 Luna. For any other model, add your own key. On a self-hosted server, it appears after you add [AI provider keys](/self-hosting/ai-providers/). | Answers, smart search |
 | **Anthropic** | Your Anthropic API key. | Answers |
 | **OpenAI** | Your OpenAI API key. | Answers, smart search, voice calls |
 | **OpenRouter** | Your OpenRouter API key. Offers the Claude, GPT, Gemini, Muse, GLM, DeepSeek, and Inkling models dimmi supports. | Answers, smart search |
@@ -45,7 +45,7 @@ If your workspace has no smart search yet, adding a key that supports it starts 
 
 ## Set the monthly cap
 
-The cap is the most your workspace spends on dimmi in a month. Every agent and Operator share it. New workspaces start at $25, and the lowest cap is $1.
+The cap is the most your workspace spends on dimmi in a month. Every agent and Operator share it. New workspaces start at $10, and the lowest cap is $1.
 
 - **How to change it:** send `monthly_cap_usd` to `PATCH /api/v1/ai/settings`. `0` or `null` removes the cap.
 - **When it resets:** on the first of each calendar month in UTC.

@@ -96,7 +96,7 @@ func Document(issuer Issuer, workspaceName string, invoice Invoice) InvoiceDocum
 
 	for _, line := range invoice.Lines {
 		description := line.Description
-		if line.Rate != "" && line.Rate != "free" {
+		if line.Rate != "" && line.Rate != "free" && line.Rate != "included" {
 			description += " (" + line.Rate + ")"
 		}
 
@@ -160,7 +160,7 @@ func footnote(status string) string {
 }
 
 func lineAmount(line models.BillingInvoiceLine, currency string) string {
-	if line.Rate == "free" {
+	if line.Rate == "free" || line.Rate == "included" {
 		return "free"
 	}
 

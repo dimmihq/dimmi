@@ -34,7 +34,7 @@ const ROWS: VsRow[] = [
   },
   {
     label: "Removing the badge",
-    dimmi: { value: "$39, one time", note: "₦39,000 in naira, and free on your own server" },
+    dimmi: { value: "In the $19 plan", note: "Free on your own server" },
     rival: { value: "$29 a month", note: "Recurring, for each website" },
   },
   {
@@ -47,7 +47,7 @@ const ROWS: VsRow[] = [
 const QUESTIONS = [
   {
     question: "tawk.to is free. Why would I pay for dimmi?",
-    answer: `You might not. Your first ${FREE_CONVERSATIONS} conversations on dimmi Cloud are free, and the open-source build costs nothing to run on your own server. After that, you pay us for each conversation your AI and your team handle on our cloud.`,
+    answer: `You might not. Your first ${FREE_CONVERSATIONS} conversations on dimmi Cloud are free, and the open-source build costs nothing to run on your own server. After that, our cloud is $19 a month with 300 conversations included.`,
   },
   {
     question: "What can dimmi's AI do that a chatbot can't?",
@@ -62,7 +62,7 @@ const QUESTIONS = [
   {
     question: "Is tawk.to's AI Assist cheaper?",
     answer:
-      "At low volume it can be. AI Assist starts at $29 a month, with a free tier for small volume. dimmi charges per conversation, so a quiet month costs little and a busy one costs more, and you can set a cap on the total.",
+      "It can be. AI Assist starts at $29 a month, with a free tier for small volume. dimmi is $19 a month for 300 conversations, then you pay for each one, and you can set a cap on the total.",
   },
   {
     question: "What does Operator do?",

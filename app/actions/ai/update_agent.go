@@ -32,6 +32,8 @@ import (
 	"github.com/dimmihq/dimmi/app/auth/authz"
 	"github.com/dimmihq/dimmi/app/enums"
 	"github.com/dimmihq/dimmi/app/models"
+	"github.com/dimmihq/dimmi/app/support/aimodels"
+	"github.com/dimmihq/dimmi/config"
 )
 
 /*
@@ -144,6 +146,15 @@ func (a *Agents) saveDraft(ctx context.Context, tx *database.Tx, agent models.Ai
 		return agent, err
 	}
 	if err := checkPatch(ctx, tx, agent, in.Patch); err != nil {
+		return agent, err
+	}
+	if err := checkBuiltIn(ctx, tx, agent.WorkspaceID, []modelRole{
+		{"answer_model", next.AnswerKeyID, next.AnswerModel, in.Patch.AnswerKeyID.Set || in.Patch.AnswerModel.Set},
+		{
+			"fallback_model", next.FallbackKeyID, next.FallbackModel,
+			in.Patch.FallbackKeyID.Set || in.Patch.FallbackModel.Set,
+		},
+	}); err != nil {
 		return agent, err
 	}
 
@@ -338,6 +349,52 @@ func checkKey(ctx context.Context, tx *database.Tx, workspaceID ids.UUID, id Opt
 		return errKeyCannotAnswer
 	}
 	return err
+}
+
+/*
+modelRole is a role's connection and model as a save would leave them,
+and whether the save changes either.
+*/
+type modelRole struct {
+	field   string
+	keyID   *ids.UUID
+	model   *string
+	changed bool
+}
+
+/*
+checkBuiltIn refuses a built-in model this edition does not offer: on
+dimmi cloud, any but the ones the plan includes. A model on the
+workspace's own key is never refused here.
+*/
+func checkBuiltIn(ctx context.Context, tx *database.Tx, workspaceID ids.UUID, roles []modelRole) error {
+	for _, role := range roles {
+		if err := checkRole(ctx, tx, workspaceID, role); err != nil {
+			return err
+		}
+	}
+
+	return nil
+}
+
+/*
+checkRole is checkBuiltIn for one role.
+*/
+func checkRole(ctx context.Context, tx *database.Tx, workspaceID ids.UUID, role modelRole) error {
+	if !role.changed || role.keyID == nil || role.model == nil || *role.model == "" ||
+		aimodels.BuiltIn(config.BuiltEdition, *role.model) {
+		return nil
+	}
+
+	key, err := findKey(ctx, tx, workspaceID, *role.keyID)
+	if err != nil {
+		return err
+	}
+	if key.Provider != string(enums.AIProviderDimmi) {
+		return nil
+	}
+	return fault.New(fault.Invalid, "model_unavailable",
+		"The built-in AI does not offer this model. Add your own AI key to use it.").OnField(role.field)
 }
 
 /*

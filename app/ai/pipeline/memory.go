@@ -45,14 +45,13 @@ stay word for word after it, how long the summary may grow, how many
 passages are carried and how much of each.
 */
 const (
-	foldAt          = 16
-	keepAfterFold   = 8
-	unfoldedMax     = 24
-	summaryChars    = 2000
-	summaryTokens   = 700
-	carriedMax      = 8
-	carriedChars    = 2500
-	conversationCap = 100_000
+	foldAt        = 16
+	keepAfterFold = 8
+	unfoldedMax   = 24
+	summaryChars  = 2000
+	summaryTokens = 700
+	carriedMax    = 8
+	carriedChars  = 2500
 )
 
 /*

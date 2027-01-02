@@ -37,13 +37,15 @@ Blend is one tool over several operations. Doc describes it. By names
 the argument that picks the operation, and Params explains arguments in
 words that fit every pick. Without By, the first pick whose own argument
 was sent is the one. Later marks work that may take minutes, and tells an
-assistant that stopped waiting where to read what came of it.
+assistant that stopped waiting where to read what came of it. Replaces
+marks work that changes what was there though its operation only adds.
 */
 type Blend struct {
 	Doc
-	By    string
-	Later string
-	Picks []Pick
+	By       string
+	Later    string
+	Picks    []Pick
+	Replaces bool
 }
 
 /*
@@ -120,17 +122,41 @@ func (s *Selection) blend(b Blend, tools map[string]built) (blended, error) {
 		return blended{}, fmt.Errorf("%w: %s", ErrMixedBlend, name)
 	}
 
+	if b.Use == "" {
+		b.Doc = b.over(out.picks[0].doc)
+		out.picks[0].doc = b.Doc
+	} else if s.AsStated && len(out.picks) == 1 {
+		out.picks[0].doc.Title = b.Title
+		if b.Hint != "" {
+			out.picks[0].doc.Hint = b.Hint
+		}
+	}
+
 	out.doc = b.Doc
 	out.names = out.naming()
 	out.schema = out.union(b.Params)
 	out.def = mcp.ToolDef{
 		Name: name, Title: b.Title, Description: describe(b.Doc, risk), AnyAbilities: out.abilities(),
 		Confirm: risk.confirms(), ReadOnly: reads, Idempotent: reads, OpenWorld: risk == RiskReach,
-		Destructive: slices.ContainsFunc(out.picks, func(p picked) bool { return overwrites(p.op, risk) }),
+		Destructive: b.Replaces ||
+			slices.ContainsFunc(out.picks, func(p picked) bool { return overwrites(p.op, risk) }),
 	}
 	out.def.Arguments, out.def.Invalid = out.read, out.invalid
 
 	return out, nil
+}
+
+/*
+over is the operation's own entry under the blend's name, with the hint
+the blend has in its place.
+*/
+func (b Blend) over(doc Doc) Doc {
+	doc.Name = b.Name
+	if b.Hint != "" {
+		doc.Hint = b.Hint
+	}
+
+	return doc
 }
 
 /*

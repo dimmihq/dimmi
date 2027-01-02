@@ -11,15 +11,15 @@ import (
 Usage is what a workspace used in a period, counted by the published
 rules. Conversations are units: AIManaged on dimmi's models, AIOwn on
 the workspace's own key (priced at the human rate), Human with no AI
-reply; the Extra counts are the further units every 10 AI replies add.
+reply; the Extra counts are the further units long AI threads add.
 CreditCostMicros is what Operator runs, routines and simulations cost on
-dimmi's models, in US dollar micros. VideoCostMicros is what the models
-and the voice of narrated videos cost, in the same unit, and PresenterMicros
-the flat prices of the PresenterVideos among them. Emails are
-broadcast and series sends. CallCostMicros is what the voice of the Calls
-cost. FreeUsedBefore is how many free conversations given once the
-workspace used before the period, and CreditMicrosBefore what its runs
-cost by then.
+dimmi's models, in US dollar micros. Videos are the videos made, new
+recordings of one too, and VideosLeft how many of the free start's may
+still come off them; it is nil once the plan's do. Emails are broadcast
+and series sends. CallCostMicros is what the voice of the Calls cost.
+FreeLeft is how many of the conversations of the free start may still
+come off the period, and CreditMicrosBefore what the workspace's runs
+cost before it.
 */
 type Usage struct {
 	AIManaged        int64
@@ -29,13 +29,12 @@ type Usage struct {
 	AIOwnExtra       int64
 	CreditRuns       int64
 	CreditCostMicros int64
-	VideoCostMicros  int64
-	PresenterVideos  int64
-	PresenterMicros  int64
+	Videos           int64
+	VideosLeft       *int64
 	Emails           int64
 	Calls            int64
 	CallCostMicros   int64
-	FreeUsedBefore   int64
+	FreeLeft         int64
 
 	CreditMicrosBefore int64
 }
@@ -43,7 +42,7 @@ type Usage struct {
 /*
 Conversations counts every billable conversation the usage holds, AI and
 human, with the further units of long AI threads: the count the free
-conversations come off.
+and the included conversations come off.
 */
 func (u Usage) Conversations() int64 {
 	return u.AIManaged + u.AIManagedExtra + u.AIOwn + u.AIOwnExtra + u.Human
@@ -58,13 +57,15 @@ type LineKind string
 The kinds of bill line.
 */
 const (
+	LinePlan               LineKind = "plan"
 	LineConversationsAI    LineKind = "conversations_ai"
 	LineConversationsHuman LineKind = "conversations_human"
 	LineFreeConversations  LineKind = "free_conversations"
+	LineIncluded           LineKind = "included_conversations"
 	LineCredits            LineKind = "credits"
 	LineFreeCredits        LineKind = "free_credits"
 	LineVideos             LineKind = "videos"
-	LinePresenterVideos    LineKind = "presenter_videos"
+	LineIncludedVideos     LineKind = "included_videos"
 	LineEmail              LineKind = "email"
 	LineVoiceCalls         LineKind = "voice_calls"
 	LineCarried            LineKind = "carried"
@@ -95,7 +96,7 @@ type Bill struct {
 /*
 Rate prices the usage on the prices in the currency. Conversations are
 graduated like tax brackets, AI and human each up their own bands, and
-the free conversations go to AI first, then human. AI units on the
+the free and the included ones go to AI first, then human. AI units on the
 workspace's own key follow the AI units on dimmi's models up the AI
 bands, at the human price.
 */
@@ -104,7 +105,6 @@ func Rate(currency Currency, prices Prices, usage Usage) Bill {
 	bill.conversations(prices, usage)
 	bill.credits(prices, usage)
 	bill.videos(prices, usage)
-	bill.presenters(prices, usage)
 	bill.email(prices, usage)
 	bill.calls(prices, usage)
 
@@ -113,12 +113,12 @@ func Rate(currency Currency, prices Prices, usage Usage) Bill {
 
 /*
 conversations adds the conversation lines: each band a run of units
-falls in, then the free conversations.
+falls in, then the free conversations and the ones the plan includes.
 */
 func (b *Bill) conversations(prices Prices, usage Usage) {
 	managed := usage.AIManaged + usage.AIManagedExtra
 	own := usage.AIOwn + usage.AIOwnExtra
-	left := max(prices.FreeConversations-usage.FreeUsedBefore, 0)
+	left := usage.FreeLeft + prices.IncludedConversations
 	freeAI := min(managed+own, left)
 	freeHuman := min(usage.Human, left-freeAI)
 
@@ -135,12 +135,24 @@ func (b *Bill) conversations(prices Prices, usage Usage) {
 		label: "Human conversations",
 	})
 
-	if free := freeAI + freeHuman; free > 0 {
+	covered := freeAI + freeHuman
+	free := min(covered, usage.FreeLeft)
+
+	if free > 0 {
 		b.add(Line{
 			Kind:        LineFreeConversations,
 			Description: fmt.Sprintf("First %d conversations, free once", prices.FreeConversations),
 			Quantity:    free,
 			Rate:        "free",
+		})
+	}
+
+	if included := covered - free; included > 0 {
+		b.add(Line{
+			Kind:        LineIncluded,
+			Description: fmt.Sprintf("Conversations in your plan, %d a month", prices.IncludedConversations),
+			Quantity:    included,
+			Rate:        "included",
 		})
 	}
 }
@@ -211,38 +223,58 @@ func (p Prices) credits(costMicros int64) int64 {
 }
 
 /*
-videos adds what narrated videos cost, passed on as it is: no markup, and
-no part of the free credits.
+passedOn turns what a supplier charged, in US dollar micros, into the
+currency's minor unit, with the markup for costs passed on.
 */
-func (b *Bill) videos(prices Prices, usage Usage) {
-	if usage.VideoCostMicros <= 0 {
-		return
-	}
-
-	b.add(Line{
-		Kind:        LineVideos,
-		Description: "Narrated videos, AI and voice at cost",
-		AmountMinor: int64(math.Round(float64(usage.VideoCostMicros) * float64(prices.UsdRate) / 1e6)),
-	})
+func (p Prices) passedOn(costMicros int64) int64 {
+	return int64(math.Round(float64(costMicros) * p.CostMarkup * float64(p.UsdRate) / 1e6))
 }
 
 /*
-presenters adds the flat price of each video with a presenter. Each was
-charged the price of its day, so the rate is what they cost on average.
+videos adds the videos made past the ones that are free or in the plan,
+and the covered ones on a line of their own.
 */
-func (b *Bill) presenters(prices Prices, usage Usage) {
-	if usage.PresenterVideos <= 0 || usage.PresenterMicros <= 0 {
+func (b *Bill) videos(prices Prices, usage Usage) {
+	allowed := usage.videosAllowed(prices)
+	covered := min(usage.Videos, allowed)
+
+	if past := usage.Videos - covered; past > 0 {
+		b.add(Line{
+			Kind:        LineVideos,
+			Description: "Tutorial videos",
+			Quantity:    past,
+			Rate:        money(b.Currency, prices, float64(prices.VideoPrice)),
+			AmountMinor: past * prices.VideoPrice,
+		})
+	}
+
+	if covered <= 0 {
 		return
 	}
 
-	amount := math.Round(float64(usage.PresenterMicros) * float64(prices.UsdRate) / 1e6)
-	b.add(Line{
-		Kind:        LinePresenterVideos,
-		Description: "Videos with a presenter",
-		Quantity:    usage.PresenterVideos,
-		Rate:        money(b.Currency, prices, math.Round(amount/float64(usage.PresenterVideos))),
-		AmountMinor: int64(amount),
-	})
+	line := Line{
+		Kind:        LineIncludedVideos,
+		Description: fmt.Sprintf("Tutorial videos in your plan, %d a month", prices.IncludedVideos),
+		Quantity:    covered,
+		Rate:        "included",
+	}
+	if usage.VideosLeft != nil {
+		line.Description, line.Rate = fmt.Sprintf("First %d tutorial videos, free once", prices.FreeVideos), "free"
+	}
+
+	b.add(line)
+}
+
+/*
+videosAllowed is how many videos of the period cost nothing: what is left
+of the free start's, or the plan's.
+*/
+func (u Usage) videosAllowed(prices Prices) int64 {
+	if u.VideosLeft != nil {
+		return *u.VideosLeft
+	}
+
+	return prices.IncludedVideos
 }
 
 /*
@@ -263,7 +295,8 @@ func (b *Bill) email(prices Prices, usage Usage) {
 }
 
 /*
-calls adds what the voice of calls cost, passed on without a markup. The
+calls adds what the voice of calls cost, with the markup that covers
+taking the payment. The
 agent's answers on a call are counted with the conversations.
 */
 func (b *Bill) calls(prices Prices, usage Usage) {
@@ -273,9 +306,9 @@ func (b *Bill) calls(prices Prices, usage Usage) {
 
 	b.add(Line{
 		Kind:        LineVoiceCalls,
-		Description: "Voice calls, at cost",
+		Description: "Voice calls",
 		Quantity:    usage.Calls,
-		AmountMinor: int64(math.Round(float64(usage.CallCostMicros) * float64(prices.UsdRate) / 1e6)),
+		AmountMinor: prices.passedOn(usage.CallCostMicros),
 	})
 }
 
@@ -338,7 +371,15 @@ func money(currency Currency, prices Prices, minor float64) string {
 		text = whole + "." + fraction + "0"
 	}
 
-	return symbol + text
+	whole, fraction, cut := strings.Cut(text, ".")
+	if units, err := strconv.ParseInt(whole, 10, 64); err == nil && units >= 10000 {
+		whole = thousands(units)
+	}
+	if cut {
+		whole += "." + fraction
+	}
+
+	return symbol + whole
 }
 
 func thousands(n int64) string {

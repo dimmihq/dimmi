@@ -31,6 +31,7 @@ import (
 	"github.com/dimmihq/dimmi/app/auth/authz"
 	"github.com/dimmihq/dimmi/app/exceptions"
 	"github.com/dimmihq/dimmi/app/models"
+	"github.com/dimmihq/dimmi/app/support/assistants"
 )
 
 /*
@@ -130,13 +131,14 @@ func counted(ctx context.Context, q *models.Queries, ws, hc ids.UUID) ([]Board, 
 
 /*
 boardsOf returns the help center's boards, giving a help center without
-any its default board, which takes over its requests.
+any its default board, which takes over its requests. A call that only
+reads gets no board then.
 */
 func boardsOf(ctx context.Context, q *models.Queries, h models.HelpCenter) ([]models.FeedbackBoard, error) {
 	boards, err := q.ListFeedbackBoards(ctx, models.ListFeedbackBoardsParams{
 		WorkspaceID: h.WorkspaceID, HelpCenterID: h.ID,
 	})
-	if err != nil || len(boards) > 0 {
+	if err != nil || len(boards) > 0 || assistants.OnlyReads(ctx) {
 		return boards, err
 	}
 	first, err := q.CreateFeedbackBoard(ctx, models.CreateFeedbackBoardParams{
@@ -163,11 +165,11 @@ func boardOf(ctx context.Context, q *models.Queries, h models.HelpCenter, id *id
 	if err != nil {
 		return models.FeedbackBoard{}, err
 	}
-	if id == nil {
+	if id == nil && len(boards) > 0 {
 		return boards[0], nil
 	}
 	for _, b := range boards {
-		if b.ID == *id {
+		if id != nil && b.ID == *id {
 			return b, nil
 		}
 	}

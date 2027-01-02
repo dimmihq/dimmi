@@ -1,14 +1,15 @@
 -- name: CreateBillingInvoice :one
--- CreateBillingInvoice records a month's invoice with the next number. A
--- month already invoiced returns no row.
+-- CreateBillingInvoice records an invoice with the next number: a closed
+-- month's, or the first charge of a plan. One already made for the period
+-- returns no row.
 INSERT INTO billing_invoices (
     workspace_id, number, period_start, period_end, currency, price_book, status,
-    subtotal_minor, total_minor, details
+    subtotal_minor, total_minor, details, kind
 ) VALUES (
     @workspace_id, 'DIM-' || lpad(nextval('billing_invoice_numbers')::text, 6, '0'),
-    @period_start, @period_end, @currency, @price_book, @status, @subtotal_minor, @total_minor, @details
+    @period_start, @period_end, @currency, @price_book, @status, @subtotal_minor, @total_minor, @details, @kind
 )
-ON CONFLICT (workspace_id, period_start) DO NOTHING
+ON CONFLICT (workspace_id, period_start, kind) DO NOTHING
 RETURNING *;
 
 -- name: CreateBillingInvoiceLine :exec

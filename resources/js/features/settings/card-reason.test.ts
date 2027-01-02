@@ -12,7 +12,7 @@ function usage(...lines: BillingLine[]): BillingUsage {
     period_start: "2026-12-01T00:00:00Z",
     period_end: "2027-01-01T00:00:00Z",
     currency: "USD",
-    price_book: "2027-01",
+    price_book: "2027-02",
     counts: {
       ai_conversations: 1,
       ai_on_own_key: 0,
@@ -20,12 +20,21 @@ function usage(...lines: BillingLine[]): BillingUsage {
       extra_ai_units: 0,
       credit_runs: 0,
       emails: 0,
+      videos: 0,
     },
     free_conversations: 100,
     free_conversations_once: true,
     free_conversations_used: 100,
     lines,
     total_minor: lines.reduce((total, { amount_minor }) => total + amount_minor, 0),
+    free_ends_at: "2026-12-31T00:00:00Z",
+    free_ended: false,
+    included_videos: 3,
+    included_conversations: 300,
+    included_conversations_used: 0,
+    plan_amount_minor: 1900,
+    plan_started_at: null,
+    plan_billed_until: null,
   };
 }
 
@@ -48,7 +57,13 @@ describe("cardReason", () => {
     const bill = usage(line("credits", 150), line("free_credits", -150), line("videos", 40), line("email", 60));
 
     expect(cardReason("Acme", bill)).toBe(
-      "Acme owes $1 so far this month for narrated videos and broadcast and series emails.",
+      "Acme owes $1 so far this month for tutorial videos past the free ones and broadcast and series emails.",
+    );
+  });
+
+  it("names the plan once the free start is over, whatever else is owed", () => {
+    expect(cardReason("Acme", { ...usage(line("voice_calls", 100)), free_ended: true })).toBe(
+      "Acme's free start is over. The plan is $19 a month, with 300 conversations included.",
     );
   });
 

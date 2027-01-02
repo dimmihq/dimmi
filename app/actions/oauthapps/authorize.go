@@ -29,7 +29,9 @@ import (
 	"github.com/dimmihq/dimmi/framework/fault"
 	"github.com/dimmihq/dimmi/framework/ids"
 	"github.com/dimmihq/dimmi/framework/oauth"
+	"github.com/dimmihq/dimmi/framework/tenancy"
 
+	"github.com/dimmihq/dimmi/app/actions/workspaces"
 	appauth "github.com/dimmihq/dimmi/app/auth"
 	"github.com/dimmihq/dimmi/app/models"
 )
@@ -84,14 +86,17 @@ Rules:
   - The request is checked against the OAuth server on every call.
   - Only the person's active workspaces, outside the trash, are offered.
   - Access given is a subset of what the app asked for.
+  - The workspace gets the defaults an app cannot work without as it is
+    connected, so that no read has to make them.
 
 Errors: an [oauth.Error] for a request that is not valid, with a redirect
 when the app may hear of it, [ErrNoWorkspace], [ErrNoScopes], or a
 wrapped database error.
 */
 type Authorize struct {
-	DB     *database.DB
-	Server *oauth.Server
+	DB       *database.DB
+	Server   *oauth.Server
+	Defaults *workspaces.Initializers
 }
 
 /*
@@ -137,15 +142,19 @@ func (a *Authorize) Decide(ctx context.Context, d Decision) (string, error) {
 		return "", ErrNoScopes
 	}
 
-	workspaces, err := a.workspaces(ctx, d.UserID)
+	active, err := a.workspaces(ctx, d.UserID)
 	if err != nil {
 		return "", err
 	}
 
-	if !slices.ContainsFunc(workspaces, func(w models.ListUserActiveMembershipsRow) bool {
+	if !slices.ContainsFunc(active, func(w models.ListUserActiveMembershipsRow) bool {
 		return w.WorkspaceID == d.Workspace
 	}) {
 		return "", ErrNoWorkspace
+	}
+
+	if err := a.prepare(ctx, d.Workspace); err != nil {
+		return "", err
 	}
 
 	to, err := a.Server.Approve(ctx, req, oauth.Approval{
@@ -156,6 +165,20 @@ func (a *Authorize) Decide(ctx context.Context, d Decision) (string, error) {
 	}
 
 	return to, nil
+}
+
+/*
+prepare gives the workspace the defaults an app cannot work without.
+*/
+func (a *Authorize) prepare(ctx context.Context, workspace ids.UUID) error {
+	return a.DB.Transaction(tenancy.With(ctx, workspace.String()), func(ctx context.Context, tx *database.Tx) error {
+		w, err := models.New(tx).FindWorkspace(ctx, workspace)
+		if err != nil {
+			return fmt.Errorf("find workspace: %w", err)
+		}
+
+		return a.Defaults.Run(ctx, tx, w)
+	})
 }
 
 /*

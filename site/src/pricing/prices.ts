@@ -1,21 +1,26 @@
 /*
- * dimmi cloud's price book and the bill it produces. A month has two parts.
+ * dimmi cloud's price book and the bill it produces. A month has three parts.
  *
- * Customer conversations are graduated like tax brackets: each band's
+ * The plan is a flat monthly price. It includes every seat and the month's
+ * first 300 customer conversations, answered by the AI agent or by people.
+ *
+ * Conversations past those are graduated like tax brackets: each band's
  * conversations are charged at that band's price, and AI and human
- * conversations each run up their own bands. A workspace's first 100
- * conversations are free, once: they never renew. Bringing your own model
- * key or ChatGPT plan prices every AI conversation like a human one,
- * because the model is then paid for.
+ * conversations each run up their own bands. The included ones go to AI
+ * first. Bringing your own model key or ChatGPT plan prices every extra AI
+ * conversation like a human one, because the model is then paid for.
  *
  * Operator runs (its threads, routines and simulation tests) spend AI
  * credits instead: what the model run cost dimmi, times the markup, with a
  * workspace's first $2 free, once. On your own key a run costs nothing.
  * What a run costs depends on how much it does, so the calculator prices
  * each at a typical run.
+ *
+ * A new workspace starts free: its first 100 conversations or first 30
+ * days, whichever ends first.
  */
 
-import book from "../../../resources/billing/price-books/2027-01.json";
+import book from "../../../resources/billing/price-books/2027-02.json";
 
 export type Band = { upTo: number; ai: number; human: number };
 
@@ -32,7 +37,13 @@ const usd = book.currencies.USD;
 /* Prices in cents for the conversations up to each band's limit. */
 export const BANDS: Band[] = usd.bands.map((band) => ({ upTo: band.up_to, ai: band.ai, human: band.human }));
 
+/* The monthly plan in dollars, and the conversations it includes. */
+export const MONTHLY_FEE = usd.monthly_fee / usd.minor_unit;
+export const INCLUDED_CONVERSATIONS = usd.included_conversations;
+
+/* The free start: this many conversations or this many days, whichever ends first. */
 export const FREE_CONVERSATIONS = usd.free_conversations;
+export const FREE_DAYS = usd.free_days;
 export const PUBLISHED_LIMIT = usd.published_limit;
 export const EMAIL_PER_THOUSAND = usd.email_per_thousand / usd.minor_unit;
 
@@ -49,12 +60,20 @@ export const TYPICAL_OPERATOR_RUN = usd.typical_operator_run;
  */
 export type PriceList = {
   currency: Currency;
+  monthlyFee: number;
+  included: number;
   bands: Band[];
   free: number;
+  freeDays: number;
+  videos: number;
+  freeVideos: number;
+  videoPrice: number;
   publishedLimit: number;
   emailPerThousand: number;
   freeCredits: number;
   typicalRun: number;
+  /* The AI cost, in the minor unit, that counts as one more conversation in a thread. */
+  aiCostPerConversation: number;
   perDollar: number;
 };
 
@@ -62,24 +81,31 @@ export function pricesIn(currency: Currency): PriceList {
   const c = book.currencies[currency];
   return {
     currency,
+    monthlyFee: c.monthly_fee / c.minor_unit,
+    included: c.included_conversations,
     bands: c.bands.map((band) => ({ upTo: band.up_to, ai: band.ai, human: band.human })),
     free: c.free_conversations,
+    freeDays: c.free_days,
+    videos: c.included_videos,
+    freeVideos: c.free_videos,
+    videoPrice: c.video_price / c.minor_unit,
     publishedLimit: c.published_limit,
     emailPerThousand: c.email_per_thousand / c.minor_unit,
     freeCredits: c.free_credits / c.minor_unit,
     typicalRun: c.typical_operator_run,
+    aiCostPerConversation: (c.ai_micros_per_conversation * c.usd_rate) / 1_000_000,
     perDollar: c.usd_rate / c.minor_unit,
   };
 }
 
-/* Whole units for `count` conversations of one type, starting after `skip` free ones. */
+/* Whole units for `count` conversations of one type, starting after `skip` included ones. */
 function graduated(bands: Band[], count: number, skip: number, price: (band: Band) => number): number {
   let minor = 0;
   let from = 0;
   for (const band of bands) {
     const inBand = Math.max(0, Math.min(count, band.upTo) - from);
-    const free = Math.max(0, Math.min(skip, band.upTo) - from);
-    minor += Math.max(0, inBand - free) * price(band);
+    const included = Math.max(0, Math.min(skip, band.upTo) - from);
+    minor += Math.max(0, inBand - included) * price(band);
     from = band.upTo;
   }
   // Past the published bands, the last band's price holds.
@@ -97,22 +123,20 @@ export type Usage = {
   operator: number;
   /* The workspace brings its own model key or ChatGPT plan. */
   ownModel: boolean;
-  /* The workspace's first month, when its free conversations and credits come off. */
-  firstMonth?: boolean;
 };
 
 export type Bill = {
   ai: number;
   human: number;
+  /* The monthly plan. */
+  fee: number;
+  /* Conversations past the included ones, and what they cost. */
+  extraAi: number;
+  extraHuman: number;
   aiCost: number;
   humanCost: number;
-  /* What the free 100 conversations saved, in the first month. */
-  waived: number;
-  /* AI credits Operator runs spent, in whole units, before the allowance. */
+  /* AI credits Operator runs spent, in whole units. */
   credits: number;
-  /* What the free allowance covered, in the first month. */
-  freeCredits: number;
-  creditsCost: number;
   total: number;
   custom: boolean;
 };
@@ -122,29 +146,23 @@ export function bill(usage: Usage, currency: Currency = "USD"): Bill {
   const list = pricesIn(currency);
   const ai = Math.round(usage.conversations * usage.aiShare);
   const human = usage.conversations - ai;
-  // The free 100 go to AI conversations first, then to human ones.
-  const free = usage.firstMonth ? list.free : 0;
-  const freeAi = Math.min(ai, free);
-  const freeHuman = Math.min(human, free - freeAi);
-  const aiPrice = (band: Band) => (usage.ownModel ? band.human : band.ai);
-  const aiCost = graduated(list.bands, ai, freeAi, aiPrice);
-  const humanCost = graduated(list.bands, human, freeHuman, (band) => band.human);
-  const waived =
-    graduated(list.bands, ai, 0, aiPrice) + graduated(list.bands, human, 0, (band) => band.human) - aiCost - humanCost;
+  // The included conversations go to AI ones first, then to human ones.
+  const includedAi = Math.min(ai, list.included);
+  const includedHuman = Math.min(human, list.included - includedAi);
+  const aiCost = graduated(list.bands, ai, includedAi, (band) => (usage.ownModel ? band.human : band.ai));
+  const humanCost = graduated(list.bands, human, includedHuman, (band) => band.human);
   // On the workspace's own key the provider bills the tokens, and dimmi charges nothing.
   const credits = usage.ownModel ? 0 : (usage.operator * list.typicalRun) / 100;
-  const freeCredits = usage.firstMonth ? Math.min(credits, list.freeCredits) : 0;
-  const creditsCost = credits - freeCredits;
   return {
     ai,
     human,
+    fee: list.monthlyFee,
+    extraAi: ai - includedAi,
+    extraHuman: human - includedHuman,
     aiCost,
     humanCost,
-    waived,
     credits,
-    freeCredits,
-    creditsCost,
-    total: aiCost + humanCost + creditsCost,
+    total: list.monthlyFee + aiCost + humanCost + credits,
     custom: ai > list.publishedLimit || human > list.publishedLimit,
   };
 }

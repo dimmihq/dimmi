@@ -3,7 +3,7 @@
  * a fixed AI budget, and ticketing only on its top plan, so the page leads
  * with seats, tickets, and AI priced by the conversation.
  */
-import { bill, FREE_CONVERSATIONS } from "../../pricing/prices";
+import { bill, FREE_CONVERSATIONS, INCLUDED_CONVERSATIONS, MONTHLY_FEE } from "../../pricing/prices";
 import { CostBars, type CostOption } from "../../vs/cost-bars";
 import { VsPage, type VsRow } from "../../vs/vs-page";
 
@@ -29,7 +29,7 @@ const ROWS: VsRow[] = [
   },
   {
     label: "How you pay",
-    dimmi: { value: "Per conversation", note: `Your first ${FREE_CONVERSATIONS} are free` },
+    dimmi: { value: `$${MONTHLY_FEE} a month`, note: `${INCLUDED_CONVERSATIONS} conversations, then by use` },
     rival: { value: "$45 to $295 a month", note: "One flat price per workspace" },
   },
   {
@@ -68,7 +68,7 @@ const QUESTIONS = [
   {
     question: "Isn't a flat monthly price easier to budget?",
     answer:
-      "It can be, if your team and your AI use stay small. Crisp's flat price comes with a fixed AI budget of $5 to $75 a month. dimmi charges per conversation, with your first 100 free, and you can cap your monthly spend.",
+      "It can be, if your team and your AI use stay small. Crisp's flat price comes with a fixed AI budget of $5 to $75 a month. dimmi is $19 a month for 300 conversations, and you can cap what you spend past that.",
   },
   {
     question: "Do I need a higher plan for tickets?",
@@ -82,7 +82,7 @@ const QUESTIONS = [
   },
   {
     question: "Is there a free plan?",
-    answer: `Crisp's free plan has 2 seats and no AI credits. On dimmi, your first ${FREE_CONVERSATIONS} conversations are free without a card, with unlimited seats, the AI agent, tickets, and workflows. After that you pay per conversation.`,
+    answer: `Crisp's free plan has 2 seats and no AI credits. On dimmi, your first ${FREE_CONVERSATIONS} conversations are free without a card, with unlimited seats, the AI agent, tickets, and workflows. After that it is $${MONTHLY_FEE} a month.`,
   },
   {
     question: "Can I keep my data on my own server?",

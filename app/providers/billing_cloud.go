@@ -66,6 +66,8 @@ func bootBillingGateway(a *app.App) error {
 	a.BillingStatus = a.Billing
 	// The dashboard and broadcasts wait for a card once the workspace owes money.
 	a.CardGate = a.Billing
+	// The free start has a few videos; past them, videos wait for a card.
+	a.VideoAllowance = a.Billing
 	if a.Actions.Broadcasts != nil {
 		a.Actions.Broadcasts.Cards = a.Billing
 	}

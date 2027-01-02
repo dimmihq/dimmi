@@ -13,7 +13,6 @@ package providers
 import (
 	"context"
 	"errors"
-	"math"
 	"net/url"
 	"strings"
 
@@ -94,14 +93,16 @@ func voiceAccess(a *app.App) func(context.Context, ids.UUID) (voice.Access, erro
 }
 
 /*
-presenterFee is what a video with a presenter costs besides its models, in
-millionths of a dollar. Only dimmi Cloud charges it.
+videoAllowed asks billing whether a workspace may have another video. It
+looks when asked, since billing starts after Operator.
 */
-func presenterFee(a *app.App) int64 {
-	if a.Config.App.Edition != appconfig.EditionCloud {
-		return 0
+func videoAllowed(a *app.App) func(context.Context, ids.UUID) error {
+	return func(ctx context.Context, workspaceID ids.UUID) error {
+		if a.VideoAllowance == nil {
+			return nil
+		}
+		return a.VideoAllowance.CheckVideo(ctx, workspaceID)
 	}
-	return int64(math.Round(a.Config.AI.Videos.PresenterFeeUSD * 1e6))
 }
 
 /*
@@ -112,6 +113,6 @@ func operatorVideos(a *app.App) *operator.Videos {
 	return &operator.Videos{
 		Store: v.Videos, Settings: v.Preferences, Recorder: v.Recorder, Voice: v.Voice,
 		Push: aijobs.PushArticleVideo(a.Queue), Presenters: v.Presenters, Painter: v.Painter, Animator: v.Animator,
-		Keys: v.Keys, PresenterFee: presenterFee(a),
+		Keys: v.Keys, Allowed: videoAllowed(a),
 	}
 }

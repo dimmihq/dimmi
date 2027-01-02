@@ -33,6 +33,7 @@ type Driver struct {
 	hosts    map[enums.AIProvider]contracts.LLM
 	rest     contracts.LLM
 	serves   func(model string) bool
+	offered  func(model string) bool
 	models   []contracts.LLMModel
 }
 
@@ -60,6 +61,15 @@ such as OpenRouter; serves says which models it has.
 */
 func (d *Driver) WithRest(rest contracts.LLM, serves func(model string) bool) *Driver {
 	d.rest, d.serves = rest, serves
+	return d
+}
+
+/*
+WithOffered limits the built-in models to the ones offered says yes to; a
+call to any other is refused, whichever upstream could answer it.
+*/
+func (d *Driver) WithOffered(offered func(model string) bool) *Driver {
+	d.offered = offered
 	return d
 }
 
@@ -126,6 +136,13 @@ forModel picks the driver for the model's own host, or else for its
 family, or else the upstream that stands in for all of them.
 */
 func (d *Driver) forModel(model string) (contracts.LLM, error) {
+	if d.offered != nil && !d.offered(model) {
+		return nil, &contracts.LLMError{
+			Kind: contracts.LLMErrorModelNotFound, ProviderCode: "model_not_offered",
+			Message: "the built-in provider does not offer " + model + "; connect a key of your own to use it",
+		}
+	}
+
 	if e := aimodels.Find(aimodels.Managed(), model); e != nil && e.Host != "" {
 		if drv, ok := d.hosts[e.Host]; ok {
 			return drv, nil

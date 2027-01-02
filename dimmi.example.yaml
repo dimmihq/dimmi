@@ -1055,13 +1055,10 @@ ai:
     browser_url: ""  # DIMMI_AI__KNOWLEDGE__BROWSER_URL
   # AIVideosConfig names the machine. RecorderURL is where
   # dimmi-recorder runs, such as http://recorder:8090, and RecorderToken the
-  # secret both know. PresenterFeeUSD is what dimmi Cloud charges, in US
-  # dollars, for each video with a presenter and each new recording of one, on
-  # top of what its models cost. A self-hosted install never charges it.
+  # secret both know.
   videos:
     recorder_url: ""  # DIMMI_AI__VIDEOS__RECORDER_URL
     recorder_token: ""  # DIMMI_AI__VIDEOS__RECORDER_TOKEN (secret; or DIMMI_AI__VIDEOS__RECORDER_TOKEN_FILE naming a file)
-    presenter_fee_usd: 0.5  # DIMMI_AI__VIDEOS__PRESENTER_FEE_USD
   # AICallsConfig configures voice calls. Calls run on the install's and the
   # workspaces' keys for Google and OpenAI. Provider keeps them on one of
   # the two, gemini or openai; empty asks Gemini first. MaxLength ends a
@@ -1105,7 +1102,7 @@ ai:
   workspace_concurrency: 3  # DIMMI_AI__WORKSPACE_CONCURRENCY
   contact_daily_runs: 100  # DIMMI_AI__CONTACT_DAILY_RUNS
   conversation_hourly_runs: 30  # DIMMI_AI__CONVERSATION_HOURLY_RUNS
-  default_monthly_cap_usd: 25  # DIMMI_AI__DEFAULT_MONTHLY_CAP_USD
+  default_monthly_cap_usd: 10  # DIMMI_AI__DEFAULT_MONTHLY_CAP_USD
   knowledge_seed_path: database/seeders/knowledge  # DIMMI_AI__KNOWLEDGE_SEED_PATH
   reports_to: ""  # DIMMI_AI__REPORTS_TO
 
@@ -1198,7 +1195,7 @@ integrations:
 # workspace keeps the book it started on until it is moved.
 billing:
   gateway: paystack  # DIMMI_BILLING__GATEWAY
-  price_book: 2027-01  # DIMMI_BILLING__PRICE_BOOK
+  price_book: 2027-02  # DIMMI_BILLING__PRICE_BOOK
   # IssuerConfig is who issues dimmi Cloud's invoices, printed at the top of
   # each: the legal name, the address as lines, and the tax ID.
   issuer:

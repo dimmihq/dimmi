@@ -10,8 +10,8 @@ function detail(line: BillingLine): string | undefined {
   if (line.kind === "free_credits" || line.kind === "carried") {
     return undefined;
   }
-  if (line.rate === "free") {
-    return `${line.quantity.toLocaleString()} conversations`;
+  if (line.rate === "free" || line.rate === "included") {
+    return `${line.quantity.toLocaleString()} used`;
   }
   if (line.kind === "credits") {
     return "What the models cost us for these runs, times 2";
@@ -24,8 +24,8 @@ function detail(line: BillingLine): string | undefined {
 }
 
 function amount(line: BillingLine, currency: BillingCurrency): string {
-  if (line.rate === "free") {
-    return "free";
+  if (line.rate === "free" || line.rate === "included") {
+    return line.rate;
   }
   if (line.amount_minor < 0) {
     return `−${formatMoney(-line.amount_minor, currency)}`;
@@ -51,7 +51,7 @@ export function BillingLines({
         <Row key={`${line.kind}-${line.description}`} label={line.description} description={detail(line)}>
           <span
             className={
-              line.amount_minor < 0 || line.rate === "free"
+              line.amount_minor <= 0
                 ? "text-body-regular text-text-secondary tabular-nums"
                 : "text-body-regular text-text-primary tabular-nums"
             }

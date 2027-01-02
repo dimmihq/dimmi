@@ -171,7 +171,7 @@ const questions = [
   {
     question: "How many support agents can we create?",
     answer:
-      "As many as you need, even during your first 100 free conversations. You pay per conversation on dimmi Cloud, never per agent and never per seat.",
+      "As many as you need, even during your first 100 free conversations. The $19 plan has no limit either, and you never pay per agent or per seat.",
   },
   {
     question: "What happens if a customer writes to the wrong agent?",
@@ -191,7 +191,7 @@ const questions = [
   {
     question: "Do you charge $0.99 per AI resolution like Intercom?",
     answer:
-      "AI is included in our standard conversation pricing, with your first 100 conversations free. Bring your own OpenAI or Anthropic model keys and save 50% to 80% on dimmi AI fees.",
+      "No. The $19 plan covers 300 conversations a month, whoever answers them. After that, an AI conversation costs 15¢ or less, and 50% to 80% less with your own OpenAI or Anthropic key.",
   },
 ];
 

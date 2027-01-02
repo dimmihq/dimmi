@@ -23,6 +23,8 @@ claude mcp add --transport http dimmi https://trydimmi.com/mcp
 }
 ```
 
+For ChatGPT, use [its own address](#chatgpt-has-its-own-address) instead.
+
 Revoke access anytime in **Settings → Connected apps**.
 
 ## Connect with an API token
@@ -89,6 +91,14 @@ Clients that support [MCP Apps](https://modelcontextprotocol.io/docs/extensions/
 - **Reports:** the main numbers and a daily chart.
 
 A button press counts as your approval. Other clients show the same results as text.
+
+## ChatGPT has its own address
+
+`https://trydimmi.com/mcp/openai` does the same work as `/mcp`, in 120 smaller tools. OpenAI lists a connector only when each tool does one thing, so `dimmi_list_teams` and `dimmi_list_tags` are two tools there and one tool on `/mcp`. Its reading tools write nothing, not even the defaults dimmi makes when a page is first opened, so a list can be empty until someone on your team opens that page.
+
+- **Same sign-in and permissions:** you choose the workspace and approve the same scopes.
+- **Drafts:** `dimmi_create_draft` only adds a draft. `dimmi_update_draft` changes one.
+- **Actions in your other systems:** when Operator suggests one, such as a refund, you approve it in the dimmi dashboard.
 
 ## Every API operation as a tool
 

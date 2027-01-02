@@ -24,6 +24,7 @@ import (
 	"github.com/dimmihq/dimmi/framework/ids"
 
 	"github.com/dimmihq/dimmi/app/models"
+	"github.com/dimmihq/dimmi/app/support/assistants"
 )
 
 /*
@@ -82,12 +83,14 @@ type Setup struct {
 
 /*
 loadSetup reads the workspace's configuration, adding the defaults to a
-workspace that has none.
+workspace that has none, unless the call only reads.
 */
 func loadSetup(ctx context.Context, q *models.Queries, ws ids.UUID, now time.Time) (Setup, error) {
-	sd := &seeder{q: q, ws: ws, now: now, states: map[string]ids.UUID{}}
-	if err := sd.seed(ctx); err != nil {
-		return Setup{}, err
+	if !assistants.OnlyReads(ctx) {
+		sd := &seeder{q: q, ws: ws, now: now, states: map[string]ids.UUID{}}
+		if err := sd.seed(ctx); err != nil {
+			return Setup{}, err
+		}
 	}
 
 	var (

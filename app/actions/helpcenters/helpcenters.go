@@ -33,6 +33,7 @@ import (
 	"github.com/dimmihq/dimmi/app/auth/authz"
 	"github.com/dimmihq/dimmi/app/exceptions"
 	"github.com/dimmihq/dimmi/app/models"
+	"github.com/dimmihq/dimmi/app/support/assistants"
 )
 
 /*
@@ -218,7 +219,7 @@ func (h *HelpCenters) freeSubdomain(ctx context.Context, q *models.Queries, slug
 
 /*
 List returns the workspace's help centers, making the default one when
-there is none yet.
+there is none yet, unless the call only reads.
 */
 func (h *HelpCenters) List(ctx context.Context, m authz.Membership) ([]models.HelpCenter, error) {
 	if !m.Can("articles:read") && !m.Can("help_centers:read_settings") {
@@ -227,8 +228,10 @@ func (h *HelpCenters) List(ctx context.Context, m authz.Membership) ([]models.He
 	var out []models.HelpCenter
 	err := h.DB.Transaction(ctx, func(ctx context.Context, tx *database.Tx) error {
 		q := models.New(tx)
-		if err := h.ensure(ctx, q, m.Workspace); err != nil {
-			return err
+		if !assistants.OnlyReads(ctx) {
+			if err := h.ensure(ctx, q, m.Workspace); err != nil {
+				return err
+			}
 		}
 		var err error
 		out, err = q.ListHelpCenters(ctx, m.Workspace.ID)

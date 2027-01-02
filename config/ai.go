@@ -50,7 +50,7 @@ type AIConfig struct {
 	WorkspaceConcurrency   int     `default:"3"   koanf:"workspace_concurrency"`
 	ContactDailyRuns       int     `default:"100" koanf:"contact_daily_runs"`
 	ConversationHourlyRuns int     `default:"30"  koanf:"conversation_hourly_runs"`
-	DefaultMonthlyCapUSD   float64 `default:"25" koanf:"default_monthly_cap_usd"`
+	DefaultMonthlyCapUSD   float64 `default:"10" koanf:"default_monthly_cap_usd"`
 
 	KnowledgeSeedPath string `koanf:"knowledge_seed_path"`
 

@@ -101,13 +101,15 @@ export function removeCard(workspace: string, card: string): Promise<BillingAcco
 
 export interface BillingLine {
   kind:
+    | "plan"
     | "conversations_ai"
     | "conversations_human"
     | "free_conversations"
+    | "included_conversations"
     | "credits"
     | "free_credits"
     | "videos"
-    | "presenter_videos"
+    | "included_videos"
     | "email"
     | "voice_calls"
     | "carried";
@@ -130,12 +132,21 @@ export interface BillingUsage {
     extra_ai_units: number;
     credit_runs: number;
     emails: number;
+    videos: number;
   };
+  included_videos: number;
   free_conversations: number;
   free_conversations_once: boolean;
   free_conversations_used: number;
   lines: BillingLine[];
   total_minor: number;
+  free_ends_at: string;
+  free_ended: boolean;
+  included_conversations: number;
+  included_conversations_used: number;
+  plan_amount_minor: number;
+  plan_started_at: string | null;
+  plan_billed_until: string | null;
 }
 
 export type BillingInvoiceStatus = "open" | "paid" | "carried" | "past_due" | "void";

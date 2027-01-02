@@ -75,7 +75,7 @@ func Answering(agent models.AiAgent, s models.WorkspaceAiSetting) models.AiAgent
 DefaultCapMicros is the monthly cap a workspace without AI settings
 yet is held to, as the settings table defaults it.
 */
-const DefaultCapMicros int64 = 25_000_000
+const DefaultCapMicros int64 = 10_000_000
 
 /*
 Shared returns the workspace's AI settings, or the defaults when it has

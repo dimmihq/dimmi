@@ -39,7 +39,7 @@ var ErrUnknownPriceBook = errors.New("billing: unknown price book")
 PriceBook is one version of dimmi's prices, in every currency it bills.
 A workspace is billed on the book it is pinned to, so publishing a new
 book never changes an existing customer's bill. Model is how the book
-charges; "usage" is the only one today.
+charges; "plan", a monthly fee and usage past it, is the only one today.
 */
 type PriceBook struct {
 	ID         string              `json:"id"`
@@ -50,22 +50,38 @@ type PriceBook struct {
 /*
 Prices are a book's prices in one currency. Every amount is in the
 currency's minor unit, cents or kobo, and band rates may hold fractions
-of one; only invoice lines round to whole minor units. The free
-conversations and the free credits are given once per workspace and
-never come back.
+of one; only invoice lines round to whole minor units.
+
+MonthlyFee is the plan, charged for the month ahead; it includes
+IncludedConversations each month. A workspace starts free, until it used
+FreeConversations or FreeDays have passed. Those and the free credits
+are given once per workspace and never come back. A long AI
+conversation counts as one more for every AIMicrosPerConversation its
+replies cost, in US dollar micros. The plan includes
+IncludedVideos each month, the free start FreeVideos in all, and every
+video past them costs VideoPrice. CreditMarkup multiplies what Operator
+runs cost, and CostMarkup what voice calls do.
 */
 type Prices struct {
-	MinorUnit          int64   `json:"minor_unit"`
-	FreeConversations  int64   `json:"free_conversations"`
-	PublishedLimit     int64   `json:"published_limit"`
-	Bands              []Band  `json:"bands"`
-	EmailPerThousand   int64   `json:"email_per_thousand"`
-	CreditMarkup       float64 `json:"credit_markup"`
-	FreeCredits        int64   `json:"free_credits"`
-	TypicalOperatorRun float64 `json:"typical_operator_run"`
-	CarryUnder         int64   `json:"carry_under"`
-	UsdRate            int64   `json:"usd_rate"`
-	CardCheck          int64   `json:"card_check"`
+	MinorUnit               int64   `json:"minor_unit"`
+	MonthlyFee              int64   `json:"monthly_fee"`
+	IncludedConversations   int64   `json:"included_conversations"`
+	FreeConversations       int64   `json:"free_conversations"`
+	FreeDays                int     `json:"free_days"`
+	PublishedLimit          int64   `json:"published_limit"`
+	Bands                   []Band  `json:"bands"`
+	IncludedVideos          int64   `json:"included_videos"`
+	FreeVideos              int64   `json:"free_videos"`
+	VideoPrice              int64   `json:"video_price"`
+	EmailPerThousand        int64   `json:"email_per_thousand"`
+	AIMicrosPerConversation int64   `json:"ai_micros_per_conversation"`
+	CreditMarkup            float64 `json:"credit_markup"`
+	CostMarkup              float64 `json:"cost_markup"`
+	FreeCredits             int64   `json:"free_credits"`
+	TypicalOperatorRun      float64 `json:"typical_operator_run"`
+	CarryUnder              int64   `json:"carry_under"`
+	UsdRate                 int64   `json:"usd_rate"`
+	CardCheck               int64   `json:"card_check"`
 }
 
 /*

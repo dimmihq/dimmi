@@ -105,6 +105,35 @@ func (a app) connectAs(t *testing.T, person *testkit.Client, scopes string) (str
 	return res.String("access_token"), res.String("refresh_token")
 }
 
+/*
+rowsOf counts the rows of a table in the test's workspace.
+*/
+func rowsOf(t *testing.T, tc *tests.TestCase, table string) int {
+	t.Helper()
+	var count int
+	require.NoError(t, tc.Operator().QueryRow(t.Context(),
+		"SELECT count(*) FROM "+table+" WHERE workspace_id = $1", tc.Workspace.Workspace.ID).Scan(&count))
+
+	return count
+}
+
+func TestConnectingAnAppMakesTheTicketTypesOnly(t *testing.T) {
+	t.Parallel()
+	tc := tests.New(t)
+	a := register(t, tc)
+	require.Zero(t, rowsOf(t, tc, "ticket_types"))
+
+	a.connect(t, "contacts:read")
+	first := rowsOf(t, tc, "ticket_types")
+	a.connect(t, "contacts:read")
+
+	assert.Positive(t, first)
+	assert.Equal(t, first, rowsOf(t, tc, "ticket_types"))
+	for _, table := range []string{"schedules", "feedback_statuses", "feedback_boards", "changelog_labels"} {
+		assert.Zero(t, rowsOf(t, tc, table), table)
+	}
+}
+
 func TestConnectingAnApp(t *testing.T) {
 	t.Parallel()
 

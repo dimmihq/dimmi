@@ -85,11 +85,12 @@ func freeNotices() []int32 {
 }
 
 /*
-GateCards looks at every workspace without a card. One whose month so
-far comes to more than nothing has its dashboard closed; one on its way
-there hears how much of its free conversations it used. One past free
-conversations given once has its AI agent paused too. It returns how
-many dashboards it closed.
+GateCards looks at every workspace. One without a card whose free start
+ended has its dashboard closed and its AI agent paused, and one that
+owes money for anything else has its dashboard closed; one on its way
+there hears how much of its free conversations it used. One with a card
+has its plan started once its free start ended. It returns how many
+dashboards it closed.
 */
 func (b *Billing) GateCards(ctx context.Context) (int, error) {
 	var workspaces []ids.UUID
@@ -121,22 +122,33 @@ func (b *Billing) GateCards(ctx context.Context) (int, error) {
 }
 
 /*
-gateCard closes the dashboard of a workspace without a card that owes
-money, or tells one that does not yet how much of the free
-conversations it used, and reports whether it closed the dashboard. The
-AI agent stops only for the conversations: a card asked for before a
-broadcast leaves it answering.
+gateCard closes the dashboard of a workspace without a card that needs
+one, or tells one that does not yet how much of the free conversations
+it used, and reports whether it closed the dashboard. The AI agent stops
+only when the free start ended: a card asked for before a broadcast
+leaves it answering. A workspace with a card starts its plan instead.
 */
 func (b *Billing) gateCard(ctx context.Context, workspaceID ids.UUID) (bool, error) {
-	month, err := b.cardless(ctx, workspaceID)
+	month, err := b.ungated(ctx, workspaceID)
 	if err != nil || month == nil {
 		return false, err
 	}
 
 	statement := month.statement
+	over := freeOver(statement, b.Clock.Now())
 	paused := false
 
-	if statement.FreeUsed > statement.Free {
+	if over {
+		if err := b.endFree(ctx, workspaceID, statement); err != nil {
+			return false, err
+		}
+	}
+
+	if month.carded {
+		return false, b.startPlan(ctx, workspaceID)
+	}
+
+	if over {
 		if paused, err = b.pauseAI(ctx, workspaceID); err != nil {
 			return false, err
 		}
@@ -151,7 +163,7 @@ func (b *Billing) gateCard(ctx context.Context, workspaceID ids.UUID) (bool, err
 		return false, b.sendCardRequired(ctx, workspaceID)
 	}
 
-	if statement.Bill.Total > 0 {
+	if over || statement.Bill.Total > 0 {
 		return true, b.closeDashboard(ctx, workspaceID)
 	}
 
@@ -159,22 +171,23 @@ func (b *Billing) gateCard(ctx context.Context, workspaceID ids.UUID) (bool, err
 }
 
 /*
-cardlessMonth is the month so far of a workspace without a card, and
-whether it was already asked for one.
+gatedMonth is the month so far of a workspace, whether it has a card,
+and whether it was already asked for one.
 */
-type cardlessMonth struct {
+type gatedMonth struct {
 	statement Statement
+	carded    bool
 	asked     bool
 }
 
 /*
-cardless returns the month so far of a workspace that has no card, or
-nil for a workspace with a card or with nothing left to close. A
-workspace that never opened billing is rated on the price book new
-workspaces start on.
+ungated returns the month so far of a workspace there is something left
+to do for, or nil for one whose plan is billed or that waits for a card
+with its dashboard closed and its agent paused. A workspace that never
+opened billing is rated on the price book new workspaces start on.
 */
-func (b *Billing) cardless(ctx context.Context, workspaceID ids.UUID) (*cardlessMonth, error) {
-	var out *cardlessMonth
+func (b *Billing) ungated(ctx context.Context, workspaceID ids.UUID) (*gatedMonth, error) {
+	var out *gatedMonth
 
 	err := b.inWorkspace(ctx, workspaceID, func(ctx context.Context, q *models.Queries) error {
 		account, err := q.GetBillingAccount(ctx, workspaceID)
@@ -187,12 +200,16 @@ func (b *Billing) cardless(ctx context.Context, workspaceID ids.UUID) (*cardless
 			return nil
 		}
 
+		period := MonthOf(b.Clock.Now())
+		if account.FreeEndedAt != nil && account.PlanStartedAt != nil && !planStarts(account, period) {
+			return nil
+		}
+
 		cards, err := q.ListBillingPaymentMethods(ctx, workspaceID)
-		if err != nil || len(cards) > 0 {
+		if err != nil {
 			return err
 		}
 
-		period := MonthOf(b.Clock.Now())
 		period.End = b.Clock.Now()
 
 		statement, err := b.statement(ctx, q, account, period)
@@ -200,7 +217,7 @@ func (b *Billing) cardless(ctx context.Context, workspaceID ids.UUID) (*cardless
 			return err
 		}
 
-		out = &cardlessMonth{statement: statement, asked: account.CardRequiredAt != nil}
+		out = &gatedMonth{statement: statement, carded: len(cards) > 0, asked: account.CardRequiredAt != nil}
 
 		return nil
 	})
@@ -363,10 +380,22 @@ func (b *Billing) sendFreeUsed(ctx context.Context, workspaceID ids.UUID, statem
 		return err
 	}
 
+	book, err := LoadPriceBook(statement.PriceBook)
+	if err != nil {
+		return err
+	}
+
+	prices, err := book.In(statement.Bill.Currency)
+	if err != nil {
+		return err
+	}
+
 	for _, r := range readers {
 		if err := r.pending.Queue(ctx, appmail.BillingFreeUsedMail{
 			Name: r.name, Workspace: workspace.Name, Used: min(statement.FreeUsed, statement.Free),
-			Free: statement.Free, BillingURL: b.billingURL(workspace),
+			Free: statement.Free, Ends: statement.FreeEndsAt.Format("2 January 2006"),
+			Fee:      money(statement.Bill.Currency, prices, float64(prices.MonthlyFee)),
+			Included: prices.IncludedConversations, BillingURL: b.billingURL(workspace),
 		}); err != nil {
 			return fmt.Errorf("queue free conversations mail: %w", err)
 		}
@@ -376,8 +405,8 @@ func (b *Billing) sendFreeUsed(ctx context.Context, workspaceID ids.UUID, statem
 }
 
 /*
-GateCardsArgs closes the dashboard of each workspace that started owing
-money without a card.
+GateCardsArgs closes the dashboard of each workspace that needs a card
+and has none, and starts the plan of each that has one.
 */
 type GateCardsArgs struct{}
 
@@ -395,7 +424,8 @@ func (GateCardsArgs) Options() queue.Options {
 }
 
 /*
-GateCards is the job that sweeps for workspaces that need a card.
+GateCards is the job that sweeps for workspaces that need a card, or whose plan
+starts.
 */
 type GateCards struct {
 	Billing *Billing

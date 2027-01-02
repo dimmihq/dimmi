@@ -307,7 +307,7 @@ function Standing({ account }: { account: BillingAccount }) {
           label="This workspace now uses paid features, so it needs a card."
           description={
             account.ai_paused_at
-              ? "Your free conversations are used up. Until you add a card, your AI agent doesn't answer and the dashboard shows only this page. Customers can still write to you."
+              ? "Your free start is over. Until you add a card, your AI agent doesn't answer and the dashboard shows only this page. Customers can still write to you."
               : "Until one is added, the dashboard shows only this page. Your messenger, AI agent and automations keep running."
           }
         />
@@ -340,7 +340,10 @@ function Invoices() {
   const { data, isPending } = useQuery(billingInvoicesQuery(workspace));
 
   return (
-    <Section title="Invoices" description="Each month is invoiced on the 1st. See this month so far on Usage.">
+    <Section
+      title="Invoices"
+      description="On the 1st we charge the plan for the month ahead, and anything past it from the month before."
+    >
       {isPending ? <RowsSkeleton rows={2} /> : null}
       {!isPending && (data ?? []).length === 0 ? <Empty>No invoices yet</Empty> : null}
       {(data ?? []).map((invoice) => (
@@ -469,7 +472,7 @@ export function BillingSettings() {
   return (
     <SettingsPage
       title="Billing"
-      description="Pay for conversations each month, charged to your card."
+      description="Your monthly plan and anything past it, charged to your card."
       footer={
         <SaveBar
           dirty={draft.dirty}

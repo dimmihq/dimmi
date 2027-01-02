@@ -46,7 +46,7 @@ be talked at for long.
 const (
 	providerPicture = "presenter:openai"
 	providerClip    = "presenter:muse"
-	providerFee     = "video:presenter"
+	providerMade    = "video:made"
 	ownProvider     = "own:"
 	maxOnCamera     = 3
 	maxWithPanel    = 4
@@ -359,19 +359,23 @@ func (on filming) presenterRules() string {
 }
 
 /*
-chargeFee bills the flat price of a video somebody is on camera in, for the
-machines that made it. Each new recording is made anew and pays it again; a
-video that came out without them does not.
+countVideo records that a video was made, which is what dimmi Cloud counts
+and bills. Each new recording is made anew and counts again.
 */
-func (e *Engine) chargeFee(ctx context.Context, s *session, plan film.Plan) {
-	fee := e.Services.Videos.PresenterFee
-	if fee == 0 || !slices.ContainsFunc(plan.Scenes, showsPresenter) {
-		return
-	}
+func (e *Engine) countVideo(ctx context.Context, s *session) {
 	e.record(ctx, s, step{
-		kind: enums.AIRunStepKindToolCall, name: "presenter_video", started: e.Clock.Now(), provider: providerFee,
-		cost: fee,
+		kind: enums.AIRunStepKindToolCall, name: "video", started: e.Clock.Now(), provider: providerMade,
 	})
+}
+
+/*
+allowVideo refuses a workspace that may have no more videos made.
+*/
+func (e *Engine) allowVideo(ctx context.Context, workspaceID ids.UUID) error {
+	if allowed := e.Services.Videos.Allowed; allowed != nil {
+		return allowed(ctx, workspaceID)
+	}
+	return nil
 }
 
 /*

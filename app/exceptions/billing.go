@@ -26,7 +26,8 @@ charged again; the check is refunded. ErrBillingUnavailable answers on
 an install that does not bill. ErrBillingGateway answers when the
 payment gateway refused or could not be reached. ErrCardRequired
 answers a dashboard request, or a broadcast about to send, while a
-workspace that started owing money has no card.
+workspace that started owing money has no card. ErrFreeVideosUsed answers
+a video past the free ones, while there is no card.
 */
 var (
 	ErrBillingCurrency = fault.New(fault.Invalid, "billing_currency_unsupported",
@@ -46,4 +47,7 @@ var (
 	ErrCardRequired = fault.New(fault.PaymentRequired, "card_required",
 		"This workspace now uses paid features, so it needs a card on file. "+
 			"Customers can still write to you, and their messages wait in your inbox.")
+
+	ErrFreeVideosUsed = fault.New(fault.PaymentRequired, "free_videos_used",
+		"The free videos are used. An admin can add a card under Settings, Billing, to make more.")
 )

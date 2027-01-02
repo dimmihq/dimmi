@@ -19,7 +19,7 @@ func schemaTextsFromBilling() map[string]map[string]string {
 			"cards":    "The saved cards, the default first.",
 			"gateway":  "The payment gateway that keeps the cards and charges them, such as paystack.",
 			"currency": "The currency the workspace is billed in: USD or NGN.",
-			"price_book": "The price book the workspace is billed on, such as 2027-01. It stays the same " +
+			"price_book": "The price book the workspace is billed on, such as 2027-02. It stays the same " +
 				"when prices change.",
 			"status": "Where billing stands: free, card_on_file, past_due or suspended.",
 		},
@@ -65,31 +65,45 @@ func schemaTextsFromBillingUsage() map[string]map[string]string {
 			"amount_minor": "The line's amount in the currency's minor unit, cents or kobo. A free " +
 				"allowance is negative.",
 			"description": "What the line is for, such as AI conversations, 101–500.",
-			"kind": "What the line counts: conversations_ai, conversations_human, free_conversations, credits, " +
-				"free_credits, videos, presenter_videos, email, voice_calls or carried.",
+			"kind": "What the line counts: plan, conversations_ai, conversations_human, free_conversations, " +
+				"included_conversations, credits, free_credits, videos, included_videos, email, " +
+				"voice_calls or carried.",
 			"quantity": "How many units the line prices.",
-			"rate":     "The price of one unit, written for a reader, such as $0.15 or ₦100.",
+			"rate":     "The price of one unit, written for a reader, such as $0.15 or ₦100, or included.",
 		},
 		"BillingUsageCounts": {
-			"ai_conversations":    "Conversations the AI agent replied in on dimmi's models.",
-			"ai_on_own_key":       "Conversations the AI agent replied in on the workspace's own model key.",
-			"credit_runs":         "Operator, routine and simulation runs on dimmi's models.",
-			"emails":              "Broadcast and series emails sent.",
-			"extra_ai_units":      "Further units from long AI threads: one for every 10 AI replies.",
+			"ai_conversations": "Conversations the AI agent replied in on dimmi's models.",
+			"ai_on_own_key":    "Conversations the AI agent replied in on the workspace's own model key.",
+			"credit_runs":      "Operator, routine and simulation runs on dimmi's models.",
+			"emails":           "Broadcast and series emails sent.",
+			"extra_ai_units": "Further units from long AI threads: one for every 10 AI replies or " +
+				"10 US cents of AI use, whichever adds up to more.",
 			"human_conversations": "Conversations only the team replied in.",
+			"videos":              "Tutorial videos made, each new recording of one too.",
 		},
 		"BillingUsage": {
+			"included_videos": "How many of this month's videos cost nothing: the plan's, or what was left of " +
+				"the free start's when the month began.",
 			"counts":             "What the workspace used, counted by the published rules.",
 			"currency":           "The currency the bill is in: USD or NGN.",
 			"free_conversations": "How many conversations the workspace's price book gives free.",
 			"free_conversations_once": "Always true: the free conversations are given once per workspace " +
 				"and don't come back.",
 			"free_conversations_used": "How many of the free conversations are used, since the workspace began.",
-			"lines":                   "The bill so far, line by line.",
-			"period_end":              "When the month ends, as a UTC time.",
-			"period_start":            "When the month began, as a UTC time.",
-			"price_book":              "The price book the bill is rated on.",
-			"total_minor":             "What the month comes to so far, in the currency's minor unit.",
+			"free_ended":              "Whether the free start ended.",
+			"free_ends_at": "When the free start ends at the latest, or when it did, as a UTC time. It ends " +
+				"sooner once the free conversations are used up.",
+			"included_conversations":      "How many conversations the monthly plan includes.",
+			"included_conversations_used": "How many of the plan's conversations this month used.",
+			"plan_amount_minor": "The monthly plan's fee, in the currency's minor unit. It is charged for the " +
+				"month ahead, so total_minor leaves it out.",
+			"plan_billed_until": "Until when the plan is charged, as a UTC time. Null before it starts.",
+			"plan_started_at":   "When the plan started, as a UTC time. Null before it starts.",
+			"lines":             "The bill so far, line by line.",
+			"period_end":        "When the month ends, as a UTC time.",
+			"period_start":      "When the month began, as a UTC time.",
+			"price_book":        "The price book the bill is rated on.",
+			"total_minor":       "What the month comes to so far, in the currency's minor unit.",
 		},
 	}
 }

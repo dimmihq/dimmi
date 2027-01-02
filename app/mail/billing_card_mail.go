@@ -54,13 +54,18 @@ func (m BillingCardRequiredMail) Content(ctx context.Context) (mail.Content, err
 
 /*
 BillingFreeUsedMail tells Name that Workspace, without a card, used
-Used of its Free conversations, and where to add a card: BillingURL.
+Used of its Free conversations, when its free start ends at the latest,
+what the plan then costs a month and includes, and where to add a card:
+BillingURL.
 */
 type BillingFreeUsedMail struct {
 	Name       string `json:"name"`
 	Workspace  string `json:"workspace"`
 	Used       int64  `json:"used"`
 	Free       int64  `json:"free"`
+	Ends       string `json:"ends"`
+	Fee        string `json:"fee"`
+	Included   int64  `json:"included"`
 	BillingURL string `json:"billing_url"`
 }
 
@@ -76,7 +81,10 @@ Content renders the mail.
 */
 func (m BillingFreeUsedMail) Content(ctx context.Context) (mail.Content, error) {
 	used, free := strconv.FormatInt(m.Used, 10), strconv.FormatInt(m.Free, 10)
-	c := mail.View(accounts.BillingFreeUsed(m.Name, m.Workspace, used, free, m.Used >= m.Free, m.BillingURL))
+	c := mail.View(accounts.BillingFreeUsed(accounts.FreeUsed{
+		Name: m.Name, Workspace: m.Workspace, Used: used, Free: free, Ends: m.Ends, Fee: m.Fee,
+		Included: strconv.FormatInt(m.Included, 10), All: m.Used >= m.Free, BillingURL: m.BillingURL,
+	}))
 	c.Subject = i18n.T(ctx, "mail.billing_free_used.subject", i18n.Args{
 		"workspace": m.Workspace, "used": used, "free": free,
 	})

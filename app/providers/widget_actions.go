@@ -28,6 +28,7 @@ import (
 	"github.com/dimmihq/dimmi/app/actions/conversations"
 	"github.com/dimmihq/dimmi/app/actions/helpcenters"
 	"github.com/dimmihq/dimmi/app/actions/identity"
+	"github.com/dimmihq/dimmi/app/actions/tickets"
 	"github.com/dimmihq/dimmi/app/actions/widget"
 	"github.com/dimmihq/dimmi/app/contracts"
 	appevents "github.com/dimmihq/dimmi/app/events"
@@ -42,11 +43,14 @@ import (
 /*
 registerWidget names the messenger's route middleware and registers the
 default widget's setup step, which runs after the default inbox's, then
-the default help center's, which the widget then shows.
+the default help center's, which the widget then shows. The ticket
+types, made when tickets are first opened, are made for a connected app
+too: it needs one to save a ticket, and may not make them by reading.
 */
 func registerWidget(a *app.App, fa *foundation.Application) {
 	a.WorkspaceInitializers.Register(&widget.EnsureDefaultWidget{Clock: fa.Clock, Events: fa.Events})
 	a.WorkspaceInitializers.Register(&helpcenters.HelpCenters{Clock: fa.Clock})
+	a.ConnectionInitializers.Register(&tickets.EnsureSetup{Clock: fa.Clock})
 
 	fa.Kernel.Alias("widget.cors", func(...string) (fhttp.Middleware, error) {
 		enabled := func() bool { return a.Config.Widget.Enabled }

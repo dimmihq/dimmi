@@ -92,9 +92,9 @@ export const routes: Route[] = [
   },
   {
     path: "/pricing",
-    title: "Pricing: pay per conversation, not per seat | dimmi",
+    title: "Pricing: $19 a month for your whole team | dimmi",
     description:
-      "Unlimited free seats, your first 100 conversations free, and 50% to 80% off AI fees with your own model keys. Free to self-host under MIT.",
+      "$19 a month covers 300 conversations, unlimited seats, and every feature. Your first 100 conversations are free, and self-hosting is free under MIT.",
     ogImage: "/og/pricing.png",
     load: () => import("./pages/pricing").then((m) => m.PricingPage),
   },
