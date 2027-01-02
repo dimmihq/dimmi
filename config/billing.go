@@ -4,9 +4,10 @@
 |--------------------------------------------------------------------------
 |
 | dimmi Cloud bills each workspace on the 1st through Paystack, its plan
-| for the month ahead and its usage of the month before: Paystack keeps the card and charges it, dimmi meters, rates and
-| invoices. Self-hosted installs never bill, so these settings only take
-| effect on the cloud edition.
+| for the month ahead and its usage of the month before: Paystack keeps
+| the card and charges it, dimmi meters, rates and invoices. Self-hosted
+| installs never bill, so these settings only take effect on the cloud
+| edition.
 |
 | The keys are secrets: set them in the environment, such as
 | DIMMI_BILLING__PAYSTACK__SECRET_KEY, or name a file that holds the
@@ -22,12 +23,17 @@ Gateway names the one in use; each gateway keeps its own keys beside it,
 so switching is a setting, not a rewrite. PriceBook is the price book a
 new workspace is billed on, one of resources/billing/price-books; a
 workspace keeps the book it started on until it is moved.
+FreeWorkspaces are the ids, such as ws_01jc4xk8e2f3n9v5w7y0z1a2b3, of
+workspaces dimmi never bills, such as its own and the one app stores
+review with: no plan, no invoices, and a dashboard that never waits for a
+card. Only the install sets it, never a workspace.
 */
 type BillingConfig struct {
-	Gateway   string         `koanf:"gateway"    default:"paystack"`
-	PriceBook string         `koanf:"price_book" default:"2027-02"`
-	Issuer    IssuerConfig   `koanf:"issuer"`
-	Paystack  PaystackConfig `koanf:"paystack"`
+	Gateway        string         `koanf:"gateway"    default:"paystack"`
+	PriceBook      string         `koanf:"price_book" default:"2027-02"`
+	FreeWorkspaces []string       `koanf:"free_workspaces"`
+	Issuer         IssuerConfig   `koanf:"issuer"`
+	Paystack       PaystackConfig `koanf:"paystack"`
 }
 
 /*

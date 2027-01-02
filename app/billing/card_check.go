@@ -168,7 +168,7 @@ func (b *Billing) completeCardCheck(ctx context.Context, workspaceID ids.UUID, r
 		}
 	}
 
-	if paid && err == nil {
+	if paid && err == nil && !b.free(workspaceID) {
 		// A new card that works is the moment to try what is past due, and
 		// to start the plan of a workspace whose free start ended.
 		if err := b.retryUnpaid(ctx, workspaceID); err != nil {

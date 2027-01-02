@@ -135,6 +135,10 @@ patches:
       - op: add
         path: /data/DIMMI_MALWARE__SCANNERS__CLAMAV__ADDRESS
         value: clamav.clamav.svc.cluster.local:3310
+      # Workspaces never billed: dimmi's own, which app stores review with.
+      - op: add
+        path: /data/DIMMI_BILLING__FREE_WORKSPACES
+        value: ws_01mar6m5pnehtbqnhv1r1aef71
       # Voice calls stay with OpenAI, the one voice provider the privacy
       # policy names (site/src/legal/constants.ts).
       - op: add

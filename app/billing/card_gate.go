@@ -20,6 +20,10 @@ CardRequired reports whether the workspace's dashboard waits for a card.
 A workspace that never opened billing does not.
 */
 func (b *Billing) CardRequired(ctx context.Context, workspaceID ids.UUID) (bool, error) {
+	if b.free(workspaceID) {
+		return false, nil
+	}
+
 	var required bool
 
 	err := b.inWorkspace(ctx, workspaceID, func(ctx context.Context, q *models.Queries) error {
@@ -64,6 +68,10 @@ closes the dashboard until a card is added, tells the owners and
 admins, and returns [exceptions.ErrCardRequired].
 */
 func (b *Billing) RequireCard(ctx context.Context, workspaceID ids.UUID) error {
+	if b.free(workspaceID) {
+		return nil
+	}
+
 	has, err := b.HasCard(ctx, workspaceID)
 	if err != nil || has {
 		return err
@@ -129,6 +137,10 @@ only when the free start ended: a card asked for before a broadcast
 leaves it answering. A workspace with a card starts its plan instead.
 */
 func (b *Billing) gateCard(ctx context.Context, workspaceID ids.UUID) (bool, error) {
+	if b.free(workspaceID) {
+		return false, b.liftCardGate(ctx, workspaceID)
+	}
+
 	month, err := b.ungated(ctx, workspaceID)
 	if err != nil || month == nil {
 		return false, err
