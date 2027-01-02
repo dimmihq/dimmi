@@ -120,6 +120,11 @@ func (s *Selection) blend(b Blend, tools map[string]built) (blended, error) {
 		return blended{}, fmt.Errorf("%w: %s", ErrMixedBlend, name)
 	}
 
+	if b.Use == "" {
+		b.Doc = b.over(out.picks[0].doc)
+		out.picks[0].doc = b.Doc
+	}
+
 	out.doc = b.Doc
 	out.names = out.naming()
 	out.schema = out.union(b.Params)
@@ -131,6 +136,19 @@ func (s *Selection) blend(b Blend, tools map[string]built) (blended, error) {
 	out.def.Arguments, out.def.Invalid = out.read, out.invalid
 
 	return out, nil
+}
+
+/*
+over is the operation's own entry under the blend's name, with the hint
+the blend has in its place.
+*/
+func (b Blend) over(doc Doc) Doc {
+	doc.Name = b.Name
+	if b.Hint != "" {
+		doc.Hint = b.Hint
+	}
+
+	return doc
 }
 
 /*
