@@ -18,6 +18,10 @@ once don't slip through. With a card, or once the plan runs, a video past
 the free ones is billed instead.
 */
 func (b *Billing) CheckVideo(ctx context.Context, workspaceID ids.UUID) error {
+	if b.free(workspaceID) {
+		return nil
+	}
+
 	has, err := b.HasCard(ctx, workspaceID)
 	if err != nil || has {
 		return err

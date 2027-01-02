@@ -386,6 +386,23 @@ func (q *Queries) GetBillingAccount(ctx context.Context, workspaceID ids.UUID) (
 	return i, err
 }
 
+const liftBillingCardGate = `-- name: LiftBillingCardGate :exec
+UPDATE billing_accounts SET card_required_at = NULL, ai_paused_at = NULL, updated_at = $1
+WHERE workspace_id = $2 AND (card_required_at IS NOT NULL OR ai_paused_at IS NOT NULL)
+`
+
+type LiftBillingCardGateParams struct {
+	Now         time.Time `json:"now"`
+	WorkspaceID ids.UUID  `json:"workspace_id"`
+}
+
+// LiftBillingCardGate lets the workspace go on without a card: its
+// dashboard opens and its AI agent answers again.
+func (q *Queries) LiftBillingCardGate(ctx context.Context, arg LiftBillingCardGateParams) error {
+	_, err := q.db.Exec(ctx, liftBillingCardGate, arg.Now, arg.WorkspaceID)
+	return err
+}
+
 const listBillingPaymentMethods = `-- name: ListBillingPaymentMethods :many
 SELECT id, workspace_id, gateway, token_encrypted, fingerprint, email, currency, brand, last4, exp_month, exp_year, bank, country_code, is_default, deactivated_at, created_at, updated_at FROM billing_payment_methods
 WHERE workspace_id = $1 AND deactivated_at IS NULL

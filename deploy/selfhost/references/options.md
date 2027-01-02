@@ -107,7 +107,7 @@ Embeddings use Voyage AI: the key is a Voyage API key, the model
 `voyage-4-lite` at 1024 dimensions, and search results are reordered by
 `rerank-2.5-lite` on the same key (`__MODEL`, `__RERANK_MODEL`; an empty
 rerank model turns reranking off). `DIMMI_AI__DEFAULT_MONTHLY_CAP_USD`
-caps each workspace's spend (25 by default). `DIMMI_AI__ENABLED=false` turns
+caps each workspace's spend (10 by default). `DIMMI_AI__ENABLED=false` turns
 AI off. Check with `... exec web /dimmi ai:doctor`.
 
 ## Sign in with Google or GitHub

@@ -21,6 +21,7 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/dimmihq/dimmi/framework/ids"
 	"github.com/dimmihq/dimmi/framework/queue"
 
 	"github.com/dimmihq/dimmi/app"
@@ -29,6 +30,7 @@ import (
 	"github.com/dimmihq/dimmi/app/drivers/billing/paystack"
 	"github.com/dimmihq/dimmi/app/drivers/pdf"
 	appmail "github.com/dimmihq/dimmi/app/mail"
+	"github.com/dimmihq/dimmi/app/models"
 )
 
 /*
@@ -40,6 +42,11 @@ func bootBillingGateway(a *app.App) error {
 
 	gateway, err := billingGateway(a)
 	if err != nil || gateway == nil {
+		return err
+	}
+
+	free, err := freeWorkspaces(a.IDs, cfg.FreeWorkspaces)
+	if err != nil {
 		return err
 	}
 
@@ -55,6 +62,8 @@ func bootBillingGateway(a *app.App) error {
 		ReturnURL: strings.TrimRight(a.Application.Config.App.URL, "/") + "/d/settings/billing",
 		AppURL:    strings.TrimRight(a.Application.Config.App.URL, "/") + "/d",
 		Issuer:    billing.Issuer{Name: cfg.Issuer.Name, Address: cfg.Issuer.Address, TaxID: cfg.Issuer.TaxID},
+
+		FreeWorkspaces: free,
 	}
 	appmail.RegisterBillingMail(a.Mail)
 
@@ -82,6 +91,26 @@ func bootBillingGateway(a *app.App) error {
 		queue.Register(a.Queue, &billing.ChargeInvoice{Billing: a.Billing}),
 		queue.Register(a.Queue, &billing.GateCards{Billing: a.Billing}),
 	)
+}
+
+/*
+freeWorkspaces reads the public ids of the workspaces dimmi never bills.
+One that is not a workspace's id stops the boot, so a typo never bills a
+workspace meant to be free.
+*/
+func freeWorkspaces(registry *ids.Registry, public []string) ([]ids.UUID, error) {
+	out := make([]ids.UUID, 0, len(public))
+
+	for _, text := range public {
+		id, err := registry.Decode(string(models.PrefixWorkspace), text)
+		if err != nil {
+			return nil, fmt.Errorf("billing.free_workspaces %q: %w", text, err)
+		}
+
+		out = append(out, id)
+	}
+
+	return out, nil
 }
 
 /*

@@ -90,8 +90,8 @@ func (b *Billing) invoiceMonth(ctx context.Context, workspaceID ids.UUID, period
 
 	err := b.inWorkspace(ctx, workspaceID, func(ctx context.Context, q *models.Queries) error {
 		account, err := q.LockBillingAccount(ctx, workspaceID)
-		if errors.Is(err, database.ErrNotFound) || (err == nil && !open(account, period)) {
-			// A workspace that never opened billing has nothing to invoice.
+		if b.free(workspaceID) || errors.Is(err, database.ErrNotFound) || (err == nil && !open(account, period)) {
+			// A workspace that never opened billing, or is never billed, has nothing to invoice.
 			return nil
 		}
 		if err != nil {
@@ -346,7 +346,7 @@ func (b *Billing) ChargeInvoice(ctx context.Context, workspaceID, invoiceID ids.
 		return err
 	}
 
-	if invoice.Status != InvoiceOpen && invoice.Status != InvoicePastDue {
+	if b.free(workspaceID) || (invoice.Status != InvoiceOpen && invoice.Status != InvoicePastDue) {
 		return nil
 	}
 

@@ -37,7 +37,8 @@ const (
 /*
 Billing is dimmi Cloud's billing: one gateway, the price book new
 workspaces start on, where a checkout returns to, the dashboard's
-address its mail links to, and who issues the invoices.
+address its mail links to, and who issues the invoices. FreeWorkspaces
+are never billed and never asked for a card.
 */
 type Billing struct {
 	DB        *database.DB
@@ -52,6 +53,8 @@ type Billing struct {
 	ReturnURL string
 	AppURL    string
 	Issuer    Issuer
+
+	FreeWorkspaces []ids.UUID
 }
 
 /*

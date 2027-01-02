@@ -165,6 +165,12 @@ WHERE a.workspace_id = @workspace_id
         WHERE p.workspace_id = a.workspace_id AND p.deactivated_at IS NULL
     );
 
+-- name: LiftBillingCardGate :exec
+-- LiftBillingCardGate lets the workspace go on without a card: its
+-- dashboard opens and its AI agent answers again.
+UPDATE billing_accounts SET card_required_at = NULL, ai_paused_at = NULL, updated_at = @now
+WHERE workspace_id = @workspace_id AND (card_required_at IS NOT NULL OR ai_paused_at IS NOT NULL);
+
 -- name: RecordBillingFreeNotice :execrows
 -- RecordBillingFreeNotice records that the workspace heard it used the
 -- percent of its free conversations, unless it already heard as much.
