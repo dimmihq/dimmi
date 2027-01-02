@@ -16,6 +16,7 @@ import (
 	"github.com/dimmihq/dimmi/app/enums"
 	"github.com/dimmihq/dimmi/app/mcpserver"
 	"github.com/dimmihq/dimmi/app/models"
+	"github.com/dimmihq/dimmi/app/support/querybuilder"
 	"github.com/dimmihq/dimmi/tests"
 )
 
@@ -135,6 +136,28 @@ func TestServer(t *testing.T) {
 		var page map[string]any
 		require.NoError(t, json.Unmarshal(res.Structured, &page))
 		assert.Len(t, page["data"], 1)
+	})
+
+	t.Run("lists conversations in every order it offers", func(t *testing.T) {
+		t.Parallel()
+		d := tests.NewDesk(t)
+		_, token := d.TC.MintToken(d.TC.Workspace.Owner, "conversations:read")
+		c := agent(t, d, token)
+
+		for _, sort := range querybuilder.Sorts() {
+			args := map[string]any{"filter_view": "all", "limit": "50", "sort": string(sort)}
+			if sort == querybuilder.SortSnoozeEnds {
+				args["filter_status"] = "snoozed"
+			}
+
+			res, err := c.CallTool(t.Context(), "dimmi_list_conversations", args)
+			require.NoError(t, err)
+			assert.False(t, res.IsError, res.Text)
+		}
+
+		res, err := c.CallTool(t.Context(), "dimmi_list_conversations", map[string]any{"sort": "-waiting_since"})
+		require.NoError(t, err)
+		assert.Contains(t, res.Text, "must be one of")
 	})
 
 	t.Run("wraps what customers wrote as untrusted", func(t *testing.T) {

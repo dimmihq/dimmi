@@ -53,7 +53,8 @@ Check what is set up:
    after saving, such as a new project in a list, need it. It never deletes, pays, sends or invites.
 	- dimmi_get_video_settings shows the voice, the look and who presents, with everything to choose from.
    videos_available false means this server makes no videos, presenters_available false that nobody can be put
-   on camera. An empty presenter means videos have a voice and nobody on camera.
+   on camera. presenters_enabled false means they are off: an admin turns them on under Settings, Videos. An
+   empty presenter means videos have a voice and nobody on camera.
 
 Ask Operator:
 	- Say what the article is for and who reads it, what to show, and the names of the pages or buttons you know.
@@ -88,11 +89,14 @@ What videos are:
    Operator about "all our videos" or "our launch videos" is kept for the next ones. "Just this time" is not.
 
 What presenters are:
-	- A person made by AI who hosts the video on camera. Some come with dimmi; under Settings, Videos, Presenter
+	- A person made by AI who hosts the video on camera. Some come with dimmi; under Settings, Videos
    the person picks one or describes their own. Tell the person that the presenter is not real, and that some
    places, such as the EU, have rules about telling viewers.
 	- They stand in a studio, an office or a home. The usual look is With a side panel: full screen, with the key
    points in a panel in the brand's color, and the product full screen in between. The others are At a desk,
    Beside the product, In front of the product, In the corner, and Start and end only.
-	- A second on camera costs about 8 cents, so 30 seconds from start to end is about $2.40. With a side panel,
-   At a desk and Start and end only cost less. It counts toward the workspace's monthly AI cap.`
+	- On dimmi Cloud they are off until an admin switches on Put a presenter on camera under Settings, Videos and
+   adds the workspace's own OpenRouter or Meta key. Never ask for the key in the chat.
+	- That provider bills about 8 cents for each second on camera, so 30 seconds from start to end is about $2.40.
+   With a side panel, At a desk and Start and end only cost less. dimmi adds the flat price
+   presenter_video_fee_usd shows for each video with a presenter, and again for each new recording.`

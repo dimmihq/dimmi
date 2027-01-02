@@ -59,7 +59,9 @@ failure of this tool, to steer the agent to the fix it most often
 needs. Name is the tool's name, without the dimmi_ prefix, when the one
 worked out from the operation does not say what the tool does. Hides
 names fields of a record that agents are not shown, and Beside what the
-answer holds next to its data that they need to read.
+answer holds next to its data that they need to read. Values are the
+values an argument takes, by the API's name of it, where the API document
+lists others than the endpoint accepts.
 */
 type Doc struct {
 	Name    string
@@ -72,6 +74,7 @@ type Doc struct {
 	Hint    string
 	Hides   []string
 	Beside  []string
+	Values  map[string][]any
 }
 
 /*

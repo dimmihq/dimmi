@@ -12,7 +12,11 @@
 
 package mcpserver
 
-import "maps"
+import (
+	"maps"
+
+	"github.com/dimmihq/dimmi/app/support/querybuilder"
+)
 
 /*
 inboxDocs returns the entries for conversations, their messages,
@@ -82,6 +86,39 @@ func conversationListFilters() map[string]string {
 }
 
 /*
+conversationListValues are the orders the conversation list and its
+neighbors can have. The API document lists each field on its own, both
+ways, which leaves out priority then longest waiting and adds orders
+the list refuses.
+*/
+func conversationListValues() map[string][]any {
+	sorts := querybuilder.Sorts()
+	values := make([]any, len(sorts))
+
+	for i, sort := range sorts {
+		values[i] = string(sort)
+	}
+
+	return map[string][]any{"sort": values}
+}
+
+/*
+conversationNeighborsDoc is the entry for stepping through a list.
+*/
+func conversationNeighborsDoc() Doc {
+	return Doc{
+		Title: "Find the next and previous conversation",
+		Use: "Finds the conversations just before and after one in a list, given the same filters and sort " +
+			"as dimmi_list_conversations. Use it to work through a queue one at a time; it still works once " +
+			"the conversation left the list, such as right after you closed it.",
+		Returns: "prev and next, each a short conversation (id, number, subject, status) or null.",
+		Next:    []string{"dimmi_get_conversation_by_id_or_number: open the next conversation"},
+		Params:  conversationListFilters(),
+		Values:  conversationListValues(),
+	}
+}
+
+/*
 conversationListDocs returns the entries for listing conversations,
 stepping through a list and counting the views.
 */
@@ -100,17 +137,11 @@ func conversationListDocs() map[string]Doc {
 				"dimmi_update_conversation: assign, tag, prioritize, snooze or close",
 			},
 			Params: conversationListFilters(),
+			Values: conversationListValues(),
 			Hint:   "A cursor works only with the filters and sort it came from: drop cursor after changing them.",
 		},
-		"conversations.neighbors.index": {
-			Title: "Find the next and previous conversation",
-			Use: "Finds the conversations just before and after one in a list, given the same filters and sort " +
-				"as dimmi_list_conversations. Use it to work through a queue one at a time; it still works once " +
-				"the conversation left the list, such as right after you closed it.",
-			Returns: "prev and next, each a short conversation (id, number, subject, status) or null.",
-			Next:    []string{"dimmi_get_conversation_by_id_or_number: open the next conversation"},
-			Params:  conversationListFilters(),
-		},
+		"conversations.neighbors.index": conversationNeighborsDoc(),
+
 		"conversation-counts.index": {
 			Title: "Count conversations per view",
 			Use: "Counts the conversations in each inbox view: yours (open, unread, snoozed), unassigned, all, " +
