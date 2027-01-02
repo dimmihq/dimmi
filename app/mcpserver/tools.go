@@ -185,6 +185,10 @@ func (b built) inputSchema() map[string]any {
 			schema["description"] = b.argumentText(name, schema)
 		}
 
+		if values, ok := b.doc.Values[name]; ok {
+			schema["enum"] = values
+		}
+
 		schema["description"] = argumentWords(fmt.Sprint(schema["description"]))
 		properties[shown] = schema
 	}
