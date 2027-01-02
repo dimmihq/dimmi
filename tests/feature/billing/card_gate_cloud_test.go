@@ -185,6 +185,47 @@ func TestFreeConversationsAreGivenOnce(t *testing.T) {
 	})
 }
 
+func TestFreeCreditsAreGivenOnce(t *testing.T) {
+	t.Parallel()
+	tc, _ := newBillingCase(t)
+	owner := tc.ActingAsOwner()
+	owner.GetJSON("/api/v1/billing").AssertOK()
+
+	// run records an Operator run that cost 60 cents, $1.20 of credits.
+	run := func(at string) {
+		_, err := tc.Operator().Exec(t.Context(), `
+			WITH run AS (
+				INSERT INTO ai_runs (workspace_id, agent_id, kind, status, config_snapshot, created_at)
+				SELECT workspace_id, id, 'task', 'completed', '{}', $1 FROM ai_agents LIMIT 1 RETURNING id, workspace_id
+			)
+			INSERT INTO ai_run_steps (workspace_id, run_id, seq, kind, provider, status, cost_micros)
+			SELECT workspace_id, id, 1, 'tool_call', 'cloudflare:browser-run', 'ok', 600000 FROM run`, at)
+		require.NoError(t, err)
+	}
+
+	run("2026-10-05T10:00:00Z")
+	_, err := tc.Operator().Exec(t.Context(), `UPDATE billing_accounts SET created_at = '2026-09-01T00:00:00Z'`)
+	require.NoError(t, err)
+
+	november := time.Date(2026, 11, 1, 2, 0, 0, 0, time.UTC)
+	tc.Clock.Freeze(november)
+	_, err = tc.App.Billing.CloseMonth(t.Context(), november)
+	require.NoError(t, err)
+	_, err = tc.Operator().Exec(t.Context(), `DELETE FROM ai_runs`)
+	require.NoError(t, err)
+
+	run("2026-11-02T10:00:00Z")
+	tc.Clock.Freeze(time.Date(2026, 11, 3, 9, 0, 0, 0, time.UTC))
+
+	// 80 cents of the $2 were left, so 40 cents are owed. Only running out
+	// of free conversations stops the AI agent.
+	owner.GetJSON("/api/v1/billing/usage").AssertOK().AssertJSONPath("data.total_minor", float64(40))
+	closed, err := tc.App.Billing.GateCards(t.Context())
+	require.NoError(t, err)
+	assert.Equal(t, 1, closed)
+	owner.GetJSON("/api/v1/billing").AssertOK().AssertJSONPath("data.ai_paused_at", nil)
+}
+
 func TestBroadcastNeedsACard(t *testing.T) {
 	t.Parallel()
 

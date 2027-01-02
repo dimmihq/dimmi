@@ -194,7 +194,8 @@ SELECT EXISTS (
 )::boolean;
 
 -- name: CloseBillingFreeMonth :exec
--- CloseBillingFreeMonth records how many of the free conversations given
--- once are used by the end of a closed month.
-UPDATE billing_accounts SET free_used = @free_used, free_used_until = @until, updated_at = @now
+-- CloseBillingFreeMonth records how much of what is given free once is
+-- used by the end of a closed month: the conversations, and what runs
+-- cost on dimmi's models.
+UPDATE billing_accounts SET free_used = @free_used, free_credit_micros = @free_credit_micros, free_used_until = @until, updated_at = @now
 WHERE workspace_id = @workspace_id;

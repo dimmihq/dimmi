@@ -41,6 +41,10 @@ export function Calculator() {
   const usage = { conversations, aiShare: aiShare / 100, operator, ownModel };
   const result = bill(usage, currency);
   const firstMonth = bill({ ...usage, firstMonth: true }, currency);
+  const gifts = [
+    firstMonth.waived > 0 ? `${prices.free} conversations` : null,
+    firstMonth.freeCredits > 0 ? `${format(prices.freeCredits)} of AI credits` : null,
+  ].filter((gift) => gift !== null);
   const included = bill({ ...usage, ownModel: false }, currency);
   const saving = included.total - bill({ ...usage, ownModel: true }, currency).total;
   // Competitors publish dollar prices; each is converted into the currency on show.
@@ -140,12 +144,12 @@ export function Calculator() {
             {result.custom
               ? "Above 10,000 conversations a month we agree a price with you."
               : result.total === 0
-                ? `Free: no conversations, and inside the month's ${format(prices.freeCredits)} of credits.`
+                ? "Free: no conversations and no Operator runs on our models."
                 : `${seats} ${seats === 1 ? "seat" : "seats"} included free. No subscription.`}
           </span>
-          {firstMonth.waived > 0 && !result.custom ? (
+          {firstMonth.total < result.total && !result.custom ? (
             <span className="text-[14px] leading-5 font-medium text-accent-700 tabular-nums dark:text-accent-300">
-              {format(firstMonth.total)} in your first month: {prices.free} conversations are on us.
+              {format(firstMonth.total)} in your first month: {gifts.join(" and ")} are on us.
             </span>
           ) : null}
           <Savings saved={result.custom ? 0 : saved} against="Intercom" format={format} short={short} />
@@ -162,12 +166,6 @@ export function Calculator() {
             label="AI credits"
             detail={`${operator.toLocaleString("en-US")} Operator runs`}
             value={format(result.credits)}
-          />
-          <Line
-            label={`First ${format(prices.freeCredits)} of credits`}
-            detail="every month"
-            value={result.freeCredits > 0 ? `−${format(result.freeCredits)}` : "free"}
-            accent
           />
           <Line label="Seats" detail={`${seats}, or any number`} value="free" />
           <Line

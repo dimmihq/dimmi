@@ -18,7 +18,8 @@ and the voice of narrated videos cost, in the same unit, and PresenterMicros
 the flat prices of the PresenterVideos among them. Emails are
 broadcast and series sends. CallCostMicros is what the voice of the Calls
 cost. FreeUsedBefore is how many free conversations given once the
-workspace used before the period; it stays 0 when they come back monthly.
+workspace used before the period, and CreditMicrosBefore what its runs
+cost by then; both stay 0 when the free ones come back monthly.
 */
 type Usage struct {
 	AIManaged        int64
@@ -35,6 +36,8 @@ type Usage struct {
 	Calls            int64
 	CallCostMicros   int64
 	FreeUsedBefore   int64
+
+	CreditMicrosBefore int64
 }
 
 /*
@@ -133,14 +136,9 @@ func (b *Bill) conversations(prices Prices, usage Usage) {
 	})
 
 	if free := freeAI + freeHuman; free > 0 {
-		given := "free every month"
-		if prices.FreeOnce {
-			given = "free once"
-		}
-
 		b.add(Line{
 			Kind:        LineFreeConversations,
-			Description: fmt.Sprintf("First %d conversations, %s", prices.FreeConversations, given),
+			Description: fmt.Sprintf("First %d conversations, %s", prices.FreeConversations, prices.given()),
 			Quantity:    free,
 			Rate:        "free",
 		})
@@ -178,15 +176,14 @@ func (b *Bill) ladder(prices Prices, l ladder) {
 
 /*
 credits adds what Operator and simulation runs cost, times the markup, in
-the bill's currency, and the free allowance.
+the bill's currency, and what is left of the free allowance.
 */
 func (b *Bill) credits(prices Prices, usage Usage) {
 	if usage.CreditCostMicros <= 0 {
 		return
 	}
 
-	credits := int64(math.Round(float64(usage.CreditCostMicros) * prices.CreditMarkup *
-		float64(prices.UsdRate) / 1e6))
+	credits := prices.credits(usage.CreditCostMicros)
 	b.add(Line{
 		Kind:        LineCredits,
 		Description: fmt.Sprintf("AI credits, %d Operator and simulation runs", usage.CreditRuns),
@@ -194,14 +191,34 @@ func (b *Bill) credits(prices Prices, usage Usage) {
 		AmountMinor: credits,
 	})
 
-	if free := min(credits, prices.FreeCredits); free > 0 {
+	left := max(prices.FreeCredits-prices.credits(usage.CreditMicrosBefore), 0)
+	if free := min(credits, left); free > 0 {
 		allowance := money(b.Currency, prices, float64(prices.FreeCredits))
 		b.add(Line{
 			Kind:        LineFreeCredits,
-			Description: "First " + allowance + " of AI credits, free every month",
+			Description: "First " + allowance + " of AI credits, " + prices.given(),
 			AmountMinor: -free,
 		})
 	}
+}
+
+/*
+credits turns what runs cost, in US dollar micros, into credits in the
+currency's minor unit, with the markup.
+*/
+func (p Prices) credits(costMicros int64) int64 {
+	return int64(math.Round(float64(costMicros) * p.CreditMarkup * float64(p.UsdRate) / 1e6))
+}
+
+/*
+given says how often the free allowances are given.
+*/
+func (p Prices) given() string {
+	if p.FreeOnce {
+		return "free once"
+	}
+
+	return "free every month"
 }
 
 /*

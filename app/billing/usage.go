@@ -102,6 +102,10 @@ func (b *Billing) statement(
 		if usage.FreeUsedBefore, err = b.freeUsedBefore(ctx, q, account, period.Start); err != nil {
 			return Statement{}, err
 		}
+
+		if usage.CreditMicrosBefore, err = creditMicrosBefore(ctx, q, account, period.Start); err != nil {
+			return Statement{}, err
+		}
 	}
 
 	return Statement{
@@ -145,6 +149,32 @@ func (b *Billing) freeUsedBefore(
 	}
 
 	return min(used, prices.FreeConversations), nil
+}
+
+/*
+creditMicrosBefore counts what the workspace's runs cost before the time:
+what its closed months recorded, and anything since the last of them.
+*/
+func creditMicrosBefore(
+	ctx context.Context, q *models.Queries, account models.BillingAccount, before time.Time,
+) (int64, error) {
+	var since time.Time
+	if account.FreeUsedUntil != nil {
+		since = *account.FreeUsedUntil
+	}
+
+	if !since.Before(before) {
+		return account.FreeCreditMicros, nil
+	}
+
+	earlier, err := q.BillingCreditUsage(ctx, models.BillingCreditUsageParams{
+		WorkspaceID: account.WorkspaceID, Since: since, Until: before,
+	})
+	if err != nil {
+		return 0, fmt.Errorf("meter earlier credits: %w", err)
+	}
+
+	return account.FreeCreditMicros + earlier.CostMicros, nil
 }
 
 /*

@@ -92,6 +92,17 @@ func TestRate(t *testing.T) {
 		bill := billing.Rate(billing.NGN, prices(t, billing.NGN), usage)
 
 		assert.Equal(t, int64(900000-300000), bill.Total)
+		assert.Equal(t, "First ₦3000 of AI credits, free once", bill.Lines[1].Description)
+	})
+
+	t.Run("gives the free credits once", func(t *testing.T) {
+		t.Parallel()
+		// $0.75 of earlier model cost used $1.50 of the $2, so 50¢ is left.
+		usage := billing.Usage{CreditRuns: 4, CreditCostMicros: 1_000_000, CreditMicrosBefore: 750_000}
+		assert.Equal(t, int64(150), billing.Rate(billing.USD, prices(t, billing.USD), usage).Total)
+
+		usage.CreditMicrosBefore = 5_000_000
+		assert.Equal(t, int64(200), billing.Rate(billing.USD, prices(t, billing.USD), usage).Total)
 	})
 
 	t.Run("prices broadcast email per thousand", func(t *testing.T) {

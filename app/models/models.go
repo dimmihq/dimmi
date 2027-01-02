@@ -676,6 +676,7 @@ type BillingAccount struct {
 	FreeUsed          int64       `json:"free_used"`
 	FreeUsedUntil     *time.Time  `json:"free_used_until"`
 	AiPausedAt        *time.Time  `json:"ai_paused_at"`
+	FreeCreditMicros  int64       `json:"free_credit_micros"`
 }
 
 type BillingCharge struct {

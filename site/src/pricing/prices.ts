@@ -4,12 +4,13 @@
  * Customer conversations are graduated like tax brackets: each band's
  * conversations are charged at that band's price, and AI and human
  * conversations each run up their own bands. A workspace's first 100
- * conversations are free, once: they never renew. Bringing your own model key or ChatGPT plan prices every AI
- * conversation like a human one, because the model is then paid for.
+ * conversations are free, once: they never renew. Bringing your own model
+ * key or ChatGPT plan prices every AI conversation like a human one,
+ * because the model is then paid for.
  *
  * Operator runs (its threads, routines and simulation tests) spend AI
- * credits instead: what the model run cost dimmi, times the markup, with the first
- * $2 of the month free. On your own key a run costs nothing.
+ * credits instead: what the model run cost dimmi, times the markup, with a
+ * workspace's first $2 free, once. On your own key a run costs nothing.
  * What a run costs depends on how much it does, so the calculator prices
  * each at a typical run.
  */
@@ -96,7 +97,7 @@ export type Usage = {
   operator: number;
   /* The workspace brings its own model key or ChatGPT plan. */
   ownModel: boolean;
-  /* The workspace's first month, when its free conversations come off. */
+  /* The workspace's first month, when its free conversations and credits come off. */
   firstMonth?: boolean;
 };
 
@@ -105,11 +106,11 @@ export type Bill = {
   human: number;
   aiCost: number;
   humanCost: number;
-  /* What the free 100 saved, in the first month. */
+  /* What the free 100 conversations saved, in the first month. */
   waived: number;
   /* AI credits Operator runs spent, in whole units, before the allowance. */
   credits: number;
-  /* What the free allowance covered. */
+  /* What the free allowance covered, in the first month. */
   freeCredits: number;
   creditsCost: number;
   total: number;
@@ -132,7 +133,7 @@ export function bill(usage: Usage, currency: Currency = "USD"): Bill {
     graduated(list.bands, ai, 0, aiPrice) + graduated(list.bands, human, 0, (band) => band.human) - aiCost - humanCost;
   // On the workspace's own key the provider bills the tokens, and dimmi charges nothing.
   const credits = usage.ownModel ? 0 : (usage.operator * list.typicalRun) / 100;
-  const freeCredits = Math.min(credits, list.freeCredits);
+  const freeCredits = usage.firstMonth ? Math.min(credits, list.freeCredits) : 0;
   const creditsCost = credits - freeCredits;
   return {
     ai,
