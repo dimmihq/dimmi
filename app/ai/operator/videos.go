@@ -70,8 +70,8 @@ type Videos struct {
 	Animator   Animator
 	Keys       PresenterKeys
 
-	/* The flat price of a video with a presenter, in millionths of a dollar. */
-	PresenterFee int64
+	/* Refuses a workspace one more video, nil where nobody counts them. */
+	Allowed func(ctx context.Context, workspaceID ids.UUID) error
 }
 
 /*

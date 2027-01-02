@@ -89,6 +89,9 @@ func (e *Engine) RemakeVideo(ctx context.Context, m authz.Membership, id ids.UUI
 	if !e.CanFilm(ctx, m.Workspace.ID) {
 		return models.ArticleVideo{}, ErrNoVideos
 	}
+	if err := e.allowVideo(ctx, m.Workspace.ID); err != nil {
+		return models.ArticleVideo{}, err
+	}
 	v := e.Services.Videos
 	return v.Store.Again(ctx, m, id, v.Push)
 }
@@ -180,8 +183,8 @@ func (e *Engine) make(ctx context.Context, s *session, row models.ArticleVideo) 
 	if err != nil {
 		return err
 	}
-	/* The video is there by now, so it is charged for even when the job is being stopped. */
-	e.chargeFee(context.WithoutCancel(ctx), s, plan)
+	/* The video is there by now, so it counts even when the job is being stopped. */
+	e.countVideo(context.WithoutCancel(ctx), s)
 	return nil
 }
 

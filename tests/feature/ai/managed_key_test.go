@@ -6,6 +6,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/dimmihq/dimmi/app/support/aimodels"
+	"github.com/dimmihq/dimmi/config"
 	"github.com/dimmihq/dimmi/database/factories"
 	"github.com/dimmihq/dimmi/tests"
 )
@@ -45,14 +46,28 @@ func managedDesk(t *testing.T, env ...string) tests.Desk {
 }
 
 /*
-managedIDs are the model ids the built-in connection offers today.
+managedIDs are the model ids the built-in connection offers today: on
+dimmi Cloud, the two its plan includes.
 */
 func managedIDs() []string {
+	if config.BuiltEdition == config.EditionCloud {
+		return []string{"claude-haiku-5-5", "gpt-6-luna"}
+	}
 	var out []string
 	for _, e := range aimodels.Managed() {
 		out = append(out, e.ID)
 	}
 	return out
+}
+
+/*
+selfHostOnly skips a test of built-in models dimmi Cloud does not offer.
+*/
+func selfHostOnly(t *testing.T) {
+	t.Helper()
+	if config.BuiltEdition == config.EditionCloud {
+		t.Skip("dimmi Cloud offers no such built-in model")
+	}
 }
 
 func TestManagedConnection(t *testing.T) {
@@ -113,6 +128,7 @@ func TestManagedConnection(t *testing.T) {
 
 	t.Run("answers with GLM Flash when the built-in provider has only open-weight models", func(t *testing.T) {
 		t.Parallel()
+		selfHostOnly(t)
 		d := managedDesk(t, "DIMMI_AI__MANAGED__OPENWEIGHT__API_KEY=sk-engy-managed")
 
 		d.Owner.GetJSON(agentPath(t, d)).AssertOK().AssertJSONPath("data.settings.answer_model", "glm-5.3-flash")

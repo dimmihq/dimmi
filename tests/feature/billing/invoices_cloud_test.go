@@ -77,19 +77,21 @@ func TestMonthlyInvoices(t *testing.T) {
 		assert.Equal(t, 1, issued)
 		tc.Drain()
 
-		// 40 AI on the workspace's key and 560 human; the free 100 take the
-		// 40 and 60 human, leaving 440 at 7.5¢ and 60 at 6¢.
+		// 40 AI on the workspace's key and 560 human; the free 100 and the
+		// plan's 300 take the 40 and 360 human, leaving 140 at 7.5¢ and 60 at 6¢.
 		invoices := owner.GetJSON("/api/v1/billing/invoices").AssertOK().
 			AssertJSONPath("data.0.status", "paid").
 			AssertJSONPath("data.0.currency", "USD").
-			AssertJSONPath("data.0.total_minor", 440*7.5+60*6)
+			AssertJSONPath("data.0.total_minor", 140*7.5+60*6)
 		id := invoices.String("data.0.id")
 
 		owner.GetJSON("/api/v1/billing/invoices/"+id).AssertOK().
-			AssertJSONPath("data.lines.0.description", "Human conversations, 61–500").
-			AssertJSONPath("data.lines.0.quantity", 440).
+			AssertJSONPath("data.lines.0.description", "Human conversations, 361–500").
+			AssertJSONPath("data.lines.0.quantity", 140).
 			AssertJSONPath("data.lines.1.description", "Human conversations, 501–560").
-			AssertJSONPath("data.lines.2.quantity", 100)
+			AssertJSONPath("data.lines.2.quantity", 100).
+			AssertJSONPath("data.lines.3.kind", "included_conversations").
+			AssertJSONPath("data.lines.3.quantity", 300)
 
 		require.Len(t, gateway.charges, 2)
 		assert.Equal(t, "AUTH_"+newer, gateway.charges[0]["authorization_code"])
@@ -99,7 +101,7 @@ func TestMonthlyInvoices(t *testing.T) {
 			AssertJSONPath("data.cards.0.is_default", true)
 
 		mail.AssertSent(t, outbox, func(m appmail.BillingReceiptMail) bool {
-			return m.Month == "October 2026" && m.Total == "USD 36.60" && bytes.HasPrefix(m.PDF, []byte("%PDF"))
+			return m.Month == "October 2026" && m.Total == "USD 14.10" && bytes.HasPrefix(m.PDF, []byte("%PDF"))
 		})
 		outbox.AssertMessage(t, func(sent mail.SentMessage) bool {
 			attached := sent.Message.Attachments
@@ -115,32 +117,24 @@ func TestMonthlyInvoices(t *testing.T) {
 		assert.Equal(t, 0, again, "a month already invoiced is left as it is")
 	})
 
-	t.Run("bills narrated videos at cost, and a flat price for those with a presenter", func(t *testing.T) {
+	t.Run("bills the videos past the plan's 25, whatever they cost to make", func(t *testing.T) {
 		t.Parallel()
 		tc, _ := newBillingCase(t)
 		owner := tc.ActingAsOwner()
 		owner.GetJSON("/api/v1/billing").AssertOK()
-		_, err := tc.Operator().Exec(t.Context(), `
-			WITH run AS (
-				INSERT INTO ai_runs (workspace_id, agent_id, kind, status, config_snapshot, created_at)
-				SELECT workspace_id, id, 'task', 'completed', '{"purpose": "video"}', '2026-10-05T10:00:00Z'
-				FROM ai_agents LIMIT 1 RETURNING id, workspace_id
-			)
-			INSERT INTO ai_run_steps (workspace_id, run_id, seq, kind, provider, status, cost_micros)
-			SELECT workspace_id, id, seq, 'tool_call', provider, 'ok', cost FROM run, (VALUES
-				(1, 'voice:fish-audio', 12000000), (2, 'own:presenter:muse', 2000000),
-				(3, 'video:presenter', 500000), (4, 'video:presenter', 500000)) AS made (seq, provider, cost);
-			UPDATE billing_accounts SET created_at = '2026-09-01T00:00:00Z';`)
+		seedVideos(t, tc, 70)
+		_, err := tc.Operator().Exec(t.Context(), `UPDATE billing_accounts SET created_at = '2026-09-01T00:00:00Z',
+			free_ended_at = '2026-09-02T00:00:00Z'`)
 		require.NoError(t, err)
 
 		_, err = tc.App.Billing.CloseMonth(t.Context(), time.Date(2026, 11, 1, 2, 0, 0, 0, time.UTC))
 		require.NoError(t, err)
 
 		id := owner.GetJSON("/api/v1/billing/invoices").AssertOK().
-			AssertJSONPath("data.0.total_minor", 1300).String("data.0.id")
+			AssertJSONPath("data.0.total_minor", 45*25).String("data.0.id")
 		owner.GetJSON("/api/v1/billing/invoices/"+id).AssertOK().AssertJSONPath("data.lines.0.kind", "videos").
-			AssertJSONPath("data.lines.1.kind", "presenter_videos").AssertJSONPath("data.lines.1.quantity", 2).
-			AssertJSONPath("data.lines.1.rate", "$0.50").AssertJSONPath("data.lines.1.amount_minor", 100)
+			AssertJSONPath("data.lines.0.quantity", 45).AssertJSONPath("data.lines.0.rate", "$0.25").
+			AssertJSONPath("data.lines.1.kind", "included_videos").AssertJSONPath("data.lines.1.quantity", 25)
 	})
 
 	t.Run("carries a small month into the next one", func(t *testing.T) {
@@ -158,7 +152,7 @@ func TestMonthlyInvoices(t *testing.T) {
 		_, err = tc.Operator().Exec(t.Context(), `
 			INSERT INTO conversations (workspace_id, number, inbox_id, channel_connection_id, contact_id, status)
 			SELECT workspace_id, number + g, inbox_id, channel_connection_id, contact_id, status
-			FROM conversations, generate_series(1, 120) AS g;
+			FROM conversations, generate_series(1, 420) AS g;
 			INSERT INTO messages (workspace_id, conversation_id, type, author_type, body, created_at)
 			SELECT workspace_id, id, 'message', 'contact', 'Help', '2026-09-05T10:00:00Z' FROM conversations
 			WHERE number > (SELECT min(number) FROM conversations);
@@ -173,14 +167,15 @@ func TestMonthlyInvoices(t *testing.T) {
 		_, err = tc.App.Billing.CloseMonth(t.Context(), time.Date(2026, 11, 1, 2, 0, 0, 0, time.UTC))
 		require.NoError(t, err)
 
-		// September: 120, 20 past the free 100 at 7.5¢ is $1.50, carried.
-		// October: all 120 at 7.5¢, since the free 100 never renew, is $9.00.
+		// September: 420, 20 past the free 100 and the plan's 300 at 7.5¢, is
+		// $1.50, carried. October: 120 past the 300 at 7.5¢, since the free 100
+		// never renew, is $9.00.
 		// With September's $1.50 that is $10.50, past the carry-over amount.
 		invoices := owner.GetJSON("/api/v1/billing/invoices").AssertOK().
 			AssertJSONPath("data.0.total_minor", 1050).
 			AssertJSONPath("data.1.total_minor", 150)
 		owner.GetJSON("/api/v1/billing/invoices/"+invoices.String("data.0.id")).AssertOK().
-			AssertJSONPath("data.lines.1.description", "Carried from September 2026")
+			AssertJSONPath("data.lines.2.description", "Carried from September 2026")
 		owner.GetJSON("/api/v1/billing/usage").AssertOK().AssertJSONPath("data.currency", "USD")
 	})
 }
@@ -207,7 +202,7 @@ func TestInvoicePaymentFailed(t *testing.T) {
 		_, err = tc.Operator().Exec(t.Context(), `
 			INSERT INTO conversations (workspace_id, number, inbox_id, channel_connection_id, contact_id, status)
 			SELECT workspace_id, number + g, inbox_id, channel_connection_id, contact_id, status
-			FROM conversations, generate_series(1, 400) AS g;
+			FROM conversations, generate_series(1, 700) AS g;
 			INSERT INTO messages (workspace_id, conversation_id, type, author_type, body, created_at)
 			SELECT workspace_id, id, 'message', 'contact', 'Help', '2026-10-05T10:00:00Z' FROM conversations
 			WHERE number > (SELECT min(number) FROM conversations);
@@ -220,7 +215,7 @@ func TestInvoicePaymentFailed(t *testing.T) {
 
 		owner.GetJSON("/api/v1/billing/invoices").AssertOK().AssertJSONPath("data.0.status", "past_due")
 		mail.AssertSent(t, outbox, func(m appmail.BillingPaymentFailedMail) bool {
-			return m.Month == "October 2026" && m.Total == "USD 22.50" &&
+			return m.Month == "October 2026" && m.Total == "USD 19.50" &&
 				strings.HasSuffix(m.BillingURL, "/settings/billing")
 		})
 	})
@@ -238,7 +233,7 @@ func TestDunning(t *testing.T) {
 		owner.PostJSON("/api/v1/billing/card-check-confirmations", map[string]any{"reference": declined}).AssertOK()
 		gateway.declines["AUTH_"+declined] = true
 		outbox := tc.Mail()
-		seedOctober(t, tc, owner, 400)
+		seedOctober(t, tc, owner, 700)
 
 		start := time.Date(2026, 11, 1, 2, 0, 0, 0, time.UTC)
 		tc.Clock.Freeze(start)
@@ -327,7 +322,7 @@ func TestRefundsAndDisputes(t *testing.T) {
 		owner.PostJSON("/api/v1/billing/card-check-confirmations", map[string]any{
 			"reference": gateway.lastReference(),
 		}).AssertOK()
-		seedOctober(t, tc, owner, 400)
+		seedOctober(t, tc, owner, 700)
 
 		start := time.Date(2026, 11, 1, 2, 0, 0, 0, time.UTC)
 		tc.Clock.Freeze(start)

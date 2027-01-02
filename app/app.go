@@ -86,8 +86,8 @@ the agent retrieves from, Embeddings builds embedding drivers and
 Vectors is the workspace vector index behind semantic search. Decisions
 answers the small judgments automations make about text.
 Entitlements answers what a workspace may have, BillingStatus
-whether it ever paid and CardGate whether its dashboard waits for a
-card.
+whether it ever paid, CardGate whether its dashboard waits for a card
+and VideoAllowance whether it may have another video made.
 EmailChannel is the email channel driver, which also receives inbound
 mail. EmailDomains is what the sending domain actions share.
 Frontend is the browser app's production build and Vite links it, or
@@ -131,6 +131,7 @@ type App struct {
 	Entitlements          contracts.Entitlements
 	BillingStatus         contracts.BillingStatus
 	CardGate              contracts.CardGate
+	VideoAllowance        contracts.VideoAllowance
 	Billing               *billing.Billing
 	Knowledge             contracts.Knowledge
 	LLM                   *managers.LLMManager

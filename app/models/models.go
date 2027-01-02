@@ -677,6 +677,9 @@ type BillingAccount struct {
 	FreeUsedUntil     *time.Time  `json:"free_used_until"`
 	AiPausedAt        *time.Time  `json:"ai_paused_at"`
 	FreeCreditMicros  int64       `json:"free_credit_micros"`
+	FreeEndedAt       *time.Time  `json:"free_ended_at"`
+	PlanStartedAt     *time.Time  `json:"plan_started_at"`
+	PlanBilledUntil   *time.Time  `json:"plan_billed_until"`
 }
 
 type BillingCharge struct {
@@ -743,6 +746,7 @@ type BillingInvoice struct {
 	RefundedAt    *time.Time      `json:"refunded_at"`
 	DisputeStatus string          `json:"dispute_status"`
 	DisputedAt    *time.Time      `json:"disputed_at"`
+	Kind          string          `json:"kind"`
 }
 
 type BillingInvoiceLine struct {

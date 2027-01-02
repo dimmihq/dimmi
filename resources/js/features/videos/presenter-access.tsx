@@ -15,7 +15,7 @@ import { Row, Section } from "@/features/settings/layout";
 import { type AiProviderKey, aiKey, testAiKey } from "@/lib/api/ai";
 import { updateVideoSettings, type VideoSettingsView, videoSettingsKey } from "@/lib/api/videos";
 
-import { clipKeys, clipProviders, dollars } from "./clip-keys";
+import { clipKeys, clipProviders } from "./clip-keys";
 
 /* status says whether presenters work, on which key, or what is missing. */
 function status(view: VideoSettingsView, key: string | undefined): string {
@@ -76,7 +76,6 @@ export function PresenterAccess({
       setAdding(true);
     }
   };
-  const fee = view.presenter_video_fee_usd;
 
   return (
     <Section title="Presenters">
@@ -92,7 +91,7 @@ export function PresenterAccess({
       <AddProviderModal
         workspace={workspace}
         providers={clipProviders.flatMap((id) => agent.view.data?.providers.find((each) => each.id === id) ?? [])}
-        description={`Uses your own key${fee > 0 ? `, plus ${dollars(fee)} per recording` : ""}.`}
+        description="Uses your own key. The provider bills you for the clips."
         isOpen={adding}
         onClose={() => setAdding(false)}
         onAdded={(key) => (key.status === "valid" ? turn.mutate(true) : undefined)}

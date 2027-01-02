@@ -44,13 +44,14 @@ WITH active AS (
     WHERE m.workspace_id = $1 AND m.type = 'message' AND m.author_type = 'agent'
       AND m.deleted_at IS NULL AND m.created_at < $3
 ), managed_runs AS (
-    SELECT DISTINCT ar.conversation_id, ar.created_at
+    SELECT ar.id, ar.conversation_id, ar.created_at, sum(s.cost_micros) AS cost_micros
     FROM ai_runs ar
     JOIN active a ON a.conversation_id = ar.conversation_id
     JOIN ai_run_steps s ON s.run_id = ar.id AND s.workspace_id = ar.workspace_id
     JOIN ai_provider_keys k ON k.id = s.provider_key_id
     WHERE ar.workspace_id = $1 AND ar.kind = 'conversation' AND k.auth_type = 'managed'
       AND ar.created_at < $3
+    GROUP BY ar.id, ar.conversation_id, ar.created_at
 ), replies AS (
     SELECT u.conversation_id, u.opened_at, count(g.created_at) AS ai_replies
     FROM units u
@@ -59,13 +60,14 @@ WITH active AS (
     WHERE u.opened_at >= $2 AND u.opened_at < $3
     GROUP BY u.conversation_id, u.opened_at
 ), managed_units AS (
-    SELECT DISTINCT u.conversation_id, u.opened_at
+    SELECT u.conversation_id, u.opened_at, sum(r.cost_micros) AS cost_micros
     FROM units u
     JOIN managed_runs r ON r.conversation_id = u.conversation_id
         AND r.created_at >= u.opened_at AND r.created_at < u.closed_at
     WHERE u.opened_at >= $2 AND u.opened_at < $3
+    GROUP BY u.conversation_id, u.opened_at
 ), rated AS (
-    SELECT r.ai_replies, mu.conversation_id IS NOT NULL AS managed
+    SELECT r.ai_replies, floor(coalesce(mu.cost_micros, 0) / nullif($4::bigint, 0)) AS cost_units, mu.conversation_id IS NOT NULL AS managed
     FROM replies r
     LEFT JOIN managed_units mu ON mu.conversation_id = r.conversation_id AND mu.opened_at = r.opened_at
 )
@@ -73,15 +75,16 @@ SELECT
     count(*) FILTER (WHERE ai_replies > 0 AND managed)::bigint AS ai_managed,
     count(*) FILTER (WHERE ai_replies > 0 AND NOT managed)::bigint AS ai_own,
     count(*) FILTER (WHERE ai_replies = 0)::bigint AS human,
-    coalesce(sum(ai_replies / 10) FILTER (WHERE ai_replies > 0 AND managed), 0)::bigint AS ai_managed_extra,
+    coalesce(sum(greatest(ai_replies / 10, cost_units)) FILTER (WHERE ai_replies > 0 AND managed), 0)::bigint AS ai_managed_extra,
     coalesce(sum(ai_replies / 10) FILTER (WHERE ai_replies > 0 AND NOT managed), 0)::bigint AS ai_own_extra
 FROM rated
 `
 
 type BillingConversationUsageParams struct {
-	WorkspaceID ids.UUID  `json:"workspace_id"`
-	Since       time.Time `json:"since"`
-	Until       time.Time `json:"until"`
+	WorkspaceID   ids.UUID  `json:"workspace_id"`
+	Since         time.Time `json:"since"`
+	Until         time.Time `json:"until"`
+	MicrosPerUnit int64     `json:"micros_per_unit"`
 }
 
 type BillingConversationUsageRow struct {
@@ -96,12 +99,18 @@ type BillingConversationUsageRow struct {
 // that began in a period, by the published counting rules. A unit opens
 // at a customer message after 7 days without a message, or the first;
 // outbound threads open none until the customer writes. A unit is AI
-// when the agent replied in it, and its replies add one more unit per
-// 10. It is priced as AI on dimmi's models when one of the agent's runs
+// when the agent replied in it. A long one adds further units: one per
+// 10 replies, or one per micros_per_unit its replies cost on dimmi's
+// models, whichever comes to more. It is priced as AI on dimmi's models when one of the agent's runs
 // in it used a managed key, otherwise at the human rate. Test, spam,
 // deleted, merged and imported conversations are never counted.
 func (q *Queries) BillingConversationUsage(ctx context.Context, arg BillingConversationUsageParams) (BillingConversationUsageRow, error) {
-	row := q.db.QueryRow(ctx, billingConversationUsage, arg.WorkspaceID, arg.Since, arg.Until)
+	row := q.db.QueryRow(ctx, billingConversationUsage,
+		arg.WorkspaceID,
+		arg.Since,
+		arg.Until,
+		arg.MicrosPerUnit,
+	)
 	var i BillingConversationUsageRow
 	err := row.Scan(
 		&i.AiManaged,
@@ -140,7 +149,7 @@ type BillingCreditUsageRow struct {
 // cost on dimmi's managed models in a period, and counts the runs. Runs
 // on the workspace's own key cost nothing and are left out, except for
 // the hosted browser they opened, which is dimmi's whoever's key it is.
-// Runs that make videos are billed apart, by BillingVideoUsage.
+// Runs that make videos are counted apart, by BillingVideoUsage.
 func (q *Queries) BillingCreditUsage(ctx context.Context, arg BillingCreditUsageParams) (BillingCreditUsageRow, error) {
 	row := q.db.QueryRow(ctx, billingCreditUsage, arg.WorkspaceID, arg.Since, arg.Until)
 	var i BillingCreditUsageRow
@@ -171,43 +180,12 @@ func (q *Queries) BillingEmailUsage(ctx context.Context, arg BillingEmailUsagePa
 	return column_1, err
 }
 
-const billingPresenterVideoUsage = `-- name: BillingPresenterVideoUsage :one
-SELECT count(*)::bigint AS videos, coalesce(sum(s.cost_micros), 0)::bigint AS cost_micros
-FROM ai_runs r
-JOIN ai_run_steps s ON s.run_id = r.id
-WHERE r.workspace_id = $1 AND r.kind = 'task' AND r.config_snapshot->>'purpose' = 'video'
-  AND s.provider = 'video:presenter' AND r.created_at >= $2 AND r.created_at < $3
-`
-
-type BillingPresenterVideoUsageParams struct {
-	WorkspaceID ids.UUID  `json:"workspace_id"`
-	Since       time.Time `json:"since"`
-	Until       time.Time `json:"until"`
-}
-
-type BillingPresenterVideoUsageRow struct {
-	Videos     int64 `json:"videos"`
-	CostMicros int64 `json:"cost_micros"`
-}
-
-// BillingPresenterVideoUsage counts the videos with a presenter that were
-// made in a period, new recordings too, and sums the flat price each had.
-func (q *Queries) BillingPresenterVideoUsage(ctx context.Context, arg BillingPresenterVideoUsageParams) (BillingPresenterVideoUsageRow, error) {
-	row := q.db.QueryRow(ctx, billingPresenterVideoUsage, arg.WorkspaceID, arg.Since, arg.Until)
-	var i BillingPresenterVideoUsageRow
-	err := row.Scan(&i.Videos, &i.CostMicros)
-	return i, err
-}
-
 const billingVideoUsage = `-- name: BillingVideoUsage :one
-SELECT
-    count(DISTINCT r.id)::bigint AS runs,
-    coalesce(sum(s.cost_micros), 0)::bigint AS cost_micros
+SELECT count(*)::bigint
 FROM ai_runs r
 JOIN ai_run_steps s ON s.run_id = r.id
-LEFT JOIN ai_provider_keys k ON k.id = s.provider_key_id
 WHERE r.workspace_id = $1 AND r.kind = 'task' AND r.config_snapshot->>'purpose' = 'video'
-  AND (k.auth_type = 'managed' OR s.provider LIKE 'voice:%' OR s.provider LIKE 'presenter:%') AND r.created_at >= $2 AND r.created_at < $3
+  AND s.provider = 'video:made' AND r.created_at >= $2 AND r.created_at < $3
 `
 
 type BillingVideoUsageParams struct {
@@ -216,18 +194,24 @@ type BillingVideoUsageParams struct {
 	Until       time.Time `json:"until"`
 }
 
-type BillingVideoUsageRow struct {
-	Runs       int64 `json:"runs"`
-	CostMicros int64 `json:"cost_micros"`
+// BillingVideoUsage counts the videos that were made in a period, each new
+// recording of one too. A video that failed has no such step.
+func (q *Queries) BillingVideoUsage(ctx context.Context, arg BillingVideoUsageParams) (int64, error) {
+	row := q.db.QueryRow(ctx, billingVideoUsage, arg.WorkspaceID, arg.Since, arg.Until)
+	var column_1 int64
+	err := row.Scan(&column_1)
+	return column_1, err
 }
 
-// BillingVideoUsage sums what making videos cost in a period: the model
-// calls on dimmi's managed models, the voice and the presenter. The machines that browse,
-// record and render are charged for only when a presenter is in the video,
-// by BillingPresenterVideoUsage.
-func (q *Queries) BillingVideoUsage(ctx context.Context, arg BillingVideoUsageParams) (BillingVideoUsageRow, error) {
-	row := q.db.QueryRow(ctx, billingVideoUsage, arg.WorkspaceID, arg.Since, arg.Until)
-	var i BillingVideoUsageRow
-	err := row.Scan(&i.Runs, &i.CostMicros)
-	return i, err
+const billingVideosUnderway = `-- name: BillingVideosUnderway :one
+SELECT count(*)::bigint FROM article_videos
+WHERE workspace_id = $1 AND status NOT IN ('ready', 'failed')
+`
+
+// BillingVideosUnderway counts the videos that are being made now.
+func (q *Queries) BillingVideosUnderway(ctx context.Context, workspaceID ids.UUID) (int64, error) {
+	row := q.db.QueryRow(ctx, billingVideosUnderway, workspaceID)
+	var column_1 int64
+	err := row.Scan(&column_1)
+	return column_1, err
 }

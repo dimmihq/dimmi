@@ -39,6 +39,7 @@ type BillingUsageCounts struct {
 	ExtraAIUnits       int64 `json:"extra_ai_units"`
 	CreditRuns         int64 `json:"credit_runs"`
 	Emails             int64 `json:"emails"`
+	Videos             int64 `json:"videos"`
 }
 
 /*
@@ -46,6 +47,12 @@ BillingUsage is the workspace's usage so far this month, rated as it
 would be billed if the month ended now. Free is how many conversations
 its price book gives free, once per workspace, and FreeUsed how many of
 them are used. FreeOnce is always true; it stays for existing API clients.
+FreeEndsAt is when the free start ends at the latest, or when it did.
+Included is how many conversations the monthly plan covers and
+IncludedUsed how many of them this month used. Videos is how many of the
+month's videos cost nothing. PlanMinor is the plan's
+fee, charged for the month ahead and never part of TotalMinor;
+PlanStartedAt and PlanBilledUntil are null until the plan starts.
 */
 type BillingUsage struct {
 	Object      string             `json:"object"`
@@ -59,6 +66,15 @@ type BillingUsage struct {
 	FreeUsed    int64              `json:"free_conversations_used"`
 	Lines       []BillingLine      `json:"lines"`
 	TotalMinor  int64              `json:"total_minor"`
+
+	FreeEndsAt      time.Time  `json:"free_ends_at"`
+	FreeEnded       bool       `json:"free_ended"`
+	Included        int64      `json:"included_conversations"`
+	IncludedUsed    int64      `json:"included_conversations_used"`
+	Videos          int64      `json:"included_videos"`
+	PlanMinor       int64      `json:"plan_amount_minor"`
+	PlanStartedAt   *time.Time `json:"plan_started_at"`
+	PlanBilledUntil *time.Time `json:"plan_billed_until"`
 }
 
 /*
@@ -104,8 +120,12 @@ func NewBillingUsage(s billing.Statement) BillingUsage {
 		Counts: BillingUsageCounts{
 			AIConversations: u.AIManaged, AIOnOwnKey: u.AIOwn, HumanConversations: u.Human,
 			ExtraAIUnits: u.AIManagedExtra + u.AIOwnExtra, CreditRuns: u.CreditRuns, Emails: u.Emails,
+			Videos: u.Videos,
 		},
 		Free: s.Free, FreeOnce: true, FreeUsed: min(s.FreeUsed, s.Free), Lines: lines, TotalMinor: s.Bill.Total,
+		FreeEndsAt: s.FreeEndsAt, FreeEnded: s.FreeEnded,
+		Included: s.Plan.Included, IncludedUsed: s.Plan.IncludedUsed, Videos: s.Videos, PlanMinor: s.Plan.FeeMinor,
+		PlanStartedAt: s.Plan.StartedAt, PlanBilledUntil: s.Plan.BilledUntil,
 	}
 }
 

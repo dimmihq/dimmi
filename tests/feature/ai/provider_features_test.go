@@ -305,6 +305,7 @@ func TestInstallOnOneKey(t *testing.T) {
 
 	t.Run("a google key on the install offers gemini and nothing else", func(t *testing.T) {
 		t.Parallel()
+		selfHostOnly(t)
 		d := tests.NewDesk(t, tests.WithEnv(googleKeyEnv))
 
 		res := d.Owner.GetJSON(agentPath(t, d)).AssertOK()

@@ -16,6 +16,9 @@
         { "up_to": 5000, "ai": 5, "human": 1.5 },
         { "up_to": 10000, "ai": 5, "human": 1 }
       ],
+      "included_videos": 25,
+      "free_videos": 3,
+      "video_price": 25,
       "email_per_thousand": 50,
       "ai_micros_per_conversation": 100000,
       "credit_markup": 2,
@@ -40,6 +43,9 @@
         { "up_to": 5000, "ai": 3500, "human": 1000 },
         { "up_to": 10000, "ai": 3500, "human": 700 }
       ],
+      "included_videos": 25,
+      "free_videos": 3,
+      "video_price": 37500,
       "email_per_thousand": 75000,
       "ai_micros_per_conversation": 100000,
       "credit_markup": 2,

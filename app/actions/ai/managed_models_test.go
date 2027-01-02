@@ -50,23 +50,24 @@ func TestManagedModels(t *testing.T) {
 		assert.Equal(t, []enums.AIModelFamily{enums.AIModelFamilyAnthropic}, familiesOf(managedModels(cfg)))
 		assert.Len(t, catalog(cfg)[string(enums.AIProviderDimmi)], len(managedModels(cfg)))
 		assert.Len(t, managedModelIDs(cfg), len(managedModels(cfg)))
-
-		cfg = config.AIConfig{Managed: config.AIManagedConfig{OpenAI: held, OpenWeight: hosts}}
-
-		assert.Equal(t,
-			[]enums.AIModelFamily{enums.AIModelFamilyOpenAI, enums.AIModelFamilyOpenWeight},
-			familiesOf(managedModels(cfg)),
-		)
 	})
 
-	t.Run("offers every built-in model when every upstream has a key", func(t *testing.T) {
+	t.Run("offers every model of the edition when every upstream has a key", func(t *testing.T) {
 		t.Parallel()
 
 		cfg := config.AIConfig{Managed: config.AIManagedConfig{
 			Anthropic: held, OpenAI: held, OpenWeight: hosts, SubQ: held, ThinkingMachines: held,
 			Google: held, Meta: held,
 		}}
+		families := familiesOf(managedModels(cfg))
+
+		if config.BuiltEdition == config.EditionCloud {
+			assert.ElementsMatch(t, []string{"claude-haiku-5-5", "gpt-6-luna"}, managedModelIDs(cfg))
+
+			return
+		}
 
 		assert.Len(t, managedModels(cfg), len(aimodels.Managed()))
+		assert.Contains(t, families, enums.AIModelFamilyOpenWeight)
 	})
 }

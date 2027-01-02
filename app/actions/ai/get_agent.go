@@ -241,7 +241,8 @@ func readiness(agent models.AiAgent, keys []models.AiProviderKey) (bool, []strin
 
 /*
 answerUsable reports whether the answer role points at a model its
-connection can serve: the built-in connection always can, any other
+connection can serve: the built-in connection when it offers the
+model, any other
 must have validated and, when it listed its models, list this one.
 */
 func answerUsable(agent models.AiAgent, keys []models.AiProviderKey) bool {
@@ -254,7 +255,7 @@ func answerUsable(agent models.AiAgent, keys []models.AiProviderKey) bool {
 			continue
 		}
 		if key.Provider == string(enums.AIProviderDimmi) {
-			return true
+			return aimodels.BuiltIn(config.BuiltEdition, *agent.AnswerModel)
 		}
 		return key.Status == "valid" && answers(key) && offers(key, *agent.AnswerModel)
 	}

@@ -149,7 +149,7 @@ func TestCardCheck(t *testing.T) {
 
 		owner.GetJSON("/api/v1/billing").AssertOK().
 			AssertJSONPath("data.currency", "USD").
-			AssertJSONPath("data.price_book", "2027-01").
+			AssertJSONPath("data.price_book", "2027-02").
 			AssertJSONPath("data.status", "free")
 
 		owner.PostJSON("/api/v1/billing/card-checks", map[string]any{}).AssertCreated().

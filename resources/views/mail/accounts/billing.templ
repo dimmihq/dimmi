@@ -77,21 +77,30 @@ templ BillingCardRequired(name, workspace string, aiPaused bool, billingURL stri
 }
 
 /*
+FreeUsed is what the free conversations mail says, every number already
+written for a reader.
+*/
+type FreeUsed struct {
+	Name, Workspace, Used, Free, Ends, Fee, Included, BillingURL string
+	All                                                          bool
+}
+
+/*
 BillingFreeUsed tells an owner or admin of a workspace without a card
-how many of its free conversations it used, why a card is
-needed before it goes past them, and where to add one.
+how many of its free conversations it used, when the free start ends,
+what the plan then costs, and where to add a card.
 */
 
-templ BillingFreeUsed(name, workspace, used, free string, all bool, billingURL string) {
-	@layout(i18n.T(ctx, "mail.billing_free_used.subject", i18n.Args{"workspace": workspace, "used": used, "free": free})) {
-		@greeting(name)
-		<p>{ i18n.T(ctx, "mail.billing_free_used.intro", i18n.Args{"workspace": workspace, "used": used, "free": free}) }</p>
-		if all {
-			<p>{ i18n.T(ctx, "mail.billing_free_used.all", i18n.Args{"free": free}) }</p>
+templ BillingFreeUsed(m FreeUsed) {
+	@layout(i18n.T(ctx, "mail.billing_free_used.subject", i18n.Args{"workspace": m.Workspace, "used": m.Used, "free": m.Free})) {
+		@greeting(m.Name)
+		<p>{ i18n.T(ctx, "mail.billing_free_used.intro", i18n.Args{"workspace": m.Workspace, "used": m.Used, "free": m.Free, "ends": m.Ends}) }</p>
+		if m.All {
+			<p>{ i18n.T(ctx, "mail.billing_free_used.all", i18n.Args{"fee": m.Fee, "included": m.Included}) }</p>
 		} else {
-			<p>{ i18n.T(ctx, "mail.billing_free_used.some", i18n.Args{"free": free}) }</p>
+			<p>{ i18n.T(ctx, "mail.billing_free_used.some", i18n.Args{"fee": m.Fee, "included": m.Included}) }</p>
 		}
 		<p>{ i18n.T(ctx, "mail.billing_free_used.why", nil) }</p>
-		@button(billingURL, i18n.T(ctx, "mail.billing_free_used.action", nil))
+		@button(m.BillingURL, i18n.T(ctx, "mail.billing_free_used.action", nil))
 	}
 }

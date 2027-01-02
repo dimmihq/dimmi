@@ -5,8 +5,6 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/dimmihq/dimmi/framework/ids"
-
 	"github.com/dimmihq/dimmi/app/auth/authz"
 	"github.com/dimmihq/dimmi/app/exceptions"
 	"github.com/dimmihq/dimmi/app/models"
@@ -36,15 +34,36 @@ Statement is a period's usage rated for a workspace: the usage, the
 free conversations its price book gives, how many of them are used, and
 the bill it comes to on that price book in its currency. The free
 conversations are given once, so FreeUsed counts from the workspace's
-first, and goes past Free when the workspace did.
+first, and goes past Free when the workspace did. FreeEndsAt is when the
+free start ends at the latest, or when it did. Videos is how many videos
+of the period cost nothing. Plan is what the price
+book asks of the workspace each month; its fee is not part of the bill,
+because it is charged for the month ahead.
 */
 type Statement struct {
-	Period    Period
-	PriceBook string
-	Usage     Usage
-	Free      int64
-	FreeUsed  int64
-	Bill      Bill
+	Period     Period
+	PriceBook  string
+	Usage      Usage
+	Free       int64
+	FreeUsed   int64
+	FreeEndsAt time.Time
+	FreeEnded  bool
+	Videos     int64
+	Plan       Plan
+	Bill       Bill
+}
+
+/*
+Plan is a workspace's monthly plan: its fee in the currency's minor
+unit, how many conversations it includes and how many of them the period
+used, and since and until when it is billed, nil before it starts.
+*/
+type Plan struct {
+	FeeMinor     int64
+	Included     int64
+	IncludedUsed int64
+	StartedAt    *time.Time
+	BilledUntil  *time.Time
 }
 
 /*
@@ -81,6 +100,16 @@ func (b *Billing) ThisMonth(ctx context.Context, m authz.Membership) (Statement,
 }
 
 /*
+reading is what usage is read with: the account it belongs to and the
+prices it is counted for.
+*/
+type reading struct {
+	q       *models.Queries
+	account models.BillingAccount
+	prices  Prices
+}
+
+/*
 statement meters the account's usage in the period and rates it.
 */
 func (b *Billing) statement(
@@ -91,27 +120,99 @@ func (b *Billing) statement(
 		return Statement{}, err
 	}
 
-	usage, err := meter(ctx, q, account.WorkspaceID, period)
+	meter := reading{q: q, account: account, prices: prices}
+
+	usage, err := meter.all(ctx, period)
 	if err != nil {
 		return Statement{}, err
 	}
 
-	if usage.FreeUsedBefore, err = b.freeUsedBefore(ctx, q, account, period.Start); err != nil {
+	usedBefore, err := b.freeUsedBefore(ctx, q, account, period.Start)
+	if err != nil {
 		return Statement{}, err
 	}
 
-	if usage.CreditMicrosBefore, err = creditMicrosBefore(ctx, q, account, period.Start); err != nil {
+	freeUsed := usedBefore + usage.Conversations()
+
+	usage.FreeLeft, err = meter.freeLeft(ctx, period, prices.FreeConversations-usedBefore)
+	if err != nil {
+		return Statement{}, err
+	}
+
+	if account.FreeEndedAt != nil {
+		freeUsed = min(freeUsed, usedBefore+usage.FreeLeft)
+	}
+
+	endsAt, err := meter.freeEndsAt(ctx)
+	if err != nil {
 		return Statement{}, err
 	}
 
 	return Statement{
-		Period:    period,
-		PriceBook: account.PriceBook,
-		Usage:     usage,
-		Free:      prices.FreeConversations,
-		FreeUsed:  usage.FreeUsedBefore + usage.Conversations(),
-		Bill:      Rate(Currency(account.Currency), prices, usage),
+		Period:     period,
+		PriceBook:  account.PriceBook,
+		Usage:      usage,
+		Free:       prices.FreeConversations,
+		FreeUsed:   freeUsed,
+		FreeEndsAt: endsAt,
+		FreeEnded:  account.FreeEndedAt != nil,
+		Videos:     usage.videosAllowed(prices),
+		Plan:       meter.plan(usage),
+		Bill:       Rate(Currency(account.Currency), prices, usage),
 	}, nil
+}
+
+/*
+plan is the workspace's plan, and how much of it the usage took.
+*/
+func (r reading) plan(usage Usage) Plan {
+	included := r.prices.IncludedConversations
+
+	return Plan{
+		FeeMinor: r.prices.MonthlyFee, Included: included,
+		IncludedUsed: min(max(usage.Conversations()-usage.FreeLeft, 0), included),
+		StartedAt:    r.account.PlanStartedAt, BilledUntil: r.account.PlanBilledUntil,
+	}
+}
+
+/*
+freeLeft returns how many free conversations may still come off the
+period, of the left ones. Once the free start ended, only what began
+before it ended is free, and the rest lapsed.
+*/
+func (r reading) freeLeft(ctx context.Context, period Period, left int64) (int64, error) {
+	ended := r.account.FreeEndedAt
+
+	switch {
+	case left <= 0 || (ended != nil && !ended.After(period.Start)):
+		return 0, nil
+	case ended == nil || !ended.Before(period.End):
+		return left, nil
+	}
+
+	began, err := r.conversations(ctx, Period{Start: period.Start, End: *ended})
+	if err != nil {
+		return 0, err
+	}
+
+	return min(left, began.Conversations()), nil
+}
+
+/*
+freeEndsAt returns when the workspace's free start ends at the latest,
+counted in days from when it was created, or when it ended.
+*/
+func (r reading) freeEndsAt(ctx context.Context) (time.Time, error) {
+	if r.account.FreeEndedAt != nil {
+		return *r.account.FreeEndedAt, nil
+	}
+
+	workspace, err := r.q.FindWorkspace(ctx, r.account.WorkspaceID)
+	if err != nil {
+		return time.Time{}, fmt.Errorf("find workspace: %w", err)
+	}
+
+	return workspace.CreatedAt.AddDate(0, 0, r.prices.FreeDays), nil
 }
 
 /*
@@ -135,7 +236,8 @@ func (b *Billing) freeUsedBefore(
 	}
 
 	if used < prices.FreeConversations && since.Before(before) {
-		earlier, err := meterConversations(ctx, q, account.WorkspaceID, Period{Start: since, End: before})
+		earlier, err := reading{q: q, account: account, prices: prices}.conversations(ctx,
+			Period{Start: since, End: before})
 		if err != nil {
 			return 0, err
 		}
@@ -173,14 +275,13 @@ func creditMicrosBefore(
 }
 
 /*
-meterConversations counts the workspace's billable conversations in the
+conversations counts the workspace's billable conversations in the
 period.
 */
-func meterConversations(
-	ctx context.Context, q *models.Queries, workspaceID ids.UUID, period Period,
-) (Usage, error) {
-	conversations, err := q.BillingConversationUsage(ctx, models.BillingConversationUsageParams{
-		WorkspaceID: workspaceID, Since: period.Start, Until: period.End,
+func (r reading) conversations(ctx context.Context, period Period) (Usage, error) {
+	conversations, err := r.q.BillingConversationUsage(ctx, models.BillingConversationUsageParams{
+		WorkspaceID: r.account.WorkspaceID, Since: period.Start, Until: period.End,
+		MicrosPerUnit: r.prices.AIMicrosPerConversation,
 	})
 	if err != nil {
 		return Usage{}, fmt.Errorf("meter conversations: %w", err)
@@ -196,12 +297,23 @@ func meterConversations(
 }
 
 /*
-meter counts what the workspace used in the period, straight from the
-conversations, runs and sends that record it.
+all counts what the workspace used in the period, straight from the
+conversations, runs and sends that record it, with what came before it of
+what is given once.
 */
-func meter(ctx context.Context, q *models.Queries, workspaceID ids.UUID, period Period) (Usage, error) {
-	usage, err := meterConversations(ctx, q, workspaceID, period)
+func (r reading) all(ctx context.Context, period Period) (Usage, error) {
+	q, workspaceID := r.q, r.account.WorkspaceID
+
+	usage, err := r.conversations(ctx, period)
 	if err != nil {
+		return Usage{}, err
+	}
+
+	if usage.CreditMicrosBefore, err = creditMicrosBefore(ctx, q, r.account, period.Start); err != nil {
+		return Usage{}, err
+	}
+
+	if usage.VideosLeft, err = r.freeVideosLeft(ctx, period.Start); err != nil {
 		return Usage{}, err
 	}
 
@@ -212,9 +324,11 @@ func meter(ctx context.Context, q *models.Queries, workspaceID ids.UUID, period 
 		return Usage{}, fmt.Errorf("meter credits: %w", err)
 	}
 
-	videos, err := meterVideos(ctx, q, workspaceID, period)
+	videos, err := q.BillingVideoUsage(ctx, models.BillingVideoUsageParams{
+		WorkspaceID: workspaceID, Since: period.Start, Until: period.End,
+	})
 	if err != nil {
-		return Usage{}, err
+		return Usage{}, fmt.Errorf("meter videos: %w", err)
 	}
 
 	emails, err := q.BillingEmailUsage(ctx, models.BillingEmailUsageParams{
@@ -233,38 +347,9 @@ func meter(ctx context.Context, q *models.Queries, workspaceID ids.UUID, period 
 
 	usage.CreditRuns = credits.Runs
 	usage.CreditCostMicros = credits.CostMicros
-	usage.VideoCostMicros = videos.VideoCostMicros
-	usage.PresenterVideos = videos.PresenterVideos
-	usage.PresenterMicros = videos.PresenterMicros
+	usage.Videos = videos
 	usage.Emails = emails
-	usage.Calls = calls.Calls
-	usage.CallCostMicros = calls.CostMicros
+	usage.Calls, usage.CallCostMicros = calls.Calls, calls.CostMicros
 
 	return usage, nil
-}
-
-/*
-meterVideos counts what the workspace's videos cost in the period, and how
-many of them had a presenter.
-*/
-func meterVideos(ctx context.Context, q *models.Queries, workspaceID ids.UUID, period Period) (Usage, error) {
-	videos, err := q.BillingVideoUsage(ctx, models.BillingVideoUsageParams{
-		WorkspaceID: workspaceID, Since: period.Start, Until: period.End,
-	})
-	if err != nil {
-		return Usage{}, fmt.Errorf("meter videos: %w", err)
-	}
-
-	presenters, err := q.BillingPresenterVideoUsage(ctx, models.BillingPresenterVideoUsageParams{
-		WorkspaceID: workspaceID, Since: period.Start, Until: period.End,
-	})
-	if err != nil {
-		return Usage{}, fmt.Errorf("meter presenter videos: %w", err)
-	}
-
-	return Usage{
-		VideoCostMicros: videos.CostMicros,
-		PresenterVideos: presenters.Videos,
-		PresenterMicros: presenters.CostMicros,
-	}, nil
 }

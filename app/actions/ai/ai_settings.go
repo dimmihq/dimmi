@@ -79,19 +79,9 @@ func (a *Agents) UpdateSettings(ctx context.Context, m authz.Membership, p Setti
 		if err != nil {
 			return err
 		}
-		for field, id := range map[string]Optional[ids.UUID]{
-			"answer_key_id": p.AnswerKeyID, "classifier_key_id": p.ClassifierKeyID, "fallback_key_id": p.FallbackKeyID,
-		} {
-			if err := checkKey(ctx, tx, m.Workspace.ID, id); err != nil {
-				return roleFault(field, err)
-			}
+		if err := setModels(ctx, tx, &s, p); err != nil {
+			return err
 		}
-		setOptional(&s.AnswerKeyID, p.AnswerKeyID)
-		setOptional(&s.ClassifierKeyID, p.ClassifierKeyID)
-		setOptional(&s.FallbackKeyID, p.FallbackKeyID)
-		setText(&s.AnswerModel, p.AnswerModel)
-		setText(&s.ClassifierModel, p.ClassifierModel)
-		setText(&s.FallbackModel, p.FallbackModel)
 		setOptional(&s.MonthlySpendCapMicros, capMicros(p.MonthlyCapMicros))
 
 		out, err = q.UpdateWorkspaceAISettings(ctx, settingsParams(s, a.Clock))
@@ -104,6 +94,35 @@ func (a *Agents) UpdateSettings(ctx context.Context, m authz.Membership, p Setti
 		return liftCap(ctx, q, a.Clock.Now(), out)
 	})
 	return out, err
+}
+
+/*
+setModels puts the patch's connections and models on the settings, and
+refuses any the workspace may not use.
+*/
+func setModels(ctx context.Context, tx *database.Tx, s *models.WorkspaceAiSetting, p SettingsPatch) error {
+	for field, id := range map[string]Optional[ids.UUID]{
+		"answer_key_id": p.AnswerKeyID, "classifier_key_id": p.ClassifierKeyID, "fallback_key_id": p.FallbackKeyID,
+	} {
+		if err := checkKey(ctx, tx, s.WorkspaceID, id); err != nil {
+			return roleFault(field, err)
+		}
+	}
+	setOptional(&s.AnswerKeyID, p.AnswerKeyID)
+	setOptional(&s.ClassifierKeyID, p.ClassifierKeyID)
+	setOptional(&s.FallbackKeyID, p.FallbackKeyID)
+	setText(&s.AnswerModel, p.AnswerModel)
+	setText(&s.ClassifierModel, p.ClassifierModel)
+	setText(&s.FallbackModel, p.FallbackModel)
+	if err := checkBuiltIn(ctx, tx, s.WorkspaceID, []modelRole{
+		{"answer_model", s.AnswerKeyID, s.AnswerModel, p.AnswerKeyID.Set || p.AnswerModel.Set},
+		{"classifier_model", s.ClassifierKeyID, s.ClassifierModel, p.ClassifierKeyID.Set || p.ClassifierModel.Set},
+		{"fallback_model", s.FallbackKeyID, s.FallbackModel, p.FallbackKeyID.Set || p.FallbackModel.Set},
+	}); err != nil {
+		return err
+	}
+
+	return nil
 }
 
 /*

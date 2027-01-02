@@ -5888,7 +5888,7 @@
             "type": "string"
           },
           "price_book": {
-            "description": "The price book the workspace is billed on, such as 2027-01. It stays the same when prices change.",
+            "description": "The price book the workspace is billed on, such as 2027-02. It stays the same when prices change.",
             "type": "string"
           },
           "status": {
@@ -6157,7 +6157,7 @@
             "type": "string"
           },
           "kind": {
-            "description": "What the line counts: conversations_ai, conversations_human, free_conversations, credits, free_credits, videos, presenter_videos, email, voice_calls or carried.",
+            "description": "What the line counts: plan, conversations_ai, conversations_human, free_conversations, included_conversations, credits, free_credits, videos, included_videos, email, voice_calls or carried.",
             "type": "string"
           },
           "quantity": {
@@ -6166,7 +6166,7 @@
             "type": "integer"
           },
           "rate": {
-            "description": "The price of one unit, written for a reader, such as $0.15 or ₦100.",
+            "description": "The price of one unit, written for a reader, such as $0.15 or ₦100, or included.",
             "type": "string"
           }
         },
@@ -6242,6 +6242,30 @@
             "format": "int64",
             "type": "integer"
           },
+          "free_ended": {
+            "description": "Whether the free start ended.",
+            "type": "boolean"
+          },
+          "free_ends_at": {
+            "description": "When the free start ends at the latest, or when it did, as a UTC time. It ends sooner once the free conversations are used up.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "included_conversations": {
+            "description": "How many conversations the monthly plan includes.",
+            "format": "int64",
+            "type": "integer"
+          },
+          "included_conversations_used": {
+            "description": "How many of the plan's conversations this month used.",
+            "format": "int64",
+            "type": "integer"
+          },
+          "included_videos": {
+            "description": "How many of this month's videos cost nothing: the plan's, or what was left of the free start's when the month began.",
+            "format": "int64",
+            "type": "integer"
+          },
           "lines": {
             "description": "The bill so far, line by line.",
             "items": {
@@ -6266,6 +6290,27 @@
             "format": "date-time",
             "type": "string"
           },
+          "plan_amount_minor": {
+            "description": "The monthly plan's fee, in the currency's minor unit. It is charged for the month ahead, so total_minor leaves it out.",
+            "format": "int64",
+            "type": "integer"
+          },
+          "plan_billed_until": {
+            "description": "Until when the plan is charged, as a UTC time. Null before it starts.",
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "plan_started_at": {
+            "description": "When the plan started, as a UTC time. Null before it starts.",
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "price_book": {
             "description": "The price book the bill is rated on.",
             "type": "string"
@@ -6287,7 +6332,15 @@
           "free_conversations_once",
           "free_conversations_used",
           "lines",
-          "total_minor"
+          "total_minor",
+          "free_ends_at",
+          "free_ended",
+          "included_conversations",
+          "included_conversations_used",
+          "included_videos",
+          "plan_amount_minor",
+          "plan_started_at",
+          "plan_billed_until"
         ],
         "type": "object"
       },
@@ -6315,12 +6368,17 @@
             "type": "integer"
           },
           "extra_ai_units": {
-            "description": "Further units from long AI threads: one for every 10 AI replies.",
+            "description": "Further units from long AI threads: one for every 10 AI replies or 10 US cents of AI use, whichever adds up to more.",
             "format": "int64",
             "type": "integer"
           },
           "human_conversations": {
             "description": "Conversations only the team replied in.",
+            "format": "int64",
+            "type": "integer"
+          },
+          "videos": {
+            "description": "Tutorial videos made, each new recording of one too.",
             "format": "int64",
             "type": "integer"
           }
@@ -6331,7 +6389,8 @@
           "human_conversations",
           "extra_ai_units",
           "credit_runs",
-          "emails"
+          "emails",
+          "videos"
         ],
         "type": "object"
       },
@@ -49904,7 +49963,7 @@
             "$ref": "#/components/schemas/VideoOptions"
           },
           "presenter_video_fee_usd": {
-            "description": "The flat price of a video with a presenter in US dollars, on top of what its models cost; 0 on a self-hosted server.",
+            "description": "Always 0: a video with a presenter has no price of its own. It stays for existing API clients.",
             "format": "double",
             "type": "number"
           },
