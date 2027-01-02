@@ -4,6 +4,7 @@ import (
 	"context"
 	"net/url"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -137,7 +138,20 @@ func TestTOTP(t *testing.T) {
 		t.Parallel()
 		clk := newClock()
 		factor, cred, secret := enroll(t, store, clk)
-		stale := codeAt(t, secret, clk.Now().Add(-90*time.Second))
+		now := clk.Now()
+		valid := []string{
+			codeAt(t, secret, now.Add(-30*time.Second)),
+			codeAt(t, secret, now),
+			codeAt(t, secret, now.Add(30*time.Second)),
+		}
+
+		// Two steps of a random secret can share a 6-digit code, so take the
+		// first old code that is not also valid now.
+		old := now.Add(-90 * time.Second)
+		for slices.Contains(valid, codeAt(t, secret, old)) {
+			old = old.Add(-30 * time.Second)
+		}
+		stale := codeAt(t, secret, old)
 
 		for _, code := range []string{stale, "12345", "1234567", "abcdef"} {
 			require.ErrorIs(t, factor.Verify(t.Context(), &cred, code), twofactor.ErrInvalidCode, code)
