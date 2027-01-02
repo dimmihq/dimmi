@@ -182,7 +182,8 @@ func TestProviderFeatures(t *testing.T) {
 		all, err := d.TC.App.AIKeys.All(t.Context(), workspace, enums.AIFeatureVideo)
 		require.NoError(t, err)
 		require.Len(t, all, 1)
-		assert.True(t, all[0].Own() && all[0].Checked)
+		assert.True(t, all[0].Own())
+		assert.True(t, all[0].Checked)
 		d.Owner.PatchJSON("/api/v1/video-settings", testkit.JSON{"presenters_enabled": true}).AssertOK().
 			AssertJSONPath("presenters_enabled", true).AssertJSONPath("presenters_key_ready", true)
 	})
