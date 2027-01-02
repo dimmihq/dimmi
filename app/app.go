@@ -78,7 +78,9 @@ services providers build at boot, and Actions every business action.
 Channels holds the channel drivers replies go out through, and
 MessageErasers what erases the copies of a deleted message.
 WorkspaceInitializers are the setup steps every new workspace goes
-through, registered by the parts of the product that need defaults, and
+through, registered by the parts of the product that need defaults,
+ConnectionInitializers the ones it goes through as an app is connected
+to it, and
 ContactErasers what each part removes when a customer is erased, and
 ContactExporters what each adds to a customer's export.
 Retention is asked before any purge destroys data. Knowledge is what
@@ -124,27 +126,28 @@ type App struct {
 
 	MessageErasers *jobs.MessageErasers
 
-	WorkspaceInitializers *workspaces.Initializers
-	ContactErasers        *erasures.Erasers
-	ContactExporters      *contacts.Exporters
-	Retention             contracts.RetentionGuard
-	Entitlements          contracts.Entitlements
-	BillingStatus         contracts.BillingStatus
-	CardGate              contracts.CardGate
-	Billing               *billing.Billing
-	Knowledge             contracts.Knowledge
-	LLM                   *managers.LLMManager
-	Embeddings            *managers.EmbeddingsManager
-	AIKeys                *managers.AIKeys
-	Vectors               *knowledge.Vectors
-	AI                    *pipeline.Runner
-	CallLines             voicecalls.Lines
-	CallRelay             contracts.CallRelay
-	PhonePush             *phonepush.Relay
-	Decisions             aidecision.Service
-	EmailChannel          *email.Channel
-	EmailDomains          *emailactions.Domains
-	EmailReputation       *emailactions.Reputation
+	WorkspaceInitializers  *workspaces.Initializers
+	ConnectionInitializers *workspaces.Initializers
+	ContactErasers         *erasures.Erasers
+	ContactExporters       *contacts.Exporters
+	Retention              contracts.RetentionGuard
+	Entitlements           contracts.Entitlements
+	BillingStatus          contracts.BillingStatus
+	CardGate               contracts.CardGate
+	Billing                *billing.Billing
+	Knowledge              contracts.Knowledge
+	LLM                    *managers.LLMManager
+	Embeddings             *managers.EmbeddingsManager
+	AIKeys                 *managers.AIKeys
+	Vectors                *knowledge.Vectors
+	AI                     *pipeline.Runner
+	CallLines              voicecalls.Lines
+	CallRelay              contracts.CallRelay
+	PhonePush              *phonepush.Relay
+	Decisions              aidecision.Service
+	EmailChannel           *email.Channel
+	EmailDomains           *emailactions.Domains
+	EmailReputation        *emailactions.Reputation
 
 	Realtime *appbroadcasting.Connections
 	Viewers  *appbroadcasting.Viewers
@@ -175,11 +178,12 @@ func New(version string) *App {
 
 		IdentityProviders: providers.NewRegistry(),
 
-		WorkspaceInitializers: workspaces.NewInitializers(),
-		ContactErasers:        erasures.NewErasers(),
-		ContactExporters:      contacts.NewExporters(),
-		Retention:             retention.NoHolds{},
-		MessageErasers:        &jobs.MessageErasers{},
+		WorkspaceInitializers:  workspaces.NewInitializers(),
+		ConnectionInitializers: workspaces.NewInitializers(),
+		ContactErasers:         erasures.NewErasers(),
+		ContactExporters:       contacts.NewExporters(),
+		Retention:              retention.NoHolds{},
+		MessageErasers:         &jobs.MessageErasers{},
 	}
 }
 

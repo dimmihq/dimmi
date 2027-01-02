@@ -25,9 +25,13 @@ import (
 
 	"github.com/dimmihq/dimmi/app"
 	"github.com/dimmihq/dimmi/app/actions/attachments"
+	"github.com/dimmihq/dimmi/app/actions/changelog"
 	"github.com/dimmihq/dimmi/app/actions/conversations"
+	"github.com/dimmihq/dimmi/app/actions/feedback"
 	"github.com/dimmihq/dimmi/app/actions/helpcenters"
 	"github.com/dimmihq/dimmi/app/actions/identity"
+	"github.com/dimmihq/dimmi/app/actions/schedules"
+	"github.com/dimmihq/dimmi/app/actions/tickets"
 	"github.com/dimmihq/dimmi/app/actions/widget"
 	"github.com/dimmihq/dimmi/app/contracts"
 	appevents "github.com/dimmihq/dimmi/app/events"
@@ -42,11 +46,17 @@ import (
 /*
 registerWidget names the messenger's route middleware and registers the
 default widget's setup step, which runs after the default inbox's, then
-the default help center's, which the widget then shows.
+the default help center's, which the widget then shows. The defaults
+other parts make when they are first opened are made for a connected app
+too, which may only read.
 */
 func registerWidget(a *app.App, fa *foundation.Application) {
 	a.WorkspaceInitializers.Register(&widget.EnsureDefaultWidget{Clock: fa.Clock, Events: fa.Events})
 	a.WorkspaceInitializers.Register(&helpcenters.HelpCenters{Clock: fa.Clock})
+	a.ConnectionInitializers.Register(
+		&helpcenters.HelpCenters{Clock: fa.Clock}, &schedules.EnsureDefault{Clock: fa.Clock},
+		&tickets.EnsureSetup{Clock: fa.Clock}, feedback.EnsureDefaults{}, &changelog.EnsureLabels{Clock: fa.Clock},
+	)
 
 	fa.Kernel.Alias("widget.cors", func(...string) (fhttp.Middleware, error) {
 		enabled := func() bool { return a.Config.Widget.Enabled }
