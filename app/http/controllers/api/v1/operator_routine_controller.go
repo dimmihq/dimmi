@@ -222,7 +222,7 @@ func (c *OperatorRoutineController) input(m authz.Membership, b requests.Operato
 	in := operatorchat.RoutineInput{
 		Membership: m, Name: b.Name, Description: b.Description, Prompt: b.Prompt, Cadence: b.Cadence,
 		CronExpr: b.CronExpression, RunAt: b.RunAt, Timezone: b.Timezone,
-		NotifyPolicy: b.NotifyPolicy,
+		NotifyPolicy: b.NotifyPolicy, RunOnWebhook: b.RunOnWebhook,
 	}
 	var err error
 	if in.OwnerMemberID, err = decodeField(c.IDs, models.PrefixMember, b.OwnerID,

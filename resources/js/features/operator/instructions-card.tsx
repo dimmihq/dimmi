@@ -1,7 +1,9 @@
 /*
  * The instructions a routine's run followed, at the top of its thread:
  * a quiet card that shows the first few lines under a fade, and the rest
- * when asked, so the run's report is what the eye lands on.
+ * when asked, so the run's report is what the eye lands on. What a
+ * webhook sent is marked for the model as an outsider's words; the marks
+ * are left out here.
  */
 import { RiArrowDownSLine, RiCalendarScheduleLine } from "@remixicon/react";
 import { useLayoutEffect, useRef, useState } from "react";
@@ -41,7 +43,7 @@ export function InstructionsCard({ label, text }: { label: string; text: string 
             "[mask-image:linear-gradient(to_bottom,black_55%,transparent)] [-webkit-mask-image:linear-gradient(to_bottom,black_55%,transparent)]",
         )}
       >
-        <MessageBody text={text} className="text-body-2-regular text-text-secondary" />
+        <MessageBody text={text.replace(/<\/?untrusted>/g, "")} className="text-body-2-regular text-text-secondary" />
       </div>
       {long ? (
         <button

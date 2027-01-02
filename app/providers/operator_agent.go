@@ -64,7 +64,7 @@ func bootOperatorAgent(a *app.App) error {
 		Agents:     &operatorchat.Agents{Operator: engine},
 		Routines: &operatorchat.Routines{
 			DB: a.DB, Clock: a.Clock, Audit: a.Actions.RecordAuditLog, Push: aijobs.PushRoutineRun(a.Queue),
-			Watch: engine.Watch,
+			Watch: engine.Watch, Keys: a.Keys, AppURL: a.Application.Config.App.URL,
 		},
 	}
 	appmail.RegisterOperatorReports(a.Mail)

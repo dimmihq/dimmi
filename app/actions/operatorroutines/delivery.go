@@ -317,7 +317,8 @@ func (d *Delivery) post(ctx context.Context, t told, id ids.UUID) error {
 
 /*
 summaryCard is the run's report as Slack shows it, with a link to the
-routine in dimmi.
+routine in dimmi. A report may repeat an outsider's words, so nothing in
+it can mention the channel or a person.
 */
 func (d *Delivery) summaryCard(t told) slackdriver.Card {
 	title := map[string]string{
@@ -326,7 +327,7 @@ func (d *Delivery) summaryCard(t told) slackdriver.Card {
 	if title == "" {
 		title = "found nothing to change"
 	}
-	head := t.routine.Name + " " + title
+	head := slackdriver.Escape(t.routine.Name + " " + title)
 	text := strings.TrimSpace(t.report)
 	if text == "" {
 		text = fallback(t)
@@ -336,7 +337,7 @@ func (d *Delivery) summaryCard(t told) slackdriver.Card {
 		text = string(runes[:slackReport]) + "…"
 	}
 	return slackdriver.Card{
-		Text: head, Lines: []string{"*" + slackdriver.Escape(head) + "*"}, Markdown: text,
+		Text: head, Lines: []string{"*" + head + "*"}, Markdown: slackdriver.ToSlack(text),
 		Buttons: []slackdriver.Button{{Label: "Open in dimmi", URL: d.Links.Operator(t.ws.Slug)}},
 	}
 }

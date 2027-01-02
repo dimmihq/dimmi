@@ -214,7 +214,7 @@ func (e *Engine) endRun(s *session, status, outcome string, now time.Time) {
 /*
 afterRun is the routine's lifecycle after a run ended: failures count
 toward a pause, a success resets them, and a one-off routine is done
-once its scheduled run ran.
+once its scheduled run ran, not one a merge or a webhook started.
 */
 func (e *Engine) afterRun(r *routineRun, outcome string, now time.Time) lifecycle {
 	life := lifecycleOf(r.row)
@@ -228,7 +228,8 @@ func (e *Engine) afterRun(r *routineRun, outcome string, now time.Time) lifecycl
 	} else {
 		life.failures, life.lastSuccess = 0, &now
 	}
-	if r.row.Cadence == "once" && r.run.Trigger == TriggerScheduled && !r.run.OnMerge && life.status == "active" {
+	scheduled := r.run.Trigger == TriggerScheduled && !r.run.OnMerge && !r.run.OnWebhook
+	if r.row.Cadence == "once" && scheduled && life.status == "active" {
 		life.status, life.next = "completed", nil
 	}
 	return life

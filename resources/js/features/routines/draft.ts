@@ -44,6 +44,9 @@ export interface RoutineDraft {
   github: GitHubPick;
   notifyPolicy: NotifyPolicy;
   notify: Notify;
+  runOnWebhook: boolean;
+  /* The address that runs it, as last saved; empty until the webhook is saved as on. */
+  webhookUrl: string;
 }
 
 const noGitHub: GitHubPick = {
@@ -105,6 +108,8 @@ export function draftFromTemplate(t: RoutineTemplate, timezone: string, me: stri
     github: { ...noGitHub, runOnMerge: t.key === DOCS_SYNC },
     notifyPolicy: t.notify_policy,
     notify: { channels: ["in_app", "email"], people: [me], slack: [] },
+    runOnWebhook: false,
+    webhookUrl: "",
   };
 }
 
@@ -131,6 +136,8 @@ export function draftFromRoutine(r: Routine): RoutineDraft {
       : { ...noGitHub },
     notifyPolicy: r.notify_policy,
     notify: notifyOf(r.delivery),
+    runOnWebhook: r.run_on_webhook,
+    webhookUrl: r.webhook_url ?? "",
   };
 }
 
@@ -148,6 +155,7 @@ export function inputOf(d: RoutineDraft): RoutineInput {
     inbox_ids: d.inboxIds,
     notify_policy: d.notifyPolicy,
     delivery: deliveryOf(d.notify),
+    run_on_webhook: d.runOnWebhook,
     scope: {},
   };
   if (t.kind === "once") {

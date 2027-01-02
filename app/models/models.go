@@ -2638,44 +2638,57 @@ type OperatorMessage struct {
 }
 
 type OperatorRoutine struct {
-	ID                     ids.UUID        `json:"id"`
-	WorkspaceID            ids.UUID        `json:"workspace_id"`
-	Name                   string          `json:"name"`
-	Description            string          `json:"description"`
-	TemplateKey            *string         `json:"template_key"`
-	Prompt                 string          `json:"prompt"`
-	Cadence                string          `json:"cadence"`
-	CronExpr               *string         `json:"cron_expr"`
-	RunAt                  *time.Time      `json:"run_at"`
-	Timezone               string          `json:"timezone"`
-	NextRunAt              *time.Time      `json:"next_run_at"`
-	CreatedByMemberID      *ids.UUID       `json:"created_by_member_id"`
-	OwnerMemberID          *ids.UUID       `json:"owner_member_id"`
-	Permissions            []string        `json:"permissions"`
-	ToolGroups             []string        `json:"tool_groups"`
-	InboxIds               []ids.UUID      `json:"inbox_ids"`
-	WritePolicies          json.RawMessage `json:"write_policies"`
-	Scope                  json.RawMessage `json:"scope"`
-	Model                  *string         `json:"model"`
-	Effort                 *string         `json:"effort"`
-	MaxModelCalls          int32           `json:"max_model_calls"`
-	MaxToolCalls           int32           `json:"max_tool_calls"`
-	MonthlyBudgetMicros    *int64          `json:"monthly_budget_micros"`
-	NotifyPolicy           string          `json:"notify_policy"`
-	Delivery               json.RawMessage `json:"delivery"`
-	State                  json.RawMessage `json:"state"`
-	Status                 string          `json:"status"`
-	PauseReason            *string         `json:"pause_reason"`
-	ConsecutiveFailures    int32           `json:"consecutive_failures"`
-	MaxConsecutiveFailures int32           `json:"max_consecutive_failures"`
-	LastRunAt              *time.Time      `json:"last_run_at"`
-	LastSuccessAt          *time.Time      `json:"last_success_at"`
-	LastOutcome            *string         `json:"last_outcome"`
-	DeletedAt              *time.Time      `json:"deleted_at"`
-	CreatedAt              time.Time       `json:"created_at"`
-	UpdatedAt              time.Time       `json:"updated_at"`
-	MergeRunAt             *time.Time      `json:"merge_run_at"`
-	FromAssistant          bool            `json:"from_assistant"`
+	ID                     ids.UUID          `json:"id"`
+	WorkspaceID            ids.UUID          `json:"workspace_id"`
+	Name                   string            `json:"name"`
+	Description            string            `json:"description"`
+	TemplateKey            *string           `json:"template_key"`
+	Prompt                 string            `json:"prompt"`
+	Cadence                string            `json:"cadence"`
+	CronExpr               *string           `json:"cron_expr"`
+	RunAt                  *time.Time        `json:"run_at"`
+	Timezone               string            `json:"timezone"`
+	NextRunAt              *time.Time        `json:"next_run_at"`
+	CreatedByMemberID      *ids.UUID         `json:"created_by_member_id"`
+	OwnerMemberID          *ids.UUID         `json:"owner_member_id"`
+	Permissions            []string          `json:"permissions"`
+	ToolGroups             []string          `json:"tool_groups"`
+	InboxIds               []ids.UUID        `json:"inbox_ids"`
+	WritePolicies          json.RawMessage   `json:"write_policies"`
+	Scope                  json.RawMessage   `json:"scope"`
+	Model                  *string           `json:"model"`
+	Effort                 *string           `json:"effort"`
+	MaxModelCalls          int32             `json:"max_model_calls"`
+	MaxToolCalls           int32             `json:"max_tool_calls"`
+	MonthlyBudgetMicros    *int64            `json:"monthly_budget_micros"`
+	NotifyPolicy           string            `json:"notify_policy"`
+	Delivery               json.RawMessage   `json:"delivery"`
+	State                  json.RawMessage   `json:"state"`
+	Status                 string            `json:"status"`
+	PauseReason            *string           `json:"pause_reason"`
+	ConsecutiveFailures    int32             `json:"consecutive_failures"`
+	MaxConsecutiveFailures int32             `json:"max_consecutive_failures"`
+	LastRunAt              *time.Time        `json:"last_run_at"`
+	LastSuccessAt          *time.Time        `json:"last_success_at"`
+	LastOutcome            *string           `json:"last_outcome"`
+	DeletedAt              *time.Time        `json:"deleted_at"`
+	CreatedAt              time.Time         `json:"created_at"`
+	UpdatedAt              time.Time         `json:"updated_at"`
+	MergeRunAt             *time.Time        `json:"merge_run_at"`
+	FromAssistant          bool              `json:"from_assistant"`
+	WebhookTokenHash       []byte            `json:"webhook_token_hash"`
+	WebhookTokenEncrypted  encryption.Sealed `json:"webhook_token_encrypted"`
+	WebhookRunAt           *time.Time        `json:"webhook_run_at"`
+}
+
+type OperatorRoutineCall struct {
+	ID          ids.UUID  `json:"id"`
+	WorkspaceID ids.UUID  `json:"workspace_id"`
+	RoutineID   ids.UUID  `json:"routine_id"`
+	RunID       *ids.UUID `json:"run_id"`
+	DeliveryKey *string   `json:"delivery_key"`
+	Payload     string    `json:"payload"`
+	CreatedAt   time.Time `json:"created_at"`
 }
 
 type OperatorRoutineRun struct {
@@ -2703,6 +2716,7 @@ type OperatorRoutineRun struct {
 	UpdatedAt           time.Time       `json:"updated_at"`
 	Steps               json.RawMessage `json:"steps"`
 	OnMerge             bool            `json:"on_merge"`
+	OnWebhook           bool            `json:"on_webhook"`
 }
 
 type OperatorSetting struct {

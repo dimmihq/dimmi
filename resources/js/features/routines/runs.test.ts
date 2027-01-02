@@ -18,9 +18,10 @@ function run(over: Partial<RoutineRun>): RoutineRun {
 }
 
 describe("what started a run", () => {
-  it("tells a merge from the schedule", () => {
+  it("tells a merge and a webhook from the schedule", () => {
     expect(startedBy(run({}))).toBe("On schedule");
     expect(startedBy(run({ on_merge: true }))).toBe("After a merge");
+    expect(startedBy(run({ on_webhook: true }))).toBe("By webhook");
     expect(startedBy(run({ trigger: "manual" }))).toBe("Run now");
   });
 });

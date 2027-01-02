@@ -10,8 +10,28 @@ import (
 	"encoding/json"
 	"time"
 
+	"github.com/dimmihq/dimmi/framework/encryption"
 	"github.com/dimmihq/dimmi/framework/ids"
 )
+
+const countOperatorRoutineCalls = `-- name: CountOperatorRoutineCalls :one
+SELECT COUNT(*)::bigint FROM operator_routine_calls
+WHERE workspace_id = $1 AND routine_id = $2 AND created_at > $3
+`
+
+type CountOperatorRoutineCallsParams struct {
+	WorkspaceID ids.UUID  `json:"workspace_id"`
+	RoutineID   ids.UUID  `json:"routine_id"`
+	Since       time.Time `json:"since"`
+}
+
+// CountOperatorRoutineCalls counts a routine's calls since a moment.
+func (q *Queries) CountOperatorRoutineCalls(ctx context.Context, arg CountOperatorRoutineCallsParams) (int64, error) {
+	row := q.db.QueryRow(ctx, countOperatorRoutineCalls, arg.WorkspaceID, arg.RoutineID, arg.Since)
+	var column_1 int64
+	err := row.Scan(&column_1)
+	return column_1, err
+}
 
 const countOperatorRoutineChangesets = `-- name: CountOperatorRoutineChangesets :many
 SELECT routine_id::uuid AS routine_id, status, COUNT(*)::bigint AS changesets_count
@@ -101,7 +121,7 @@ INSERT INTO operator_routines (
     $18, $19, $20, $21, $22,
     $23, $24, $25, $26, $27, $27
 )
-RETURNING id, workspace_id, name, description, template_key, prompt, cadence, cron_expr, run_at, timezone, next_run_at, created_by_member_id, owner_member_id, permissions, tool_groups, inbox_ids, write_policies, scope, model, effort, max_model_calls, max_tool_calls, monthly_budget_micros, notify_policy, delivery, state, status, pause_reason, consecutive_failures, max_consecutive_failures, last_run_at, last_success_at, last_outcome, deleted_at, created_at, updated_at, merge_run_at, from_assistant
+RETURNING id, workspace_id, name, description, template_key, prompt, cadence, cron_expr, run_at, timezone, next_run_at, created_by_member_id, owner_member_id, permissions, tool_groups, inbox_ids, write_policies, scope, model, effort, max_model_calls, max_tool_calls, monthly_budget_micros, notify_policy, delivery, state, status, pause_reason, consecutive_failures, max_consecutive_failures, last_run_at, last_success_at, last_outcome, deleted_at, created_at, updated_at, merge_run_at, from_assistant, webhook_token_hash, webhook_token_encrypted, webhook_run_at
 `
 
 type CreateOperatorRoutineParams struct {
@@ -205,19 +225,53 @@ func (q *Queries) CreateOperatorRoutine(ctx context.Context, arg CreateOperatorR
 		&i.UpdatedAt,
 		&i.MergeRunAt,
 		&i.FromAssistant,
+		&i.WebhookTokenHash,
+		&i.WebhookTokenEncrypted,
+		&i.WebhookRunAt,
 	)
 	return i, err
+}
+
+const createOperatorRoutineCall = `-- name: CreateOperatorRoutineCall :execrows
+INSERT INTO operator_routine_calls (workspace_id, routine_id, delivery_key, payload, created_at)
+VALUES ($1, $2, $3, $4, $5)
+ON CONFLICT (routine_id, delivery_key) WHERE delivery_key IS NOT NULL DO NOTHING
+`
+
+type CreateOperatorRoutineCallParams struct {
+	WorkspaceID ids.UUID  `json:"workspace_id"`
+	RoutineID   ids.UUID  `json:"routine_id"`
+	DeliveryKey *string   `json:"delivery_key"`
+	Payload     string    `json:"payload"`
+	Now         time.Time `json:"now"`
+}
+
+// CreateOperatorRoutineCall keeps a call until a run takes it. A call
+// with a key already kept is the same one sent again.
+func (q *Queries) CreateOperatorRoutineCall(ctx context.Context, arg CreateOperatorRoutineCallParams) (int64, error) {
+	result, err := q.db.Exec(ctx, createOperatorRoutineCall,
+		arg.WorkspaceID,
+		arg.RoutineID,
+		arg.DeliveryKey,
+		arg.Payload,
+		arg.Now,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }
 
 const createOperatorRoutineRun = `-- name: CreateOperatorRoutineRun :one
 INSERT INTO operator_routine_runs (
     workspace_id, routine_id, trigger, triggered_by_member_id, scheduled_for, status, skip_reason, outcome,
-    completed_at, on_merge, created_at, updated_at
+    completed_at, on_merge, on_webhook, created_at, updated_at
 ) VALUES (
     $1, $2, $3, $4, $5, $6,
-    $7, $8, $9, $10, $11, $11
+    $7, $8, $9, $10,
+    $11, $12, $12
 )
-RETURNING id, workspace_id, routine_id, trigger, triggered_by_member_id, scheduled_for, thread_id, ai_run_id, status, outcome, noop_reason, skip_reason, error_code, error_message, changesets_count, cost_micros, notified, delivery_results, started_at, completed_at, created_at, updated_at, steps, on_merge
+RETURNING id, workspace_id, routine_id, trigger, triggered_by_member_id, scheduled_for, thread_id, ai_run_id, status, outcome, noop_reason, skip_reason, error_code, error_message, changesets_count, cost_micros, notified, delivery_results, started_at, completed_at, created_at, updated_at, steps, on_merge, on_webhook
 `
 
 type CreateOperatorRoutineRunParams struct {
@@ -231,6 +285,7 @@ type CreateOperatorRoutineRunParams struct {
 	Outcome             *string    `json:"outcome"`
 	CompletedAt         *time.Time `json:"completed_at"`
 	OnMerge             bool       `json:"on_merge"`
+	OnWebhook           bool       `json:"on_webhook"`
 	Now                 time.Time  `json:"now"`
 }
 
@@ -247,6 +302,7 @@ func (q *Queries) CreateOperatorRoutineRun(ctx context.Context, arg CreateOperat
 		arg.Outcome,
 		arg.CompletedAt,
 		arg.OnMerge,
+		arg.OnWebhook,
 		arg.Now,
 	)
 	var i OperatorRoutineRun
@@ -275,6 +331,7 @@ func (q *Queries) CreateOperatorRoutineRun(ctx context.Context, arg CreateOperat
 		&i.UpdatedAt,
 		&i.Steps,
 		&i.OnMerge,
+		&i.OnWebhook,
 	)
 	return i, err
 }
@@ -318,6 +375,26 @@ func (q *Queries) CreateOperatorRoutineThread(ctx context.Context, arg CreateOpe
 	return i, err
 }
 
+const deleteOldOperatorRoutineCalls = `-- name: DeleteOldOperatorRoutineCalls :execrows
+DELETE FROM operator_routine_calls
+WHERE workspace_id = $1 AND run_id IS NOT NULL AND created_at < $2
+`
+
+type DeleteOldOperatorRoutineCallsParams struct {
+	WorkspaceID ids.UUID  `json:"workspace_id"`
+	Before      time.Time `json:"before"`
+}
+
+// DeleteOldOperatorRoutineCalls forgets the calls runs took before a
+// moment; what a run was sent stays on its thread.
+func (q *Queries) DeleteOldOperatorRoutineCalls(ctx context.Context, arg DeleteOldOperatorRoutineCallsParams) (int64, error) {
+	result, err := q.db.Exec(ctx, deleteOldOperatorRoutineCalls, arg.WorkspaceID, arg.Before)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const deleteOperatorRoutine = `-- name: DeleteOperatorRoutine :execrows
 UPDATE operator_routines SET deleted_at = $1, next_run_at = NULL, status = 'paused', updated_at = $1
 WHERE workspace_id = $2 AND id = $3 AND deleted_at IS NULL
@@ -337,6 +414,22 @@ func (q *Queries) DeleteOperatorRoutine(ctx context.Context, arg DeleteOperatorR
 		return 0, err
 	}
 	return result.RowsAffected(), nil
+}
+
+const dropWaitingOperatorRoutineCalls = `-- name: DropWaitingOperatorRoutineCalls :exec
+DELETE FROM operator_routine_calls
+WHERE workspace_id = $1 AND routine_id = $2 AND run_id IS NULL
+`
+
+type DropWaitingOperatorRoutineCallsParams struct {
+	WorkspaceID ids.UUID `json:"workspace_id"`
+	RoutineID   ids.UUID `json:"routine_id"`
+}
+
+// DropWaitingOperatorRoutineCalls forgets the calls no run has taken.
+func (q *Queries) DropWaitingOperatorRoutineCalls(ctx context.Context, arg DropWaitingOperatorRoutineCallsParams) error {
+	_, err := q.db.Exec(ctx, dropWaitingOperatorRoutineCalls, arg.WorkspaceID, arg.RoutineID)
+	return err
 }
 
 const expireOperatorChangesets = `-- name: ExpireOperatorChangesets :execrows
@@ -361,7 +454,7 @@ func (q *Queries) ExpireOperatorChangesets(ctx context.Context, arg ExpireOperat
 }
 
 const findActiveOperatorRoutineRun = `-- name: FindActiveOperatorRoutineRun :one
-SELECT id, workspace_id, routine_id, trigger, triggered_by_member_id, scheduled_for, thread_id, ai_run_id, status, outcome, noop_reason, skip_reason, error_code, error_message, changesets_count, cost_micros, notified, delivery_results, started_at, completed_at, created_at, updated_at, steps, on_merge FROM operator_routine_runs
+SELECT id, workspace_id, routine_id, trigger, triggered_by_member_id, scheduled_for, thread_id, ai_run_id, status, outcome, noop_reason, skip_reason, error_code, error_message, changesets_count, cost_micros, notified, delivery_results, started_at, completed_at, created_at, updated_at, steps, on_merge, on_webhook FROM operator_routine_runs
 WHERE workspace_id = $1 AND routine_id = $2
   AND status IN ('queued', 'running') AND trigger <> 'dry_run'
 LIMIT 1
@@ -402,12 +495,13 @@ func (q *Queries) FindActiveOperatorRoutineRun(ctx context.Context, arg FindActi
 		&i.UpdatedAt,
 		&i.Steps,
 		&i.OnMerge,
+		&i.OnWebhook,
 	)
 	return i, err
 }
 
 const findAnyOperatorRoutine = `-- name: FindAnyOperatorRoutine :one
-SELECT id, workspace_id, name, description, template_key, prompt, cadence, cron_expr, run_at, timezone, next_run_at, created_by_member_id, owner_member_id, permissions, tool_groups, inbox_ids, write_policies, scope, model, effort, max_model_calls, max_tool_calls, monthly_budget_micros, notify_policy, delivery, state, status, pause_reason, consecutive_failures, max_consecutive_failures, last_run_at, last_success_at, last_outcome, deleted_at, created_at, updated_at, merge_run_at, from_assistant FROM operator_routines WHERE workspace_id = $1 AND id = $2
+SELECT id, workspace_id, name, description, template_key, prompt, cadence, cron_expr, run_at, timezone, next_run_at, created_by_member_id, owner_member_id, permissions, tool_groups, inbox_ids, write_policies, scope, model, effort, max_model_calls, max_tool_calls, monthly_budget_micros, notify_policy, delivery, state, status, pause_reason, consecutive_failures, max_consecutive_failures, last_run_at, last_success_at, last_outcome, deleted_at, created_at, updated_at, merge_run_at, from_assistant, webhook_token_hash, webhook_token_encrypted, webhook_run_at FROM operator_routines WHERE workspace_id = $1 AND id = $2
 `
 
 type FindAnyOperatorRoutineParams struct {
@@ -459,6 +553,9 @@ func (q *Queries) FindAnyOperatorRoutine(ctx context.Context, arg FindAnyOperato
 		&i.UpdatedAt,
 		&i.MergeRunAt,
 		&i.FromAssistant,
+		&i.WebhookTokenHash,
+		&i.WebhookTokenEncrypted,
+		&i.WebhookRunAt,
 	)
 	return i, err
 }
@@ -541,7 +638,7 @@ func (q *Queries) FindOperatorChangesetByDedupKey(ctx context.Context, arg FindO
 }
 
 const findOperatorRoutine = `-- name: FindOperatorRoutine :one
-SELECT id, workspace_id, name, description, template_key, prompt, cadence, cron_expr, run_at, timezone, next_run_at, created_by_member_id, owner_member_id, permissions, tool_groups, inbox_ids, write_policies, scope, model, effort, max_model_calls, max_tool_calls, monthly_budget_micros, notify_policy, delivery, state, status, pause_reason, consecutive_failures, max_consecutive_failures, last_run_at, last_success_at, last_outcome, deleted_at, created_at, updated_at, merge_run_at, from_assistant FROM operator_routines WHERE workspace_id = $1 AND id = $2 AND deleted_at IS NULL
+SELECT id, workspace_id, name, description, template_key, prompt, cadence, cron_expr, run_at, timezone, next_run_at, created_by_member_id, owner_member_id, permissions, tool_groups, inbox_ids, write_policies, scope, model, effort, max_model_calls, max_tool_calls, monthly_budget_micros, notify_policy, delivery, state, status, pause_reason, consecutive_failures, max_consecutive_failures, last_run_at, last_success_at, last_outcome, deleted_at, created_at, updated_at, merge_run_at, from_assistant, webhook_token_hash, webhook_token_encrypted, webhook_run_at FROM operator_routines WHERE workspace_id = $1 AND id = $2 AND deleted_at IS NULL
 `
 
 type FindOperatorRoutineParams struct {
@@ -592,12 +689,34 @@ func (q *Queries) FindOperatorRoutine(ctx context.Context, arg FindOperatorRouti
 		&i.UpdatedAt,
 		&i.MergeRunAt,
 		&i.FromAssistant,
+		&i.WebhookTokenHash,
+		&i.WebhookTokenEncrypted,
+		&i.WebhookRunAt,
 	)
 	return i, err
 }
 
+const findOperatorRoutineByWebhook = `-- name: FindOperatorRoutineByWebhook :one
+SELECT workspace_id::uuid AS workspace_id, id::uuid AS id
+FROM dimmi_operator_routine_by_webhook($1::bytea)
+`
+
+type FindOperatorRoutineByWebhookRow struct {
+	WorkspaceID ids.UUID `json:"workspace_id"`
+	ID          ids.UUID `json:"id"`
+}
+
+// FindOperatorRoutineByWebhook returns the routine a token's hash belongs
+// to, whichever workspace it is in.
+func (q *Queries) FindOperatorRoutineByWebhook(ctx context.Context, tokenHash []byte) (FindOperatorRoutineByWebhookRow, error) {
+	row := q.db.QueryRow(ctx, findOperatorRoutineByWebhook, tokenHash)
+	var i FindOperatorRoutineByWebhookRow
+	err := row.Scan(&i.WorkspaceID, &i.ID)
+	return i, err
+}
+
 const findOperatorRoutineRun = `-- name: FindOperatorRoutineRun :one
-SELECT id, workspace_id, routine_id, trigger, triggered_by_member_id, scheduled_for, thread_id, ai_run_id, status, outcome, noop_reason, skip_reason, error_code, error_message, changesets_count, cost_micros, notified, delivery_results, started_at, completed_at, created_at, updated_at, steps, on_merge FROM operator_routine_runs WHERE workspace_id = $1 AND routine_id = $2 AND id = $3
+SELECT id, workspace_id, routine_id, trigger, triggered_by_member_id, scheduled_for, thread_id, ai_run_id, status, outcome, noop_reason, skip_reason, error_code, error_message, changesets_count, cost_micros, notified, delivery_results, started_at, completed_at, created_at, updated_at, steps, on_merge, on_webhook FROM operator_routine_runs WHERE workspace_id = $1 AND routine_id = $2 AND id = $3
 `
 
 type FindOperatorRoutineRunParams struct {
@@ -635,12 +754,13 @@ func (q *Queries) FindOperatorRoutineRun(ctx context.Context, arg FindOperatorRo
 		&i.UpdatedAt,
 		&i.Steps,
 		&i.OnMerge,
+		&i.OnWebhook,
 	)
 	return i, err
 }
 
 const findOperatorRoutineRunByID = `-- name: FindOperatorRoutineRunByID :one
-SELECT id, workspace_id, routine_id, trigger, triggered_by_member_id, scheduled_for, thread_id, ai_run_id, status, outcome, noop_reason, skip_reason, error_code, error_message, changesets_count, cost_micros, notified, delivery_results, started_at, completed_at, created_at, updated_at, steps, on_merge FROM operator_routine_runs WHERE workspace_id = $1 AND id = $2
+SELECT id, workspace_id, routine_id, trigger, triggered_by_member_id, scheduled_for, thread_id, ai_run_id, status, outcome, noop_reason, skip_reason, error_code, error_message, changesets_count, cost_micros, notified, delivery_results, started_at, completed_at, created_at, updated_at, steps, on_merge, on_webhook FROM operator_routine_runs WHERE workspace_id = $1 AND id = $2
 `
 
 type FindOperatorRoutineRunByIDParams struct {
@@ -678,6 +798,94 @@ func (q *Queries) FindOperatorRoutineRunByID(ctx context.Context, arg FindOperat
 		&i.UpdatedAt,
 		&i.Steps,
 		&i.OnMerge,
+		&i.OnWebhook,
+	)
+	return i, err
+}
+
+const findOperatorRoutineRunCall = `-- name: FindOperatorRoutineRunCall :one
+SELECT id, workspace_id, routine_id, run_id, delivery_key, payload, created_at FROM operator_routine_calls WHERE workspace_id = $1 AND run_id = $2::uuid
+`
+
+type FindOperatorRoutineRunCallParams struct {
+	WorkspaceID ids.UUID `json:"workspace_id"`
+	RunID       ids.UUID `json:"run_id"`
+}
+
+// FindOperatorRoutineRunCall returns the call that started a run.
+func (q *Queries) FindOperatorRoutineRunCall(ctx context.Context, arg FindOperatorRoutineRunCallParams) (OperatorRoutineCall, error) {
+	row := q.db.QueryRow(ctx, findOperatorRoutineRunCall, arg.WorkspaceID, arg.RunID)
+	var i OperatorRoutineCall
+	err := row.Scan(
+		&i.ID,
+		&i.WorkspaceID,
+		&i.RoutineID,
+		&i.RunID,
+		&i.DeliveryKey,
+		&i.Payload,
+		&i.CreatedAt,
+	)
+	return i, err
+}
+
+const holdOperatorRoutine = `-- name: HoldOperatorRoutine :one
+SELECT id, workspace_id, name, description, template_key, prompt, cadence, cron_expr, run_at, timezone, next_run_at, created_by_member_id, owner_member_id, permissions, tool_groups, inbox_ids, write_policies, scope, model, effort, max_model_calls, max_tool_calls, monthly_budget_micros, notify_policy, delivery, state, status, pause_reason, consecutive_failures, max_consecutive_failures, last_run_at, last_success_at, last_outcome, deleted_at, created_at, updated_at, merge_run_at, from_assistant, webhook_token_hash, webhook_token_encrypted, webhook_run_at FROM operator_routines
+WHERE workspace_id = $1 AND id = $2 AND deleted_at IS NULL
+FOR UPDATE
+`
+
+type HoldOperatorRoutineParams struct {
+	WorkspaceID ids.UUID `json:"workspace_id"`
+	ID          ids.UUID `json:"id"`
+}
+
+// HoldOperatorRoutine returns one routine, waiting for whoever holds it,
+// and holds it until the transaction ends.
+func (q *Queries) HoldOperatorRoutine(ctx context.Context, arg HoldOperatorRoutineParams) (OperatorRoutine, error) {
+	row := q.db.QueryRow(ctx, holdOperatorRoutine, arg.WorkspaceID, arg.ID)
+	var i OperatorRoutine
+	err := row.Scan(
+		&i.ID,
+		&i.WorkspaceID,
+		&i.Name,
+		&i.Description,
+		&i.TemplateKey,
+		&i.Prompt,
+		&i.Cadence,
+		&i.CronExpr,
+		&i.RunAt,
+		&i.Timezone,
+		&i.NextRunAt,
+		&i.CreatedByMemberID,
+		&i.OwnerMemberID,
+		&i.Permissions,
+		&i.ToolGroups,
+		&i.InboxIds,
+		&i.WritePolicies,
+		&i.Scope,
+		&i.Model,
+		&i.Effort,
+		&i.MaxModelCalls,
+		&i.MaxToolCalls,
+		&i.MonthlyBudgetMicros,
+		&i.NotifyPolicy,
+		&i.Delivery,
+		&i.State,
+		&i.Status,
+		&i.PauseReason,
+		&i.ConsecutiveFailures,
+		&i.MaxConsecutiveFailures,
+		&i.LastRunAt,
+		&i.LastSuccessAt,
+		&i.LastOutcome,
+		&i.DeletedAt,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.MergeRunAt,
+		&i.FromAssistant,
+		&i.WebhookTokenHash,
+		&i.WebhookTokenEncrypted,
+		&i.WebhookRunAt,
 	)
 	return i, err
 }
@@ -810,7 +1018,7 @@ func (q *Queries) ListOperatorRoutineCosts(ctx context.Context, arg ListOperator
 }
 
 const listOperatorRoutineRuns = `-- name: ListOperatorRoutineRuns :many
-SELECT id, workspace_id, routine_id, trigger, triggered_by_member_id, scheduled_for, thread_id, ai_run_id, status, outcome, noop_reason, skip_reason, error_code, error_message, changesets_count, cost_micros, notified, delivery_results, started_at, completed_at, created_at, updated_at, steps, on_merge FROM operator_routine_runs
+SELECT id, workspace_id, routine_id, trigger, triggered_by_member_id, scheduled_for, thread_id, ai_run_id, status, outcome, noop_reason, skip_reason, error_code, error_message, changesets_count, cost_micros, notified, delivery_results, started_at, completed_at, created_at, updated_at, steps, on_merge, on_webhook FROM operator_routine_runs
 WHERE workspace_id = $1 AND routine_id = $2
 ORDER BY created_at DESC, id DESC
 LIMIT $3
@@ -857,6 +1065,7 @@ func (q *Queries) ListOperatorRoutineRuns(ctx context.Context, arg ListOperatorR
 			&i.UpdatedAt,
 			&i.Steps,
 			&i.OnMerge,
+			&i.OnWebhook,
 		); err != nil {
 			return nil, err
 		}
@@ -914,7 +1123,7 @@ func (q *Queries) ListOperatorRoutineThreads(ctx context.Context, arg ListOperat
 }
 
 const listOperatorRoutines = `-- name: ListOperatorRoutines :many
-SELECT id, workspace_id, name, description, template_key, prompt, cadence, cron_expr, run_at, timezone, next_run_at, created_by_member_id, owner_member_id, permissions, tool_groups, inbox_ids, write_policies, scope, model, effort, max_model_calls, max_tool_calls, monthly_budget_micros, notify_policy, delivery, state, status, pause_reason, consecutive_failures, max_consecutive_failures, last_run_at, last_success_at, last_outcome, deleted_at, created_at, updated_at, merge_run_at, from_assistant FROM operator_routines
+SELECT id, workspace_id, name, description, template_key, prompt, cadence, cron_expr, run_at, timezone, next_run_at, created_by_member_id, owner_member_id, permissions, tool_groups, inbox_ids, write_policies, scope, model, effort, max_model_calls, max_tool_calls, monthly_budget_micros, notify_policy, delivery, state, status, pause_reason, consecutive_failures, max_consecutive_failures, last_run_at, last_success_at, last_outcome, deleted_at, created_at, updated_at, merge_run_at, from_assistant, webhook_token_hash, webhook_token_encrypted, webhook_run_at FROM operator_routines
 WHERE workspace_id = $1 AND deleted_at IS NULL
   AND ($2::text IS NULL OR status = $2::text)
 ORDER BY created_at DESC, id DESC
@@ -977,6 +1186,9 @@ func (q *Queries) ListOperatorRoutines(ctx context.Context, arg ListOperatorRout
 			&i.UpdatedAt,
 			&i.MergeRunAt,
 			&i.FromAssistant,
+			&i.WebhookTokenHash,
+			&i.WebhookTokenEncrypted,
+			&i.WebhookRunAt,
 		); err != nil {
 			return nil, err
 		}
@@ -989,7 +1201,7 @@ func (q *Queries) ListOperatorRoutines(ctx context.Context, arg ListOperatorRout
 }
 
 const listOperatorRoutinesOnMerge = `-- name: ListOperatorRoutinesOnMerge :many
-SELECT id, workspace_id, name, description, template_key, prompt, cadence, cron_expr, run_at, timezone, next_run_at, created_by_member_id, owner_member_id, permissions, tool_groups, inbox_ids, write_policies, scope, model, effort, max_model_calls, max_tool_calls, monthly_budget_micros, notify_policy, delivery, state, status, pause_reason, consecutive_failures, max_consecutive_failures, last_run_at, last_success_at, last_outcome, deleted_at, created_at, updated_at, merge_run_at, from_assistant FROM operator_routines
+SELECT id, workspace_id, name, description, template_key, prompt, cadence, cron_expr, run_at, timezone, next_run_at, created_by_member_id, owner_member_id, permissions, tool_groups, inbox_ids, write_policies, scope, model, effort, max_model_calls, max_tool_calls, monthly_budget_micros, notify_policy, delivery, state, status, pause_reason, consecutive_failures, max_consecutive_failures, last_run_at, last_success_at, last_outcome, deleted_at, created_at, updated_at, merge_run_at, from_assistant, webhook_token_hash, webhook_token_encrypted, webhook_run_at FROM operator_routines
 WHERE workspace_id = $1 AND status = 'active' AND deleted_at IS NULL
   AND scope -> 'github' ->> 'installation_id' = $2::text
   AND scope -> 'github' ->> 'run_on_merge' = 'true'
@@ -1051,6 +1263,9 @@ func (q *Queries) ListOperatorRoutinesOnMerge(ctx context.Context, arg ListOpera
 			&i.UpdatedAt,
 			&i.MergeRunAt,
 			&i.FromAssistant,
+			&i.WebhookTokenHash,
+			&i.WebhookTokenEncrypted,
+			&i.WebhookRunAt,
 		); err != nil {
 			return nil, err
 		}
@@ -1118,7 +1333,7 @@ func (q *Queries) ListOperatorRunChangesets(ctx context.Context, arg ListOperato
 }
 
 const lockOperatorRoutine = `-- name: LockOperatorRoutine :one
-SELECT id, workspace_id, name, description, template_key, prompt, cadence, cron_expr, run_at, timezone, next_run_at, created_by_member_id, owner_member_id, permissions, tool_groups, inbox_ids, write_policies, scope, model, effort, max_model_calls, max_tool_calls, monthly_budget_micros, notify_policy, delivery, state, status, pause_reason, consecutive_failures, max_consecutive_failures, last_run_at, last_success_at, last_outcome, deleted_at, created_at, updated_at, merge_run_at, from_assistant FROM operator_routines
+SELECT id, workspace_id, name, description, template_key, prompt, cadence, cron_expr, run_at, timezone, next_run_at, created_by_member_id, owner_member_id, permissions, tool_groups, inbox_ids, write_policies, scope, model, effort, max_model_calls, max_tool_calls, monthly_budget_micros, notify_policy, delivery, state, status, pause_reason, consecutive_failures, max_consecutive_failures, last_run_at, last_success_at, last_outcome, deleted_at, created_at, updated_at, merge_run_at, from_assistant, webhook_token_hash, webhook_token_encrypted, webhook_run_at FROM operator_routines
 WHERE workspace_id = $1 AND id = $2 AND deleted_at IS NULL
 FOR UPDATE SKIP LOCKED
 `
@@ -1172,12 +1387,15 @@ func (q *Queries) LockOperatorRoutine(ctx context.Context, arg LockOperatorRouti
 		&i.UpdatedAt,
 		&i.MergeRunAt,
 		&i.FromAssistant,
+		&i.WebhookTokenHash,
+		&i.WebhookTokenEncrypted,
+		&i.WebhookRunAt,
 	)
 	return i, err
 }
 
 const lockOperatorRoutineRun = `-- name: LockOperatorRoutineRun :one
-SELECT id, workspace_id, routine_id, trigger, triggered_by_member_id, scheduled_for, thread_id, ai_run_id, status, outcome, noop_reason, skip_reason, error_code, error_message, changesets_count, cost_micros, notified, delivery_results, started_at, completed_at, created_at, updated_at, steps, on_merge FROM operator_routine_runs WHERE workspace_id = $1 AND id = $2 FOR UPDATE
+SELECT id, workspace_id, routine_id, trigger, triggered_by_member_id, scheduled_for, thread_id, ai_run_id, status, outcome, noop_reason, skip_reason, error_code, error_message, changesets_count, cost_micros, notified, delivery_results, started_at, completed_at, created_at, updated_at, steps, on_merge, on_webhook FROM operator_routine_runs WHERE workspace_id = $1 AND id = $2 FOR UPDATE
 `
 
 type LockOperatorRoutineRunParams struct {
@@ -1214,6 +1432,7 @@ func (q *Queries) LockOperatorRoutineRun(ctx context.Context, arg LockOperatorRo
 		&i.UpdatedAt,
 		&i.Steps,
 		&i.OnMerge,
+		&i.OnWebhook,
 	)
 	return i, err
 }
@@ -1240,6 +1459,34 @@ func (q *Queries) MarkOperatorRoutineRunNotified(ctx context.Context, arg MarkOp
 		arg.ID,
 	)
 	return err
+}
+
+const nextOperatorRoutineCall = `-- name: NextOperatorRoutineCall :one
+SELECT id, workspace_id, routine_id, run_id, delivery_key, payload, created_at FROM operator_routine_calls
+WHERE workspace_id = $1 AND routine_id = $2 AND run_id IS NULL
+ORDER BY created_at, id
+LIMIT 1
+`
+
+type NextOperatorRoutineCallParams struct {
+	WorkspaceID ids.UUID `json:"workspace_id"`
+	RoutineID   ids.UUID `json:"routine_id"`
+}
+
+// NextOperatorRoutineCall returns the oldest call no run has taken.
+func (q *Queries) NextOperatorRoutineCall(ctx context.Context, arg NextOperatorRoutineCallParams) (OperatorRoutineCall, error) {
+	row := q.db.QueryRow(ctx, nextOperatorRoutineCall, arg.WorkspaceID, arg.RoutineID)
+	var i OperatorRoutineCall
+	err := row.Scan(
+		&i.ID,
+		&i.WorkspaceID,
+		&i.RoutineID,
+		&i.RunID,
+		&i.DeliveryKey,
+		&i.Payload,
+		&i.CreatedAt,
+	)
+	return i, err
 }
 
 const operatorRoutinesDue = `-- name: OperatorRoutinesDue :many
@@ -1325,7 +1572,7 @@ UPDATE operator_routine_runs SET
     notified = $11, delivery_results = $12, started_at = $13,
     completed_at = $14, updated_at = $15
 WHERE workspace_id = $16 AND id = $17
-RETURNING id, workspace_id, routine_id, trigger, triggered_by_member_id, scheduled_for, thread_id, ai_run_id, status, outcome, noop_reason, skip_reason, error_code, error_message, changesets_count, cost_micros, notified, delivery_results, started_at, completed_at, created_at, updated_at, steps, on_merge
+RETURNING id, workspace_id, routine_id, trigger, triggered_by_member_id, scheduled_for, thread_id, ai_run_id, status, outcome, noop_reason, skip_reason, error_code, error_message, changesets_count, cost_micros, notified, delivery_results, started_at, completed_at, created_at, updated_at, steps, on_merge, on_webhook
 `
 
 type SaveOperatorRoutineRunParams struct {
@@ -1395,6 +1642,7 @@ func (q *Queries) SaveOperatorRoutineRun(ctx context.Context, arg SaveOperatorRo
 		&i.UpdatedAt,
 		&i.Steps,
 		&i.OnMerge,
+		&i.OnWebhook,
 	)
 	return i, err
 }
@@ -1480,6 +1728,94 @@ func (q *Queries) SetOperatorRoutineState(ctx context.Context, arg SetOperatorRo
 	return err
 }
 
+const setOperatorRoutineWebhook = `-- name: SetOperatorRoutineWebhook :one
+UPDATE operator_routines SET
+    webhook_token_hash = $1, webhook_token_encrypted = $2
+WHERE workspace_id = $3 AND id = $4
+RETURNING id, workspace_id, name, description, template_key, prompt, cadence, cron_expr, run_at, timezone, next_run_at, created_by_member_id, owner_member_id, permissions, tool_groups, inbox_ids, write_policies, scope, model, effort, max_model_calls, max_tool_calls, monthly_budget_micros, notify_policy, delivery, state, status, pause_reason, consecutive_failures, max_consecutive_failures, last_run_at, last_success_at, last_outcome, deleted_at, created_at, updated_at, merge_run_at, from_assistant, webhook_token_hash, webhook_token_encrypted, webhook_run_at
+`
+
+type SetOperatorRoutineWebhookParams struct {
+	WebhookTokenHash      []byte            `json:"webhook_token_hash"`
+	WebhookTokenEncrypted encryption.Sealed `json:"webhook_token_encrypted"`
+	WorkspaceID           ids.UUID          `json:"workspace_id"`
+	ID                    ids.UUID          `json:"id"`
+}
+
+// SetOperatorRoutineWebhook gives a routine the token of its address, or
+// takes it away.
+func (q *Queries) SetOperatorRoutineWebhook(ctx context.Context, arg SetOperatorRoutineWebhookParams) (OperatorRoutine, error) {
+	row := q.db.QueryRow(ctx, setOperatorRoutineWebhook,
+		arg.WebhookTokenHash,
+		arg.WebhookTokenEncrypted,
+		arg.WorkspaceID,
+		arg.ID,
+	)
+	var i OperatorRoutine
+	err := row.Scan(
+		&i.ID,
+		&i.WorkspaceID,
+		&i.Name,
+		&i.Description,
+		&i.TemplateKey,
+		&i.Prompt,
+		&i.Cadence,
+		&i.CronExpr,
+		&i.RunAt,
+		&i.Timezone,
+		&i.NextRunAt,
+		&i.CreatedByMemberID,
+		&i.OwnerMemberID,
+		&i.Permissions,
+		&i.ToolGroups,
+		&i.InboxIds,
+		&i.WritePolicies,
+		&i.Scope,
+		&i.Model,
+		&i.Effort,
+		&i.MaxModelCalls,
+		&i.MaxToolCalls,
+		&i.MonthlyBudgetMicros,
+		&i.NotifyPolicy,
+		&i.Delivery,
+		&i.State,
+		&i.Status,
+		&i.PauseReason,
+		&i.ConsecutiveFailures,
+		&i.MaxConsecutiveFailures,
+		&i.LastRunAt,
+		&i.LastSuccessAt,
+		&i.LastOutcome,
+		&i.DeletedAt,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.MergeRunAt,
+		&i.FromAssistant,
+		&i.WebhookTokenHash,
+		&i.WebhookTokenEncrypted,
+		&i.WebhookRunAt,
+	)
+	return i, err
+}
+
+const setOperatorRoutineWebhookRun = `-- name: SetOperatorRoutineWebhookRun :exec
+UPDATE operator_routines SET webhook_run_at = $1
+WHERE workspace_id = $2 AND id = $3
+`
+
+type SetOperatorRoutineWebhookRunParams struct {
+	WebhookRunAt *time.Time `json:"webhook_run_at"`
+	WorkspaceID  ids.UUID   `json:"workspace_id"`
+	ID           ids.UUID   `json:"id"`
+}
+
+// SetOperatorRoutineWebhookRun sets when a routine takes its next call,
+// or clears it once none waits.
+func (q *Queries) SetOperatorRoutineWebhookRun(ctx context.Context, arg SetOperatorRoutineWebhookRunParams) error {
+	_, err := q.db.Exec(ctx, setOperatorRoutineWebhookRun, arg.WebhookRunAt, arg.WorkspaceID, arg.ID)
+	return err
+}
+
 const sumOperatorRoutineCost = `-- name: SumOperatorRoutineCost :one
 SELECT COALESCE(SUM(cost_micros), 0)::bigint FROM operator_routine_runs
 WHERE workspace_id = $1 AND routine_id = $2 AND created_at >= $3
@@ -1499,6 +1835,22 @@ func (q *Queries) SumOperatorRoutineCost(ctx context.Context, arg SumOperatorRou
 	return column_1, err
 }
 
+const takeOperatorRoutineCall = `-- name: TakeOperatorRoutineCall :exec
+UPDATE operator_routine_calls SET run_id = $1::uuid WHERE workspace_id = $2 AND id = $3
+`
+
+type TakeOperatorRoutineCallParams struct {
+	RunID       ids.UUID `json:"run_id"`
+	WorkspaceID ids.UUID `json:"workspace_id"`
+	ID          ids.UUID `json:"id"`
+}
+
+// TakeOperatorRoutineCall gives a call to the run it started.
+func (q *Queries) TakeOperatorRoutineCall(ctx context.Context, arg TakeOperatorRoutineCallParams) error {
+	_, err := q.db.Exec(ctx, takeOperatorRoutineCall, arg.RunID, arg.WorkspaceID, arg.ID)
+	return err
+}
+
 const updateOperatorRoutine = `-- name: UpdateOperatorRoutine :one
 UPDATE operator_routines SET
     name = $1, description = $2, prompt = $3, cadence = $4,
@@ -1512,7 +1864,7 @@ UPDATE operator_routines SET
     consecutive_failures = $24, state = $25,
     from_assistant = $26, updated_at = $27
 WHERE workspace_id = $28 AND id = $29 AND deleted_at IS NULL
-RETURNING id, workspace_id, name, description, template_key, prompt, cadence, cron_expr, run_at, timezone, next_run_at, created_by_member_id, owner_member_id, permissions, tool_groups, inbox_ids, write_policies, scope, model, effort, max_model_calls, max_tool_calls, monthly_budget_micros, notify_policy, delivery, state, status, pause_reason, consecutive_failures, max_consecutive_failures, last_run_at, last_success_at, last_outcome, deleted_at, created_at, updated_at, merge_run_at, from_assistant
+RETURNING id, workspace_id, name, description, template_key, prompt, cadence, cron_expr, run_at, timezone, next_run_at, created_by_member_id, owner_member_id, permissions, tool_groups, inbox_ids, write_policies, scope, model, effort, max_model_calls, max_tool_calls, monthly_budget_micros, notify_policy, delivery, state, status, pause_reason, consecutive_failures, max_consecutive_failures, last_run_at, last_success_at, last_outcome, deleted_at, created_at, updated_at, merge_run_at, from_assistant, webhook_token_hash, webhook_token_encrypted, webhook_run_at
 `
 
 type UpdateOperatorRoutineParams struct {
@@ -1620,6 +1972,9 @@ func (q *Queries) UpdateOperatorRoutine(ctx context.Context, arg UpdateOperatorR
 		&i.UpdatedAt,
 		&i.MergeRunAt,
 		&i.FromAssistant,
+		&i.WebhookTokenHash,
+		&i.WebhookTokenEncrypted,
+		&i.WebhookRunAt,
 	)
 	return i, err
 }

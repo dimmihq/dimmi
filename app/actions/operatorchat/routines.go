@@ -23,6 +23,7 @@ import (
 
 	"github.com/dimmihq/dimmi/framework/clock"
 	"github.com/dimmihq/dimmi/framework/database"
+	"github.com/dimmihq/dimmi/framework/encryption"
 	"github.com/dimmihq/dimmi/framework/ids"
 
 	"github.com/dimmihq/dimmi/app/actions/audit"
@@ -64,6 +65,9 @@ type Routines struct {
 	Audit *audit.RecordAuditLog
 	Push  operator.PushRun
 	Watch operator.WatchMerges
+	/* Keys seals the token of a routine's webhook; AppURL starts its address. */
+	Keys   encryption.KeyManager
+	AppURL string
 }
 
 /*
@@ -96,12 +100,15 @@ type RoutineInput struct {
 	Delivery            *operator.RoutineDelivery
 	Status              *string
 	ResetState          bool
+	RunOnWebhook        *bool
 }
 
 /*
 RoutineView is a routine with when it runs next, what it spent this
 month, how many of its suggestions are in each status, and the
 repositories whose merges it asked to run on but cannot hear of.
+WebhookURL is the address that runs it, for those who may run it; empty
+for anyone else and while it is off.
 */
 type RoutineView struct {
 	Routine     models.OperatorRoutine
@@ -109,6 +116,7 @@ type RoutineView struct {
 	MonthSpend  int64
 	Suggestions map[string]int64
 	Unwatched   []string
+	WebhookURL  string
 }
 
 /*
@@ -152,6 +160,9 @@ func (a *Routines) List(ctx context.Context, m authz.Membership, status *string)
 			if v.Unwatched, err = unwatched(ctx, q, r); err != nil {
 				return err
 			}
+			if v.WebhookURL, err = a.webhookURL(ctx, m, r); err != nil {
+				return err
+			}
 			out = append(out, v)
 		}
 		return nil
@@ -192,16 +203,18 @@ func (a *Routines) Show(ctx context.Context, m authz.Membership, id ids.UUID) (R
 		if err != nil {
 			return err
 		}
-		out, err = a.view(ctx, q, r)
+		out, err = a.view(ctx, q, m, r)
 		return err
 	})
 	return out, err
 }
 
 /*
-view reads a routine's next runs and this month's spend.
+view reads a routine's next runs and this month's spend, as the member
+may see it.
 */
-func (a *Routines) view(ctx context.Context, q *models.Queries, r models.OperatorRoutine) (RoutineView, error) {
+func (a *Routines) view(ctx context.Context, q *models.Queries, m authz.Membership, r models.OperatorRoutine,
+) (RoutineView, error) {
 	out := a.schedule(r)
 	now := a.Clock.Now().UTC()
 	spend, err := q.SumOperatorRoutineCost(ctx, models.SumOperatorRoutineCostParams{
@@ -216,6 +229,9 @@ func (a *Routines) view(ctx context.Context, q *models.Queries, r models.Operato
 		return out, err
 	}
 	out.Suggestions = counts[r.ID]
+	if out.WebhookURL, err = a.webhookURL(ctx, m, r); err != nil {
+		return out, err
+	}
 	out.Unwatched, err = unwatched(ctx, q, r)
 	return out, err
 }
@@ -278,13 +294,16 @@ func (a *Routines) Create(ctx context.Context, in RoutineInput) (RoutineView, er
 		if err != nil {
 			return fmt.Errorf("create routine: %w", err)
 		}
+		if row, err = a.setWebhook(ctx, q, row, in); err != nil {
+			return err
+		}
 		if err := a.watch(ctx, tx, row, in); err != nil {
 			return err
 		}
 		if err := a.record(ctx, m, row, routineEvent{name: "operator.routine_created"}); err != nil {
 			return err
 		}
-		out, err = a.view(ctx, q, row)
+		out, err = a.view(ctx, q, m, row)
 		return err
 	})
 	return out, err
@@ -336,24 +355,11 @@ func (a *Routines) Update(ctx context.Context, id ids.UUID, in RoutineInput) (Ro
 			return err
 		}
 		r.FromAssistant = setOutside(ctx, before, r, in)
-		row, err := q.UpdateOperatorRoutine(ctx, updateParams(r, a.Clock.Now()))
+		row, err := a.save(ctx, tx, edit{before: before, after: r, in: in})
 		if err != nil {
-			return fmt.Errorf("update routine: %w", err)
-		}
-		if err := a.watch(ctx, tx, row, in); err != nil {
 			return err
 		}
-		event := "operator.routine_updated"
-		switch {
-		case before.Status != "paused" && row.Status == "paused":
-			event = "operator.routine_paused"
-		case before.Status != "active" && row.Status == "active":
-			event = "operator.routine_resumed"
-		}
-		if err := a.record(ctx, m, row, routineEvent{name: event, changes: changed(before, row)}); err != nil {
-			return err
-		}
-		out, err = a.view(ctx, q, row)
+		out, err = a.view(ctx, q, m, row)
 		return err
 	})
 	return out, err

@@ -160,6 +160,16 @@ func TestVideosOverMCP(t *testing.T) {
 		assert.Equal(t, 0, k.count("SELECT count(*) FROM operator_routines WHERE from_assistant"))
 	})
 
+	t.Run("counts turning on a routine's webhook as setting it up", func(t *testing.T) {
+		t.Parallel()
+		k := newDesk(t)
+		routine := k.routine(testkit.JSON{"name": "Board video", "prompt": "Make a video of sharing a board."})
+
+		k.savedByAssistant(map[string]any{"routine": routine, "run_on_webhook": true})
+		assert.Equal(t, 1, k.count("SELECT count(*) FROM operator_routines WHERE webhook_token_hash IS NOT NULL"))
+		assert.Equal(t, 1, k.count("SELECT count(*) FROM operator_routines WHERE from_assistant"))
+	})
+
 	t.Run("leaves a routine set up in dimmi alone when an assistant pauses it", func(t *testing.T) {
 		t.Parallel()
 		k := newDesk(t)

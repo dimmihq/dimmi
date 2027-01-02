@@ -6,7 +6,8 @@
 | A routine's suggestion that nobody decided within four weeks has gone
 | stale: what it was based on has moved on. Once a day such suggestions
 | are declined, saying why, so the review queues show only what still
-| matters and a later run may suggest the change again.
+| matters and a later run may suggest the change again. What a webhook
+| sent is forgotten a week after its run took it.
 |
 */
 
@@ -42,7 +43,10 @@ func (e *Engine) ExpireSuggestions(ctx context.Context) (int64, error) {
 				WorkspaceID: ws.ID, Now: e.Clock.Now(),
 			})
 			total += n
-			return err
+			if err != nil {
+				return err
+			}
+			return forgetCalls(ctx, tx, ws.ID, e.Clock.Now())
 		})
 		if err != nil {
 			errs = append(errs, err)

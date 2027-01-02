@@ -30067,6 +30067,10 @@
               "null"
             ]
           },
+          "run_on_webhook": {
+            "description": "True when a call to its webhook_url also runs it, on top of its schedule. False until turned on.",
+            "type": "boolean"
+          },
           "scope": {
             "$ref": "#/components/schemas/OperatorRoutineScope"
           },
@@ -30095,6 +30099,13 @@
             "description": "When it last changed, as an RFC 3339 time, such as 2026-01-31T09:00:00Z.",
             "format": "date-time",
             "type": "string"
+          },
+          "webhook_url": {
+            "description": "The secret address another system posts to so the routine runs. Null while run_on_webhook is false, and for callers who may not run it.",
+            "type": [
+              "string",
+              "null"
+            ]
           }
         },
         "required": [
@@ -30117,6 +30128,8 @@
           "suggestions",
           "notify_policy",
           "delivery",
+          "run_on_webhook",
+          "webhook_url",
           "state",
           "status",
           "pause_reason",
@@ -30414,6 +30427,10 @@
             "description": "True when a merged pull request started it. Its trigger is then scheduled.",
             "type": "boolean"
           },
+          "on_webhook": {
+            "description": "True when a call to the routine's webhook started it. Its trigger is then scheduled.",
+            "type": "boolean"
+          },
           "outcome": {
             "description": "How it ended: findings (it suggested changes), noop (nothing to change), failed or skipped. Null until it ends.",
             "type": [
@@ -30488,6 +30505,7 @@
           "routine_id",
           "trigger",
           "on_merge",
+          "on_webhook",
           "triggered_by",
           "scheduled_for",
           "thread_id",
@@ -42678,6 +42696,10 @@
             "format": "date-time",
             "type": "string"
           },
+          "run_on_webhook": {
+            "description": "Send true to also run the routine each time another system posts to its secret webhook_url, which the answer holds. Left out, it is false. Such as true.",
+            "type": "boolean"
+          },
           "scope": {
             "$ref": "#/components/schemas/OperatorRoutineScopeInput"
           },
@@ -48468,6 +48490,10 @@
             "description": "The date and time a one-off routine runs, used only when cadence is \"once\". An ISO 8601 time still to come, such as \"2026-12-01T09:00:00Z\".",
             "format": "date-time",
             "type": "string"
+          },
+          "run_on_webhook": {
+            "description": "Send true to also run the routine each time another system posts to its secret webhook_url, which the answer holds. Send false to stop that address for good; turning it on again makes a new one. Left out, it stays as it is. Such as true.",
+            "type": "boolean"
           },
           "scope": {
             "$ref": "#/components/schemas/OperatorRoutineScopeInput"

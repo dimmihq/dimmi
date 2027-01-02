@@ -16,6 +16,9 @@
 | routine is running waits for the run to end instead of being skipped,
 | since the run may already have listed the pull requests it reads.
 |
+| So may a call to the routine's webhook, kept until a run takes it. The
+| schedule and a merge go first; calls follow one run at a time.
+|
 */
 
 package operator
@@ -105,8 +108,8 @@ func (e *Engine) queueDue(ctx context.Context, tx *database.Tx, due runRef, push
 		return fmt.Errorf("lock routine: %w", err)
 	}
 	now.scheduled = came(r.NextRunAt, now.at)
-	merged := came(r.MergeRunAt, now.at)
-	if r.Status != "active" || (!now.scheduled && !merged) {
+	merged, called := came(r.MergeRunAt, now.at), came(r.WebhookRunAt, now.at)
+	if r.Status != "active" || (!now.scheduled && !merged && !called) {
 		return nil
 	}
 	if now.busy, err = e.closeStalled(ctx, q, r, now.at); err != nil {
@@ -117,10 +120,15 @@ func (e *Engine) queueDue(ctx context.Context, tx *database.Tx, due runRef, push
 			return err
 		}
 	}
-	if !now.scheduled {
+	if now.scheduled {
+		if err := e.queueScheduled(ctx, tx, r, now); err != nil {
+			return err
+		}
+	}
+	if !called {
 		return nil
 	}
-	return e.queueScheduled(ctx, tx, r, now)
+	return e.queueCalled(ctx, tx, r, now)
 }
 
 /*
