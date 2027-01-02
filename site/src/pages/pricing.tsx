@@ -163,7 +163,7 @@ function ThePlan() {
       rows: [
         ["Extra AI conversations", `${unit(first.ai)}, then less`],
         ["Extra human conversations", `${unit(first.human)}, then less`],
-        ["Operator runs", `about ${unit(prices.typicalRun)} each`],
+        ["Operator runs and routines", `about ${unit(prices.typicalRun)} each`],
         ["Broadcast and series emails", `${format(prices.emailPerThousand)} per 1,000`],
         ["AI voice calls and narrated videos", "by length"],
       ],
@@ -201,7 +201,7 @@ function WhatCounts() {
     { title: "AI or human rate", body: "It counts as AI if the dimmi agent replies at least once." },
     {
       title: "Long AI threads",
-      body: `The AI keeps answering. Every 10 replies or ${unit(prices.aiCostPerConversation)} of AI use counts as one more, whichever adds up to more.`,
+      body: `We never cut the AI off. Every 10 replies or ${unit(prices.aiCostPerConversation)} of AI use counts as one more, whichever adds up to more.`,
     },
     { title: "Messages you send first", body: "Outbound messages stay free until the customer replies." },
   ];
