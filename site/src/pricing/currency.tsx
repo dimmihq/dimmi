@@ -1,8 +1,8 @@
 /*
  * The currency the pricing page shows: US dollars or naira. Naira has
- * prices of its own, set for the Nigerian market, not dollars converted.
- * A visitor in Nigeria sees naira first; the switch changes every price
- * on the page at once, and the choice is remembered on this browser.
+ * prices of its own, not dollars converted. Everyone starts in dollars;
+ * the switch changes every price on the page at once, and the choice is
+ * remembered on this browser.
  * Prices other companies publish in dollars are converted at the rate
  * the price book names, so the comparisons stay like for like.
  */
@@ -17,7 +17,7 @@ const remembered = "dimmi.pricing.currency";
 
 /*
  * firstCurrency is what a visitor sees before choosing: what they chose
- * last time, else naira for a browser set to Nigerian time.
+ * last time, else dollars.
  */
 function firstCurrency(): Currency {
   try {
@@ -26,10 +26,10 @@ function firstCurrency(): Currency {
       return saved;
     }
   } catch {
-    // Storage can be off; fall through to the time zone.
+    // Storage can be off; fall through to dollars.
   }
 
-  return Intl.DateTimeFormat().resolvedOptions().timeZone === "Africa/Lagos" ? "NGN" : "USD";
+  return "USD";
 }
 
 export function CurrencyProvider({ children }: { children: ReactNode }) {

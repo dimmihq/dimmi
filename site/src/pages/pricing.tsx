@@ -1,4 +1,4 @@
-import { RiCheckLine, RiServerLine } from "@remixicon/react";
+import { RiServerLine } from "@remixicon/react";
 
 import { cx } from "@/utils/cx";
 
@@ -11,6 +11,7 @@ import { Calculator } from "../pricing/calculator";
 import { CompareBars } from "../pricing/comparison";
 import { CHECKED_ON, COMPETITORS, competitorBill, RESOLUTION_RATE, SCENARIOS } from "../pricing/competitors";
 import { CurrencyProvider, CurrencySwitch } from "../pricing/currency";
+import { Included } from "../pricing/included";
 import { bill, dollars } from "../pricing/prices";
 import { SERVERS } from "../pricing/servers";
 import { useCurrency } from "../pricing/use-currency";
@@ -28,7 +29,7 @@ function Hero() {
           aria-hidden
           className="pointer-events-none absolute inset-0 opacity-60 [background-image:linear-gradient(var(--color-separator-border)_1px,transparent_1px),linear-gradient(90deg,var(--color-separator-border)_1px,transparent_1px)] [background-size:64px_64px] [mask-image:radial-gradient(60%_50%_at_50%_30%,black,transparent)]"
         />
-        <div className="relative flex flex-col items-center gap-6 px-5 pt-20 pb-16 text-center sm:px-12 md:pt-28">
+        <div className="relative flex flex-col items-center gap-6 px-5 pt-20 pb-12 text-center sm:px-12 md:pt-28">
           <Tag className="self-center">Pricing</Tag>
           <h1 className="max-w-3xl text-[60px] leading-[1.04] font-medium tracking-[-0.035em] text-balance text-text-primary max-md:text-[46px] max-sm:text-[36px]">
             {format(prices.monthlyFee)} a month for your whole team.
@@ -37,24 +38,10 @@ function Hero() {
             The plan covers {prices.included} customer conversations a month, whether the AI or your team answers. Past
             that, you pay per conversation, and the price drops as you grow.
           </p>
-          <ul className="mt-1 flex flex-wrap justify-center gap-x-6 gap-y-2 text-[15px] leading-6 text-text-primary">
-            {[`${prices.included} conversations`, "Unlimited seats", "AI included", "Free to start, no card"].map(
-              (item) => (
-                <li key={item} className="inline-flex items-center gap-1.5">
-                  <RiCheckLine className="size-4 text-accent-600 dark:text-accent-400" aria-hidden />
-                  {item}
-                </li>
-              ),
-            )}
-          </ul>
         </div>
+        <Included />
         <div className="relative flex flex-col gap-6 border-t border-separator-border px-5 py-12 sm:px-12 md:py-16">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <span className="text-[14px] leading-5 text-text-secondary">
-              Naira has its own prices, set for teams in Nigeria.
-            </span>
-            <CurrencySwitch />
-          </div>
+          <CurrencySwitch className="self-end" />
           <Calculator />
         </div>
       </div>
