@@ -171,6 +171,13 @@ func plainReads() map[string]Doc {
 				"collection, changelog and feature request tools take.",
 			Returns: "every help center with its name, public url, status and settings, the default one marked.",
 		},
+		"list_schedules": {
+			Name: "list_schedules", Title: "List office hours",
+			Use: "Lists the workspace's saved office hours schedules, the default first. Workflows use them to check " +
+				"whether the team is around and to wait until it is.",
+			Returns: "each schedule with its timezone, weekly hours, holidays and whether it is open right now, or " +
+				"none when the team has not set office hours yet.",
+		},
 		"list_help_center_changelog_labels": {
 			Name: "list_help_center_changelog_labels", Title: "List changelog labels",
 			Use:     "Lists the labels of one help center's changelog, such as New, Improved and Fixed.",

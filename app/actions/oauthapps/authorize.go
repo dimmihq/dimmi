@@ -86,8 +86,8 @@ Rules:
   - The request is checked against the OAuth server on every call.
   - Only the person's active workspaces, outside the trash, are offered.
   - Access given is a subset of what the app asked for.
-  - The workspace gets the defaults it lacks as the app is connected, so
-    the app finds them without a read having to make them.
+  - The workspace gets the defaults an app cannot work without as it is
+    connected, so that no read has to make them.
 
 Errors: an [oauth.Error] for a request that is not valid, with a redirect
 when the app may hear of it, [ErrNoWorkspace], [ErrNoScopes], or a
@@ -168,7 +168,7 @@ func (a *Authorize) Decide(ctx context.Context, d Decision) (string, error) {
 }
 
 /*
-prepare gives the workspace the defaults it lacks.
+prepare gives the workspace the defaults an app cannot work without.
 */
 func (a *Authorize) prepare(ctx context.Context, workspace ids.UUID) error {
 	return a.DB.Transaction(tenancy.With(ctx, workspace.String()), func(ctx context.Context, tx *database.Tx) error {

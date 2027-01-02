@@ -106,39 +106,32 @@ func (a app) connectAs(t *testing.T, person *testkit.Client, scopes string) (str
 }
 
 /*
-defaults counts the rows other parts of the product make in the test's
-workspace when they are first opened.
+rowsOf counts the rows of a table in the test's workspace.
 */
-func defaults(t *testing.T, tc *tests.TestCase) map[string]int {
+func rowsOf(t *testing.T, tc *tests.TestCase, table string) int {
 	t.Helper()
-	out := map[string]int{}
+	var count int
+	require.NoError(t, tc.Operator().QueryRow(t.Context(),
+		"SELECT count(*) FROM "+table+" WHERE workspace_id = $1", tc.Workspace.Workspace.ID).Scan(&count))
 
-	for _, table := range []string{
-		"help_centers", "schedules", "ticket_types", "feedback_statuses", "feedback_boards", "changelog_labels",
-	} {
-		var count int
-		require.NoError(t, tc.Operator().QueryRow(t.Context(),
-			"SELECT count(*) FROM "+table+" WHERE workspace_id = $1", tc.Workspace.Workspace.ID).Scan(&count))
-		out[table] = count
-	}
-
-	return out
+	return count
 }
 
-func TestConnectingAnAppPreparesTheWorkspace(t *testing.T) {
+func TestConnectingAnAppMakesTheTicketTypesOnly(t *testing.T) {
 	t.Parallel()
 	tc := tests.New(t)
 	a := register(t, tc)
-	require.Zero(t, defaults(t, tc)["ticket_types"])
+	require.Zero(t, rowsOf(t, tc, "ticket_types"))
 
 	a.connect(t, "contacts:read")
-	first := defaults(t, tc)
+	first := rowsOf(t, tc, "ticket_types")
 	a.connect(t, "contacts:read")
 
-	for table, count := range first {
-		assert.Positive(t, count, table)
+	assert.Positive(t, first)
+	assert.Equal(t, first, rowsOf(t, tc, "ticket_types"))
+	for _, table := range []string{"schedules", "feedback_statuses", "feedback_boards", "changelog_labels"} {
+		assert.Zero(t, rowsOf(t, tc, table), table)
 	}
-	assert.Equal(t, first, defaults(t, tc))
 }
 
 func TestConnectingAnApp(t *testing.T) {

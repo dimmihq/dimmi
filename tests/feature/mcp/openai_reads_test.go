@@ -178,6 +178,14 @@ func TestOpenAIReads(t *testing.T) {
 		center := list(t, run(t, c, "dimmi_list_help_centers", nil)["data"])[0]["id"]
 
 		check(t, d, c, map[string]any{"help_center": center})
+
+		for _, page := range []string{
+			"/schedules", "/ticket-types", "/feedback-statuses",
+			fmt.Sprintf("/help-centers/%s/feedback-boards", center),
+			fmt.Sprintf("/help-centers/%s/changelog-labels", center),
+		} {
+			assert.NotEmpty(t, d.Owner.GetJSON("/api/v1"+page).AssertOK().String("data.0.object"), page)
+		}
 	})
 
 	t.Run("writes nothing in a workspace at work", func(t *testing.T) {
