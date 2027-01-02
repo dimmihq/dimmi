@@ -47,11 +47,8 @@ func schemaTextsVideos() map[string]map[string]string {
 			"pronunciations":  "The words the voice says another way than they are written.",
 			"voice":           "The key of the voice that narrates.",
 		},
-		"VideoSettingsOutputBody": {
-			"presenters_available": "Whether this server can put a presenter on camera.",
-			"videos_available":     "Whether this server has a recorder and a voice to make videos with.",
-		},
-		"VideoOptions": videoOptionTexts(),
+		"VideoSettingsOutputBody": videoServerTexts(),
+		"VideoOptions":            videoOptionTexts(),
 		"VideoPronunciation": {
 			"say":  "How the word sounds, spelled the way it is read.",
 			"word": "The word as it is written.",
@@ -60,6 +57,20 @@ func schemaTextsVideos() map[string]map[string]string {
 			"say":  "How the word sounds, spelled the way it is read.",
 			"word": "The word as it is written.",
 		},
+	}
+}
+
+/*
+videoServerTexts says what the server and the workspace can make.
+*/
+func videoServerTexts() map[string]string {
+	return map[string]string{
+		"presenters_available": "Whether this server can put a presenter on camera.",
+		"presenters_enabled":   "Whether presenters are turned on for the workspace.",
+		"presenters_key_ready": "Whether there is a key that makes clips of a presenter and passed its check.",
+		"presenter_video_fee_usd": "The flat price of a video with a presenter in US dollars, on top of what its " +
+			"models cost; 0 on a self-hosted server.",
+		"videos_available": "Whether this server has a recorder and a voice to make videos with.",
 	}
 }
 

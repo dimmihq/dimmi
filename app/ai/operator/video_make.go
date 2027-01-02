@@ -170,13 +170,19 @@ func (e *Engine) make(ctx context.Context, s *session, row models.ArticleVideo) 
 	}
 	/* Only the plan is kept while the video is made: the sound and the footage are large. */
 	plan = script.Plan
-	return v.Recorder.Make(ctx, on.job, script, func(made recorder.Made) error {
+	err = v.Recorder.Make(ctx, on.job, script, func(made recorder.Made) error {
 		_, err := v.Store.Finish(ctx, row, videos.Made{
 			Video: made.Video, Poster: made.Poster, Captions: made.Captions, Seconds: made.Seconds, Plan: plan,
 			Settings: on.settings,
 		})
 		return err
 	})
+	if err != nil {
+		return err
+	}
+	/* The video is there by now, so it is charged for even when the job is being stopped. */
+	e.chargeFee(context.WithoutCancel(ctx), s, plan)
+	return nil
 }
 
 /*
@@ -228,7 +234,14 @@ func (e *Engine) setUp(ctx context.Context, s *session, row models.ArticleVideo)
 	if on.settings, on.wishes, err = e.Services.Videos.Settings.For(ctx, row); err != nil {
 		return on, err
 	}
-	on.presents = on.settings.Presenter != "" && e.CanPresent(ctx, row.WorkspaceID)
+	if on.settings.Presenter != "" {
+		err := e.CheckPresenters(ctx, row.WorkspaceID)
+		on.presents = err == nil
+		/* Turned off is what the workspace wants, so nobody is missing from the video. */
+		if errors.Is(err, videos.ErrPresentersOff) {
+			on.settings.Presenter = ""
+		}
+	}
 	if on.brief.Slides {
 		return on, nil
 	}

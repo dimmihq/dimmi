@@ -82,7 +82,7 @@ An admin opens **Settings → Videos**. The preview shows each choice right away
 | Setting | What you can pick |
 | --- | --- |
 | **Language** | English, Spanish, French, German, Portuguese, Russian, Arabic, Hindi, Chinese, Japanese or Korean. |
-| **Presenter** | A person who hosts the video on camera, or nobody. |
+| **Presenters** | A person who hosts the video on camera. Off until you [turn them on](#turn-presenters-on). |
 | **How they appear** | With a side panel, at a desk, beside the product, in front of it, in the corner, or at the start and end only. |
 | **Voice** | Play a sample of each in the language you picked. Your presenter speaks with it too. |
 | **Background** | Soft, Sunset, Night, Paper, your own color, or none. |
@@ -104,7 +104,25 @@ Videos you already made keep their look. To change one, record it again.
 
 A face tells viewers why they should care, and your product shows them how. A video with a presenter goes back and forth between the two.
 
-Pick one of the ready-made presenters under **Settings → Videos → Presenter**. Each comes with a matching voice, which you can change. Choose a studio, an office or a home as the room behind them.
+### Turn presenters on
+
+Muse Video 2 films the presenter, and that costs more than the rest of the video together. So you bring your own key for it, from OpenRouter or Meta.
+
+1. Open **Settings → Videos** and switch on **Put a presenter on camera**.
+2. Pick **OpenRouter** or **Meta Muse** and paste your key.
+3. Choose **Test & save**. dimmi asks the provider whether the key works, and presenters go on when it does.
+
+If you connected one of them before, there is nothing to paste. dimmi tests that key and turns presenters on.
+
+The test can't see your balance. Check that billing is set up with the provider, or the first clip fails.
+
+Presenters are off in a new workspace on dimmi Cloud. If you ask Operator for one before you turn them on, it tells you how and offers the video without a presenter.
+
+On your own server, presenters are on as soon as [the server has the keys](/self-hosting/ai-providers/#presenters). You can switch them off in the same place.
+
+### Pick who hosts
+
+Choose one of the ready-made presenters under **Settings → Videos → Who hosts your videos**. Each comes with a matching voice, which you can change. Choose a studio, an office or a home as the room behind them.
 
 The clothes change with every video. The face stays the same.
 
@@ -131,7 +149,7 @@ You can also ask for a look in Operator:
 
 To get it every time for one kind of video, say so: "I want this for all our walkthroughs".
 
-Every second on camera counts toward your bill, at about 8 cents. **With a side panel**, **At a desk** and **Start and end only** cost less, because the presenter leaves the picture. The other three stay from start to end, so a 30-second video costs about $2.40 for the presenter. Operator keeps those short.
+Your provider bills every second on camera, at about 8 cents. **With a side panel**, **At a desk** and **Start and end only** cost less, because the presenter leaves the picture. The other three stay from start to end, so a 30-second video costs about $2.40 for the presenter. Operator keeps those short.
 
 ### Make your own presenter
 
@@ -186,9 +204,20 @@ Operator still writes the article and tells you why the video is missing. A laun
 | Your own presenters | 20 for each workspace |
 | Who can change video settings | Admins, and roles that manage AI actions |
 
-You pay what the AI model, the voice and the presenter cost us, with no markup. A presenter costs the most: about 8 cents for each second on camera. It shows as its own line on your bill and counts toward your workspace's [monthly spend cap](/ai/providers/#set-the-monthly-cap).
+### What a video costs
 
-With your own keys under **Settings → AI providers**, your provider bills you instead. One OpenRouter key covers the voice and the presenter. Separate keys work too: Fish Audio for the voice, OpenAI for a presenter's pictures and Meta for the clips.
+| Part | Who bills it | Price |
+| --- | --- | --- |
+| The AI model and the voice | dimmi | What they cost us, with no markup |
+| The presenter's pictures | dimmi | What they cost us, with no markup |
+| The presenter's clips | Your OpenRouter or Meta account | About 8 cents for each second on camera |
+| A video with a presenter | dimmi | $0.50 for each, and again for each new recording |
+
+The $0.50 pays for the machines that record and put the video together. It is a line of its own on your bill, **Videos with a presenter**. You don't pay it when the video comes out without the presenter, and self-hosted servers never charge it.
+
+Everything dimmi bills counts toward your workspace's [monthly spend cap](/ai/providers/#set-the-monthly-cap). What your own provider bills for voices, pictures and clips does not.
+
+With your own keys under **Settings → AI providers**, your provider bills the other parts too. One OpenRouter key covers the voice, the pictures and the clips. Separate keys work as well: Fish Audio for the voice, OpenAI for the pictures and Meta for the clips.
 
 <Callout type="caution">
   Operator never deletes, so a task it adds while it practices stays in your test account. Clear the account now and

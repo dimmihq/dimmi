@@ -187,11 +187,9 @@ func meter(ctx context.Context, q *models.Queries, workspaceID ids.UUID, period 
 		return Usage{}, fmt.Errorf("meter credits: %w", err)
 	}
 
-	videos, err := q.BillingVideoUsage(ctx, models.BillingVideoUsageParams{
-		WorkspaceID: workspaceID, Since: period.Start, Until: period.End,
-	})
+	videos, err := meterVideos(ctx, q, workspaceID, period)
 	if err != nil {
-		return Usage{}, fmt.Errorf("meter videos: %w", err)
+		return Usage{}, err
 	}
 
 	emails, err := q.BillingEmailUsage(ctx, models.BillingEmailUsageParams{
@@ -210,10 +208,38 @@ func meter(ctx context.Context, q *models.Queries, workspaceID ids.UUID, period 
 
 	usage.CreditRuns = credits.Runs
 	usage.CreditCostMicros = credits.CostMicros
-	usage.VideoCostMicros = videos.CostMicros
+	usage.VideoCostMicros = videos.VideoCostMicros
+	usage.PresenterVideos = videos.PresenterVideos
+	usage.PresenterMicros = videos.PresenterMicros
 	usage.Emails = emails
 	usage.Calls = calls.Calls
 	usage.CallCostMicros = calls.CostMicros
 
 	return usage, nil
+}
+
+/*
+meterVideos counts what the workspace's videos cost in the period, and how
+many of them had a presenter.
+*/
+func meterVideos(ctx context.Context, q *models.Queries, workspaceID ids.UUID, period Period) (Usage, error) {
+	videos, err := q.BillingVideoUsage(ctx, models.BillingVideoUsageParams{
+		WorkspaceID: workspaceID, Since: period.Start, Until: period.End,
+	})
+	if err != nil {
+		return Usage{}, fmt.Errorf("meter videos: %w", err)
+	}
+
+	presenters, err := q.BillingPresenterVideoUsage(ctx, models.BillingPresenterVideoUsageParams{
+		WorkspaceID: workspaceID, Since: period.Start, Until: period.End,
+	})
+	if err != nil {
+		return Usage{}, fmt.Errorf("meter presenter videos: %w", err)
+	}
+
+	return Usage{
+		VideoCostMicros: videos.CostMicros,
+		PresenterVideos: presenters.Videos,
+		PresenterMicros: presenters.CostMicros,
+	}, nil
 }

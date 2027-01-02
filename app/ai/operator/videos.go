@@ -69,6 +69,9 @@ type Videos struct {
 	Painter    Painter
 	Animator   Animator
 	Keys       PresenterKeys
+
+	/* The flat price of a video with a presenter, in millionths of a dollar. */
+	PresenterFee int64
 }
 
 /*
@@ -231,7 +234,7 @@ func (e *Engine) readVideos(ctx context.Context, s *session, _ json.RawMessage) 
 			continue
 		}
 		made++
-		b.WriteString(toldVideo(r.row) + "\n\n")
+		b.WriteString(toldVideo(r.row, e.CheckPresenters(ctx, s.m.Workspace.ID), e.Services.Videos.ownClips()) + "\n\n")
 	}
 	e.countReels(s)
 	/* What a page of the product says is not the teammate's word, so nothing it led to applies on its own. */
@@ -308,10 +311,18 @@ func videoProgress(status string) string {
 }
 
 /*
-toldVideo is what the writer reads of a video: its steps, how it ended
-and what is said in it.
+ownClips reports whether the workspace's own provider makes the clips of a
+presenter.
 */
-func toldVideo(row models.ArticleVideo) string {
+func (v *Videos) ownClips() bool { return v.Keys != nil && v.Keys.NeedOwn() }
+
+/*
+toldVideo is what the writer reads of a video: its steps, how it ended
+and what is said in it. Unpresented is why the workspace has no presenters,
+nil when it has them, and ownClips says that their own provider makes the
+clips.
+*/
+func toldVideo(row models.ArticleVideo, unpresented error, ownClips bool) string {
 	var (
 		out  strings.Builder
 		plan film.Plan
@@ -325,7 +336,20 @@ func toldVideo(row models.ArticleVideo) string {
 		out.WriteString("Told on slides, because the product could not be shown: " + untrusted(why) +
 			"\nTell the teammate so, with what they can do about it. The article does not mention it.\n")
 	}
-	if missedPresenter(row, plan) {
+	switch missed := missedPresenter(row, plan); {
+	case missed && canTurnOn(unpresented):
+		out.WriteString("The presenter of the video settings is not in it. " + refusal(unpresented) +
+			" Tell the teammate so.\n")
+	case missed && ownClips:
+		where := "not in it at all"
+		if slices.ContainsFunc(plan.Scenes, showsPresenter) {
+			where = "in only a part of it"
+		}
+		out.WriteString("The presenter is " + where + ": the workspace's own OpenRouter or Meta key made no " +
+			"clip, so the voice speaks over slides there. A key can be valid while its account cannot pay. Your " +
+			"answer has to tell the teammate to check billing and credit with that provider, then ask for the " +
+			"video again.\n")
+	case missed:
 		out.WriteString("The presenter is not in it, or not in all of it: they could not be put on camera, so the " +
 			"voice speaks over slides there. Tell the teammate so. They can ask for the video again later.\n")
 	}
@@ -346,7 +370,7 @@ func missedPresenter(row models.ArticleVideo, plan film.Plan) bool {
 	}
 
 	return slices.ContainsFunc(plan.Scenes, func(s film.Scene) bool {
-		return s.OnCamera && s.Kind != film.SceneClip && s.Kind != film.SceneHost
+		return s.OnCamera && !showsPresenter(s)
 	})
 }
 

@@ -35,7 +35,9 @@ type VideoSettingsController struct {
 /*
 VideoSettingsOutput is the settings with what there is to choose from.
 Available says whether this install can make videos at all, and Presents
-whether it can put somebody on camera.
+whether it can put somebody on camera. Enabled says whether presenters are
+turned on, KeyReady whether a key for their clips is there, and FeeUSD what
+each video with one costs besides its models.
 */
 type VideoSettingsOutput struct {
 	Body struct {
@@ -43,6 +45,9 @@ type VideoSettingsOutput struct {
 		Options   resources.VideoOptions  `json:"options"`
 		Available bool                    `json:"videos_available"`
 		Presents  bool                    `json:"presenters_available"`
+		Enabled   bool                    `json:"presenters_enabled"`
+		KeyReady  bool                    `json:"presenters_key_ready"`
+		FeeUSD    float64                 `json:"presenter_video_fee_usd"`
 	}
 }
 
@@ -75,7 +80,7 @@ func (c *VideoSettingsController) Update(ctx context.Context, in *requests.Updat
 		Music: b.Music, Presenter: b.Presenter, PresenterPlace: b.PresenterPlace,
 		PresenterStyle: b.PresenterStyle,
 		CaptionFont:    b.CaptionFont, CaptionSize: b.CaptionSize, CaptionColor: b.CaptionColor,
-		CaptionBox: b.CaptionBox,
+		CaptionBox: b.CaptionBox, Presenters: b.Presenters,
 	}
 	if b.Pronunciations != nil {
 		words := make([]voice.Pronunciation, 0, len(*b.Pronunciations))
@@ -154,5 +159,9 @@ func (c *VideoSettingsController) output(
 	out.Body.Data, out.Body.Options = resources.NewVideoSettings(s), resources.NewVideoOptions()
 	out.Body.Available = c.Operator.CanFilm(ctx, membership(ctx).Workspace.ID)
 	out.Body.Presents = c.Operator.CanPresent(ctx, membership(ctx).Workspace.ID)
+	people := c.Operator.Services.Videos
+	out.Body.Enabled = s.Presents(people.Keys.NeedOwn()) == nil
+	out.Body.KeyReady = c.Preferences.Keys.Ready(ctx, membership(ctx).Workspace.ID) == nil
+	out.Body.FeeUSD = float64(people.PresenterFee) / 1e6
 	return out, nil
 }

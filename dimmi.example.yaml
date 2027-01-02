@@ -1055,10 +1055,13 @@ ai:
     browser_url: ""  # DIMMI_AI__KNOWLEDGE__BROWSER_URL
   # AIVideosConfig names the machine. RecorderURL is where
   # dimmi-recorder runs, such as http://recorder:8090, and RecorderToken the
-  # secret both know.
+  # secret both know. PresenterFeeUSD is what dimmi Cloud charges, in US
+  # dollars, for each video with a presenter and each new recording of one, on
+  # top of what its models cost. A self-hosted install never charges it.
   videos:
     recorder_url: ""  # DIMMI_AI__VIDEOS__RECORDER_URL
     recorder_token: ""  # DIMMI_AI__VIDEOS__RECORDER_TOKEN (secret; or DIMMI_AI__VIDEOS__RECORDER_TOKEN_FILE naming a file)
+    presenter_fee_usd: 0.5  # DIMMI_AI__VIDEOS__PRESENTER_FEE_USD
   # AICallsConfig configures voice calls. Calls run on the install's and the
   # workspaces' keys for Google and OpenAI. Provider keeps them on one of
   # the two, gemini or openai; empty asks Gemini first. MaxLength ends a

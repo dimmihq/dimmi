@@ -74,6 +74,17 @@ func TestRate(t *testing.T) {
 		assert.Equal(t, int64(3*15), bill.Total)
 	})
 
+	t.Run("adds the flat price of each video with a presenter", func(t *testing.T) {
+		t.Parallel()
+		usage := billing.Usage{PresenterVideos: 3, PresenterMicros: 1_500_000}
+		bill := billing.Rate(billing.USD, prices(t, billing.USD), usage)
+
+		assert.Equal(t, int64(150), bill.Total)
+		assert.Equal(t, billing.LinePresenterVideos, bill.Lines[0].Kind)
+		assert.Equal(t, int64(3), bill.Lines[0].Quantity)
+		assert.Equal(t, "$0.50", bill.Lines[0].Rate)
+	})
+
 	t.Run("charges credits past the free allowance in the bill's currency", func(t *testing.T) {
 		t.Parallel()
 		// $3 of model cost is $6 of credits, ₦9,000 at the book's rate; ₦3,000 is free.

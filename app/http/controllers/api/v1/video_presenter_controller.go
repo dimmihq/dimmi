@@ -78,8 +78,8 @@ Store has a described person drawn.
 */
 func (c *VideoPresenterController) Store(ctx context.Context, in *requests.StoreVideoPresenterRequest,
 ) (*VideoPresenterOutput, error) {
-	if !c.Operator.CanPresent(ctx, membership(ctx).Workspace.ID) {
-		return nil, operator.ErrNoPresenters
+	if err := c.Operator.CheckPresenters(ctx, membership(ctx).Workspace.ID); err != nil {
+		return nil, err
 	}
 	return presenterOutput(c.Presenters.Describe(ctx, membership(ctx), in.Body.Description))
 }

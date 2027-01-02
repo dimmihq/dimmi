@@ -13,6 +13,7 @@ package providers
 import (
 	"context"
 	"errors"
+	"math"
 	"net/url"
 	"strings"
 
@@ -27,6 +28,7 @@ import (
 	"github.com/dimmihq/dimmi/app/integrations/recorder"
 	"github.com/dimmihq/dimmi/app/integrations/voice"
 	"github.com/dimmihq/dimmi/app/managers"
+	appconfig "github.com/dimmihq/dimmi/config"
 )
 
 /*
@@ -54,15 +56,20 @@ func bootVideos(a *app.App) error {
 	people := &videos.Presenters{
 		DB: a.DB, Clock: a.Clock, IDs: a.IDs, Images: images, Push: aijobs.PushVideoPresenter(a.Queue),
 	}
+	keys := &videos.PresenterKeys{Keys: a.AIKeys}
 	a.Actions.Videos = &app.VideoActions{
 		Videos:      &videos.Videos{DB: a.DB, Clock: a.Clock, Images: images},
-		Preferences: &videos.Preferences{DB: a.DB, Clock: a.Clock, Images: images, Presenters: people},
+		Preferences: &videos.Preferences{DB: a.DB, Clock: a.Clock, Images: images, Presenters: people, Keys: keys},
 		Recorder:    machine,
 		Voice:       &voice.Client{HTTP: a.HTTP, Clock: a.Clock, Access: voiceAccess(a)},
 		Presenters:  people,
 		Painter:     &presenter.Painter{HTTP: a.HTTP},
 		Animator:    &presenter.Animator{HTTP: a.HTTP, Clock: a.Clock},
-		Keys:        &videos.PresenterKeys{Keys: a.AIKeys},
+		Keys:        keys,
+	}
+	/* A presenter's clips cost dollars a video. Each workspace brings a key for them; a server of one's own may too. */
+	if a.Config.App.Edition == appconfig.EditionCloud {
+		a.AIKeys.RequireOwn(enums.AIFeatureVideo)
 	}
 	if machine.Configured() {
 		a.AIKeys.Offer(enums.AIFeatureVoice, enums.AIFeatureImages, enums.AIFeatureVideo)
@@ -87,6 +94,17 @@ func voiceAccess(a *app.App) func(context.Context, ids.UUID) (voice.Access, erro
 }
 
 /*
+presenterFee is what a video with a presenter costs besides its models, in
+millionths of a dollar. Only dimmi Cloud charges it.
+*/
+func presenterFee(a *app.App) int64 {
+	if a.Config.App.Edition != appconfig.EditionCloud {
+		return 0
+	}
+	return int64(math.Round(a.Config.AI.Videos.PresenterFeeUSD * 1e6))
+}
+
+/*
 operatorVideos is what Operator makes videos with.
 */
 func operatorVideos(a *app.App) *operator.Videos {
@@ -94,6 +112,6 @@ func operatorVideos(a *app.App) *operator.Videos {
 	return &operator.Videos{
 		Store: v.Videos, Settings: v.Preferences, Recorder: v.Recorder, Voice: v.Voice,
 		Push: aijobs.PushArticleVideo(a.Queue), Presenters: v.Presenters, Painter: v.Painter, Animator: v.Animator,
-		Keys: v.Keys,
+		Keys: v.Keys, PresenterFee: presenterFee(a),
 	}
 }

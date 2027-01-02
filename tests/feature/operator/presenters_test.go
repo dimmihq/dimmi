@@ -6,6 +6,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -82,12 +83,17 @@ func (s *studio) Host(_ context.Context, _ presenter.Access, in presenter.Hostin
 }
 
 /*
-ring is the one key presenters are made with, empty for none.
+ring is the one key presenters are made with, empty for none. NeedOwn says
+that it has to be the workspace's.
 */
-type ring struct{ key presenter.Access }
+type ring struct {
+	key     presenter.Access
+	needOwn bool
+}
 
 func (r ring) Pictures(context.Context, ids.UUID) (presenter.Access, error) { return r.key, nil }
 func (r ring) Clips(context.Context, ids.UUID) (presenter.Access, error)    { return r.key, nil }
+func (r ring) NeedOwn() bool                                                { return r.needOwn }
 
 /*
 withPresenters lets the desk put people on camera.
@@ -97,10 +103,51 @@ func (k *desk) withPresenters() *studio {
 	s := &studio{}
 	key := presenter.Access{Service: presenter.OpenRouter, Key: "k"}
 	v := k.d.TC.App.Actions.OperatorAgent.Engine.Services.Videos
-	v.Painter, v.Animator, v.Keys = s, s, ring{key}
+	v.Painter, v.Animator, v.Keys = s, s, ring{key: key}
 	/* Drawing is a job; the test runs it itself. */
 	v.Presenters.Push = func(context.Context, *database.Tx, ids.UUID, ids.UUID) error { return nil }
 	return s
+}
+
+/*
+onOwnKey has presenters as dimmi Cloud does: on the workspace's own key for
+clips, for a flat price a video, and off until they are turned on.
+*/
+func (k *desk) onOwnKey() {
+	k.t.Helper()
+	v := k.d.TC.App.Actions.OperatorAgent.Engine.Services.Videos
+	v.Keys = ring{key: presenter.Access{Service: presenter.OpenRouter, Key: "k", Own: true}, needOwn: true}
+	v.PresenterFee = 500_000
+}
+
+/*
+switchPresenters turns them on or off as an admin with a key would have.
+*/
+func (k *desk) switchPresenters(on bool) {
+	k.t.Helper()
+	k.d.Owner.PatchJSON("/api/v1/video-settings", testkit.JSON{"presenter_place": "home"}).AssertOK()
+	_, err := k.d.TC.Operator().Exec(k.t.Context(), "UPDATE video_settings SET presenters_enabled = $1", on)
+	require.NoError(k.t, err)
+}
+
+/*
+fees counts the flat prices charged, half a dollar each.
+*/
+func (k *desk) fees() int {
+	k.t.Helper()
+	return k.count("SELECT count(*) FROM ai_run_steps WHERE provider = 'video:presenter' AND cost_micros = 500000")
+}
+
+/*
+closed waits until so many runs that made a video are over, and with them
+all that they charge.
+*/
+func (k *desk) closed(runs int) {
+	k.t.Helper()
+	require.Eventually(k.t, func() bool {
+		return k.count("SELECT count(*) FROM ai_runs WHERE config_snapshot->>'purpose' = 'video' "+
+			"AND status = 'completed'") == runs
+	}, 10*time.Second, 20*time.Millisecond)
 }
 
 /*

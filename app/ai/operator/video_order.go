@@ -144,8 +144,8 @@ func (e *Engine) askVideo(ctx context.Context, s *session, args json.RawMessage)
 	if err := e.Services.Videos.Settings.CheckLook(ctx, s.m, in.Look); err != nil {
 		return result{}, err
 	}
-	if who := in.Look.Presenter; who != "" && who != videos.NoPresenter && !e.CanPresent(ctx, s.m.Workspace.ID) {
-		return result{}, fmt.Errorf("%w: %w Make it without one and say so", errBadArguments, ErrNoPresenters)
+	if err := e.noPresenter(ctx, s, in.Look); err != nil {
+		return result{}, err
 	}
 	if err := e.checkHost(ctx, s, in.Look); err != nil {
 		return result{}, err
